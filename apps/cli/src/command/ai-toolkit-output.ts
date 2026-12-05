@@ -3,6 +3,7 @@ import {
   type ToolkitRelease,
   type ToolkitTarget,
   toolkitName,
+  toolkitRecord,
   toolkitTargetLabels,
 } from '../domain/ai-toolkit';
 import {
@@ -12,6 +13,7 @@ import {
 } from '../runtime/terminal-text';
 
 const statuses = {
+  planned: ['○ Planned', 'cyan'],
   installed: ['● Installed', 'green'],
   published: ['● Published', 'green'],
   pending_publication: ['◐ Awaiting publication', 'yellow'],
@@ -23,14 +25,18 @@ const statuses = {
 
 type StatusRow = { target: ToolkitTarget; result: Record<string, unknown> };
 type StatusSource = { release: ToolkitRelease } | { error: string };
+export type DistributionRow = Record<string, unknown> & {
+  target: ToolkitTarget;
+  status: string;
+};
+type FormatOptions = { columns?: number; color?: boolean; details?: boolean };
 type Style = (value: string) => string;
 const plain: Style = (value) => value;
+const targetWidth = Math.max(
+  ...Object.values(toolkitTargetLabels).map(displayWidth),
+);
 
-export function formatToolkitStatus(
-  rows: readonly StatusRow[],
-  source: StatusSource,
-  options: { columns?: number; color?: boolean; details?: boolean } = {},
-): string {
+function terminalLayout(options: FormatOptions) {
   const c = pc.createColors(
     options.color ?? (process.stdout.isTTY === true && pc.isColorSupported),
   );
@@ -38,47 +44,12 @@ export function formatToolkitStatus(
     16,
     Math.min(options.columns || process.stdout.columns || 96, 104),
   );
-  const headings = ['Target', 'Last result', 'Version', 'Current package'];
-  const targetWidth = Math.max(
-    ...Object.values(toolkitTargetLabels).map(displayWidth),
-  );
-  const widths = [targetWidth, 23, 9, width - targetWidth - 38];
-  const wide = widths[3] >= displayWidth(headings[3]);
-  const release = 'release' in source ? source.release : undefined;
-  const lines = [
+  const title = (subtitle: string) => [
     ...wrapTerminalText(toolkitName, width).map(c.bold),
-    ...wrapTerminalText(
-      release
-        ? `Source release ${release.version}`
-        : 'Source release unavailable',
-      width,
-    ).map(c.dim),
+    ...wrapTerminalText(subtitle, width).map(c.dim),
     '',
   ];
-  const details: string[] = [];
-
-  const tableRow = (values: string[], styles: Style[]) => {
-    const cells = values.map((value, index) =>
-      wrapTerminalText(value, widths[index]),
-    );
-    const height = Math.max(...cells.map((cell) => cell.length));
-    for (let line = 0; line < height; line++) {
-      lines.push(
-        cells
-          .map((cell, index) => {
-            const value = cell[line] ?? '';
-            const padding =
-              index === cells.length - 1
-                ? ''
-                : ' '.repeat(widths[index] - displayWidth(value));
-            return styles[index](value) + padding;
-          })
-          .join('  ')
-          .trimEnd(),
-      );
-    }
-  };
-  const writeDetail = (value: string) =>
+  const detail = (value: string) =>
     value
       .split(/\r?\n/)
       .flatMap((line) =>
@@ -86,19 +57,72 @@ export function formatToolkitStatus(
           (text) => `  ${text}`,
         ),
       );
+  return { c, width, title, detail };
+}
+
+function tableRow(widths: number[], values: string[], styles: Style[]) {
+  const cells = values.map((value, index) =>
+    wrapTerminalText(value, widths[index]),
+  );
+  const height = Math.max(...cells.map((cell) => cell.length));
+  return Array.from({ length: height }, (_, line) =>
+    cells
+      .map((cell, index) => {
+        const value = cell[line] ?? '';
+        const padding =
+          index === cells.length - 1
+            ? ''
+            : ' '.repeat(widths[index] - displayWidth(value));
+        return styles[index](value) + padding;
+      })
+      .join('  ')
+      .trimEnd(),
+  );
+}
+
+function statusLabel(status: string) {
+  return Object.hasOwn(statuses, status)
+    ? statuses[status as keyof typeof statuses]
+    : (['? Unknown', 'dim'] as const);
+}
+
+function packageContents(skills: number, mcp: number) {
+  return [
+    ...(skills ? [`${skills} ${skills === 1 ? 'skill' : 'skills'}`] : []),
+    ...(mcp ? [`${mcp} MCP`] : []),
+  ].join(' · ');
+}
+
+export function formatToolkitStatus(
+  rows: readonly StatusRow[],
+  source: StatusSource,
+  options: FormatOptions = {},
+): string {
+  const { c, width, title, detail } = terminalLayout(options);
+  const headings = ['Target', 'Last result', 'Version', 'Current package'];
+  const widths = [targetWidth, 23, 9, width - targetWidth - 38];
+  const wide = widths[3] >= displayWidth(headings[3]);
+  const release = 'release' in source ? source.release : undefined;
+  const lines = title(
+    release
+      ? `Source release ${release.version}`
+      : 'Source release unavailable',
+  );
+  const details: string[] = [];
 
   if (wide) {
-    tableRow(
-      headings,
-      headings.map(() => c.bold),
+    lines.push(
+      ...tableRow(
+        widths,
+        headings,
+        headings.map(() => c.bold),
+      ),
+      c.dim('─'.repeat(width)),
     );
-    lines.push(c.dim('─'.repeat(width)));
   }
   for (const [index, { target, result }] of rows.entries()) {
     const status = String(result.status);
-    const [label, tone] = Object.hasOwn(statuses, status)
-      ? statuses[status as keyof typeof statuses]
-      : (['? Unknown', 'dim'] as const);
+    const [label, tone] = statusLabel(status);
     const version =
       typeof result.version === 'string' ? terminalText(result.version) : '—';
     const name = toolkitTargetLabels[target];
@@ -108,15 +132,15 @@ export function formatToolkitStatus(
     const mcp = release?.mcp.filter((server) =>
       server.targets.includes(target),
     ).length;
-    const contents = [
-      ...(skills ? [`${skills} ${skills === 1 ? 'skill' : 'skills'}`] : []),
-      ...(mcp ? [`${mcp} MCP`] : []),
-    ].join(' · ');
+    const contents = packageContents(skills ?? 0, mcp ?? 0);
     const packageLabel = release ? contents || 'No package' : '—';
     if (wide) {
-      tableRow(
-        [name, label, version, packageLabel],
-        [c.bold, c[tone], plain, contents ? plain : c.dim],
+      lines.push(
+        ...tableRow(
+          widths,
+          [name, label, version, packageLabel],
+          [c.bold, c[tone], plain, contents ? plain : c.dim],
+        ),
       );
     } else {
       if (index > 0) lines.push('');
@@ -147,11 +171,117 @@ export function formatToolkitStatus(
       details.push(
         '',
         ...wrapTerminalText(name, width).map(c.bold),
-        ...fields.flatMap(writeDetail),
+        ...fields.flatMap(detail),
       );
   }
 
   if ('error' in source)
-    details.push('', c.bold('Toolkit source'), ...writeDetail(source.error));
+    details.push('', c.bold('Toolkit source'), ...detail(source.error));
   return [...lines, ...details].join('\n');
+}
+
+export function formatToolkitDistribution(
+  rows: readonly DistributionRow[],
+  version: string,
+  options: FormatOptions & { dryRun?: boolean } = {},
+): string {
+  const { c, width, title, detail } = terminalLayout(options);
+  const lines = title(
+    `${options.dryRun ? 'Preview' : 'Distribution'} · ${version}`,
+  );
+  const tableWidth = Math.min(width, 72);
+  const widths = [targetWidth, 23, tableWidth - targetWidth - 27];
+  const headings = ['Target', 'Result', 'Contents'];
+  const wide = widths[2] >= displayWidth(headings[2]);
+  const active = rows.filter(({ status }) => status !== 'skipped');
+  const skipped = rows.filter(({ status }) => status === 'skipped');
+  const actions: string[] = [];
+
+  if (wide && active.length) {
+    lines.push(
+      ...tableRow(
+        widths,
+        headings,
+        headings.map(() => c.bold),
+      ),
+      c.dim('─'.repeat(tableWidth)),
+    );
+  }
+  for (const row of active) {
+    const name = toolkitTargetLabels[row.target];
+    const [label, tone] = statusLabel(row.status);
+    const skills = Array.isArray(row.skills) ? row.skills : [];
+    const mcp = Array.isArray(row.bindings) ? row.bindings : [];
+    const contents = packageContents(skills.length, mcp.length) || '—';
+    if (wide) {
+      lines.push(
+        ...tableRow(widths, [name, label, contents], [c.bold, c[tone], plain]),
+      );
+    } else {
+      lines.push(...wrapTerminalText(name, width).map(c.bold));
+      lines.push(...detail(label).map(c[tone]), ...detail(contents));
+    }
+
+    const pending = row.status.startsWith('pending_');
+    const fields: string[] = [];
+    if (pending && typeof row.detail === 'string') fields.push(row.detail);
+    if (row.status === 'planned' || options.details) {
+      if (skills.length)
+        fields.push(`Skills  ${skills.map(({ name }) => name).join(', ')}`);
+      if (mcp.length) fields.push(`MCP  ${mcp.join(', ')}`);
+    }
+    const needsArtifact =
+      row.status === 'pending_publication' || row.status === 'pending_install';
+    if ((options.details || needsArtifact) && typeof row.artifact === 'string')
+      fields.push(`Artifact  ${row.artifact}`);
+    if (options.details && typeof row.destination === 'string')
+      fields.push(`Destination  ${row.destination}`);
+    if (options.details && Array.isArray(row.files) && row.files.length)
+      fields.push(`Files  ${row.files.join(', ')}`);
+    const update = toolkitRecord(row.chatgptUpdate);
+    if (
+      row.status === 'pending_publication' &&
+      Array.isArray(update?.deletePaths) &&
+      update.deletePaths.length
+    )
+      fields.push(`Verify and remove  ${update.deletePaths.join(', ')}`);
+    if (fields.length)
+      actions.push(
+        '',
+        ...wrapTerminalText(name, width).map(c.bold),
+        ...fields.flatMap(detail),
+      );
+  }
+
+  if (skipped.length) {
+    if (active.length) lines.push('');
+    lines.push(
+      ...wrapTerminalText(
+        `Skipped (${skipped.length}) · No package selected`,
+        width,
+      ).map(c.dim),
+      ...detail(
+        skipped.map(({ target }) => toolkitTargetLabels[target]).join(' · '),
+      ),
+    );
+  }
+  return [...lines, ...actions].join('\n');
+}
+
+export function formatDistributionFailures(
+  rows: readonly DistributionRow[],
+  options: FormatOptions = {},
+) {
+  const { c, width, detail } = terminalLayout({
+    ...options,
+    color:
+      options.color ?? (process.stderr.isTTY === true && pc.isColorSupported),
+  });
+  return rows
+    .filter(({ status }) => status === 'failed')
+    .flatMap(({ target, detail: reason }) => [
+      ...wrapTerminalText(toolkitTargetLabels[target], width).map(c.red),
+      ...detail(typeof reason === 'string' ? reason : 'Distribution failed.'),
+    ])
+    .join('\n');
 }

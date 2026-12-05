@@ -78,7 +78,7 @@ describe('command discovery registry', () => {
         rootCommand,
         words: ['ai-toolkit', 'distribute', '--d'],
       }),
-    ).resolves.toEqual(['--dry-run', '--dsh-profile']);
+    ).resolves.toEqual(['--details', '--dry-run', '--dsh-profile']);
   });
 
   test('nested completion candidates match public child registrations', async () => {

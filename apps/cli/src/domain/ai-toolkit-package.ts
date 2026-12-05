@@ -7,11 +7,7 @@ import {
   toolkitJson,
   writeToolkitFile,
 } from '../infra/ai-toolkit-files';
-import {
-  type ToolkitPlan,
-  toolkitName,
-  toolkitTargetLabels,
-} from './ai-toolkit';
+import { type ToolkitPlan, toolkitName } from './ai-toolkit';
 
 const portableSchema =
   'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json';
@@ -43,7 +39,6 @@ export function removedChatgptSkillPaths(
 export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
   const files = { ...plan.files };
   const manifest = { name: plan.pluginId, version: plan.version, description };
-  const displayName = `${toolkitName} · ${toolkitTargetLabels[plan.target]}`;
   const add = (path: string, data: unknown) => {
     files[path] = strToU8(toolkitJson(data));
   };
@@ -62,7 +57,7 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
         ...manifest,
         ...(plan.skills.length ? { skills: './skills/' } : {}),
         ...(hasMcp ? { mcpServers: './.mcp.json' } : {}),
-        interface: { displayName, shortDescription: description },
+        interface: { displayName: toolkitName, shortDescription: description },
       });
       break;
     }
@@ -73,7 +68,7 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
         extensions: {
           'com.openai': {
             interface: {
-              displayName,
+              displayName: toolkitName,
               shortDescription: 'CthuTool workflows',
             },
           },

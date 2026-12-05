@@ -28,6 +28,7 @@ The toolkit SHALL derive the contents of the `chatgpt-desktop`, `chatgpt-web`, `
 - **WHEN** Toolkit contents select either ChatGPT target
 - **THEN** ChatGPT Desktop uses its own local plugin, and ChatGPT Web uses its own private account plugin
 - **AND** each target has a separate package plan, distribution result, and status row
+- **AND** both plugin manifests use the display name `Cthu AI Toolkit`
 
 #### Scenario: A skill directory has no distribution declaration
 
@@ -71,13 +72,19 @@ The toolkit SHALL derive the contents of the `chatgpt-desktop`, `chatgpt-web`, `
 
 ### Requirement: Distribution supports preview and targeted retries
 
-The CLI SHALL expose `chc ai-toolkit distribute --target <name|all>`, `--dry-run`, and `chc ai-toolkit status` through the shared command registration and output contract.
+The CLI SHALL expose `chc ai-toolkit distribute` with optional `--target <name|all>` and `--dry-run`, and expose `chc ai-toolkit status` through the shared command registration and output contract. Distribution SHALL default to all targets when `--target` is omitted.
 
 #### Scenario: Preview describes an installation plan
 
-- **WHEN** a user runs `chc ai-toolkit distribute --target all --dry-run`
-- **THEN** the CLI reports each target's version, selected contents, artifact, and destination or publication method
+- **WHEN** a user runs `chc ai-toolkit distribute --dry-run`
+- **THEN** the CLI reports the release version and selected contents, groups targets with no package, and shows artifact and destination paths with `--details` or `--json`
 - **AND** the preview leaves files, installed plugins, and accounts unchanged
+
+#### Scenario: Distribution shows a compact human summary
+
+- **WHEN** a user distributes the Toolkit in human-readable mode
+- **THEN** the CLI shows the result for each attempted target and groups targets with no package into one summary
+- **AND** pending manual actions include the applicable artifact and any required update removals
 
 #### Scenario: A target can be retried on its own
 

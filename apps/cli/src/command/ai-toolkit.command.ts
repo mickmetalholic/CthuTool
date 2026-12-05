@@ -30,17 +30,19 @@ import {
 } from '../infra/ai-toolkit-installers';
 import { cliContractArgs } from '../runtime/cli-context';
 import { createCliError } from '../runtime/cli-error';
-import {
-  type ObservedCliCommandScope,
-  runObservedCliCommand,
-} from '../runtime/command-diagnostics';
+import { runObservedCliCommand } from '../runtime/command-diagnostics';
 import {
   processOutput,
   writeCommandError,
   writeHumanStatus,
   writeJsonValue,
 } from '../runtime/output';
-import { formatToolkitStatus } from './ai-toolkit-output';
+import {
+  type DistributionRow,
+  formatDistributionFailures,
+  formatToolkitDistribution,
+  formatToolkitStatus,
+} from './ai-toolkit-output';
 
 type ToolkitReport = Omit<
   ToolkitPlan,
@@ -197,58 +199,13 @@ async function statusFor(target: ToolkitTarget, paths: ToolkitPaths) {
   return previous;
 }
 
-function output(
-  scope: ObservedCliCommandScope,
-  subcommand: string,
-  rows: Record<string, unknown>[],
-) {
+function outputJson(subcommand: string, rows: Record<string, unknown>[]) {
   const failed = rows.some((row) => row.status === 'failed');
-  if (scope.context.json) {
-    writeJsonValue(processOutput, {
-      ok: !failed,
-      command: `ai-toolkit ${subcommand}`,
-      result: rows,
-    });
-  } else {
-    for (const row of rows) {
-      const skills = Array.isArray(row.skills)
-        ? row.skills.map((skill) => skill.name).join(', ')
-        : '';
-      const text = `${row.target} ${row.version ?? ''} | ${row.status}${row.detail ? ` | ${row.detail}` : ''}`;
-      if (row.status === 'failed') processOutput.stderr.write(`${text}\n`);
-      else writeHumanStatus(scope.context, processOutput, text);
-      if (row.artifact)
-        writeHumanStatus(
-          scope.context,
-          processOutput,
-          `  ${row.artifact} → ${row.destination}`,
-        );
-      if (row.status === 'planned') {
-        writeHumanStatus(
-          scope.context,
-          processOutput,
-          `  Skills: ${skills || '(none)'}. Bindings: ${Array.isArray(row.bindings) && row.bindings.length ? row.bindings.join(', ') : '(none)'}.`,
-        );
-        if (Array.isArray(row.files))
-          writeHumanStatus(
-            scope.context,
-            processOutput,
-            `  Skill files: ${row.files.join(', ')}`,
-          );
-      }
-      const update = toolkitRecord(row.chatgptUpdate);
-      if (
-        row.status === 'pending_publication' &&
-        Array.isArray(update?.deletePaths) &&
-        update.deletePaths.length
-      )
-        writeHumanStatus(
-          scope.context,
-          processOutput,
-          `  Verify and remove: ${update.deletePaths.join(', ')}`,
-        );
-    }
-  }
+  writeJsonValue(processOutput, {
+    ok: !failed,
+    command: `ai-toolkit ${subcommand}`,
+    result: rows,
+  });
   if (failed) process.exitCode = 1;
 }
 
@@ -268,11 +225,17 @@ export function createAiToolkitCommand(
       ...cliContractArgs,
       target: {
         type: 'string',
+        default: 'all',
         description: `all or one of ${toolkitTargets.join(', ')}`,
       },
       'dry-run': {
         type: 'boolean',
         description: 'Preview without writing artifacts or installing plugins',
+      },
+      details: {
+        type: 'boolean',
+        description:
+          'Include package contents and artifact and destination paths',
       },
       'dsh-profile': {
         type: 'string',
@@ -293,7 +256,7 @@ export function createAiToolkitCommand(
             const paths = deps.paths(profile);
             const release = await readToolkitRelease(deps.source());
             const dryRun = args['dry-run'];
-            const rows: Record<string, unknown>[] = [];
+            const rows: DistributionRow[] = [];
             for (const target of targets) {
               let plan: ToolkitPlan | undefined;
               let report: ToolkitReport;
@@ -357,7 +320,25 @@ export function createAiToolkitCommand(
                 );
               rows.push(report);
             }
-            output(scope, 'distribute', rows);
+            if (scope.context.json) {
+              outputJson('distribute', rows);
+              return;
+            }
+            if (!scope.context.quiet)
+              writeHumanStatus(
+                scope.context,
+                processOutput,
+                formatToolkitDistribution(rows, release.version, {
+                  dryRun,
+                  details: args.details,
+                }),
+              );
+            if (rows.some(({ status }) => status === 'failed')) {
+              processOutput.stderr.write(
+                `\n${formatDistributionFailures(rows)}\n`,
+              );
+              process.exitCode = 1;
+            }
           } catch (error) {
             const failure = createCliError('invalid_option', message(error));
             scope.fail(failure);
@@ -397,7 +378,7 @@ export function createAiToolkitCommand(
             }),
           );
           if (scope.context.json) {
-            output(scope, 'status', rows);
+            outputJson('status', rows);
             return;
           }
           const failed = rows.filter((row) => row.status === 'failed');

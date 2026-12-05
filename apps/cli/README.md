@@ -337,17 +337,21 @@ Move centralized skill lists and MCP definitions into the respective component
 directories. Keep tool credentials in the target environment or account.
 
 ```powershell
-chc ai-toolkit distribute --target all --dry-run
-chc ai-toolkit distribute --target all
+chc ai-toolkit distribute --dry-run
+chc ai-toolkit distribute --dry-run --details
+chc ai-toolkit distribute
 chc ai-toolkit distribute --target claude-3p
 chc ai-toolkit status
 chc ai-toolkit status --details
 chc ai-toolkit status --json
 ```
 
-Targets are `chatgpt-desktop`, `chatgpt-web`, `antigravity`, `hermes`,
-`claude-3p`, and `deepseek-harness`. Artifacts and per-target results live under
-`~/.cthutool/ai-toolkit/`. Retry one target by naming it explicitly.
+Distribution defaults to all targets. Targets are `chatgpt-desktop`,
+`chatgpt-web`, `antigravity`, `hermes`, `claude-3p`, and `deepseek-harness`.
+Artifacts and per-target results live under `~/.cthutool/ai-toolkit/`.
+The distribution summary groups targets with no selected content. Use
+`distribute --details` for artifact and destination paths, or combine it with
+`--dry-run` to see the packaged file list. Retry one target by naming it explicitly.
 The status table shows the latest recorded result and version beside the
 contents selected by the current source release. Pending actions for the
 current release and recorded failures appear below the table. Use `--details`

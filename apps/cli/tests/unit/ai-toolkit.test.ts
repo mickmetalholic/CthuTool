@@ -93,6 +93,62 @@ async function portableFixture() {
 }
 
 describe('Cthu AI Toolkit', () => {
+  test('distribution summarizes skipped targets and keeps paths and errors available', async () => {
+    const release = await readToolkitRelease(source);
+    const command = createAiToolkitCommand({
+      source: () => source,
+      paths: () => paths,
+      async install() {
+        return { status: 'installed' };
+      },
+    });
+    const chunks: string[] = [];
+    const errors: string[] = [];
+    const output = spyOn(processOutput.stdout, 'write').mockImplementation(
+      (chunk) => chunks.push(chunk),
+    );
+    const errorOutput = spyOn(processOutput.stderr, 'write').mockImplementation(
+      (chunk) => errors.push(chunk),
+    );
+    const oldExitCode = process.exitCode ?? 0;
+    try {
+      await runCommand(command, { rawArgs: ['distribute'] });
+      const summary = chunks.pop() ?? '';
+      expect(summary).toContain(`Distribution · ${release.version}`);
+      expect(summary).toMatch(
+        /ChatGPT Desktop[^\n]*Installed[^\n]*1 skill · 1 MCP/,
+      );
+      expect(summary).toContain('Skipped (5) · No package selected');
+      expect(summary).toContain('ChatGPT Web · Antigravity · Hermes');
+      expect(summary).not.toContain('artifacts');
+      expect(errors).toEqual([]);
+
+      await runCommand(command, {
+        rawArgs: ['distribute', '--dry-run', '--details'],
+      });
+      const preview = chunks.pop() ?? '';
+      expect(preview).toContain(`Preview · ${release.version}`);
+      expect(preview).toContain('Skills  anki');
+      expect(preview).toContain('MCP  anki');
+      expect(preview).toContain('Artifact  ');
+      expect(preview).toContain('Destination  ');
+      expect(preview).toContain('Files  skills/anki/SKILL.md');
+      expect(preview).not.toContain(fixtureAnkiUrl);
+
+      await updateAnkiUrl(home);
+      await runCommand(command, {
+        rawArgs: ['distribute', '--dry-run', '--quiet'],
+      });
+      expect(chunks).toEqual([]);
+      expect(errors.join('')).toContain('chc config set mcp.anki.url');
+      expect(process.exitCode).toBe(1);
+    } finally {
+      output.mockRestore();
+      errorOutput.mockRestore();
+      process.exitCode = oldExitCode;
+    }
+  });
+
   test('status separates current package content from saved results and paths', async () => {
     const release = await readToolkitRelease(source);
     const artifact = join(paths.state, 'old-chatgpt.zip');
@@ -199,7 +255,7 @@ describe('Cthu AI Toolkit', () => {
     const oldExitCode = process.exitCode;
     try {
       await runCommand(command, {
-        rawArgs: ['distribute', '--target', 'all', '--dry-run', '--json'],
+        rawArgs: ['distribute', '--dry-run', '--json'],
       });
       expect(calls).toEqual([]);
       await expect(access(paths.state)).rejects.toThrow();
@@ -233,7 +289,7 @@ describe('Cthu AI Toolkit', () => {
 
       await rm(join(validator, 'missing.md'));
       await runCommand(command, {
-        rawArgs: ['distribute', '--target', 'all', '--json'],
+        rawArgs: ['distribute', '--json'],
       });
       expect(calls).toEqual(
         toolkitTargets.filter((target) => target !== 'hermes'),
@@ -429,7 +485,7 @@ describe('Cthu AI Toolkit', () => {
     );
     expect(manifest.name).toBe('cthu-ai-toolkit-chatgpt');
     expect(manifest.extensions['com.openai'].interface.displayName).toBe(
-      'Cthu AI Toolkit · ChatGPT Web',
+      'Cthu AI Toolkit',
     );
     const desktop = await planToolkitTarget(first, 'chatgpt-desktop', paths);
     expect(desktop.pluginId).toBe('cthu-ai-toolkit-chatgpt-desktop');
@@ -529,6 +585,20 @@ describe('Cthu AI Toolkit', () => {
       previousReleaseId: receipt.releaseId,
       deletePaths: ['skills/departing/SKILL.md', 'skills/departing/notes.md'],
     });
+    const humanOutput = spyOn(processOutput.stdout, 'write').mockImplementation(
+      (chunk) => chunks.push(chunk),
+    );
+    try {
+      await runCommand(command, {
+        rawArgs: ['distribute', '--target', 'chatgpt-web'],
+      });
+      const human = chunks.pop() ?? '';
+      expect(human).toContain('Awaiting publication');
+      expect(human).toContain('Artifact  ');
+      expect(human).toContain('Verify and remove  skills/departing/SKILL.md');
+    } finally {
+      humanOutput.mockRestore();
+    }
     const prefix = `${previous.pluginId}/`;
     const remoteFiles = {
       ...unzipSync(previousZip),
@@ -632,9 +702,7 @@ describe('Cthu AI Toolkit', () => {
     const manifest = JSON.parse(
       await readFile(join(installed, '.codex-plugin/plugin.json'), 'utf8'),
     );
-    expect(manifest.interface.displayName).toBe(
-      'Cthu AI Toolkit · ChatGPT Desktop',
-    );
+    expect(manifest.interface.displayName).toBe('Cthu AI Toolkit');
     expect(manifest.mcpServers).toBe('./.mcp.json');
     expect(
       JSON.parse(await readFile(join(installed, '.mcp.json'), 'utf8')),
