@@ -46,7 +46,7 @@ var __export = (target, all) => {
 var __esm = (fn, res) => () => (fn && (res = fn(fn = 0)), res);
 var __require = /* @__PURE__ */ createRequire(import.meta.url);
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/consola@3.4.2/node_modules/consola/dist/chunks/prompt.mjs
+// ../../node_modules/.pnpm/consola@3.4.2/node_modules/consola/dist/chunks/prompt.mjs
 var exports_prompt = {};
 __export(exports_prompt, {
   prompt: () => prompt,
@@ -802,7 +802,7 @@ var init_prompt = __esm(() => {
   kCancel = Symbol.for("cancel");
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/picocolors@1.1.1/node_modules/picocolors/picocolors.js
+// ../../node_modules/.pnpm/picocolors@1.1.1/node_modules/picocolors/picocolors.js
 var require_picocolors = __commonJS((exports, module) => {
   var p = process || {};
   var argv2 = p.argv || [];
@@ -872,7 +872,7 @@ var require_picocolors = __commonJS((exports, module) => {
   module.exports.createColors = createColors2;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/sisteransi@1.0.5/node_modules/sisteransi/src/index.js
+// ../../node_modules/.pnpm/sisteransi@1.0.5/node_modules/sisteransi/src/index.js
 var require_src = __commonJS((exports, module) => {
   var ESC = "\x1B";
   var CSI = `${ESC}[`;
@@ -930,7 +930,7 @@ var require_src = __commonJS((exports, module) => {
   module.exports = { cursor, scroll, erase, beep };
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/packages/agent-data-migration/dist/legacy-desktop-migration.js
+// ../../packages/agent-data-migration/dist/legacy-desktop-migration.js
 var require_legacy_desktop_migration = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.LEGACY_DESKTOP_MIGRATION_VERSION = undefined;
@@ -1494,7 +1494,7 @@ var require_legacy_desktop_migration = __commonJS((exports) => {
   }
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/packages/agent-data-migration/dist/index.js
+// ../../packages/agent-data-migration/dist/index.js
 var require_dist = __commonJS((exports) => {
   var __createBinding = exports && exports.__createBinding || (Object.create ? function(o3, m3, k4, k22) {
     if (k22 === undefined)
@@ -1520,7 +1520,7 @@ var require_dist = __commonJS((exports) => {
   __exportStar(require_legacy_desktop_migration(), exports);
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/packages/agent-release/dist/layout.js
+// ../../packages/agent-release/dist/layout.js
 var require_layout = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.BundleLayoutError = exports.FORBIDDEN_CATALOG_PATHS = exports.MUTABLE_AGENT_PATH_SEGMENTS = exports.REQUIRED_COMMON_BUNDLE_PATHS = undefined;
@@ -1651,7 +1651,7 @@ var require_layout = __commonJS((exports) => {
   }
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/packages/agent-release/dist/activation.js
+// ../../packages/agent-release/dist/activation.js
 var require_activation = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.stageVersion = stageVersion;
@@ -1775,7 +1775,7 @@ var require_activation = __commonJS((exports) => {
   }
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/fflate@0.8.2/node_modules/fflate/lib/node.cjs
+// ../../node_modules/.pnpm/fflate@0.8.2/node_modules/fflate/lib/node.cjs
 var require_node = __commonJS((exports) => {
   var Worker;
   var workerAdd = ";var __w=require('worker_threads');__w.parentPort.on('message',function(m){onmessage({data:m})}),postMessage=function(m,t){__w.parentPort.postMessage(m,t)},close=process.exit;self=global";
@@ -4029,7 +4029,7 @@ var require_node = __commonJS((exports) => {
   exports.unzipSync = unzipSync;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/packages/agent-release/dist/contracts.js
+// ../../packages/agent-release/dist/contracts.js
 var require_contracts = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.AgentReleaseValidationError = exports.SUPPORTED_AGENT_TARGETS = exports.AGENT_LATEST_RELEASE_TAG = exports.AGENT_BUNDLE_LAYOUT_VERSION = exports.AGENT_ENVIRONMENT_CATALOG_SCHEMA_VERSION = exports.AGENT_RELEASE_MANIFEST_SCHEMA_VERSION = undefined;
@@ -4449,7 +4449,7 @@ var require_contracts = __commonJS((exports) => {
   }
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/packages/agent-release/dist/assembly.js
+// ../../packages/agent-release/dist/assembly.js
 var require_assembly = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.assembleAgentBundle = assembleAgentBundle;
@@ -4669,7 +4669,7 @@ var require_assembly = __commonJS((exports) => {
   }
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/packages/agent-release/dist/node-runtime.js
+// ../../packages/agent-release/dist/node-runtime.js
 var require_node_runtime = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.preparePinnedNodeRuntime = preparePinnedNodeRuntime;
@@ -4772,7 +4772,7 @@ var require_node_runtime = __commonJS((exports) => {
   }
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/packages/agent-release/dist/publication.js
+// ../../packages/agent-release/dist/publication.js
 var require_publication = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.createArtifactReceipt = createArtifactReceipt;
@@ -4946,7 +4946,7 @@ var require_publication = __commonJS((exports) => {
   }
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/packages/agent-release/dist/smoke.js
+// ../../packages/agent-release/dist/smoke.js
 var require_smoke = __commonJS((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.AgentBundleSmokeError = undefined;
@@ -5405,7 +5405,7 @@ ${detail}` : ""}`, { cause: error });
   }
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/packages/agent-release/dist/index.js
+// ../../packages/agent-release/dist/index.js
 var require_dist2 = __commonJS((exports) => {
   var __createBinding = exports && exports.__createBinding || (Object.create ? function(o3, m3, k4, k22) {
     if (k22 === undefined)
@@ -5437,7 +5437,7 @@ var require_dist2 = __commonJS((exports) => {
   __exportStar(require_smoke(), exports);
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/nodes/identity.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/nodes/identity.js
 var require_identity = __commonJS((exports) => {
   var ALIAS = Symbol.for("yaml.alias");
   var DOC = Symbol.for("yaml.document");
@@ -5491,7 +5491,7 @@ var require_identity = __commonJS((exports) => {
   exports.isSeq = isSeq;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/visit.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/visit.js
 var require_visit = __commonJS((exports) => {
   var identity = require_identity();
   var BREAK = Symbol("break visit");
@@ -5646,7 +5646,7 @@ var require_visit = __commonJS((exports) => {
   exports.visitAsync = visitAsync;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/doc/directives.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/doc/directives.js
 var require_directives = __commonJS((exports) => {
   var identity = require_identity();
   var visit = require_visit();
@@ -5798,7 +5798,7 @@ var require_directives = __commonJS((exports) => {
   exports.Directives = Directives;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/doc/anchors.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/doc/anchors.js
 var require_anchors = __commonJS((exports) => {
   var identity = require_identity();
   var visit = require_visit();
@@ -5860,7 +5860,7 @@ var require_anchors = __commonJS((exports) => {
   exports.findNewAnchor = findNewAnchor;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/doc/applyReviver.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/doc/applyReviver.js
 var require_applyReviver = __commonJS((exports) => {
   function applyReviver(reviver, obj, key, val) {
     if (val && typeof val === "object") {
@@ -5907,7 +5907,7 @@ var require_applyReviver = __commonJS((exports) => {
   exports.applyReviver = applyReviver;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/nodes/toJS.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/nodes/toJS.js
 var require_toJS = __commonJS((exports) => {
   var identity = require_identity();
   function toJS(value, arg, ctx) {
@@ -5934,7 +5934,7 @@ var require_toJS = __commonJS((exports) => {
   exports.toJS = toJS;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/nodes/Node.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/nodes/Node.js
 var require_Node = __commonJS((exports) => {
   var applyReviver = require_applyReviver();
   var identity = require_identity();
@@ -5971,7 +5971,7 @@ var require_Node = __commonJS((exports) => {
   exports.NodeBase = NodeBase;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/nodes/Alias.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/nodes/Alias.js
 var require_Alias = __commonJS((exports) => {
   var anchors = require_anchors();
   var visit = require_visit();
@@ -6079,7 +6079,7 @@ var require_Alias = __commonJS((exports) => {
   exports.Alias = Alias;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/nodes/Scalar.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/nodes/Scalar.js
 var require_Scalar = __commonJS((exports) => {
   var identity = require_identity();
   var Node = require_Node();
@@ -6107,7 +6107,7 @@ var require_Scalar = __commonJS((exports) => {
   exports.isScalarValue = isScalarValue;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/doc/createNode.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/doc/createNode.js
 var require_createNode = __commonJS((exports) => {
   var Alias = require_Alias();
   var identity = require_identity();
@@ -6179,7 +6179,7 @@ var require_createNode = __commonJS((exports) => {
   exports.createNode = createNode;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/nodes/Collection.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/nodes/Collection.js
 var require_Collection = __commonJS((exports) => {
   var createNode = require_createNode();
   var identity = require_identity();
@@ -6294,7 +6294,7 @@ var require_Collection = __commonJS((exports) => {
   exports.isEmptyPath = isEmptyPath;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/stringify/stringifyComment.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/stringify/stringifyComment.js
 var require_stringifyComment = __commonJS((exports) => {
   var stringifyComment = (str) => str.replace(/^(?!$)(?: $)?/gm, "#");
   function indentComment(comment, indent) {
@@ -6311,7 +6311,7 @@ var require_stringifyComment = __commonJS((exports) => {
   exports.stringifyComment = stringifyComment;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/stringify/foldFlowLines.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/stringify/foldFlowLines.js
 var require_foldFlowLines = __commonJS((exports) => {
   var FOLD_FLOW = "flow";
   var FOLD_BLOCK = "block";
@@ -6448,7 +6448,7 @@ ${indent}${text.slice(fold + 1, end2)}`;
   exports.foldFlowLines = foldFlowLines;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/stringify/stringifyString.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/stringify/stringifyString.js
 var require_stringifyString = __commonJS((exports) => {
   var Scalar = require_Scalar();
   var foldFlowLines = require_foldFlowLines();
@@ -6746,7 +6746,7 @@ ${indent}`);
   exports.stringifyString = stringifyString;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/stringify/stringify.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/stringify/stringify.js
 var require_stringify = __commonJS((exports) => {
   var anchors = require_anchors();
   var identity = require_identity();
@@ -6867,7 +6867,7 @@ ${ctx.indent}${str}`;
   exports.stringify = stringify;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/stringify/stringifyPair.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/stringify/stringifyPair.js
 var require_stringifyPair = __commonJS((exports) => {
   var identity = require_identity();
   var Scalar = require_Scalar();
@@ -7003,7 +7003,7 @@ ${ctx.indent}`;
   exports.stringifyPair = stringifyPair;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/log.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/log.js
 var require_log = __commonJS((exports) => {
   var node_process = __require("process");
   function debug(logLevel, ...messages) {
@@ -7022,7 +7022,7 @@ var require_log = __commonJS((exports) => {
   exports.warn = warn;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/yaml-1.1/merge.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/yaml-1.1/merge.js
 var require_merge = __commonJS((exports) => {
   var identity = require_identity();
   var Scalar = require_Scalar();
@@ -7076,7 +7076,7 @@ var require_merge = __commonJS((exports) => {
   exports.merge = merge;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/nodes/addPairToJSMap.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/nodes/addPairToJSMap.js
 var require_addPairToJSMap = __commonJS((exports) => {
   var log = require_log();
   var merge = require_merge();
@@ -7137,7 +7137,7 @@ var require_addPairToJSMap = __commonJS((exports) => {
   exports.addPairToJSMap = addPairToJSMap;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/nodes/Pair.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/nodes/Pair.js
 var require_Pair = __commonJS((exports) => {
   var createNode = require_createNode();
   var stringifyPair = require_stringifyPair();
@@ -7175,7 +7175,7 @@ var require_Pair = __commonJS((exports) => {
   exports.createPair = createPair;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/stringify/stringifyCollection.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/stringify/stringifyCollection.js
 var require_stringifyCollection = __commonJS((exports) => {
   var identity = require_identity();
   var stringify = require_stringify();
@@ -7327,7 +7327,7 @@ ${indent}${end}`;
   exports.stringifyCollection = stringifyCollection;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/nodes/YAMLMap.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/nodes/YAMLMap.js
 var require_YAMLMap = __commonJS((exports) => {
   var stringifyCollection = require_stringifyCollection();
   var addPairToJSMap = require_addPairToJSMap();
@@ -7454,7 +7454,7 @@ var require_YAMLMap = __commonJS((exports) => {
   exports.findPair = findPair;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/common/map.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/common/map.js
 var require_map = __commonJS((exports) => {
   var identity = require_identity();
   var YAMLMap = require_YAMLMap();
@@ -7473,7 +7473,7 @@ var require_map = __commonJS((exports) => {
   exports.map = map;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/nodes/YAMLSeq.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/nodes/YAMLSeq.js
 var require_YAMLSeq = __commonJS((exports) => {
   var createNode = require_createNode();
   var stringifyCollection = require_stringifyCollection();
@@ -7566,7 +7566,7 @@ var require_YAMLSeq = __commonJS((exports) => {
   exports.YAMLSeq = YAMLSeq;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/common/seq.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/common/seq.js
 var require_seq = __commonJS((exports) => {
   var identity = require_identity();
   var YAMLSeq = require_YAMLSeq();
@@ -7585,7 +7585,7 @@ var require_seq = __commonJS((exports) => {
   exports.seq = seq;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/common/string.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/common/string.js
 var require_string = __commonJS((exports) => {
   var stringifyString = require_stringifyString();
   var string = {
@@ -7601,7 +7601,7 @@ var require_string = __commonJS((exports) => {
   exports.string = string;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/common/null.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/common/null.js
 var require_null = __commonJS((exports) => {
   var Scalar = require_Scalar();
   var nullTag = {
@@ -7616,7 +7616,7 @@ var require_null = __commonJS((exports) => {
   exports.nullTag = nullTag;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/core/bool.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/core/bool.js
 var require_bool = __commonJS((exports) => {
   var Scalar = require_Scalar();
   var boolTag = {
@@ -7637,7 +7637,7 @@ var require_bool = __commonJS((exports) => {
   exports.boolTag = boolTag;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/stringify/stringifyNumber.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/stringify/stringifyNumber.js
 var require_stringifyNumber = __commonJS((exports) => {
   function stringifyNumber({ format, minFractionDigits, tag, value }) {
     if (typeof value === "bigint")
@@ -7661,7 +7661,7 @@ var require_stringifyNumber = __commonJS((exports) => {
   exports.stringifyNumber = stringifyNumber;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/core/float.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/core/float.js
 var require_float = __commonJS((exports) => {
   var Scalar = require_Scalar();
   var stringifyNumber = require_stringifyNumber();
@@ -7704,7 +7704,7 @@ var require_float = __commonJS((exports) => {
   exports.floatNaN = floatNaN;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/core/int.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/core/int.js
 var require_int = __commonJS((exports) => {
   var stringifyNumber = require_stringifyNumber();
   var intIdentify = (value) => typeof value === "bigint" || Number.isInteger(value);
@@ -7746,7 +7746,7 @@ var require_int = __commonJS((exports) => {
   exports.intOct = intOct;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/core/schema.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/core/schema.js
 var require_schema = __commonJS((exports) => {
   var map = require_map();
   var _null = require_null();
@@ -7771,7 +7771,7 @@ var require_schema = __commonJS((exports) => {
   exports.schema = schema;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/json/schema.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/json/schema.js
 var require_schema2 = __commonJS((exports) => {
   var Scalar = require_Scalar();
   var map = require_map();
@@ -7835,7 +7835,7 @@ var require_schema2 = __commonJS((exports) => {
   exports.schema = schema;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/yaml-1.1/binary.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/yaml-1.1/binary.js
 var require_binary = __commonJS((exports) => {
   var node_buffer = __require("buffer");
   var Scalar = require_Scalar();
@@ -7890,7 +7890,7 @@ var require_binary = __commonJS((exports) => {
   exports.binary = binary;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/yaml-1.1/pairs.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/yaml-1.1/pairs.js
 var require_pairs = __commonJS((exports) => {
   var identity = require_identity();
   var Pair = require_Pair();
@@ -7965,7 +7965,7 @@ ${cn.comment}` : item.comment;
   exports.resolvePairs = resolvePairs;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/yaml-1.1/omap.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/yaml-1.1/omap.js
 var require_omap = __commonJS((exports) => {
   var identity = require_identity();
   var toJS = require_toJS();
@@ -8037,7 +8037,7 @@ var require_omap = __commonJS((exports) => {
   exports.omap = omap;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/yaml-1.1/bool.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/yaml-1.1/bool.js
 var require_bool2 = __commonJS((exports) => {
   var Scalar = require_Scalar();
   function boolStringify({ value, source }, ctx) {
@@ -8066,7 +8066,7 @@ var require_bool2 = __commonJS((exports) => {
   exports.trueTag = trueTag;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/yaml-1.1/float.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/yaml-1.1/float.js
 var require_float2 = __commonJS((exports) => {
   var Scalar = require_Scalar();
   var stringifyNumber = require_stringifyNumber();
@@ -8112,7 +8112,7 @@ var require_float2 = __commonJS((exports) => {
   exports.floatNaN = floatNaN;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/yaml-1.1/int.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/yaml-1.1/int.js
 var require_int2 = __commonJS((exports) => {
   var stringifyNumber = require_stringifyNumber();
   var intIdentify = (value) => typeof value === "bigint" || Number.isInteger(value);
@@ -8188,7 +8188,7 @@ var require_int2 = __commonJS((exports) => {
   exports.intOct = intOct;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/yaml-1.1/set.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/yaml-1.1/set.js
 var require_set = __commonJS((exports) => {
   var identity = require_identity();
   var Pair = require_Pair();
@@ -8271,7 +8271,7 @@ var require_set = __commonJS((exports) => {
   exports.set = set;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/yaml-1.1/timestamp.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/yaml-1.1/timestamp.js
 var require_timestamp = __commonJS((exports) => {
   var stringifyNumber = require_stringifyNumber();
   function parseSexagesimal(str, asBigInt) {
@@ -8353,7 +8353,7 @@ var require_timestamp = __commonJS((exports) => {
   exports.timestamp = timestamp;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/yaml-1.1/schema.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/yaml-1.1/schema.js
 var require_schema3 = __commonJS((exports) => {
   var map = require_map();
   var _null = require_null();
@@ -8394,7 +8394,7 @@ var require_schema3 = __commonJS((exports) => {
   exports.schema = schema;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/tags.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/tags.js
 var require_tags = __commonJS((exports) => {
   var map = require_map();
   var _null = require_null();
@@ -8485,7 +8485,7 @@ var require_tags = __commonJS((exports) => {
   exports.getTags = getTags;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/Schema.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/Schema.js
 var require_Schema = __commonJS((exports) => {
   var identity = require_identity();
   var map = require_map();
@@ -8515,7 +8515,7 @@ var require_Schema = __commonJS((exports) => {
   exports.Schema = Schema;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/stringify/stringifyDocument.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/stringify/stringifyDocument.js
 var require_stringifyDocument = __commonJS((exports) => {
   var identity = require_identity();
   var stringify = require_stringify();
@@ -8595,7 +8595,7 @@ var require_stringifyDocument = __commonJS((exports) => {
   exports.stringifyDocument = stringifyDocument;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/doc/Document.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/doc/Document.js
 var require_Document = __commonJS((exports) => {
   var Alias = require_Alias();
   var Collection = require_Collection();
@@ -8830,7 +8830,7 @@ var require_Document = __commonJS((exports) => {
   exports.Document = Document;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/errors.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/errors.js
 var require_errors = __commonJS((exports) => {
   class YAMLError extends Error {
     constructor(name, pos, code, message) {
@@ -8895,7 +8895,7 @@ ${pointer}
   exports.prettifyError = prettifyError;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/resolve-props.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/resolve-props.js
 var require_resolve_props = __commonJS((exports) => {
   function resolveProps(tokens, { flow, indicator, next, offset, onError, parentIndent, startOnNewline }) {
     let spaceBefore = false;
@@ -9025,7 +9025,7 @@ var require_resolve_props = __commonJS((exports) => {
   exports.resolveProps = resolveProps;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/util-contains-newline.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/util-contains-newline.js
 var require_util_contains_newline = __commonJS((exports) => {
   function containsNewline(key) {
     if (!key)
@@ -9065,7 +9065,7 @@ var require_util_contains_newline = __commonJS((exports) => {
   exports.containsNewline = containsNewline;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/util-flow-indent-check.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/util-flow-indent-check.js
 var require_util_flow_indent_check = __commonJS((exports) => {
   var utilContainsNewline = require_util_contains_newline();
   function flowIndentCheck(indent, fc, onError) {
@@ -9080,7 +9080,7 @@ var require_util_flow_indent_check = __commonJS((exports) => {
   exports.flowIndentCheck = flowIndentCheck;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/util-map-includes.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/util-map-includes.js
 var require_util_map_includes = __commonJS((exports) => {
   var identity = require_identity();
   function mapIncludes(ctx, items, search) {
@@ -9093,7 +9093,7 @@ var require_util_map_includes = __commonJS((exports) => {
   exports.mapIncludes = mapIncludes;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/resolve-block-map.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/resolve-block-map.js
 var require_resolve_block_map = __commonJS((exports) => {
   var Pair = require_Pair();
   var YAMLMap = require_YAMLMap();
@@ -9200,7 +9200,7 @@ var require_resolve_block_map = __commonJS((exports) => {
   exports.resolveBlockMap = resolveBlockMap;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/resolve-block-seq.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/resolve-block-seq.js
 var require_resolve_block_seq = __commonJS((exports) => {
   var YAMLSeq = require_YAMLSeq();
   var resolveProps = require_resolve_props();
@@ -9248,7 +9248,7 @@ var require_resolve_block_seq = __commonJS((exports) => {
   exports.resolveBlockSeq = resolveBlockSeq;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/resolve-end.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/resolve-end.js
 var require_resolve_end = __commonJS((exports) => {
   function resolveEnd(end, offset, reqSpace, onError) {
     let comment = "";
@@ -9288,7 +9288,7 @@ var require_resolve_end = __commonJS((exports) => {
   exports.resolveEnd = resolveEnd;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/resolve-flow-collection.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/resolve-flow-collection.js
 var require_resolve_flow_collection = __commonJS((exports) => {
   var identity = require_identity();
   var Pair = require_Pair();
@@ -9479,7 +9479,7 @@ var require_resolve_flow_collection = __commonJS((exports) => {
   exports.resolveFlowCollection = resolveFlowCollection;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/compose-collection.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/compose-collection.js
 var require_compose_collection = __commonJS((exports) => {
   var identity = require_identity();
   var Scalar = require_Scalar();
@@ -9541,7 +9541,7 @@ var require_compose_collection = __commonJS((exports) => {
   exports.composeCollection = composeCollection;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/resolve-block-scalar.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/resolve-block-scalar.js
 var require_resolve_block_scalar = __commonJS((exports) => {
   var Scalar = require_Scalar();
   function resolveBlockScalar(ctx, scalar, onError) {
@@ -9734,7 +9734,7 @@ var require_resolve_block_scalar = __commonJS((exports) => {
   exports.resolveBlockScalar = resolveBlockScalar;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/resolve-flow-scalar.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/resolve-flow-scalar.js
 var require_resolve_flow_scalar = __commonJS((exports) => {
   var Scalar = require_Scalar();
   var resolveEnd = require_resolve_end();
@@ -9950,7 +9950,7 @@ var require_resolve_flow_scalar = __commonJS((exports) => {
   exports.resolveFlowScalar = resolveFlowScalar;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/compose-scalar.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/compose-scalar.js
 var require_compose_scalar = __commonJS((exports) => {
   var identity = require_identity();
   var Scalar = require_Scalar();
@@ -10028,7 +10028,7 @@ var require_compose_scalar = __commonJS((exports) => {
   exports.composeScalar = composeScalar;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/util-empty-scalar-position.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/util-empty-scalar-position.js
 var require_util_empty_scalar_position = __commonJS((exports) => {
   function emptyScalarPosition(offset, before, pos) {
     if (before) {
@@ -10055,7 +10055,7 @@ var require_util_empty_scalar_position = __commonJS((exports) => {
   exports.emptyScalarPosition = emptyScalarPosition;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/compose-node.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/compose-node.js
 var require_compose_node = __commonJS((exports) => {
   var Alias = require_Alias();
   var identity = require_identity();
@@ -10158,7 +10158,7 @@ var require_compose_node = __commonJS((exports) => {
   exports.composeNode = composeNode;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/compose-doc.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/compose-doc.js
 var require_compose_doc = __commonJS((exports) => {
   var Document = require_Document();
   var composeNode = require_compose_node();
@@ -10198,7 +10198,7 @@ var require_compose_doc = __commonJS((exports) => {
   exports.composeDoc = composeDoc;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/composer.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/composer.js
 var require_composer = __commonJS((exports) => {
   var node_process = __require("process");
   var directives = require_directives();
@@ -10387,7 +10387,7 @@ ${end.comment}` : end.comment;
   exports.Composer = Composer;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/parse/cst-scalar.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/parse/cst-scalar.js
 var require_cst_scalar = __commonJS((exports) => {
   var resolveBlockScalar = require_resolve_block_scalar();
   var resolveFlowScalar = require_resolve_flow_scalar();
@@ -10577,7 +10577,7 @@ var require_cst_scalar = __commonJS((exports) => {
   exports.setScalarValue = setScalarValue;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/parse/cst-stringify.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/parse/cst-stringify.js
 var require_cst_stringify = __commonJS((exports) => {
   var stringify = (cst) => ("type" in cst) ? stringifyToken(cst) : stringifyItem(cst);
   function stringifyToken(token) {
@@ -10635,7 +10635,7 @@ var require_cst_stringify = __commonJS((exports) => {
   exports.stringify = stringify;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/parse/cst-visit.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/parse/cst-visit.js
 var require_cst_visit = __commonJS((exports) => {
   var BREAK = Symbol("break visit");
   var SKIP = Symbol("skip children");
@@ -10694,7 +10694,7 @@ var require_cst_visit = __commonJS((exports) => {
   exports.visit = visit;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/parse/cst.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/parse/cst.js
 var require_cst = __commonJS((exports) => {
   var cstScalar = require_cst_scalar();
   var cstStringify = require_cst_stringify();
@@ -10795,7 +10795,7 @@ var require_cst = __commonJS((exports) => {
   exports.tokenType = tokenType;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/parse/lexer.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/parse/lexer.js
 var require_lexer = __commonJS((exports) => {
   var cst = require_cst();
   function isEmpty(ch) {
@@ -11381,7 +11381,7 @@ var require_lexer = __commonJS((exports) => {
   exports.Lexer = Lexer;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/parse/line-counter.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/parse/line-counter.js
 var require_line_counter = __commonJS((exports) => {
   class LineCounter {
     constructor() {
@@ -11409,7 +11409,7 @@ var require_line_counter = __commonJS((exports) => {
   exports.LineCounter = LineCounter;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/parse/parser.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/parse/parser.js
 var require_parser = __commonJS((exports) => {
   var node_process = __require("process");
   var cst = require_cst();
@@ -12258,7 +12258,7 @@ var require_parser = __commonJS((exports) => {
   exports.Parser = Parser;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/public-api.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/public-api.js
 var require_public_api = __commonJS((exports) => {
   var composer = require_composer();
   var Document = require_Document();
@@ -12352,7 +12352,7 @@ var require_public_api = __commonJS((exports) => {
   exports.stringify = stringify;
 });
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/consola@3.4.2/node_modules/consola/dist/core.mjs
+// ../../node_modules/.pnpm/consola@3.4.2/node_modules/consola/dist/core.mjs
 var LogLevels = {
   silent: Number.NEGATIVE_INFINITY,
   fatal: 0,
@@ -12748,7 +12748,7 @@ Consola.prototype.resume = Consola.prototype.resumeLogs;
 function createConsola(options = {}) {
   return new Consola(options);
 }
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/consola@3.4.2/node_modules/consola/dist/shared/consola.DRwqZj3T.mjs
+// ../../node_modules/.pnpm/consola@3.4.2/node_modules/consola/dist/shared/consola.DRwqZj3T.mjs
 import { formatWithOptions } from "node:util";
 import { sep } from "node:path";
 function parseStack(stack, message) {
@@ -12825,10 +12825,10 @@ ${indent}`);
   }
 }
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/consola@3.4.2/node_modules/consola/dist/index.mjs
+// ../../node_modules/.pnpm/consola@3.4.2/node_modules/consola/dist/index.mjs
 import g$1 from "node:process";
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/consola@3.4.2/node_modules/consola/dist/shared/consola.DXBYu-KD.mjs
+// ../../node_modules/.pnpm/consola@3.4.2/node_modules/consola/dist/shared/consola.DXBYu-KD.mjs
 import * as tty from "node:tty";
 var {
   env = {},
@@ -13041,7 +13041,7 @@ function box(text, _opts = {}) {
 `);
 }
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/consola@3.4.2/node_modules/consola/dist/index.mjs
+// ../../node_modules/.pnpm/consola@3.4.2/node_modules/consola/dist/index.mjs
 var r2 = Object.create(null);
 var i = (e2) => globalThis.process?.env || import.meta.env || globalThis.Deno?.env.toObject() || globalThis.__env__ || (e2 ? r2 : globalThis);
 var o2 = new Proxy(r2, { get(e2, s) {
@@ -13324,7 +13324,7 @@ function _getDefaultLogLevel() {
   return LogLevels.info;
 }
 var consola = createConsola2();
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/citty@0.1.6/node_modules/citty/dist/index.mjs
+// ../../node_modules/.pnpm/citty@0.1.6/node_modules/citty/dist/index.mjs
 function toArray(val) {
   if (Array.isArray(val)) {
     return val;
@@ -13813,7 +13813,7 @@ function getCommandHelpAppendixProvider(command) {
   return helpAppendixByCommand.get(command);
 }
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/@clack+core@0.3.5/node_modules/@clack/core/dist/index.mjs
+// ../../node_modules/.pnpm/@clack+core@0.3.5/node_modules/@clack/core/dist/index.mjs
 var import_sisteransi = __toESM(require_src(), 1);
 var import_picocolors = __toESM(require_picocolors(), 1);
 import { stdin as $, stdout as k2 } from "node:process";
@@ -14249,7 +14249,7 @@ function OD({ input: e2 = $, output: u3 = k2, overwrite: F3 = true, hideCursor: 
   };
 }
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/@clack+prompts@0.8.2/node_modules/@clack/prompts/dist/index.mjs
+// ../../node_modules/.pnpm/@clack+prompts@0.8.2/node_modules/@clack/prompts/dist/index.mjs
 var import_picocolors2 = __toESM(require_picocolors(), 1);
 var import_sisteransi2 = __toESM(require_src(), 1);
 import h2 from "node:process";
@@ -15688,7 +15688,7 @@ import {
 import { tmpdir } from "node:os";
 import { join as join7, resolve as resolve3, sep as sep2 } from "node:path";
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/fflate@0.8.2/node_modules/fflate/esm/index.mjs
+// ../../node_modules/.pnpm/fflate@0.8.2/node_modules/fflate/esm/index.mjs
 import { createRequire as createRequire2 } from "module";
 var require2 = createRequire2("/");
 var Worker;
@@ -17845,7 +17845,7 @@ import { join as join18 } from "node:path";
 import { lstat, readdir as readdir3, readFile as readFile8, realpath as realpath2, stat as stat5 } from "node:fs/promises";
 import { isAbsolute, join as join11, relative, resolve as resolve4, sep as sep4 } from "node:path";
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/index.js
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/index.js
 var composer = require_composer();
 var Document = require_Document();
 var Schema = require_Schema();
@@ -18929,7 +18929,7 @@ function isMissingFileError(error) {
 // src/infra/codex-toolkit-mcp-policy.ts
 import { readFile as readFile13 } from "node:fs/promises";
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/error.js
+// ../../node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/error.js
 /*!
  * Copyright (c) Squirrel Chat et al., All rights reserved.
  * SPDX-License-Identifier: BSD-3-Clause
@@ -18999,7 +18999,7 @@ ${codeblock}`, options);
   }
 }
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/util.js
+// ../../node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/util.js
 /*!
  * Copyright (c) Squirrel Chat et al., All rights reserved.
  * SPDX-License-Identifier: BSD-3-Clause
@@ -19112,7 +19112,7 @@ function getStringEnd(str, seek) {
   return seek;
 }
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/date.js
+// ../../node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/date.js
 /*!
  * Copyright (c) Squirrel Chat et al., All rights reserved.
  * SPDX-License-Identifier: BSD-3-Clause
@@ -19232,7 +19232,7 @@ class TomlDate extends Date {
   }
 }
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/primitive.js
+// ../../node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/primitive.js
 /*!
  * Copyright (c) Squirrel Chat et al., All rights reserved.
  * SPDX-License-Identifier: BSD-3-Clause
@@ -19404,7 +19404,7 @@ function parseValue(value, toml, ptr, integersAsBigInt) {
   return date;
 }
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/extract.js
+// ../../node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/extract.js
 /*!
  * Copyright (c) Squirrel Chat et al., All rights reserved.
  * SPDX-License-Identifier: BSD-3-Clause
@@ -19499,7 +19499,7 @@ function extractValue(str, ptr, end, depth, integersAsBigInt) {
   ];
 }
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/struct.js
+// ../../node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/struct.js
 /*!
  * Copyright (c) Squirrel Chat et al., All rights reserved.
  * SPDX-License-Identifier: BSD-3-Clause
@@ -19676,7 +19676,7 @@ function parseArray(str, ptr, depth, integersAsBigInt) {
   return [res, ptr];
 }
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/parse.js
+// ../../node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/parse.js
 /*!
  * Copyright (c) Squirrel Chat et al., All rights reserved.
  * SPDX-License-Identifier: BSD-3-Clause
@@ -19817,7 +19817,7 @@ function parse(toml, { maxDepth = 1000, integersAsBigInt } = {}) {
   return res;
 }
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/stringify.js
+// ../../node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/stringify.js
 /*!
  * Copyright (c) Squirrel Chat et al., All rights reserved.
  * SPDX-License-Identifier: BSD-3-Clause
@@ -19991,7 +19991,7 @@ function stringify(obj, { maxDepth = 1000, numbersAsFloat = false } = {}) {
   return str;
 }
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/index.js
+// ../../node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/index.js
 /*!
  * Copyright (c) Squirrel Chat et al., All rights reserved.
  * SPDX-License-Identifier: BSD-3-Clause
@@ -22357,7 +22357,7 @@ import { access as access3, readFile as readFile21, realpath as realpath3 } from
 import { dirname as dirname17, isAbsolute as isAbsolute4, join as join24, resolve as resolve11 } from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/valibot@1.3.1_typescript@6.0.3/node_modules/valibot/dist/index.mjs
+// ../../node_modules/.pnpm/valibot@1.3.1_typescript@6.0.3/node_modules/valibot/dist/index.mjs
 var store$4;
 function getGlobalConfig(config$1) {
   return {
@@ -27142,7 +27142,7 @@ var dotfilesCommand = createDotfilesCommand();
 // src/command/run-scripts.command.ts
 var import_picocolors9 = __toESM(require_picocolors(), 1);
 
-// ../../../../../../../.codex/worktrees/b16a/CthuTool/node_modules/.pnpm/neverthrow@8.2.0/node_modules/neverthrow/dist/index.cjs.js
+// ../../node_modules/.pnpm/neverthrow@8.2.0/node_modules/neverthrow/dist/index.cjs.js
 var defaultErrorConfig = {
   withStackTrace: false
 };
