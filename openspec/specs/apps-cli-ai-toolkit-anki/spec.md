@@ -2,35 +2,35 @@
 
 ## Purpose
 
-Connect Codex users of Cthu AI Toolkit to the remote Anki collection and keep note operations coordinated with AnkiWeb synchronization.
+Connect ChatGPT Desktop users of Cthu AI Toolkit to the remote Anki collection and keep note operations coordinated with AnkiWeb synchronization.
 
 ## Requirements
 
-### Requirement: Codex Toolkit packages the Anki binding and skill
+### Requirement: ChatGPT Desktop Toolkit packages the Anki binding and skill
 
-The Toolkit SHALL declare Anki as an independently maintained MCP named `anki` with a Codex-only target list. The Codex package SHALL include that MCP and the existing `anki` skill that requires it, under the existing Toolkit Codex plugin identity. The MCP definition SHALL reference `mcp.anki.url` and resolve the address from the user's saved CHC configuration while planning Codex distribution. The endpoint SHALL be materialized in the generated local Codex plugin configuration. Tracked Toolkit source, distribution previews, routine output, receipts, and non-Codex packages SHALL exclude the resolved address.
+The Toolkit SHALL declare Anki as an independently maintained MCP named `anki` with a desktop-only target list. The ChatGPT Desktop package SHALL include that MCP and the existing `anki` skill that requires it, under the Toolkit desktop plugin identity. The MCP definition SHALL reference `mcp.anki.url` and resolve the address from the user's saved CHC configuration while planning ChatGPT Desktop distribution. The endpoint SHALL be materialized in the generated local ChatGPT Desktop plugin configuration. Tracked Toolkit source, distribution previews, routine output, receipts, and non-desktop packages SHALL exclude the resolved address.
 
-#### Scenario: The Codex plugin discovers its bundled Anki tools
+#### Scenario: The ChatGPT Desktop plugin discovers its bundled Anki tools
 
-- **WHEN** an address is saved and `cthu-ai-toolkit-codex` is installed in a Codex profile without a user-level Anki MCP connection
-- **THEN** Codex can load the plugin's `anki` skill and its bundled remote Anki tools at the configured endpoint
+- **WHEN** an address is saved and `cthu-ai-toolkit-chatgpt-desktop` is installed in a ChatGPT Desktop profile without a user-level Anki MCP connection
+- **THEN** ChatGPT Desktop can load the plugin's `anki` skill and its bundled remote Anki tools at the configured endpoint
 - **AND** the plugin exposes the allowlisted connection, sync, query, note creation and editing, tag, and card move tools
 
 #### Scenario: The local address is missing
 
-- **WHEN** Codex distribution or its preview plans the Anki MCP with an unset or invalid `mcp.anki.url`
-- **THEN** the CLI reports which key to set and leaves Codex artifacts and the existing installation untouched
+- **WHEN** ChatGPT Desktop distribution or its preview plans the Anki MCP with an unset or invalid `mcp.anki.url`
+- **THEN** the CLI reports which key to set and leaves ChatGPT Desktop artifacts and the existing installation untouched
 - **AND** other selected targets continue independently and have no Anki configuration dependency
 
 #### Scenario: The user changes the address
 
-- **WHEN** a user saves a different valid Anki URL and distributes Codex again
+- **WHEN** a user saves a different valid Anki URL and distributes ChatGPT Desktop again
 - **THEN** the installed Toolkit Anki connection uses the new address under the same plugin identity, even if the Toolkit version is unchanged
 
 #### Scenario: Other targets and existing plugins retain their configuration
 
-- **WHEN** the Toolkit plans all targets or installs the Codex update alongside existing plugins
-- **THEN** the `anki` skill and binding appear only in the Codex Toolkit package
+- **WHEN** the Toolkit plans all targets or installs the ChatGPT Desktop update alongside existing plugins
+- **THEN** the `anki` skill and binding appear only in the ChatGPT Desktop Toolkit package
 - **AND** the configuration and installation of `cthu-codex`, `cthu-chat`, and the user-level `anki_shadowsnexus` connection remain intact
 
 ### Requirement: Anki operations establish a synchronized starting point
@@ -78,7 +78,7 @@ The `anki` skill SHALL resolve the deck, note type and fields before creating a 
 
 ### Requirement: Anki supports card queries and targeted organization
 
-The Codex Anki allowlist SHALL include `find_cards`, `get_cards_info`, `cards_to_notes`, `are_due`, `are_suspended`, `get_all_tags`, `add_tags`, `remove_tags`, and `change_deck`. The Toolkit SHALL keep note, deck, media, and model-field deletion tools outside the allowlist. The skill SHALL apply its existing synchronization preflight to these operations and immediately synchronize confirmed tag writes and card moves.
+The ChatGPT Desktop Anki allowlist SHALL include `find_cards`, `get_cards_info`, `cards_to_notes`, `are_due`, `are_suspended`, `get_all_tags`, `add_tags`, `remove_tags`, and `change_deck`. The Toolkit SHALL keep note, deck, media, and model-field deletion tools outside the allowlist. The skill SHALL apply its existing synchronization preflight to these operations and immediately synchronize confirmed tag writes and card moves.
 
 #### Scenario: Inspecting card and tag information
 

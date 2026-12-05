@@ -17994,13 +17994,25 @@ async function updateAnkiUrl(home, value) {
 var toolkitId = "cthu-ai-toolkit";
 var toolkitName = "Cthu AI Toolkit";
 var toolkitTargets = [
-  "codex",
-  "chatgpt",
+  "chatgpt-desktop",
+  "chatgpt-web",
   "antigravity",
   "hermes",
   "claude-3p",
   "deepseek-harness"
 ];
+var toolkitTargetLabels = {
+  "chatgpt-desktop": "ChatGPT Desktop",
+  "chatgpt-web": "ChatGPT Web",
+  antigravity: "Antigravity",
+  hermes: "Hermes",
+  "claude-3p": "Claude Desktop (3P)",
+  "deepseek-harness": "DeepSeek Harness"
+};
+var legacyToolkitTargets = {
+  "chatgpt-desktop": "codex",
+  "chatgpt-web": "chatgpt"
+};
 var identifier = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 var releaseVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 var distributionFile = "distribution.yaml";
@@ -18025,10 +18037,13 @@ function strings(value, label) {
   }
   return value;
 }
+function resolveToolkitTarget(name) {
+  return toolkitTargets.find((candidate) => candidate === name || legacyToolkitTargets[candidate] === name);
+}
 function selectToolkitTargets(value) {
   if (value === "all")
     return toolkitTargets;
-  const target = toolkitTargets.find((candidate) => candidate === value);
+  const target = typeof value === "string" ? resolveToolkitTarget(value) : undefined;
   if (target)
     return [target];
   throw new Error(`Use --target with all or one of ${toolkitTargets.join(", ")}`);
@@ -18036,8 +18051,8 @@ function selectToolkitTargets(value) {
 function isToolkitReleaseVersion(value) {
   return typeof value === "string" && releaseVersion.test(value);
 }
-function chatgptToolkitArchivePath(state, version) {
-  return resolve4(state, "artifacts", version, "chatgpt", `${toolkitId}-chatgpt-${version}.zip`);
+function chatgptToolkitArchivePath(state, version, target = "chatgpt-web") {
+  return resolve4(state, "artifacts", version, target, `${toolkitId}-${target}-${version}.zip`);
 }
 async function readToolkitRelease(root) {
   const manifest = requiredRecord($parse(await readFile8(join11(root, "toolkit.yaml"), "utf8")), "toolkit.yaml");
@@ -18128,14 +18143,19 @@ async function readDistributions(sourceRoot, kind, read) {
       if (!identifier.test(name))
         throw new Error(`Invalid component name: ${name}`);
       const definition = await readDeclaration(directory, distributionFile);
-      const targets = strings(definition.targets, "targets");
-      if (targets.length === 0)
+      const names2 = strings(definition.targets, "targets");
+      if (names2.length === 0)
         throw new Error("targets must select at least one target");
-      for (const target of targets) {
-        if (!toolkitTargets.some((candidate) => candidate === target))
-          throw new Error(`Unknown target: ${target}`);
+      const targets = new Set;
+      for (const name2 of names2) {
+        const target = resolveToolkitTarget(name2);
+        if (!target)
+          throw new Error(`Unknown target: ${name2}`);
+        if (targets.has(target))
+          throw new Error(`targets contains duplicate entry: ${target}`);
+        targets.add(target);
       }
-      components.push(await read(name, directory, targets, definition));
+      components.push(await read(name, directory, [...targets], definition));
     } catch (error) {
       throw new Error(`${path}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
     }
@@ -18160,7 +18180,7 @@ async function planToolkitTarget(release, target, paths) {
   const selections = release.skills.filter((skill) => skill.targets.includes(target));
   const mcp = release.mcp.filter((server) => server.targets.includes(target));
   const bindingNames = new Set(mcp.map(({ name }) => name));
-  if (target !== "codex" && mcp.length)
+  if (target !== "chatgpt-desktop" && mcp.length)
     throw new Error(`${target} binding adapter is unavailable for ${[...bindingNames].join(", ")}`);
   const files = {};
   const skills = [];
@@ -18200,22 +18220,26 @@ async function planToolkitTarget(release, target, paths) {
       throw new Error(required);
     codexBindings[name] = { url, enabledTools };
   }
-  const pluginId = target === "codex" || target === "chatgpt" ? `${toolkitId}-${target}` : toolkitId;
+  const pluginIds = {
+    "chatgpt-desktop": `${toolkitId}-chatgpt-desktop`,
+    "chatgpt-web": `${toolkitId}-chatgpt`
+  };
+  const pluginId = target === "chatgpt-desktop" || target === "chatgpt-web" ? pluginIds[target] : toolkitId;
   if (target === "claude-3p" && skills.length && !paths.claudeRoot)
     throw new Error("The Claude 3P deployment target requires Windows");
   const parent = resolve4(paths.state, "artifacts", release.version, target);
-  const directory = target === "codex" ? join11(parent, "codex", "plugins", pluginId) : join11(parent, pluginId);
+  const directory = target === "chatgpt-desktop" ? join11(parent, "codex", "plugins", pluginId) : join11(parent, pluginId);
   const artifacts = {
-    codex: parent,
-    chatgpt: chatgptToolkitArchivePath(paths.state, release.version),
+    "chatgpt-desktop": parent,
+    "chatgpt-web": chatgptToolkitArchivePath(paths.state, release.version),
     antigravity: directory,
     hermes: join11(paths.state, "hermes", pluginId),
     "claude-3p": directory,
     "deepseek-harness": join11(parent, `${pluginId}-${release.version}.tgz`)
   };
   const destinations = {
-    codex: join11(paths.home, ".codex", "plugins", "cache", "personal", pluginId),
-    chatgpt: `Private ChatGPT account plugin (${pluginId})`,
+    "chatgpt-desktop": join11(paths.home, ".codex", "plugins", "cache", "personal", pluginId),
+    "chatgpt-web": `Private ChatGPT Web plugin (${pluginId})`,
     antigravity: join11(paths.home, ".gemini", "config", "plugins", pluginId),
     hermes: join11(process.env.HERMES_HOME || join11(paths.home, ".hermes"), "plugins", pluginId),
     "claude-3p": paths.claudeRoot ? join11(paths.claudeRoot, pluginId) : "",
@@ -18385,11 +18409,12 @@ function removedChatgptSkillPaths(previous, plan) {
 async function buildToolkitPackage(plan, source) {
   const files = { ...plan.files };
   const manifest = { name: plan.pluginId, version: plan.version, description };
+  const displayName = `${toolkitName} · ${toolkitTargetLabels[plan.target]}`;
   const add = (path, data) => {
     files[path] = strToU8(toolkitJson(data));
   };
   switch (plan.target) {
-    case "codex": {
+    case "chatgpt-desktop": {
       const mcpServers = Object.fromEntries(Object.entries(plan.codexBindings).map(([name, binding]) => [
         name,
         { url: binding.url }
@@ -18401,18 +18426,18 @@ async function buildToolkitPackage(plan, source) {
         ...manifest,
         ...plan.skills.length ? { skills: "./skills/" } : {},
         ...hasMcp ? { mcpServers: "./.mcp.json" } : {},
-        interface: { displayName: toolkitName, shortDescription: description }
+        interface: { displayName, shortDescription: description }
       });
       break;
     }
-    case "chatgpt":
+    case "chatgpt-web":
       add("plugin.json", {
         $schema: portableSchema,
         ...manifest,
         extensions: {
           "com.openai": {
             interface: {
-              displayName: toolkitName,
+              displayName,
               shortDescription: "CthuTool workflows"
             }
           }
@@ -18456,7 +18481,7 @@ async function buildToolkitPackage(plan, source) {
       files["provider.mjs"] = await readFile10(join13(source, "deepseek-harness", "provider.mjs"));
       break;
   }
-  if (plan.target === "chatgpt") {
+  if (plan.target === "chatgpt-web") {
     const members2 = {};
     for (const [path, data] of Object.entries(files)) {
       members2[`${plan.pluginId}/${path}`] = [
@@ -20352,7 +20377,7 @@ async function installDsh(plan, paths, run) {
 async function installToolkitTarget(plan, source, paths, run = hostRunner(paths.home)) {
   await buildToolkitPackage(plan, source);
   switch (plan.target) {
-    case "codex": {
+    case "chatgpt-desktop": {
       const codexPaths = createCodexConfigPaths({
         repoRoot: plan.artifact,
         homeRoot: paths.home
@@ -20360,14 +20385,14 @@ async function installToolkitTarget(plan, source, paths, run = hostRunner(paths.
       await configureCodexToolkitMcpPolicy(join17(codexPaths.localCodexRoot, "config.toml"), `${plan.pluginId}@personal`, plan.codexBindings);
       const result = await installRepositoryCodexPlugins(codexPaths);
       if (result.syncedPluginCaches.length !== 1 || result.syncedPluginCaches[0].name !== plan.pluginId) {
-        throw new Error("The Codex installer did not report exactly one toolkit cache");
+        throw new Error("The ChatGPT Desktop installer did not report exactly one toolkit cache");
       }
       return { status: "installed" };
     }
-    case "chatgpt":
+    case "chatgpt-web":
       return {
         status: "pending_publication",
-        detail: "Publish this ZIP to the private toolkit plugin through Plugin Creator."
+        detail: "Publish this ZIP to the private ChatGPT Web toolkit plugin through Plugin Creator."
       };
     case "antigravity":
       return installAntigravity(plan, run);
@@ -20438,14 +20463,6 @@ function wrapTerminalText(value, width) {
 }
 
 // src/command/ai-toolkit-output.ts
-var targetLabels = {
-  codex: "Codex",
-  chatgpt: "ChatGPT Desktop / ChatGPT Web",
-  antigravity: "Antigravity",
-  hermes: "Hermes",
-  "claude-3p": "Claude Desktop (3P)",
-  "deepseek-harness": "DeepSeek Harness"
-};
 var statuses = {
   installed: ["● Installed", "green"],
   published: ["● Published", "green"],
@@ -20460,7 +20477,7 @@ function formatToolkitStatus(rows, source, options = {}) {
   const c4 = import_picocolors3.default.createColors(options.color ?? (process.stdout.isTTY === true && import_picocolors3.default.isColorSupported));
   const width = Math.max(16, Math.min(options.columns || process.stdout.columns || 96, 104));
   const headings = ["Target", "Last result", "Version", "Current package"];
-  const targetWidth = Math.max(...Object.values(targetLabels).map(displayWidth));
+  const targetWidth = Math.max(...Object.values(toolkitTargetLabels).map(displayWidth));
   const widths = [targetWidth, 23, 9, width - targetWidth - 38];
   const wide = widths[3] >= displayWidth(headings[3]);
   const release2 = "release" in source ? source.release : undefined;
@@ -20490,7 +20507,7 @@ function formatToolkitStatus(rows, source, options = {}) {
     const status = String(result.status);
     const [label, tone] = Object.hasOwn(statuses, status) ? statuses[status] : ["? Unknown", "dim"];
     const version = typeof result.version === "string" ? terminalText(result.version) : "—";
-    const name = targetLabels[target];
+    const name = toolkitTargetLabels[target];
     const skills = release2?.skills.filter((skill) => skill.targets.includes(target)).length;
     const mcp = release2?.mcp.filter((server) => server.targets.includes(target)).length;
     const contents = [
@@ -20562,28 +20579,34 @@ async function chatgptUpdateFor(plan, state) {
   const receipt = await readOptionalRecord(join18(state, "chatgpt-publication.json"));
   if (!isToolkitReleaseVersion(receipt?.version) || receipt.version === plan.version || typeof receipt.archiveSha256 !== "string" || typeof receipt.accountPluginId !== "string" || typeof receipt.releaseId !== "string")
     return;
-  const path = chatgptToolkitArchivePath(state, receipt.version);
-  let previous;
-  try {
-    previous = await readFile16(path);
-  } catch (error) {
-    if (toolkitMissing(error))
-      return;
-    throw error;
+  for (const archiveTarget of ["chatgpt-web", "chatgpt"]) {
+    const path = chatgptToolkitArchivePath(state, receipt.version, archiveTarget);
+    let previous;
+    try {
+      previous = await readFile16(path);
+    } catch (error) {
+      if (toolkitMissing(error))
+        continue;
+      throw error;
+    }
+    if (createHash2("sha256").update(previous).digest("hex") === receipt.archiveSha256) {
+      return {
+        accountPluginId: receipt.accountPluginId,
+        previousReleaseId: receipt.releaseId,
+        deletePaths: removedChatgptSkillPaths(previous, plan)
+      };
+    }
   }
-  if (createHash2("sha256").update(previous).digest("hex") !== receipt.archiveSha256)
-    return;
-  return {
-    accountPluginId: receipt.accountPluginId,
-    previousReleaseId: receipt.releaseId,
-    deletePaths: removedChatgptSkillPaths(previous, plan)
-  };
 }
 async function statusFor(target, paths) {
-  const previous = await readOptionalRecord(resultPath(paths.state, target));
-  if (!previous)
+  let saved = await readOptionalRecord(resultPath(paths.state, target));
+  const legacy = legacyToolkitTargets[target];
+  if (!saved && legacy)
+    saved = await readOptionalRecord(resultPath(paths.state, legacy));
+  if (!saved)
     return { target, status: "not_distributed" };
-  if (target === "chatgpt" && previous.status === "pending_publication") {
+  const previous = { ...saved, target };
+  if (target === "chatgpt-web" && previous.status === "pending_publication") {
     const receipt = await readOptionalRecord(join18(paths.state, "chatgpt-publication.json"));
     if (receipt?.version === previous.version && receipt?.archiveSha256 === previous.archiveSha256 && typeof receipt?.accountPluginId === "string" && typeof receipt.releaseId === "string") {
       return {

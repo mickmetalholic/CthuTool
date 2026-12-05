@@ -332,7 +332,7 @@ itself stays in the source. An empty target is skipped.
 [`toolkit.yaml`](../../ai-toolkit/toolkit.yaml) holds the release version.
 Each MCP server under `ai-toolkit/mcp/` has an `mcp.yaml` definition and a
 `distribution.yaml` target list. For example, the
-[Anki declaration](../../ai-toolkit/mcp/anki/distribution.yaml) selects Codex.
+[Anki declaration](../../ai-toolkit/mcp/anki/distribution.yaml) selects ChatGPT Desktop.
 Move centralized skill lists and MCP definitions into the respective component
 directories. Keep tool credentials in the target environment or account.
 
@@ -345,19 +345,21 @@ chc ai-toolkit status --details
 chc ai-toolkit status --json
 ```
 
-Targets are `codex`, `chatgpt`, `antigravity`, `hermes`, `claude-3p`, and
-`deepseek-harness`. Artifacts and per-target results live under
+Targets are `chatgpt-desktop`, `chatgpt-web`, `antigravity`, `hermes`,
+`claude-3p`, and `deepseek-harness`. Artifacts and per-target results live under
 `~/.cthutool/ai-toolkit/`. Retry one target by naming it explicitly.
 The status table shows the latest recorded result and version beside the
 contents selected by the current source release. Pending actions for the
 current release and recorded failures appear below the table. Use `--details`
-to see saved artifact and destination
-paths. The current release selects only Codex for the Anki skill and MCP.
+to see saved artifact and destination paths. The current release selects
+only ChatGPT Desktop for the Anki skill and MCP.
 Targets with no package are skipped during distribution, and earlier installs
 and publications remain in place.
 
-- **Codex** installs from a separate staging source. **Hermes** installs a
-  pinned commit from the toolkit's local Git staging repository.
+- **ChatGPT Desktop** installs the local `cthu-ai-toolkit-chatgpt-desktop`
+  plugin from its own staging source.
+- **Hermes** installs a pinned commit from the toolkit's local Git staging
+  repository.
 - **Antigravity** validates the package with `agy`. A Windows directory rename
   failure can fall back to the [documented global plugin directory](https://antigravity.google/docs/plugins#manual-plugin-installation).
 - **Claude Desktop on 3P** needs administrator access to deploy into the Windows
@@ -371,9 +373,9 @@ and publications remain in place.
   upgrade a locally imported bundle, uninstall the previous Toolkit entry in
   the app before importing the new tarball. For a CLI-managed profile, pass
   `--dsh-profile <name>` to use its native installer.
-- **ChatGPT Desktop / ChatGPT Web** share one archive. Publish the staged ZIP
-  in an authorized Plugin Creator session under the separate private
-  `cthu-ai-toolkit-chatgpt` identity. Read its current release ID before each
+- **ChatGPT Web** stages a separate ZIP for the private account plugin.
+  Its manifest keeps the existing `cthu-ai-toolkit-chatgpt` ID so updates can
+  target the existing account plugin. Read its current release ID before each
   update. Follow the [package and update contract](../../.agents/skills/chatgpt-plugin-exporter/references/packaging-and-upload.md).
   For an update, `--json` can report `chatgptUpdate.deletePaths` from the previous
   managed ZIP when its SHA-256 matches the publication receipt. Match the
@@ -391,23 +393,23 @@ and publications remain in place.
 To verify a distribution, start a fresh session in the target host and invoke
 one of the skills in the new package.
 
-### Anki in the Codex Toolkit
+### Anki in the ChatGPT Desktop Toolkit
 
-`chc ai-toolkit distribute --target codex` packages the `anki` skill and resolves
+`chc ai-toolkit distribute --target chatgpt-desktop` packages the `anki` skill and resolves
 its HTTPS endpoint from the current user's `~/.cthutool/config.json`.
 
 ```text
 chc config set mcp.anki.url <Anki-MCP-HTTPS-URL>
-chc ai-toolkit distribute --target codex --dry-run
-chc ai-toolkit distribute --target codex
+chc ai-toolkit distribute --target chatgpt-desktop --dry-run
+chc ai-toolkit distribute --target chatgpt-desktop
 ```
 
-If the address is missing, Codex distribution reports the setting to configure
-and preserves the current installation. Set the address and retry Codex alone.
+If the address is missing, desktop distribution reports the setting to configure
+and preserves the current installation. Set the address and retry the desktop target.
 Changing the address and distributing again updates the local Toolkit plugin,
 including when its version is unchanged. The installation records a tool
-allowlist for this plugin's `anki` server in the Codex config. Invoke
-`$cthu-ai-toolkit-codex:anki` to find, create, or edit notes, inspect cards and
+allowlist for this plugin's `anki` server in the local plugin configuration. Invoke
+`$cthu-ai-toolkit-chatgpt-desktop:anki` to find, create, or edit notes, inspect cards and
 review status, update tags on selected notes, or move selected cards to an
 existing deck. The existing Anki connections and other target packages keep
 their own configuration.

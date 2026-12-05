@@ -1,2 +1,2 @@
-targets: [codex]
+targets: [chatgpt-desktop]
 requires: [anki]

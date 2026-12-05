@@ -6,6 +6,7 @@ import { defineCommand } from 'citty';
 import {
   chatgptToolkitArchivePath,
   isToolkitReleaseVersion,
+  legacyToolkitTargets,
   planToolkitTarget,
   readToolkitRelease,
   selectToolkitTargets,
@@ -85,7 +86,7 @@ function message(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }
 
-function resultPath(state: string, target: ToolkitTarget) {
+function resultPath(state: string, target: string) {
   return join(state, 'results', `${target}.json`);
 }
 
@@ -111,30 +112,40 @@ async function chatgptUpdateFor(plan: ToolkitPlan, state: string) {
   )
     return;
 
-  const path = chatgptToolkitArchivePath(state, receipt.version);
-  let previous: Buffer;
-  try {
-    previous = await readFile(path);
-  } catch (error) {
-    if (toolkitMissing(error)) return;
-    throw error;
+  for (const archiveTarget of ['chatgpt-web', 'chatgpt'] as const) {
+    const path = chatgptToolkitArchivePath(
+      state,
+      receipt.version,
+      archiveTarget,
+    );
+    let previous: Buffer;
+    try {
+      previous = await readFile(path);
+    } catch (error) {
+      if (toolkitMissing(error)) continue;
+      throw error;
+    }
+    if (
+      createHash('sha256').update(previous).digest('hex') ===
+      receipt.archiveSha256
+    ) {
+      return {
+        accountPluginId: receipt.accountPluginId,
+        previousReleaseId: receipt.releaseId,
+        deletePaths: removedChatgptSkillPaths(previous, plan),
+      };
+    }
   }
-  if (
-    createHash('sha256').update(previous).digest('hex') !==
-    receipt.archiveSha256
-  )
-    return;
-  return {
-    accountPluginId: receipt.accountPluginId,
-    previousReleaseId: receipt.releaseId,
-    deletePaths: removedChatgptSkillPaths(previous, plan),
-  };
 }
 
 async function statusFor(target: ToolkitTarget, paths: ToolkitPaths) {
-  const previous = await readOptionalRecord(resultPath(paths.state, target));
-  if (!previous) return { target, status: 'not_distributed' };
-  if (target === 'chatgpt' && previous.status === 'pending_publication') {
+  let saved = await readOptionalRecord(resultPath(paths.state, target));
+  const legacy = legacyToolkitTargets[target];
+  if (!saved && legacy)
+    saved = await readOptionalRecord(resultPath(paths.state, legacy));
+  if (!saved) return { target, status: 'not_distributed' };
+  const previous: Record<string, unknown> = { ...saved, target };
+  if (target === 'chatgpt-web' && previous.status === 'pending_publication') {
     const receipt = await readOptionalRecord(
       join(paths.state, 'chatgpt-publication.json'),
     );

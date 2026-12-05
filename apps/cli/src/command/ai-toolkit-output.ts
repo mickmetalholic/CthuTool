@@ -3,21 +3,13 @@ import {
   type ToolkitRelease,
   type ToolkitTarget,
   toolkitName,
+  toolkitTargetLabels,
 } from '../domain/ai-toolkit';
 import {
   displayWidth,
   terminalText,
   wrapTerminalText,
 } from '../runtime/terminal-text';
-
-const targetLabels: Record<ToolkitTarget, string> = {
-  codex: 'Codex',
-  chatgpt: 'ChatGPT Desktop / ChatGPT Web',
-  antigravity: 'Antigravity',
-  hermes: 'Hermes',
-  'claude-3p': 'Claude Desktop (3P)',
-  'deepseek-harness': 'DeepSeek Harness',
-};
 
 const statuses = {
   installed: ['● Installed', 'green'],
@@ -48,7 +40,7 @@ export function formatToolkitStatus(
   );
   const headings = ['Target', 'Last result', 'Version', 'Current package'];
   const targetWidth = Math.max(
-    ...Object.values(targetLabels).map(displayWidth),
+    ...Object.values(toolkitTargetLabels).map(displayWidth),
   );
   const widths = [targetWidth, 23, 9, width - targetWidth - 38];
   const wide = widths[3] >= displayWidth(headings[3]);
@@ -109,7 +101,7 @@ export function formatToolkitStatus(
       : (['? Unknown', 'dim'] as const);
     const version =
       typeof result.version === 'string' ? terminalText(result.version) : '—';
-    const name = targetLabels[target];
+    const name = toolkitTargetLabels[target];
     const skills = release?.skills.filter((skill) =>
       skill.targets.includes(target),
     ).length;

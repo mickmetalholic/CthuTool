@@ -7,7 +7,11 @@ import {
   toolkitJson,
   writeToolkitFile,
 } from '../infra/ai-toolkit-files';
-import { type ToolkitPlan, toolkitName } from './ai-toolkit';
+import {
+  type ToolkitPlan,
+  toolkitName,
+  toolkitTargetLabels,
+} from './ai-toolkit';
 
 const portableSchema =
   'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json';
@@ -39,12 +43,13 @@ export function removedChatgptSkillPaths(
 export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
   const files = { ...plan.files };
   const manifest = { name: plan.pluginId, version: plan.version, description };
+  const displayName = `${toolkitName} · ${toolkitTargetLabels[plan.target]}`;
   const add = (path: string, data: unknown) => {
     files[path] = strToU8(toolkitJson(data));
   };
 
   switch (plan.target) {
-    case 'codex': {
+    case 'chatgpt-desktop': {
       const mcpServers = Object.fromEntries(
         Object.entries(plan.codexBindings).map(([name, binding]) => [
           name,
@@ -57,18 +62,18 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
         ...manifest,
         ...(plan.skills.length ? { skills: './skills/' } : {}),
         ...(hasMcp ? { mcpServers: './.mcp.json' } : {}),
-        interface: { displayName: toolkitName, shortDescription: description },
+        interface: { displayName, shortDescription: description },
       });
       break;
     }
-    case 'chatgpt':
+    case 'chatgpt-web':
       add('plugin.json', {
         $schema: portableSchema,
         ...manifest,
         extensions: {
           'com.openai': {
             interface: {
-              displayName: toolkitName,
+              displayName,
               shortDescription: 'CthuTool workflows',
             },
           },
@@ -117,7 +122,7 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
       break;
   }
 
-  if (plan.target === 'chatgpt') {
+  if (plan.target === 'chatgpt-web') {
     const members: Zippable = {};
     for (const [path, data] of Object.entries(files)) {
       members[`${plan.pluginId}/${path}`] = [

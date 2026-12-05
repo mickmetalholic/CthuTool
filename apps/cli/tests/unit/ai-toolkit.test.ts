@@ -19,8 +19,10 @@ import { parse as parseToml } from 'smol-toml';
 import { createAiToolkitCommand } from '../../src/command/ai-toolkit.command';
 import { formatToolkitStatus } from '../../src/command/ai-toolkit-output';
 import {
+  chatgptToolkitArchivePath,
   planToolkitTarget,
   readToolkitRelease,
+  selectToolkitTargets,
   type ToolkitPaths,
   toolkitTargets,
 } from '../../src/domain/ai-toolkit';
@@ -126,9 +128,9 @@ describe('Cthu AI Toolkit', () => {
       await runCommand(command, { rawArgs: ['status'] });
       const table = chunks.pop() ?? '';
       expect(table).toContain(`Source release ${release.version}`);
-      expect(table).toMatch(/Codex[^\n]*Failed[^\n]*1 skill · 1 MCP/);
+      expect(table).toMatch(/ChatGPT Desktop[^\n]*Failed[^\n]*1 skill · 1 MCP/);
       expect(table).toMatch(
-        /ChatGPT Desktop \/ ChatGPT Web[^\n]*Awaiting publication[^\n]*0\.2\.0[^\n]*No package/,
+        /ChatGPT Web[^\n]*Awaiting publication[^\n]*0\.2\.0[^\n]*No package/,
       );
       expect(table).toContain(failure);
       expect(table).not.toContain('Publish the old package.');
@@ -145,14 +147,25 @@ describe('Cthu AI Toolkit', () => {
         ok: false,
         command: 'ai-toolkit status',
       });
-      expect(jsonStatus.result.slice(0, 2)).toEqual([codex, chatgpt]);
+      expect(jsonStatus.result.slice(0, 2)).toEqual([
+        { ...codex, target: 'chatgpt-desktop' },
+        { ...chatgpt, target: 'chatgpt-web' },
+      ]);
+      const web = {
+        target: 'chatgpt-web',
+        version: release.version,
+        status: 'published',
+      };
+      await json(join(paths.state, 'results', 'chatgpt-web.json'), web);
+      await runCommand(command, { rawArgs: ['status', '--json'] });
+      expect(JSON.parse(chunks.pop() ?? '').result[1]).toEqual(web);
     } finally {
       output.mockRestore();
       process.exitCode = oldExitCode;
     }
 
     const compact = formatToolkitStatus(
-      [{ target: 'chatgpt', result: chatgpt }],
+      [{ target: 'chatgpt-web', result: chatgpt }],
       { release },
       { columns: 30 },
     );
@@ -199,7 +212,9 @@ describe('Cthu AI Toolkit', () => {
         samplePath,
         markerPath,
       ]);
-      expect(preview[0].destination).toContain('cthu-ai-toolkit-codex');
+      expect(preview[0].destination).toContain(
+        'cthu-ai-toolkit-chatgpt-desktop',
+      );
       expect(JSON.stringify(preview)).not.toContain(fixtureAnkiUrl);
       await updateAnkiUrl(home);
       await runCommand(command, {
@@ -258,12 +273,20 @@ describe('Cthu AI Toolkit', () => {
         ),
       ).toEqual(toolkitTargets.map(() => 'installed'));
 
-      const installedChatGpt = join(paths.state, 'results', 'chatgpt.json');
+      const installedChatGpt = join(paths.state, 'results', 'chatgpt-web.json');
       const previousChatGpt = await readFile(installedChatGpt);
-      await json(join(fixture, sampleDeclaration), { targets: ['codex'] });
+      await json(join(fixture, sampleDeclaration), {
+        targets: ['chatgpt-desktop'],
+      });
       for (const options of [[], ['--dry-run']]) {
         await runCommand(command, {
-          rawArgs: ['distribute', '--target', 'chatgpt', '--json', ...options],
+          rawArgs: [
+            'distribute',
+            '--target',
+            'chatgpt-web',
+            '--json',
+            ...options,
+          ],
         });
         expect(JSON.parse(chunks.pop() ?? '').result[0].status).toBe('skipped');
       }
@@ -278,7 +301,7 @@ describe('Cthu AI Toolkit', () => {
     const release = await readToolkitRelease(source);
     for (const target of toolkitTargets) {
       const plan = await planToolkitTarget(release, target, paths);
-      const codex = target === 'codex';
+      const codex = target === 'chatgpt-desktop';
       expect(plan.skills.map((skill) => skill.name)).toEqual(
         codex ? ['anki'] : [],
       );
@@ -288,18 +311,21 @@ describe('Cthu AI Toolkit', () => {
       );
     }
     await expect(access(paths.state)).rejects.toThrow();
+    expect(selectToolkitTargets('codex')).toEqual(['chatgpt-desktop']);
+    expect(selectToolkitTargets('chatgpt')).toEqual(['chatgpt-web']);
+    expect(() => selectToolkitTargets(undefined)).toThrow('Use --target');
     const fixture = await fixtureSource();
-    await fixtureSkill(fixture, 'zeta-chat', { targets: ['chatgpt'] });
-    await fixtureSkill(fixture, 'alpha-chat', { targets: ['chatgpt'] });
+    await fixtureSkill(fixture, 'zeta-chat', { targets: ['chatgpt-web'] });
+    await fixtureSkill(fixture, 'alpha-chat', { targets: ['chatgpt-web'] });
     await fixtureSkill(fixture, 'local-only');
     const subset = await readToolkitRelease(fixture);
     expect(
-      (await planToolkitTarget(subset, 'chatgpt', paths)).skills.map(
+      (await planToolkitTarget(subset, 'chatgpt-web', paths)).skills.map(
         (skill) => skill.name,
       ),
     ).toEqual(['alpha-chat', 'zeta-chat']);
     expect(
-      (await planToolkitTarget(subset, 'codex', paths)).skills.map(
+      (await planToolkitTarget(subset, 'chatgpt-desktop', paths)).skills.map(
         (skill) => skill.name,
       ),
     ).toEqual(['anki']);
@@ -310,7 +336,11 @@ describe('Cthu AI Toolkit', () => {
     const declaration = join(fixture, sampleDeclaration);
     for (const [targets, message] of [
       [['unknown'], 'Unknown target: unknown'],
-      [['codex', 'codex'], 'duplicate entry: codex'],
+      [
+        ['chatgpt-desktop', 'chatgpt-desktop'],
+        'duplicate entry: chatgpt-desktop',
+      ],
+      [['chatgpt-desktop', 'codex'], 'duplicate entry: chatgpt-desktop'],
       [[], 'targets must select at least one target'],
     ] as const) {
       await json(declaration, { targets });
@@ -320,7 +350,7 @@ describe('Cthu AI Toolkit', () => {
     await expect(readToolkitRelease(fixture)).rejects.toThrow(
       'distribution.yaml:',
     );
-    await json(declaration, { targets: ['codex'] });
+    await json(declaration, { targets: ['chatgpt-desktop'] });
     for (const legacy of [
       { skills: {}, targets: {} },
       { targets: { codex: { skills: [] } } },
@@ -345,15 +375,24 @@ describe('Cthu AI Toolkit', () => {
       [['../reference.md'], 'Invalid skill resource path'],
       [['distribution.yaml'], 'reserved for packaging metadata'],
     ] as const) {
-      await json(declaration, { targets: ['codex'], resources });
+      await json(declaration, { targets: ['chatgpt-desktop'], resources });
       await expect(
-        planToolkitTarget(await readToolkitRelease(fixture), 'codex', paths),
+        planToolkitTarget(
+          await readToolkitRelease(fixture),
+          'chatgpt-desktop',
+          paths,
+        ),
       ).rejects.toThrow(message);
     }
-    await json(declaration, { targets: ['codex'], requires: ['anki-write'] });
+    await json(declaration, {
+      targets: ['chatgpt-desktop'],
+      requires: ['anki-write'],
+    });
     const release = await readToolkitRelease(fixture);
-    await expect(planToolkitTarget(release, 'codex', paths)).rejects.toThrow(
-      'codex has no anki-write binding for sample-skill',
+    await expect(
+      planToolkitTarget(release, 'chatgpt-desktop', paths),
+    ).rejects.toThrow(
+      'chatgpt-desktop has no anki-write binding for sample-skill',
     );
     await json(join(fixture, mcpDeclaration), { targets: ['hermes'] });
     const unsupported = await readToolkitRelease(fixture);
@@ -361,18 +400,22 @@ describe('Cthu AI Toolkit', () => {
       planToolkitTarget(unsupported, 'hermes', paths),
     ).rejects.toThrow('hermes binding adapter is unavailable for anki');
     await rm(join(fixture, mcpDeclaration));
-    await json(declaration, { targets: ['codex'] });
+    await json(declaration, { targets: ['chatgpt-desktop'] });
     await rm(join(fixture, samplePath));
     await expect(
-      planToolkitTarget(await readToolkitRelease(fixture), 'codex', paths),
-    ).rejects.toThrow(/codex skill sample-skill: .*SKILL.md/);
+      planToolkitTarget(
+        await readToolkitRelease(fixture),
+        'chatgpt-desktop',
+        paths,
+      ),
+    ).rejects.toThrow(/chatgpt-desktop skill sample-skill: .*SKILL.md/);
     await expect(access(paths.state)).rejects.toThrow();
   });
 
-  test('builds a private ChatGPT archive with a reproducible marker for each version', async () => {
+  test('builds a separate ChatGPT Web plugin archive for each version', async () => {
     const fixture = await portableFixture();
     const first = await readToolkitRelease(fixture);
-    const firstPlan = await planToolkitTarget(first, 'chatgpt', paths);
+    const firstPlan = await planToolkitTarget(first, 'chatgpt-web', paths);
     expect((await installToolkitTarget(firstPlan, fixture, paths)).status).toBe(
       'pending_publication',
     );
@@ -381,6 +424,16 @@ describe('Cthu AI Toolkit', () => {
     expect(await readFile(firstPlan.artifact)).toEqual(archive);
     const firstFiles = unzipSync(archive);
     expect(Object.keys(firstFiles)).toHaveLength(3);
+    const manifest = JSON.parse(
+      strFromU8(firstFiles[`${firstPlan.pluginId}/plugin.json`]),
+    );
+    expect(manifest.name).toBe('cthu-ai-toolkit-chatgpt');
+    expect(manifest.extensions['com.openai'].interface.displayName).toBe(
+      'Cthu AI Toolkit · ChatGPT Web',
+    );
+    const desktop = await planToolkitTarget(first, 'chatgpt-desktop', paths);
+    expect(desktop.pluginId).toBe('cthu-ai-toolkit-chatgpt-desktop');
+    expect(desktop.artifact).not.toBe(firstPlan.artifact);
     const deployedMarker = `${firstPlan.pluginId}/${markerPath}`;
     expect(strFromU8(firstFiles[deployedMarker])).toBe(
       await readFile(join(fixture, markerPath), 'utf8'),
@@ -389,7 +442,7 @@ describe('Cthu AI Toolkit', () => {
     await writeFile(join(fixture, markerPath), nextMarker);
     const next = await planToolkitTarget(
       { ...first, version: '0.9.1' },
-      'chatgpt',
+      'chatgpt-web',
       paths,
     );
     await buildToolkitPackage(next, fixture);
@@ -402,17 +455,25 @@ describe('Cthu AI Toolkit', () => {
   test('stages exact removals for a verified previous private ChatGPT release', async () => {
     const fixture = await portableFixture();
     const departing = await fixtureSkill(fixture, 'departing', {
-      targets: ['chatgpt'],
+      targets: ['chatgpt-web'],
       resources: ['notes.md'],
     });
     await writeFile(join(departing, 'notes.md'), 'Previously managed');
     const previous = await planToolkitTarget(
       await readToolkitRelease(fixture),
-      'chatgpt',
+      'chatgpt-web',
       paths,
     );
-    await buildToolkitPackage(previous, fixture);
-    const previousZip = await readFile(previous.artifact);
+    const legacyArchive = chatgptToolkitArchivePath(
+      paths.state,
+      previous.version,
+      'chatgpt',
+    );
+    await buildToolkitPackage(
+      { ...previous, artifact: legacyArchive },
+      fixture,
+    );
+    const previousZip = await readFile(legacyArchive);
     const receipt = {
       accountPluginId: 'private-toolkit',
       releaseId: 'verified-release',
@@ -421,17 +482,19 @@ describe('Cthu AI Toolkit', () => {
     };
     const receiptPath = join(paths.state, 'chatgpt-publication.json');
     await json(receiptPath, { ...receipt, archiveSha256: 'incorrect' });
-    await json(join(departing, 'distribution.yaml'), { targets: ['codex'] });
+    await json(join(departing, 'distribution.yaml'), {
+      targets: ['chatgpt-desktop'],
+    });
     await rm(join(fixture, 'skills/anki/distribution.yaml'));
     await rm(join(fixture, mcpDeclaration));
     await json(join(fixture, 'toolkit.yaml'), {
-      version: '0.2.2',
+      version: '0.2.3',
     });
     expect(
       (
         await planToolkitTarget(
           await readToolkitRelease(fixture),
-          'codex',
+          'chatgpt-desktop',
           paths,
         )
       ).bindings,
@@ -445,7 +508,9 @@ describe('Cthu AI Toolkit', () => {
     const output = spyOn(processOutput.stdout, 'write').mockImplementation(
       (chunk) => chunks.push(chunk),
     );
-    const args = { rawArgs: ['distribute', '--target', 'chatgpt', '--json'] };
+    const args = {
+      rawArgs: ['distribute', '--target', 'chatgpt-web', '--json'],
+    };
     try {
       await runCommand(command, args);
       expect(
@@ -482,7 +547,7 @@ describe('Cthu AI Toolkit', () => {
     ]);
   });
 
-  test('installs only the Codex toolkit and refreshes its URL at the same version', async () => {
+  test('installs only the ChatGPT Desktop toolkit and refreshes its URL at the same version', async () => {
     const marketplace = join(home, '.agents', 'plugins', 'marketplace.json');
     const old = {
       name: 'cthu-codex',
@@ -509,7 +574,7 @@ describe('Cthu AI Toolkit', () => {
     await json(saved, { version: 1, repoRoot: join(home, 'old') });
     const baseline = await readFile(saved);
     const release = await readToolkitRelease(source);
-    const plan = await planToolkitTarget(release, 'codex', paths);
+    const plan = await planToolkitTarget(release, 'chatgpt-desktop', paths);
     expect(new Set(plan.codexBindings.anki.enabledTools)).toEqual(
       new Set([
         'get_api_version',
@@ -539,7 +604,7 @@ describe('Cthu AI Toolkit', () => {
     const afterInstall = await readFile(config, 'utf8');
     const nextUrl = 'https://next-anki.example.invalid/mcp';
     await updateAnkiUrl(home, nextUrl);
-    const next = await planToolkitTarget(release, 'codex', paths);
+    const next = await planToolkitTarget(release, 'chatgpt-desktop', paths);
     await installToolkitTarget(next, source, paths);
     expect(next.pluginId).toBe(plan.pluginId);
     expect(next.version).toBe(plan.version);
@@ -552,7 +617,7 @@ describe('Cthu AI Toolkit', () => {
     expect(afterInstall.startsWith(retained)).toBe(true);
     expect(parseToml(afterInstall)).toMatchObject({
       plugins: {
-        'cthu-ai-toolkit-codex@personal': {
+        'cthu-ai-toolkit-chatgpt-desktop@personal': {
           enabled: true,
           mcp_servers: {
             anki: { enabled_tools: plan.codexBindings.anki.enabledTools },
@@ -567,6 +632,9 @@ describe('Cthu AI Toolkit', () => {
     const manifest = JSON.parse(
       await readFile(join(installed, '.codex-plugin/plugin.json'), 'utf8'),
     );
+    expect(manifest.interface.displayName).toBe(
+      'Cthu AI Toolkit · ChatGPT Desktop',
+    );
     expect(manifest.mcpServers).toBe('./.mcp.json');
     expect(
       JSON.parse(await readFile(join(installed, '.mcp.json'), 'utf8')),
@@ -579,9 +647,9 @@ describe('Cthu AI Toolkit', () => {
       mcpServers: { anki: { url: nextUrl } },
     });
     await json(chcConfigPath(home), { mcp: { anki: { url: 'invalid' } } });
-    await expect(planToolkitTarget(release, 'codex', paths)).rejects.toThrow(
-      'chc config set mcp.anki.url',
-    );
+    await expect(
+      planToolkitTarget(release, 'chatgpt-desktop', paths),
+    ).rejects.toThrow('chc config set mcp.anki.url');
     expect(await readFile(join(installed, '.mcp.json'), 'utf8')).toContain(
       nextUrl,
     );

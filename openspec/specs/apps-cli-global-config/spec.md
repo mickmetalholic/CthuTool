@@ -55,5 +55,5 @@ The CLI SHALL expose Dotfiles binding, Obsidian setup, Agent settings, and Agent
 #### Scenario: Clearing a saved URL
 
 - **WHEN** a user unsets `mcp.anki.url`
-- **THEN** the table shows it as unset and the next Codex distribution treats the address as missing
+- **THEN** the table shows it as unset and the next ChatGPT Desktop distribution treats the address as missing
 - **AND** other settings and the current installation remain intact

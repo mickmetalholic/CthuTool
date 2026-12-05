@@ -8,7 +8,7 @@ Distribute Cthu AI Toolkit as a versioned plugin across supported AI tools. Each
 
 ### Requirement: Manifest controls toolkit contents
 
-The toolkit SHALL derive the contents of the `codex`, `chatgpt`, `antigravity`, `hermes`, `claude-3p`, and `deepseek-harness` packages from per-skill and per-MCP declarations. A declaration beside `SKILL.md` SHALL specify explicit target keys and MAY list packaged resources and required logical tool bindings. Each enabled MCP server SHALL have its own definition and explicit target declaration under `ai-toolkit/mcp/<id>/`. For the selected package, its MCP servers SHALL be the servers whose declarations select that target. The planner SHALL check that each selected skill's required bindings are available for its target. `toolkit.yaml` SHALL declare the Toolkit version. The `chatgpt` target SHALL produce one account package for web Chat and desktop Chat.
+The toolkit SHALL derive the contents of the `chatgpt-desktop`, `chatgpt-web`, `antigravity`, `hermes`, `claude-3p`, and `deepseek-harness` packages from per-skill and per-MCP declarations. A declaration beside `SKILL.md` SHALL specify explicit target keys and MAY list packaged resources and required logical tool bindings. Each enabled MCP server SHALL have its own definition and explicit target declaration under `ai-toolkit/mcp/<id>/`. For the selected package, its MCP servers SHALL be the servers whose declarations select that target. The planner SHALL check that each selected skill's required bindings are available for its target. `toolkit.yaml` SHALL declare the Toolkit version.
 
 #### Scenario: A checkout or npm installation resolves the Toolkit source
 
@@ -22,6 +22,12 @@ The toolkit SHALL derive the contents of the `codex`, `chatgpt`, `antigravity`, 
 - **THEN** each package contains the original `SKILL.md` and the declared resources for skills that select that target, without the distribution declaration
 - **AND** the package contains the supported MCP servers that select that target in the host's native configuration format
 - **AND** `--target all` applies each target's own selection
+
+#### Scenario: ChatGPT Desktop and ChatGPT Web receive independent plugins
+
+- **WHEN** Toolkit contents select either ChatGPT target
+- **THEN** ChatGPT Desktop uses its own local plugin, and ChatGPT Web uses its own private account plugin
+- **AND** each target has a separate package plan, distribution result, and status row
 
 #### Scenario: A skill directory has no distribution declaration
 
@@ -96,9 +102,9 @@ The CLI SHALL expose `chc ai-toolkit distribute --target <name|all>`, `--dry-run
 
 The toolkit SHALL use the target's supported plugin format and installation or publication mechanism, with identities independent of the existing plugins.
 
-#### Scenario: Local Codex installation is scoped to the toolkit
+#### Scenario: Local ChatGPT Desktop installation is scoped to the toolkit
 
-- **WHEN** the Codex target is installed or updated while CthuCodex is already installed
+- **WHEN** the ChatGPT Desktop target is installed or updated while CthuCodex is already installed
 - **THEN** the operation registers and synchronizes only the toolkit package
 - **AND** CthuCodex retains its source files, marketplace entry, enabled setting, cached versions, and saved default install source
 
@@ -114,9 +120,9 @@ The toolkit SHALL use the target's supported plugin format and installation or p
 - **THEN** the toolkit is staged for automatic installation from Claude's organization plugin directory
 - **AND** distribution records pending sync until there is evidence that the client loaded it
 
-#### Scenario: ChatGPT publication preserves account identity
+#### Scenario: ChatGPT Web publication preserves account identity
 
-- **WHEN** the authorized Plugin Creator publishes the ChatGPT package
+- **WHEN** the authorized Plugin Creator publishes the ChatGPT Web package
 - **THEN** it creates a private toolkit plugin on first publication or updates that same plugin on a subsequent publication
 - **AND** it preserves the existing `cthu-chat` plugin and its release
 
@@ -125,9 +131,9 @@ The toolkit SHALL use the target's supported plugin format and installation or p
 - **WHEN** the publisher is unavailable in a terminal run
 - **THEN** the CLI produces the ZIP and reports it as pending publication
 
-#### Scenario: A skill leaves the ChatGPT package
+#### Scenario: A skill leaves the ChatGPT Web package
 
-- **WHEN** a subsequent Toolkit version drops a skill from the ChatGPT target and still has publishable content
+- **WHEN** a subsequent Toolkit version drops a skill from the ChatGPT Web target and still has publishable content
 - **THEN** the publication handoff identifies that skill's previous managed paths as explicit removals for the existing private Toolkit release update
 - **AND** applying the update removes those paths and keeps the other packaged skills and unrelated files
 

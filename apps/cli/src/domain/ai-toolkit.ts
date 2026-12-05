@@ -6,8 +6,8 @@ import { ankiUrlKey, ankiUrlSetup, readAnkiUrl } from './chc-config-store';
 export const toolkitId = 'cthu-ai-toolkit';
 export const toolkitName = 'Cthu AI Toolkit';
 export const toolkitTargets = [
-  'codex',
-  'chatgpt',
+  'chatgpt-desktop',
+  'chatgpt-web',
   'antigravity',
   'hermes',
   'claude-3p',
@@ -15,6 +15,18 @@ export const toolkitTargets = [
 ] as const;
 
 export type ToolkitTarget = (typeof toolkitTargets)[number];
+export const toolkitTargetLabels: Record<ToolkitTarget, string> = {
+  'chatgpt-desktop': 'ChatGPT Desktop',
+  'chatgpt-web': 'ChatGPT Web',
+  antigravity: 'Antigravity',
+  hermes: 'Hermes',
+  'claude-3p': 'Claude Desktop (3P)',
+  'deepseek-harness': 'DeepSeek Harness',
+};
+export const legacyToolkitTargets: Partial<Record<ToolkitTarget, string>> = {
+  'chatgpt-desktop': 'codex',
+  'chatgpt-web': 'chatgpt',
+};
 const identifier = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const releaseVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const distributionFile = 'distribution.yaml';
@@ -22,14 +34,14 @@ const distributionFile = 'distribution.yaml';
 type ToolkitSkill = {
   directory: string;
   name: string;
-  targets: string[];
+  targets: ToolkitTarget[];
   resources: string[];
   requires: string[];
 };
 
 type ToolkitMcp = {
   name: string;
-  targets: string[];
+  targets: ToolkitTarget[];
   urlConfigKey: typeof ankiUrlKey;
   enabledTools: string[];
 };
@@ -93,9 +105,17 @@ function strings(value: unknown, label: string): string[] {
   return value;
 }
 
+function resolveToolkitTarget(name: string) {
+  return toolkitTargets.find(
+    (candidate) =>
+      candidate === name || legacyToolkitTargets[candidate] === name,
+  );
+}
+
 export function selectToolkitTargets(value: unknown): readonly ToolkitTarget[] {
   if (value === 'all') return toolkitTargets;
-  const target = toolkitTargets.find((candidate) => candidate === value);
+  const target =
+    typeof value === 'string' ? resolveToolkitTarget(value) : undefined;
   if (target) return [target];
   throw new Error(
     `Use --target with all or one of ${toolkitTargets.join(', ')}`,
@@ -106,13 +126,17 @@ export function isToolkitReleaseVersion(value: unknown): value is string {
   return typeof value === 'string' && releaseVersion.test(value);
 }
 
-export function chatgptToolkitArchivePath(state: string, version: string) {
+export function chatgptToolkitArchivePath(
+  state: string,
+  version: string,
+  target: 'chatgpt-web' | 'chatgpt' = 'chatgpt-web',
+) {
   return resolve(
     state,
     'artifacts',
     version,
-    'chatgpt',
-    `${toolkitId}-chatgpt-${version}.zip`,
+    target,
+    `${toolkitId}-${target}-${version}.zip`,
   );
 }
 
@@ -221,7 +245,7 @@ async function readDistributions<T>(
   read: (
     name: string,
     directory: string,
-    targets: string[],
+    targets: ToolkitTarget[],
     declaration: Record<string, unknown>,
   ) => Promise<T>,
 ): Promise<T[]> {
@@ -256,14 +280,18 @@ async function readDistributions<T>(
       if (!identifier.test(name))
         throw new Error(`Invalid component name: ${name}`);
       const definition = await readDeclaration(directory, distributionFile);
-      const targets = strings(definition.targets, 'targets');
-      if (targets.length === 0)
+      const names = strings(definition.targets, 'targets');
+      if (names.length === 0)
         throw new Error('targets must select at least one target');
-      for (const target of targets) {
-        if (!toolkitTargets.some((candidate) => candidate === target))
-          throw new Error(`Unknown target: ${target}`);
+      const targets = new Set<ToolkitTarget>();
+      for (const name of names) {
+        const target = resolveToolkitTarget(name);
+        if (!target) throw new Error(`Unknown target: ${name}`);
+        if (targets.has(target))
+          throw new Error(`targets contains duplicate entry: ${target}`);
+        targets.add(target);
       }
-      components.push(await read(name, directory, targets, definition));
+      components.push(await read(name, directory, [...targets], definition));
     } catch (error) {
       throw new Error(
         `${path}: ${error instanceof Error ? error.message : String(error)}`,
@@ -309,7 +337,7 @@ export async function planToolkitTarget(
   );
   const mcp = release.mcp.filter((server) => server.targets.includes(target));
   const bindingNames = new Set(mcp.map(({ name }) => name));
-  if (target !== 'codex' && mcp.length)
+  if (target !== 'chatgpt-desktop' && mcp.length)
     throw new Error(
       `${target} binding adapter is unavailable for ${[...bindingNames].join(', ')}`,
     );
@@ -368,28 +396,39 @@ export async function planToolkitTarget(
     if (!url) throw new Error(required);
     codexBindings[name] = { url, enabledTools };
   }
+  const pluginIds = {
+    'chatgpt-desktop': `${toolkitId}-chatgpt-desktop`,
+    'chatgpt-web': `${toolkitId}-chatgpt`,
+  };
   const pluginId =
-    target === 'codex' || target === 'chatgpt'
-      ? `${toolkitId}-${target}`
+    target === 'chatgpt-desktop' || target === 'chatgpt-web'
+      ? pluginIds[target]
       : toolkitId;
   if (target === 'claude-3p' && skills.length && !paths.claudeRoot)
     throw new Error('The Claude 3P deployment target requires Windows');
   const parent = resolve(paths.state, 'artifacts', release.version, target);
   const directory =
-    target === 'codex'
+    target === 'chatgpt-desktop'
       ? join(parent, 'codex', 'plugins', pluginId)
       : join(parent, pluginId);
   const artifacts = {
-    codex: parent,
-    chatgpt: chatgptToolkitArchivePath(paths.state, release.version),
+    'chatgpt-desktop': parent,
+    'chatgpt-web': chatgptToolkitArchivePath(paths.state, release.version),
     antigravity: directory,
     hermes: join(paths.state, 'hermes', pluginId),
     'claude-3p': directory,
     'deepseek-harness': join(parent, `${pluginId}-${release.version}.tgz`),
   } satisfies Record<ToolkitTarget, string>;
   const destinations = {
-    codex: join(paths.home, '.codex', 'plugins', 'cache', 'personal', pluginId),
-    chatgpt: `Private ChatGPT account plugin (${pluginId})`,
+    'chatgpt-desktop': join(
+      paths.home,
+      '.codex',
+      'plugins',
+      'cache',
+      'personal',
+      pluginId,
+    ),
+    'chatgpt-web': `Private ChatGPT Web plugin (${pluginId})`,
     antigravity: join(paths.home, '.gemini', 'config', 'plugins', pluginId),
     hermes: join(
       process.env.HERMES_HOME || join(paths.home, '.hermes'),

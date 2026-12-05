@@ -330,7 +330,7 @@ export async function installToolkitTarget(
 ): Promise<ToolkitOutcome> {
   await buildToolkitPackage(plan, source);
   switch (plan.target) {
-    case 'codex': {
+    case 'chatgpt-desktop': {
       const codexPaths = createCodexConfigPaths({
         repoRoot: plan.artifact,
         homeRoot: paths.home,
@@ -346,16 +346,16 @@ export async function installToolkitTarget(
         result.syncedPluginCaches[0].name !== plan.pluginId
       ) {
         throw new Error(
-          'The Codex installer did not report exactly one toolkit cache',
+          'The ChatGPT Desktop installer did not report exactly one toolkit cache',
         );
       }
       return { status: 'installed' };
     }
-    case 'chatgpt':
+    case 'chatgpt-web':
       return {
         status: 'pending_publication',
         detail:
-          'Publish this ZIP to the private toolkit plugin through Plugin Creator.',
+          'Publish this ZIP to the private ChatGPT Web toolkit plugin through Plugin Creator.',
       };
     case 'antigravity':
       return installAntigravity(plan, run);
