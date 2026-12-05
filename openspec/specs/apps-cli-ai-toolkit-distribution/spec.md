@@ -16,12 +16,6 @@ The toolkit SHALL derive the contents of the `codex`, `chatgpt`, `antigravity`, 
 - **THEN** the command reads the Toolkit manifest and component declarations from `ai-toolkit/` under the CthuTool package root
 - **AND** the packaged CLI includes the source files required to plan and build the six target packages
 
-#### Scenario: First release contains the distribution check
-
-- **WHEN** the `distribution-check` configuration is moved to a per-skill declaration targeting all six packages
-- **THEN** each package includes `distribution-check` and the reference it reads, with an empty tool binding selection in that release
-- **AND** at the same release version each target retains its published package identity, manifest, and skill file contents from the centralized configuration
-
 #### Scenario: Each target gets its declared content
 
 - **WHEN** skills and MCP servers declare different target lists in their own `distribution.yaml` files
@@ -91,6 +85,13 @@ The CLI SHALL expose `chc ai-toolkit distribute --target <name|all>`, `--dry-run
 - **THEN** the CLI identifies the target and version and distinguishes local installation, account publication, a pending sync or publication, and failure
 - **AND** a staged archive, copied directory, or reported installer success alone is insufficient to claim successful skill invocation
 
+#### Scenario: Status shows current package content beside saved results
+
+- **WHEN** a user runs `chc ai-toolkit status` in human-readable mode
+- **THEN** the CLI shows one entry per target with the last recorded result, its version, and whether the current source selects content for the target
+- **AND** pending actions for the current release and recorded failures display their details, and `--details` also shows saved artifact and destination paths
+- **AND** `--json` continues to return the saved distribution results
+
 ### Requirement: Distribution uses each target's plugin mechanism
 
 The toolkit SHALL use the target's supported plugin format and installation or publication mechanism, with identities independent of the existing plugins.
@@ -130,17 +131,12 @@ The toolkit SHALL use the target's supported plugin format and installation or p
 - **THEN** the publication handoff identifies that skill's previous managed paths as explicit removals for the existing private Toolkit release update
 - **AND** applying the update removes those paths and keeps the other packaged skills and unrelated files
 
-### Requirement: Releases can be verified by invocation
+### Requirement: Updates preserve toolkit identity
 
-The first toolkit release SHALL support a repeatable first-install and in-place upgrade check using explicit invocation of `distribution-check`. The expected version marker SHALL be provided by a packaged reference file.
-
-#### Scenario: An installed skill reads the packaged reference
-
-- **WHEN** `distribution-check` is explicitly invoked in a fresh session without the expected marker in the prompt
-- **THEN** the host can load the skill and return the marker from the installed release's reference file
+The toolkit SHALL use the same plugin identity for successive releases on a target.
 
 #### Scenario: An update preserves plugin identity
 
-- **WHEN** a newer toolkit release with a changed marker is distributed to an existing target and the client finishes loading it
-- **THEN** the next invocation reports the new marker under the same plugin identity
+- **WHEN** a newer toolkit release is distributed to an existing target and the client finishes loading it
+- **THEN** the client uses the newer package under the same plugin identity
 - **AND** repeating distribution of the same release leaves one toolkit installation or account plugin for that target

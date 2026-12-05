@@ -39,6 +39,7 @@ import {
   writeHumanStatus,
   writeJsonValue,
 } from '../runtime/output';
+import { formatToolkitStatus } from './ai-toolkit-output';
 
 type ToolkitReport = Omit<
   ToolkitPlan,
@@ -361,7 +362,14 @@ export function createAiToolkitCommand(
       name: 'status',
       description: 'Show the latest distribution result for each AI tool.',
     },
-    args: cliContractArgs,
+    args: {
+      ...cliContractArgs,
+      details: {
+        type: 'boolean',
+        description:
+          'Include artifact and destination paths from saved results',
+      },
+    },
     run: ({ args }) =>
       runObservedCliCommand(
         args,
@@ -377,7 +385,35 @@ export function createAiToolkitCommand(
               }
             }),
           );
-          output(scope, 'status', rows);
+          if (scope.context.json) {
+            output(scope, 'status', rows);
+            return;
+          }
+          const failed = rows.filter((row) => row.status === 'failed');
+          if (failed.length) process.exitCode = 1;
+          if (scope.context.quiet) {
+            for (const row of failed)
+              processOutput.stderr.write(`${row.target}: ${row.detail}\n`);
+            return;
+          }
+          const source = await Promise.resolve()
+            .then(() => readToolkitRelease(deps.source()))
+            .then(
+              (release) => ({ release }),
+              (error: unknown) => ({ error: message(error) }),
+            );
+          writeHumanStatus(
+            scope.context,
+            processOutput,
+            formatToolkitStatus(
+              toolkitTargets.map((target, index) => ({
+                target,
+                result: rows[index],
+              })),
+              source,
+              { details: args.details },
+            ),
+          );
         },
       ),
   });

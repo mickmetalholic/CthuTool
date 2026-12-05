@@ -324,8 +324,8 @@ systems. The original commands still work with the same settings. Use
 Cthu AI Toolkit distributes repository-owned skills as native plugins. Keep
 each skill under `ai-toolkit/skills/` with a `distribution.yaml` beside its
 `SKILL.md`. The declaration selects `targets` and can list packaged `resources`
-and logical binding names in `requires`. For an example, see
-[`distribution-check`](../../ai-toolkit/skills/distribution-check/distribution.yaml).
+and logical binding names in `requires`. For an example, see the
+[Anki skill declaration](../../ai-toolkit/skills/anki/distribution.yaml).
 The directory is included only on the declared targets, and the declaration
 itself stays in the source. An empty target is skipped.
 
@@ -340,12 +340,21 @@ directories. Keep tool credentials in the target environment or account.
 chc ai-toolkit distribute --target all --dry-run
 chc ai-toolkit distribute --target all
 chc ai-toolkit distribute --target claude-3p
+chc ai-toolkit status
+chc ai-toolkit status --details
 chc ai-toolkit status --json
 ```
 
 Targets are `codex`, `chatgpt`, `antigravity`, `hermes`, `claude-3p`, and
 `deepseek-harness`. Artifacts and per-target results live under
 `~/.cthutool/ai-toolkit/`. Retry one target by naming it explicitly.
+The status table shows the latest recorded result and version beside the
+contents selected by the current source release. Pending actions for the
+current release and recorded failures appear below the table. Use `--details`
+to see saved artifact and destination
+paths. The current release selects only Codex for the Anki skill and MCP.
+Targets with no package are skipped during distribution, and earlier installs
+and publications remain in place.
 
 - **Codex** installs from a separate staging source. **Hermes** installs a
   pinned commit from the toolkit's local Git staging repository.
@@ -353,15 +362,16 @@ Targets are `codex`, `chatgpt`, `antigravity`, `hermes`, `claude-3p`, and
   failure can fall back to the [documented global plugin directory](https://antigravity.google/docs/plugins#manual-plugin-installation).
 - **Claude Desktop on 3P** needs administrator access to deploy into the Windows
   organization plugin directory. The CLI reports pending sync after deployment.
-  After invoking the skill in Claude Desktop, record the verified `version`,
-  `pluginId`, and returned `marker` in `~/.cthutool/ai-toolkit/claude-3p-sync.json`
+  After verifying a packaged skill in Claude Desktop, record the verified
+  `version`, `pluginId`, and a short confirmation as `marker` in
+  `~/.cthutool/ai-toolkit/claude-3p-sync.json`
   so `status` can report it as installed.
 - **DeepSeek Harness** defaults to the `desktop` profile. In the app, use
   **Plugins → Add plugin** with the staged tarball and enable the toolkit. To
   upgrade a locally imported bundle, uninstall the previous Toolkit entry in
   the app before importing the new tarball. For a CLI-managed profile, pass
   `--dsh-profile <name>` to use its native installer.
-- **ChatGPT** uses one archive for web and desktop Chat. Publish the staged ZIP
+- **ChatGPT Desktop / ChatGPT Web** share one archive. Publish the staged ZIP
   in an authorized Plugin Creator session under the separate private
   `cthu-ai-toolkit-chatgpt` identity. Read its current release ID before each
   update. Follow the [package and update contract](../../.agents/skills/chatgpt-plugin-exporter/references/packaging-and-upload.md).
@@ -378,9 +388,8 @@ Targets are `codex`, `chatgpt`, `antigravity`, `hermes`, `claude-3p`, and
   `~/.cthutool/ai-toolkit/chatgpt-publication.json` for `status` to correlate the
   private release with the staged archive.
 
-To verify the skill, start a fresh session, invoke `distribution-check`, and
-compare its response with the packaged reference. For an upgrade check, bump
-the release version and change the reference marker before distributing again.
+To verify a distribution, start a fresh session in the target host and invoke
+one of the skills in the new package.
 
 ### Anki in the Codex Toolkit
 

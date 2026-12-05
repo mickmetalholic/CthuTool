@@ -1,5 +1,15 @@
 const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
+export function terminalText(value: string): string {
+  return value.replace(/[\p{Cc}\p{Bidi_Control}]/gu, (character) => {
+    const code = character.charCodeAt(0);
+    const hex = code.toString(16);
+    return code <= 0xff
+      ? `\\x${hex.padStart(2, '0')}`
+      : `\\u${hex.padStart(4, '0')}`;
+  });
+}
+
 export function displayWidth(value: string): number {
   let width = 0;
   for (const { segment } of segmenter.segment(value)) {

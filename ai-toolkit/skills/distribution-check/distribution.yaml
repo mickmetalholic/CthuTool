@@ -1,3 +1,0 @@
-targets: [codex, chatgpt, antigravity, hermes, claude-3p, deepseek-harness]
-resources:
-  - references/release.md

@@ -1,6 +1,10 @@
 import pc from 'picocolors';
 import type { ConfigEntry } from '../domain/chc-config';
-import { displayWidth, wrapTerminalText } from '../runtime/terminal-text';
+import {
+  displayWidth,
+  terminalText,
+  wrapTerminalText,
+} from '../runtime/terminal-text';
 
 const groupTitles: Readonly<Record<string, string>> = {
   dotfiles: 'Dotfiles',
@@ -16,16 +20,6 @@ const indicators: Record<ConfigEntry['source'], string> = {
   Unset: '–',
   Unavailable: '!',
 };
-
-function terminalText(value: string): string {
-  return value.replace(/[\p{Cc}\p{Bidi_Control}]/gu, (character) => {
-    const code = character.charCodeAt(0);
-    const hex = code.toString(16);
-    return code <= 0xff
-      ? `\\x${hex.padStart(2, '0')}`
-      : `\\u${hex.padStart(4, '0')}`;
-  });
-}
 
 function valueLines(entry: ConfigEntry): string[] {
   if (entry.value === null) return [entry.issue ?? 'Not set'];

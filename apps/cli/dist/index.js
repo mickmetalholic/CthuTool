@@ -13752,7 +13752,7 @@ async function runMain(cmd, opts = {}) {
 }
 
 // src/index.ts
-var import_picocolors13 = __toESM(require_picocolors(), 1);
+var import_picocolors14 = __toESM(require_picocolors(), 1);
 
 // src/command/command-discovery.ts
 function stripAnsi3(value) {
@@ -20392,6 +20392,139 @@ async function installToolkitTarget(plan, source, paths, run = hostRunner(paths.
   }
 }
 
+// src/command/ai-toolkit-output.ts
+var import_picocolors3 = __toESM(require_picocolors(), 1);
+
+// src/runtime/terminal-text.ts
+var segmenter2 = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+function terminalText(value) {
+  return value.replace(/[\p{Cc}\p{Bidi_Control}]/gu, (character) => {
+    const code = character.charCodeAt(0);
+    const hex = code.toString(16);
+    return code <= 255 ? `\\x${hex.padStart(2, "0")}` : `\\u${hex.padStart(4, "0")}`;
+  });
+}
+function displayWidth(value) {
+  let width = 0;
+  for (const { segment } of segmenter2.segment(value)) {
+    if (/^\p{Mark}+$/u.test(segment))
+      continue;
+    const point = segment.codePointAt(0) ?? 0;
+    if (point < 32 || point >= 127 && point < 160)
+      continue;
+    width += /\p{Extended_Pictographic}/u.test(segment) || point >= 4352 && (point <= 4447 || point === 9001 || point === 9002 || point >= 11904 && point <= 42191 || point >= 44032 && point <= 55203 || point >= 63744 && point <= 64255 || point >= 65040 && point <= 65049 || point >= 65072 && point <= 65135 || point >= 65280 && point <= 65376 || point >= 65504 && point <= 65510 || point >= 131072) ? 2 : 1;
+  }
+  return width;
+}
+function wrapTerminalText(value, width) {
+  const lines = [];
+  let line = "";
+  let used = 0;
+  for (const { segment } of segmenter2.segment(value)) {
+    const size = displayWidth(segment);
+    if (line && used + size > width) {
+      const boundaries = [...line.matchAll(/[ /\\]/gu)];
+      const last = boundaries.at(-1);
+      const cut = last && displayWidth(line.slice(0, last.index + 1)) >= width / 2 ? last.index + 1 : line.length;
+      lines.push(line.slice(0, cut));
+      line = line.slice(cut);
+      used = displayWidth(line);
+    }
+    line += segment;
+    used += size;
+  }
+  lines.push(line);
+  return lines;
+}
+
+// src/command/ai-toolkit-output.ts
+var targetLabels = {
+  codex: "Codex",
+  chatgpt: "ChatGPT Desktop / ChatGPT Web",
+  antigravity: "Antigravity",
+  hermes: "Hermes",
+  "claude-3p": "Claude Desktop (3P)",
+  "deepseek-harness": "DeepSeek Harness"
+};
+var statuses = {
+  installed: ["● Installed", "green"],
+  published: ["● Published", "green"],
+  pending_publication: ["◐ Awaiting publication", "yellow"],
+  pending_sync: ["◐ Awaiting sync", "yellow"],
+  pending_install: ["◐ Awaiting install", "yellow"],
+  not_distributed: ["○ Not distributed", "dim"],
+  failed: ["! Failed", "red"]
+};
+var plain = (value) => value;
+function formatToolkitStatus(rows, source, options = {}) {
+  const c4 = import_picocolors3.default.createColors(options.color ?? (process.stdout.isTTY === true && import_picocolors3.default.isColorSupported));
+  const width = Math.max(16, Math.min(options.columns || process.stdout.columns || 96, 104));
+  const headings = ["Target", "Last result", "Version", "Current package"];
+  const targetWidth = Math.max(...Object.values(targetLabels).map(displayWidth));
+  const widths = [targetWidth, 23, 9, width - targetWidth - 38];
+  const wide = widths[3] >= displayWidth(headings[3]);
+  const release2 = "release" in source ? source.release : undefined;
+  const lines = [
+    ...wrapTerminalText(toolkitName, width).map(c4.bold),
+    ...wrapTerminalText(release2 ? `Source release ${release2.version}` : "Source release unavailable", width).map(c4.dim),
+    ""
+  ];
+  const details = [];
+  const tableRow = (values, styles) => {
+    const cells = values.map((value, index) => wrapTerminalText(value, widths[index]));
+    const height = Math.max(...cells.map((cell) => cell.length));
+    for (let line = 0;line < height; line++) {
+      lines.push(cells.map((cell, index) => {
+        const value = cell[line] ?? "";
+        const padding = index === cells.length - 1 ? "" : " ".repeat(widths[index] - displayWidth(value));
+        return styles[index](value) + padding;
+      }).join("  ").trimEnd());
+    }
+  };
+  const writeDetail = (value) => value.split(/\r?\n/).flatMap((line) => wrapTerminalText(terminalText(line), width - 2).map((text) => `  ${text}`));
+  if (wide) {
+    tableRow(headings, headings.map(() => c4.bold));
+    lines.push(c4.dim("─".repeat(width)));
+  }
+  for (const [index, { target, result }] of rows.entries()) {
+    const status = String(result.status);
+    const [label, tone] = Object.hasOwn(statuses, status) ? statuses[status] : ["? Unknown", "dim"];
+    const version = typeof result.version === "string" ? terminalText(result.version) : "—";
+    const name = targetLabels[target];
+    const skills = release2?.skills.filter((skill) => skill.targets.includes(target)).length;
+    const mcp = release2?.mcp.filter((server) => server.targets.includes(target)).length;
+    const contents = [
+      ...skills ? [`${skills} ${skills === 1 ? "skill" : "skills"}`] : [],
+      ...mcp ? [`${mcp} MCP`] : []
+    ].join(" · ");
+    const packageLabel = release2 ? contents || "No package" : "—";
+    if (wide) {
+      tableRow([name, label, version, packageLabel], [c4.bold, c4[tone], plain, contents ? plain : c4.dim]);
+    } else {
+      if (index > 0)
+        lines.push("");
+      lines.push(...wrapTerminalText(name, width).map(c4.bold));
+      lines.push(...wrapTerminalText(`  ${label}  ${version}`, width).map(c4[tone]));
+      lines.push(...wrapTerminalText(`  Package  ${packageLabel}`, width).map(c4.dim));
+    }
+    const pending = status.startsWith("pending_") && (!release2 || contents.length > 0 && result.version === release2.version);
+    const actionable = pending || status === "failed";
+    const fields = [];
+    if ((actionable || options.details) && typeof result.detail === "string")
+      fields.push(result.detail);
+    if ((options.details || pending && status !== "pending_sync") && typeof result.artifact === "string")
+      fields.push(`Artifact  ${result.artifact}`);
+    if (options.details && typeof result.destination === "string")
+      fields.push(`Destination  ${result.destination}`);
+    if (fields.length)
+      details.push("", ...wrapTerminalText(name, width).map(c4.bold), ...fields.flatMap(writeDetail));
+  }
+  if ("error" in source)
+    details.push("", c4.bold("Toolkit source"), ...writeDetail(source.error));
+  return [...lines, ...details].join(`
+`);
+}
+
 // src/command/ai-toolkit.command.ts
 function pathsFor(profile) {
   const home = homedir7();
@@ -20602,7 +20735,13 @@ function createAiToolkitCommand(deps = {
       name: "status",
       description: "Show the latest distribution result for each AI tool."
     },
-    args: cliContractArgs,
+    args: {
+      ...cliContractArgs,
+      details: {
+        type: "boolean",
+        description: "Include artifact and destination paths from saved results"
+      }
+    },
     run: ({ args }) => runObservedCliCommand(args, { command: "ai-toolkit", subcommand: "status" }, async (scope) => {
       const paths = deps.paths("desktop");
       const rows = await Promise.all(toolkitTargets.map(async (target) => {
@@ -20612,7 +20751,24 @@ function createAiToolkitCommand(deps = {
           return { target, status: "failed", detail: message(error) };
         }
       }));
-      output(scope, "status", rows);
+      if (scope.context.json) {
+        output(scope, "status", rows);
+        return;
+      }
+      const failed = rows.filter((row) => row.status === "failed");
+      if (failed.length)
+        process.exitCode = 1;
+      if (scope.context.quiet) {
+        for (const row of failed)
+          processOutput.stderr.write(`${row.target}: ${row.detail}
+`);
+        return;
+      }
+      const source = await Promise.resolve().then(() => readToolkitRelease(deps.source())).then((release2) => ({ release: release2 }), (error) => ({ error: message(error) }));
+      writeHumanStatus(scope.context, processOutput, formatToolkitStatus(toolkitTargets.map((target, index) => ({
+        target,
+        result: rows[index]
+      })), source, { details: args.details }));
     })
   });
   return defineCommand({
@@ -20627,7 +20783,7 @@ function createAiToolkitCommand(deps = {
 // src/command/codex.command.ts
 import { resolve as resolve10 } from "node:path";
 import { emitKeypressEvents as emitKeypressEvents2 } from "node:readline";
-var import_picocolors3 = __toESM(require_picocolors(), 1);
+var import_picocolors4 = __toESM(require_picocolors(), 1);
 
 // src/domain/codex-plugin-source.ts
 import { randomUUID as randomUUID3 } from "node:crypto";
@@ -20815,15 +20971,15 @@ function parseInstalledSkills(value) {
   });
 }
 function parseDiscoveredSkills(value) {
-  const plain = stripTerminalSequences(value);
+  const plain2 = stripTerminalSequences(value);
   const names = new Set;
-  for (const line of plain.split(/\r?\n/u)) {
+  for (const line of plain2.split(/\r?\n/u)) {
     const match = line.match(/^\s*│\s{4}([a-z0-9][a-z0-9-]*)\s*$/u);
     if (match?.[1]) {
       names.add(match[1]);
     }
   }
-  if (names.size === 0 && !plain.includes("Found 0 skills")) {
+  if (names.size === 0 && !plain2.includes("Found 0 skills")) {
     throw new SkillsBackendError("contract_mismatch", "Unsupported skills CLI discovery output; the pinned contract may have changed.");
   }
   return [...names].sort().map((name) => ({ name }));
@@ -21496,7 +21652,7 @@ async function selectCodexPluginSource(args, scope, interaction = defaultPluginS
     writeHumanStatus(scope.context, processOutput, "Select the repository to use and remember for future installs.");
     const chosen = await interaction.requestPath(saved?.repoRoot ?? runtimeRoot);
     if (!chosen) {
-      writeHumanStatus(scope.context, processOutput, import_picocolors3.default.dim("Cancelled."));
+      writeHumanStatus(scope.context, processOutput, import_picocolors4.default.dim("Cancelled."));
       return;
     }
     const error2 = pluginSourceValidationError(chosen);
@@ -21559,23 +21715,23 @@ async function runSkills(args, scope, dependencies = {}) {
     return;
   }
   if (mode === "manage" && inventory.length === 0) {
-    writeHumanStatus(scope.context, processOutput, import_picocolors3.default.dim("No tracked or trackable supported skills were found."));
-    writeHumanStatus(scope.context, processOutput, import_picocolors3.default.dim("Choose Add to install and track a GitHub skill."));
+    writeHumanStatus(scope.context, processOutput, import_picocolors4.default.dim("No tracked or trackable supported skills were found."));
+    writeHumanStatus(scope.context, processOutput, import_picocolors4.default.dim("Choose Add to install and track a GitHub skill."));
     return;
   }
   const plan = mode === "add" ? await createAddPlan(manifestResult.manifest, backend, interaction) : await createManagePlan(inventory, backend, interaction);
   if (!plan) {
-    writeHumanStatus(scope.context, processOutput, import_picocolors3.default.dim("Cancelled."));
+    writeHumanStatus(scope.context, processOutput, import_picocolors4.default.dim("Cancelled."));
     return;
   }
   if (plan.length === 0) {
-    writeHumanStatus(scope.context, processOutput, import_picocolors3.default.dim("No changes selected."));
+    writeHumanStatus(scope.context, processOutput, import_picocolors4.default.dim("No changes selected."));
     return;
   }
   writePlan(scope, plan);
   const approved = await interaction.confirmPlan(plan);
   if (approved !== true) {
-    writeHumanStatus(scope.context, processOutput, import_picocolors3.default.dim("Cancelled."));
+    writeHumanStatus(scope.context, processOutput, import_picocolors4.default.dim("Cancelled."));
     return;
   }
   const result = await executeSkillPlan({
@@ -21585,21 +21741,21 @@ async function runSkills(args, scope, dependencies = {}) {
     backend
   });
   for (const item of result.completed) {
-    writeHumanStatus(scope.context, processOutput, import_picocolors3.default.green(`done  ${item.action} ${item.name}`));
+    writeHumanStatus(scope.context, processOutput, import_picocolors4.default.green(`done  ${item.action} ${item.name}`));
   }
   for (const failure of result.failed) {
-    writeHumanStatus(scope.context, processOutput, import_picocolors3.default.red(`failed ${failure.item.action} ${failure.item.name}: ${failure.error}`));
+    writeHumanStatus(scope.context, processOutput, import_picocolors4.default.red(`failed ${failure.item.action} ${failure.item.name}: ${failure.error}`));
   }
   process.exitCode = result.failed.length === 0 ? 0 : 1;
 }
 function writeInventory(scope, inventory) {
-  writeHumanStatus(scope.context, processOutput, import_picocolors3.default.bold("Codex skills reconciliation"));
+  writeHumanStatus(scope.context, processOutput, import_picocolors4.default.bold("Codex skills reconciliation"));
   if (inventory.length === 0) {
-    writeHumanStatus(scope.context, processOutput, import_picocolors3.default.dim("(none)"));
+    writeHumanStatus(scope.context, processOutput, import_picocolors4.default.dim("(none)"));
     return;
   }
   for (const row of inventory) {
-    writeHumanStatus(scope.context, processOutput, `${row.name.padEnd(28)} ${row.state.padEnd(20)} ${import_picocolors3.default.dim(row.source)}`);
+    writeHumanStatus(scope.context, processOutput, `${row.name.padEnd(28)} ${row.state.padEnd(20)} ${import_picocolors4.default.dim(row.source)}`);
   }
 }
 async function createManagePlan(inventory, backend, interaction) {
@@ -21784,13 +21940,13 @@ async function promptManagedActionTable(rows) {
   const control = String.fromCharCode(27);
   function render() {
     const lines = [
-      import_picocolors3.default.bold("Choose skill actions"),
-      import_picocolors3.default.dim("↑/↓ move · Space cycles valid actions · Enter reviews plan"),
+      import_picocolors4.default.bold("Choose skill actions"),
+      import_picocolors4.default.dim("↑/↓ move · Space cycles valid actions · Enter reviews plan"),
       ...rows.map((row, index) => {
         const action = row.availableActions[indexes[index] ?? 0] ?? "none";
-        const marker = index === focused ? import_picocolors3.default.cyan("›") : " ";
-        const actionLabel = action === "none" ? import_picocolors3.default.dim("none") : import_picocolors3.default.yellow(action);
-        return `${marker} ${row.name.padEnd(26)} ${row.state.padEnd(20)} ${actionLabel.padEnd(18)} ${import_picocolors3.default.dim(row.source)}`;
+        const marker = index === focused ? import_picocolors4.default.cyan("›") : " ";
+        const actionLabel = action === "none" ? import_picocolors4.default.dim("none") : import_picocolors4.default.yellow(action);
+        return `${marker} ${row.name.padEnd(26)} ${row.state.padEnd(20)} ${actionLabel.padEnd(18)} ${import_picocolors4.default.dim(row.source)}`;
       })
     ];
     if (renderedLines > 0) {
@@ -21848,9 +22004,9 @@ async function promptManagedActionTable(rows) {
 }
 function writePlan(scope, plan) {
   writeHumanStatus(scope.context, processOutput);
-  writeHumanStatus(scope.context, processOutput, import_picocolors3.default.bold("Plan"));
+  writeHumanStatus(scope.context, processOutput, import_picocolors4.default.bold("Plan"));
   for (const item of plan) {
-    writeHumanStatus(scope.context, processOutput, `${item.action.padEnd(8)} ${item.name} ${import_picocolors3.default.dim(describePlanEffect(item))}`);
+    writeHumanStatus(scope.context, processOutput, `${item.action.padEnd(8)} ${item.name} ${import_picocolors4.default.dim(describePlanEffect(item))}`);
   }
 }
 function describePlanEffect(item) {
@@ -21929,7 +22085,7 @@ var codexCommand = defineCommand({
               result: { source, ...result }
             });
           } else {
-            writeHumanStatus(scope.context, processOutput, import_picocolors3.default.bold("Codex plugin install"));
+            writeHumanStatus(scope.context, processOutput, import_picocolors4.default.bold("Codex plugin install"));
             writeHumanStatus(scope.context, processOutput, `Source  ${selection.repoRoot} (${selection.origin}${selection.saveDefault ? ", saved as default" : ""})`);
             if (result.installedPlugins.length === 0) {
               writeHumanStatus(scope.context, processOutput, "No enabled repository plugins found at this source.");
@@ -24159,44 +24315,7 @@ async function applyConfiguration(s2, source, host, interactive = false) {
 }
 
 // src/command/config-output.ts
-var import_picocolors4 = __toESM(require_picocolors(), 1);
-
-// src/runtime/terminal-text.ts
-var segmenter2 = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-function displayWidth(value) {
-  let width = 0;
-  for (const { segment } of segmenter2.segment(value)) {
-    if (/^\p{Mark}+$/u.test(segment))
-      continue;
-    const point = segment.codePointAt(0) ?? 0;
-    if (point < 32 || point >= 127 && point < 160)
-      continue;
-    width += /\p{Extended_Pictographic}/u.test(segment) || point >= 4352 && (point <= 4447 || point === 9001 || point === 9002 || point >= 11904 && point <= 42191 || point >= 44032 && point <= 55203 || point >= 63744 && point <= 64255 || point >= 65040 && point <= 65049 || point >= 65072 && point <= 65135 || point >= 65280 && point <= 65376 || point >= 65504 && point <= 65510 || point >= 131072) ? 2 : 1;
-  }
-  return width;
-}
-function wrapTerminalText(value, width) {
-  const lines = [];
-  let line = "";
-  let used = 0;
-  for (const { segment } of segmenter2.segment(value)) {
-    const size = displayWidth(segment);
-    if (line && used + size > width) {
-      const boundaries = [...line.matchAll(/[ /\\]/gu)];
-      const last = boundaries.at(-1);
-      const cut = last && displayWidth(line.slice(0, last.index + 1)) >= width / 2 ? last.index + 1 : line.length;
-      lines.push(line.slice(0, cut));
-      line = line.slice(cut);
-      used = displayWidth(line);
-    }
-    line += segment;
-    used += size;
-  }
-  lines.push(line);
-  return lines;
-}
-
-// src/command/config-output.ts
+var import_picocolors5 = __toESM(require_picocolors(), 1);
 var groupTitles = {
   dotfiles: "Dotfiles",
   obsidian: "Obsidian",
@@ -24210,13 +24329,6 @@ var indicators = {
   Unset: "–",
   Unavailable: "!"
 };
-function terminalText(value) {
-  return value.replace(/[\p{Cc}\p{Bidi_Control}]/gu, (character) => {
-    const code = character.charCodeAt(0);
-    const hex = code.toString(16);
-    return code <= 255 ? `\\x${hex.padStart(2, "0")}` : `\\u${hex.padStart(4, "0")}`;
-  });
-}
 function valueLines(entry) {
   if (entry.value === null)
     return [entry.issue ?? "Not set"];
@@ -24242,9 +24354,9 @@ function groupEntries(entries) {
   }
   return [...groups];
 }
-var plain = (value) => value;
+var plain2 = (value) => value;
 function formatConfigTable(entries, options = {}) {
-  const c4 = import_picocolors4.default.createColors(options.color ?? (process.stdout.isTTY === true && import_picocolors4.default.isColorSupported));
+  const c4 = import_picocolors5.default.createColors(options.color ?? (process.stdout.isTTY === true && import_picocolors5.default.isColorSupported));
   const columns = options.columns ?? process.stdout.columns;
   const width = Math.max(16, Math.min(columns || 100, 112));
   const inner = width - 4;
@@ -24260,7 +24372,7 @@ function formatConfigTable(entries, options = {}) {
     Unset: c4.dim,
     Unavailable: c4.yellow
   };
-  const cell = (value, size, style = plain) => style(value) + " ".repeat(size - displayWidth(value));
+  const cell = (value, size, style = plain2) => style(value) + " ".repeat(size - displayWidth(value));
   const frame = (content) => `${c4.dim("│")} ${content} ${c4.dim("│")}`;
   const fullRow = (value, style) => frame(cell(value, inner, style));
   const rail = (left, right) => c4.dim(left + "─".repeat(width - 2) + right);
@@ -24292,7 +24404,7 @@ function formatConfigTable(entries, options = {}) {
     for (const [settingIndex, entry] of settings.entries()) {
       const source = sourceLabel(entry.source);
       const sourceStyle = tones[entry.source];
-      const valueStyle = entry.value === null ? sourceStyle : plain;
+      const valueStyle = entry.value === null ? sourceStyle : plain2;
       if (wide) {
         const values = valueLines(entry).flatMap((value) => wrapTerminalText(value, valueWidth));
         for (const [line, value] of values.entries()) {
@@ -24332,7 +24444,7 @@ function formatConfigTable(entries, options = {}) {
 
 // src/command/obsidian.command.ts
 import { join as join30 } from "node:path";
-var import_picocolors6 = __toESM(require_picocolors(), 1);
+var import_picocolors7 = __toESM(require_picocolors(), 1);
 
 // src/domain/obsidian-agents-service.ts
 import {
@@ -24826,13 +24938,13 @@ function isMissingFileError5(error) {
 }
 
 // src/command/obsidian-status.ts
-var import_picocolors5 = __toESM(require_picocolors(), 1);
+var import_picocolors6 = __toESM(require_picocolors(), 1);
 import { basename as basename4 } from "node:path";
 function quoteVaultPath(path, platform3 = process.platform) {
   return platform3 === "win32" ? `'${path.replaceAll("'", "''")}'` : `'${path.replaceAll("'", "'\\''")}'`;
 }
 function formatObsidianAgentsStatus(report, options = {}) {
-  const colors2 = import_picocolors5.default.createColors(options.color ?? false);
+  const colors2 = import_picocolors6.default.createColors(options.color ?? false);
   const width = Math.max(20, Math.min(options.columns ?? 80, 96));
   const lines = [colors2.bold(colors2.cyan("Obsidian Agents"))];
   const { total, healthy, needsAttention } = report.summary;
@@ -24978,7 +25090,7 @@ async function runSetup(args, scope) {
   }
   const plan = await createObsidianAgentsSetupPlan(paths, input);
   if (!scope.context.json && !scope.context.quiet) {
-    writeHumanStatus(scope.context, processOutput, import_picocolors6.default.cyan("Obsidian agents setup"));
+    writeHumanStatus(scope.context, processOutput, import_picocolors7.default.cyan("Obsidian agents setup"));
     writeHumanStatus(scope.context, processOutput, `vault: ${plan.vault.vaultPath}`);
     writeHumanStatus(scope.context, processOutput, `source: ${plan.vault.sourcePath}`);
     writeHumanStatus(scope.context, processOutput, `.agents: ${plan.vault.agentsPath}`);
@@ -25018,7 +25130,7 @@ async function runStatus(args, scope) {
       result
     });
   } else {
-    const color = process.stdout.isTTY === true && process.env.NO_COLOR === undefined && import_picocolors6.default.isColorSupported;
+    const color = process.stdout.isTTY === true && process.env.NO_COLOR === undefined && import_picocolors7.default.isColorSupported;
     for (const line of formatObsidianAgentsStatus(result, {
       columns: process.stdout.columns,
       color
@@ -25086,7 +25198,7 @@ function writeSetupResult(context, result) {
     writeHumanStatus(context, processOutput, "Setup cancelled.");
     return;
   }
-  writeHumanStatus(context, processOutput, import_picocolors6.default.green("Obsidian agents configured."));
+  writeHumanStatus(context, processOutput, import_picocolors7.default.green("Obsidian agents configured."));
   const profile = result.vault;
   if (profile) {
     writeHumanStatus(context, processOutput, `source: ${profile.sourcePath}`);
@@ -26473,12 +26585,12 @@ async function publishSnapshot(source, files, baseline, fault) {
 }
 
 // src/command/dotfiles-output.ts
-var import_picocolors7 = __toESM(require_picocolors(), 1);
+var import_picocolors8 = __toESM(require_picocolors(), 1);
 import { stripVTControlCharacters } from "node:util";
 var defaultDeps = {
   output: processOutput,
   isOutputTty: () => process.stdout.isTTY === true,
-  isColorSupported: () => import_picocolors7.default.isColorSupported,
+  isColorSupported: () => import_picocolors8.default.isColorSupported,
   columns: () => process.stdout.columns ?? 100
 };
 var text2 = (value2) => stripVTControlCharacters(value2).replaceAll(/\p{Cc}/gu, (character) => character === `
@@ -26512,7 +26624,7 @@ function wrap(value2, columns) {
 }
 function createDotfilesRenderer(context, command, deps = defaultDeps) {
   const human = !context.json && !context.quiet;
-  const c4 = import_picocolors7.default.createColors(deps.isOutputTty() && deps.isColorSupported());
+  const c4 = import_picocolors8.default.createColors(deps.isOutputTty() && deps.isColorSupported());
   const columns = Math.max(40, Math.min(100, deps.columns?.() ?? 100));
   let started = false;
   const tone = (value2, style) => ({ success: c4.green, warning: c4.yellow, error: c4.red, muted: c4.dim })[style](value2);
@@ -27140,7 +27252,7 @@ function createDotfilesCommand(overrides = {}) {
 var dotfilesCommand = createDotfilesCommand();
 
 // src/command/run-scripts.command.ts
-var import_picocolors9 = __toESM(require_picocolors(), 1);
+var import_picocolors10 = __toESM(require_picocolors(), 1);
 
 // ../../node_modules/.pnpm/neverthrow@8.2.0/node_modules/neverthrow/dist/index.cjs.js
 var defaultErrorConfig = {
@@ -27699,7 +27811,7 @@ function runBundledScript(pkg, args, context) {
 }
 
 // src/infra/bundled-script-catalog.ts
-var import_picocolors8 = __toESM(require_picocolors(), 1);
+var import_picocolors9 = __toESM(require_picocolors(), 1);
 
 // src/infra/bundled-scripts-root.ts
 import { existsSync as existsSync7 } from "node:fs";
@@ -27888,7 +28000,7 @@ function formatBundledScriptCatalog(catalog, heading = "AVAILABLE SCRIPTS") {
   } else {
     for (const row of rows) {
       const detail = row.description ? `${row.title} — ${row.description}` : row.title;
-      lines2.push(`  ${import_picocolors8.default.cyan(row.id.padEnd(width2 + 2))}${detail}`);
+      lines2.push(`  ${import_picocolors9.default.cyan(row.id.padEnd(width2 + 2))}${detail}`);
     }
   }
   if (catalog.warnings.length > 0) {
@@ -27921,7 +28033,7 @@ async function renderBundledScriptHelpAppendix() {
 var defaultDeps2 = {
   isInteractive: () => process.stdin.isTTY === true,
   pickScriptId: async (rows) => {
-    pe(import_picocolors9.default.cyan("▶ Script Selection"));
+    pe(import_picocolors10.default.cyan("▶ Script Selection"));
     const choice = await le2({
       message: "Choose a bundled script to run",
       options: rows.map((o3) => ({
@@ -28017,7 +28129,7 @@ async function executeBundledScript(args, deps) {
     }
   });
   for (const warning of catalog.warnings) {
-    writeWarning(processOutput, import_picocolors9.default.yellow(`${warning.path}: ${warning.message}`));
+    writeWarning(processOutput, import_picocolors10.default.yellow(`${warning.path}: ${warning.message}`));
     diagnostics.emit({
       level: "warn",
       event: "cli.script_discovery_warning",
@@ -28218,7 +28330,7 @@ var createScriptsCommand = (deps = defaultDeps2) => {
 var scriptsCommand = createScriptsCommand();
 
 // src/command/self-update-output.ts
-var import_picocolors10 = __toESM(require_picocolors(), 1);
+var import_picocolors11 = __toESM(require_picocolors(), 1);
 var defaultDeps3 = {
   output: processOutput,
   isOutputTty: () => process.stdout.isTTY === true,
@@ -28239,7 +28351,7 @@ function identity2(value2) {
 function createSelfUpdateRenderer(context, options, deps = defaultDeps3) {
   const human = !context.json && !context.quiet;
   const interactiveOutput = human && context.isTty && deps.isOutputTty();
-  const colors2 = import_picocolors10.default.createColors(interactiveOutput);
+  const colors2 = import_picocolors11.default.createColors(interactiveOutput);
   let activeSpinner;
   let activePhase;
   let headerWritten = false;
@@ -28381,11 +28493,11 @@ function createSelfUpdateRenderer(context, options, deps = defaultDeps3) {
 }
 
 // src/command/self-update-status-output.ts
-var import_picocolors11 = __toESM(require_picocolors(), 1);
+var import_picocolors12 = __toESM(require_picocolors(), 1);
 var defaultDeps4 = {
   output: processOutput,
   isOutputTty: () => process.stdout.isTTY === true,
-  isColorSupported: () => import_picocolors11.default.isColorSupported
+  isColorSupported: () => import_picocolors12.default.isColorSupported
 };
 var statusMessageLength = 120;
 function formatCommitTime(value2) {
@@ -28400,7 +28512,7 @@ function boundStatusMessage(value2) {
 function renderCliInstallationStatus(context, status, deps = defaultDeps4) {
   if (context.json || context.quiet)
     return;
-  const colors2 = import_picocolors11.default.createColors(deps.isOutputTty() && deps.isColorSupported());
+  const colors2 = import_picocolors12.default.createColors(deps.isOutputTty() && deps.isColorSupported());
   const mode = status.mode === "local" ? colors2.magenta("● LOCAL") : colors2.blue("● REMOTE");
   const commit = colors2.yellow(status.commit ?? "unavailable");
   const commitIdentity = status.commitTime ? `${commit} ${colors2.dim(`· ${formatCommitTime(status.commitTime)}`)}` : commit;
@@ -28614,7 +28726,7 @@ var sourceUpdateCommand = createUpdateCommand({
 });
 
 // src/command/source.command.ts
-var import_picocolors12 = __toESM(require_picocolors(), 1);
+var import_picocolors13 = __toESM(require_picocolors(), 1);
 
 // src/domain/cli-source-manager.ts
 import { spawn as spawn4 } from "node:child_process";
@@ -29393,13 +29505,13 @@ function getStringArg4(value2) {
 }
 function writeSourceCandidate(candidate, home) {
   const presentation = presentCliSourceCandidate(candidate, home);
-  const marker = presentation.state === "active" ? import_picocolors12.default.green("●") : presentation.state === "ready" ? "○" : presentation.state === "not installed" ? "◌" : import_picocolors12.default.yellow("×");
+  const marker = presentation.state === "active" ? import_picocolors13.default.green("●") : presentation.state === "ready" ? "○" : presentation.state === "not installed" ? "◌" : import_picocolors13.default.yellow("×");
   processOutput.stdout.write(`${marker} ${presentation.selector.padEnd(23)} ${sourcePresentationDescription(presentation)}
 `);
   processOutput.stdout.write(`  ${presentation.displayPath}
 `);
   if (presentation.hint) {
-    processOutput.stdout.write(`  ${import_picocolors12.default.yellow(presentation.hint)}
+    processOutput.stdout.write(`  ${import_picocolors13.default.yellow(presentation.hint)}
 `);
   }
 }
@@ -29437,7 +29549,7 @@ function createSourceListCommand(deps) {
               warnings: inventory.warnings
             });
           } else if (!scope.context.quiet) {
-            writeHumanStatus(scope.context, processOutput, import_picocolors12.default.cyan("CthuTool sources"));
+            writeHumanStatus(scope.context, processOutput, import_picocolors13.default.cyan("CthuTool sources"));
             processOutput.stdout.write(`
 `);
             for (const candidate of inventory.candidates) {
@@ -29448,7 +29560,7 @@ function createSourceListCommand(deps) {
           }
           if (!scope.context.quiet) {
             for (const warning of inventory.warnings) {
-              writeWarning(processOutput, import_picocolors12.default.yellow(warning));
+              writeWarning(processOutput, import_picocolors13.default.yellow(warning));
             }
           }
           process.exitCode = 0;
@@ -29507,10 +29619,10 @@ function createSourceUseCommand(deps) {
             });
           } else {
             const verb = result.status === "already_active" ? "Already using" : result.status === "bootstrapped" ? "Bootstrapped and switched to" : "Switched to";
-            writeHumanStatus(scope.context, processOutput, `${import_picocolors12.default.green("✓")} ${verb} ${result.selected.id}`);
+            writeHumanStatus(scope.context, processOutput, `${import_picocolors13.default.green("✓")} ${verb} ${result.selected.id}`);
             writeHumanStatus(scope.context, processOutput, `  ${result.selected.path}`);
             if (result.selected.kind === "worktree") {
-              writeHumanStatus(scope.context, processOutput, import_picocolors12.default.yellow("  Switch away before deleting this worktree; otherwise restore chc with the public remote installer."));
+              writeHumanStatus(scope.context, processOutput, import_picocolors13.default.yellow("  Switch away before deleting this worktree; otherwise restore chc with the public remote installer."));
             }
           }
           process.exitCode = 0;
@@ -29675,14 +29787,14 @@ function normalizeCommandRows(value2, hiddenCommands) {
     }
     const width2 = Math.max(...visibleRows.map((row) => row.name.length));
     for (const row of visibleRows) {
-      normalized.push(`  ${import_picocolors13.default.bold(import_picocolors13.default.cyan(row.name.padEnd(width2 + 2)))}${row.description}`);
+      normalized.push(`  ${import_picocolors14.default.bold(import_picocolors14.default.cyan(row.name.padEnd(width2 + 2)))}${row.description}`);
     }
     pendingRows = [];
   };
   for (const line of lines2) {
     const visibleLine = filterUsageCommandChoices(line, hiddenCommands);
-    const plain2 = stripAnsi3(visibleLine).trim();
-    if (plain2 === "COMMANDS") {
+    const plain3 = stripAnsi3(visibleLine).trim();
+    if (plain3 === "COMMANDS") {
       flushRows();
       inCommands = true;
       normalized.push(visibleLine);
@@ -29697,7 +29809,7 @@ function normalizeCommandRows(value2, hiddenCommands) {
       continue;
     }
     flushRows();
-    if (inCommands && plain2.length > 0) {
+    if (inCommands && plain3.length > 0) {
       inCommands = false;
     }
     normalized.push(visibleLine);
