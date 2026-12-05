@@ -28,8 +28,12 @@ irm https://raw.githubusercontent.com/mickmetalholic/CthuTool/main/scripts/insta
 ```
 
 Public raw installer execution runs in remote mode. It keeps a source checkout
-at `~/.cthutool/source/CthuTool`, verifies the committed CLI bundle, and
-installs the root package globally so `chc` is on `PATH`.
+at `~/.cthutool/source/CthuTool` and verifies the committed CLI bundle. The
+Windows installer uses a fixed `~/.cthutool/npm` prefix and creates a
+`~/.cthutool/bin/chc.cmd` launcher that selects Node 24 from `PATH`, with the
+install-time Node as a fallback. This keeps `source use` on the same package
+link after a Node 24 upgrade. The installer adds the launcher to the user PATH;
+open a new terminal if needed. The Bash installer uses the npm global prefix.
 
 Run the repository installer from a checkout to install global `chc` from that
 checkout:

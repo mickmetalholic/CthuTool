@@ -38,6 +38,20 @@ The repository SHALL provide Bash and PowerShell installers that can be executed
 - **AND** it verifies the local `apps/cli/dist/index.js` runtime bundle is present
 - **AND** it installs the local root package globally so `chc` is available on `PATH`
 
+#### Scenario: Windows installation survives a Node 24 upgrade
+
+- **WHEN** the PowerShell installer succeeds
+- **THEN** it installs `cthutool` under the fixed `~/.cthutool/npm` prefix
+- **AND** it creates `~/.cthutool/bin/chc.cmd` and puts that directory first on the user `PATH`
+- **AND** the launcher uses a compatible Node 24 from `PATH`, with the install-time Node as a fallback
+- **AND** a later Node 24 upgrade does not move the CLI package link
+- **AND** `chc source use` relinks that fixed package instead of a Node-version-specific global package
+
+#### Scenario: Existing Windows launcher is unrelated
+
+- **WHEN** `~/.cthutool/bin/chc.cmd` exists without the installer marker
+- **THEN** the PowerShell installer stops without overwriting that launcher
+
 #### Scenario: Installer default repository
 - **WHEN** the installer runs in remote managed mode without repository override environment variables
 - **THEN** it uses `https://github.com/mickmetalholic/CthuTool.git` as the source repository

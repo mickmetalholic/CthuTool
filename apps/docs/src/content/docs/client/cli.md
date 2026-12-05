@@ -32,7 +32,7 @@ irm https://raw.githubusercontent.com/mickmetalholic/CthuTool/main/scripts/insta
 chc --help
 ```
 
-Raw stdin/expression installer usage selects remote mode. It clones or updates `https://github.com/mickmetalholic/CthuTool.git` into `~/.cthutool/source/CthuTool`, checks out the selected ref, verifies the committed CLI bundle, and runs `npm install -g --ignore-scripts`.
+Raw stdin/expression installer usage selects remote mode. It clones or updates `https://github.com/mickmetalholic/CthuTool.git` into `~/.cthutool/source/CthuTool`, checks out the selected ref, and verifies the committed CLI bundle. On Windows it installs the package under `~/.cthutool/npm` and creates `~/.cthutool/bin/chc.cmd`. The launcher uses a compatible Node 24 from `PATH` and keeps the original Node as a fallback, so a later Node 24 upgrade does not move the CLI installation. The installer adds the launcher directory to the user `PATH`; open a new terminal if `chc` is not found in the current one. On macOS and Linux the installer uses the npm global prefix.
 
 The Bash installer enables persistent zsh completion when the user's login shell is zsh. The PowerShell installer enables persistent PowerShell completion. Set `CHC_INSTALL_COMPLETION=none` to skip completion setup.
 
@@ -113,6 +113,10 @@ Switching a local or worktree source validates the CthuTool root and committed
 checkout, pull, merge, stash, reset, clean, or build, and it allows an explicitly
 selected dirty worktree. Run `pnpm --filter @cthutool/cli dev` in the selected
 checkout when its bundle needs refreshing.
+
+On Windows, the launcher sets the fixed npm prefix before running `chc`, so
+`source use` changes `~/.cthutool/npm/node_modules/cthutool` even when the
+selected Node 24 version changes.
 
 `chc source use remote` creates the managed checkout through the safe managed
 install flow when its path is absent. An existing valid checkout is only
