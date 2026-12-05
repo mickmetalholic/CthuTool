@@ -18599,8 +18599,8 @@ async function buildToolkitPackage(plan, source) {
 }
 
 // src/infra/ai-toolkit-installers.ts
-import { access as access2, cp as cp3, mkdir as mkdir9, readFile as readFile15 } from "node:fs/promises";
-import { dirname as dirname11, join as join17 } from "node:path";
+import { access as access2, cp as cp3, mkdir as mkdir9, readFile as readFile15, stat as stat6 } from "node:fs/promises";
+import { basename as basename3, dirname as dirname11, isAbsolute as isAbsolute4, join as join17 } from "node:path";
 import { pathToFileURL } from "node:url";
 
 // src/domain/codex-plugin-install-manager.ts
@@ -20297,8 +20297,8 @@ async function checkedRun(system, command, args, options) {
 function hostRunner(home) {
   const system = createDotfilesSystem(home);
   return async (command, args, cwd) => {
-    if (process.platform === "win32" && command === "dsh") {
-      const script = "$ErrorActionPreference='Stop'; & dsh " + args.map((arg) => `'${arg.replaceAll("'", "''")}'`).join(" ") + "; exit $LASTEXITCODE";
+    if (process.platform === "win32" && (command === "dsh" || isAbsolute4(command) && command.endsWith(".cmd"))) {
+      const script = "$ErrorActionPreference='Stop'; & " + [command, ...args].map((arg) => `'${arg.replaceAll("'", "''")}'`).join(" ") + "; exit $LASTEXITCODE";
       return system.run("powershell.exe", [
         "-NoProfile",
         "-NonInteractive",
@@ -20428,30 +20428,99 @@ async function installHermes(plan, files, run) {
   }
   return { status: "installed", revision };
 }
-async function isDshDesktopToolkitInstalled(paths, id, version) {
+async function readDshDesktopToolkit(paths, id) {
   const root = join17(process.env.DSH_HOME || join17(paths.home, ".dsh"), "profiles", "desktop");
   try {
     const profile = JSON.parse(await readFile15(join17(root, "package.json"), "utf8"));
     const installed = JSON.parse(await readFile15(join17(root, "node_modules", id, "package.json"), "utf8"));
-    return installed.version === version && Array.isArray(profile.dsh?.profile?.bundles) && profile.dsh.profile.bundles.includes(id);
+    return {
+      version: installed.version,
+      enabled: Array.isArray(profile.dsh?.profile?.bundles) && profile.dsh.profile.bundles.includes(id)
+    };
   } catch (error) {
     if (toolkitMissing(error))
-      return false;
+      return;
     throw error;
   }
+}
+async function isDshDesktopToolkitInstalled(paths, id, version) {
+  const installed = await readDshDesktopToolkit(paths, id);
+  return installed?.version === version && installed?.enabled === true;
+}
+async function findDshDesktopCli(home) {
+  const roots = process.platform === "win32" ? [
+    join17(process.env.LOCALAPPDATA || join17(home, "AppData", "Local"), "Programs"),
+    process.env.ProgramFiles
+  ] : process.platform === "darwin" ? [join17(home, "Applications"), "/Applications"] : [];
+  const app = process.platform === "win32" ? "DeepSeek Harness/resources" : "DeepSeek Harness.app/Contents/Resources";
+  const launcher = process.platform === "win32" ? "dsh.cmd" : "dsh";
+  for (const root of roots) {
+    if (!root)
+      continue;
+    const path = join17(root, app, "runtime", "cli", "bin", launcher);
+    try {
+      if ((await stat6(path)).isFile())
+        return path;
+    } catch (error) {
+      if (!toolkitMissing(error))
+        throw error;
+    }
+  }
+}
+async function isDshDesktopRunning(run) {
+  if (process.platform === "win32") {
+    const processes = await requireSuccess(run, "tasklist.exe", [
+      "/FI",
+      "IMAGENAME eq DeepSeek Harness.exe",
+      "/FO",
+      "CSV",
+      "/NH"
+    ]);
+    return /^"DeepSeek Harness\.exe",/im.test(processes);
+  }
+  const result = await run("pgrep", [
+    "-f",
+    String.raw`/DeepSeek Harness\.app/Contents/MacOS/DeepSeek Harness( |$)`
+  ]);
+  if (result.code > 1)
+    throw new Error(`Could not check if DeepSeek Harness Desktop is running: ${result.stderr.trim()}`);
+  return result.code === 0;
+}
+async function installDshDesktop(plan, paths, run) {
+  const { pluginId, version, artifact } = plan;
+  let installed = await readDshDesktopToolkit(paths, pluginId);
+  if (installed?.version !== version) {
+    const launcher = await findDshDesktopCli(paths.home);
+    if (!launcher) {
+      return {
+        status: "pending_install",
+        detail: "DeepSeek Harness Desktop CLI was not found. Use Plugins → Add plugin with this tarball, then enable the toolkit."
+      };
+    }
+    if (await isDshDesktopRunning(run)) {
+      return {
+        status: "pending_install",
+        detail: "Fully quit DeepSeek Harness Desktop from the application menu or system tray, then run chc ai-toolkit distribute again."
+      };
+    }
+    await requireSuccess(run, launcher, ["plugin", "--profile", "desktop", "add", `file:./${basename3(artifact)}`], dirname11(artifact));
+    installed = await readDshDesktopToolkit(paths, pluginId);
+  }
+  if (installed?.version !== version)
+    throw new Error(`DeepSeek Harness Desktop did not install ${pluginId} ${version}`);
+  if (!installed?.enabled) {
+    return {
+      status: "pending_install",
+      detail: "Open DeepSeek Harness Desktop and enable Cthu AI Toolkit under Plugins."
+    };
+  }
+  return { status: "installed" };
 }
 async function installDsh(plan, paths, run) {
   await requireSuccess(run, "npm", ["pack", "--ignore-scripts", "--pack-destination", dirname11(plan.artifact)], plan.directory);
   await access2(plan.artifact);
-  if (paths.dshProfile === "desktop") {
-    if (await isDshDesktopToolkitInstalled(paths, plan.pluginId, plan.version)) {
-      return { status: "installed" };
-    }
-    return {
-      status: "pending_install",
-      detail: "Use DeepSeek Harness desktop Plugins → Add plugin with this tarball and enable the bundle. The desktop profile is managed by the application."
-    };
-  }
+  if (paths.dshProfile.toLowerCase() === "desktop")
+    return installDshDesktop(plan, paths, run);
   await requireSuccess(run, "dsh", [
     "plugin",
     "--profile",
@@ -22701,7 +22770,7 @@ import { homedir as homedir10, hostname } from "node:os";
 import { createHash as createHash3 } from "node:crypto";
 import { constants as constants2, existsSync as existsSync6 } from "node:fs";
 import { access as access3, readFile as readFile21, realpath as realpath3 } from "node:fs/promises";
-import { dirname as dirname17, isAbsolute as isAbsolute4, join as join24, resolve as resolve11 } from "node:path";
+import { dirname as dirname17, isAbsolute as isAbsolute5, join as join24, resolve as resolve11 } from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 
 // ../../node_modules/.pnpm/valibot@1.3.1_typescript@6.0.3/node_modules/valibot/dist/index.mjs
@@ -23774,7 +23843,7 @@ async function readBinding(system) {
   const candidate = typeof config.sourceDir === "string" ? config.sourceDir : join24(environment.XDG_DATA_HOME ?? join24(system.home, ".local/share"), "chezmoi");
   const source = candidate.replace(/^~(?=\/|\\|$)/, system.home);
   const configured = !!host || (native ? resolve11(source) !== resolve11(defaultSource) : typeof config.sourceDir === "string" && !!config.sourceDir) || existsSync6(source);
-  if (configured && !isAbsolute4(source))
+  if (configured && !isAbsolute5(source))
     throw new Error("chezmoi sourceDir must be absolute; use init with an explicit --source path.");
   return { source: configured ? source : undefined, host, configFile };
 }
@@ -23925,7 +23994,7 @@ function createObsidianAgentsDataPaths(options = {}) {
 // src/domain/obsidian-agents-config.ts
 import { randomUUID as randomUUID4 } from "node:crypto";
 import { mkdir as mkdir14, readFile as readFile22, realpath as realpath4, rename as rename7, writeFile as writeFile11 } from "node:fs/promises";
-import { isAbsolute as isAbsolute5, join as join26, relative as relative4, resolve as resolve13, sep as sep5 } from "node:path";
+import { isAbsolute as isAbsolute6, join as join26, relative as relative4, resolve as resolve13, sep as sep5 } from "node:path";
 var OBSIDIAN_AGENTS_CONFIG_VERSION = 3;
 
 class ObsidianAgentsConfigError extends Error {
@@ -23945,7 +24014,7 @@ function normalizeObsidianAgentsProfile(input) {
   const sourcePath = normalizeAbsolutePath(input.sourcePath?.trim() || join26(vaultPath, "Agents"), "visible source path");
   const agentsPath = join26(vaultPath, ".agents");
   const sourceRelative = relative4(vaultPath, sourcePath);
-  if (sourceRelative.length === 0 || sourceRelative === ".." || sourceRelative.startsWith(`..${sep5}`) || isAbsolute5(sourceRelative)) {
+  if (sourceRelative.length === 0 || sourceRelative === ".." || sourceRelative.startsWith(`..${sep5}`) || isAbsolute6(sourceRelative)) {
     throw new ObsidianAgentsConfigError("The visible source path must be a directory inside the Obsidian vault.");
   }
   if (sourceRelative.split(/[\\/]/u).some((part) => part.startsWith("."))) {
@@ -24004,7 +24073,7 @@ async function canonicalizeObsidianAgentsProfile(input) {
   const vaultPath = await canonicalVaultPath(originalPath);
   const sourcePath = normalizeAbsolutePath(input.sourcePath ?? join26(originalPath, "Agents"), "visible source path");
   const sourceRelative = relative4(originalPath, sourcePath);
-  const throughOriginalPath = sourceRelative.length > 0 && sourceRelative !== ".." && !sourceRelative.startsWith(`..${sep5}`) && !isAbsolute5(sourceRelative);
+  const throughOriginalPath = sourceRelative.length > 0 && sourceRelative !== ".." && !sourceRelative.startsWith(`..${sep5}`) && !isAbsolute6(sourceRelative);
   return normalizeObsidianAgentsProfile({
     vaultPath,
     sourcePath: throughOriginalPath ? join26(vaultPath, sourceRelative) : sourcePath
@@ -24059,7 +24128,7 @@ function pathKey(path) {
 }
 function normalizeAbsolutePath(value, label) {
   const trimmed = value.trim();
-  if (!trimmed || !isAbsolute5(trimmed)) {
+  if (!trimmed || !isAbsolute6(trimmed)) {
     throw new ObsidianAgentsConfigError(`${label} must be an absolute path.`);
   }
   return resolve13(trimmed);
@@ -24214,7 +24283,7 @@ import {
 import {
   dirname as dirname19,
   extname,
-  isAbsolute as isAbsolute6,
+  isAbsolute as isAbsolute7,
   join as join28,
   relative as relative6,
   resolve as resolve15,
@@ -24403,7 +24472,7 @@ var stateRoot = (s2, source) => join28(s2.home, ".cthutool/state/dotfiles", dige
 function validateTarget(path, s2) {
   const target = resolve15(path.replace(/^~(?=\/|\\|$)/, s2.home));
   const rel = relative6(s2.home, target);
-  if (!rel || rel === ".." || rel.startsWith(`..${sep7}`) || isAbsolute6(rel))
+  if (!rel || rel === ".." || rel.startsWith(`..${sep7}`) || isAbsolute7(rel))
     throw new Error("Select explicit files under home; do not import the home directory");
   const normalized = rel.replaceAll("\\", "/").toLowerCase();
   if (normalized.startsWith(".ssh/") || /(^|\/)(\.cthutool|\.aws|\.gnupg|\.kube|\.git|\.gitconfig|\.netrc|\.npmrc|\.env(?:\..*)?|credentials?|secrets?|id_[^/]+)(\/|$)/.test(normalized) || /\.(pem|key|p12|pfx)$/.test(normalized))
@@ -24643,15 +24712,15 @@ import {
   mkdir as mkdir17,
   readlink as readlink2,
   realpath as realpath6,
-  stat as stat6,
+  stat as stat7,
   symlink,
   unlink as unlink2,
   writeFile as writeFile12
 } from "node:fs/promises";
 import {
-  basename as basename3,
+  basename as basename4,
   dirname as dirname20,
-  isAbsolute as isAbsolute7,
+  isAbsolute as isAbsolute8,
   join as join29,
   normalize,
   relative as relative7,
@@ -25084,7 +25153,7 @@ async function canonicalDestinationPath(path) {
       const parent = dirname20(current);
       if (parent === current)
         return resolve16(path);
-      missingSegments.push(basename3(current));
+      missingSegments.push(basename4(current));
       current = parent;
     }
   }
@@ -25095,7 +25164,7 @@ async function isCanonicalSourceInsideVault(profile) {
     canonicalDestinationPath(profile.sourcePath)
   ]);
   const sourceRelative = relative7(vaultCanonical, sourceCanonical);
-  return sourceRelative.length > 0 && sourceRelative !== ".." && !sourceRelative.startsWith(`..${sep8}`) && !isAbsolute7(sourceRelative);
+  return sourceRelative.length > 0 && sourceRelative !== ".." && !sourceRelative.startsWith(`..${sep8}`) && !isAbsolute8(sourceRelative);
 }
 function sameSetupTopology(left, right) {
   return left.linkStatus === right.linkStatus && samePathState(left.source, right.source) && samePathState(left.agents, right.agents) && left.claudeLinkStatus === right.claudeLinkStatus && samePathState(left.claudeParent, right.claudeParent) && samePathState(left.claudeSkills, right.claudeSkills) && samePathState(left.codexParent, right.codexParent) && samePathState(left.codexConfig, right.codexConfig);
@@ -25117,7 +25186,7 @@ function normalizeComparablePath(value, platform3) {
 }
 async function isDirectory2(path) {
   try {
-    return (await stat6(path)).isDirectory();
+    return (await stat7(path)).isDirectory();
   } catch (error) {
     if (isMissingFileError5(error))
       return false;
@@ -25130,7 +25199,7 @@ function isMissingFileError5(error) {
 
 // src/command/obsidian-status.ts
 var import_picocolors6 = __toESM(require_picocolors(), 1);
-import { basename as basename4 } from "node:path";
+import { basename as basename5 } from "node:path";
 function quoteVaultPath(path, platform3 = process.platform) {
   return platform3 === "win32" ? `'${path.replaceAll("'", "''")}'` : `'${path.replaceAll("'", "'\\''")}'`;
 }
@@ -25154,7 +25223,7 @@ function formatObsidianAgentsStatus(report, options = {}) {
   }
   for (const vault of report.vaults) {
     lines.push("");
-    const title = basename4(vault.vaultPath) || vault.vaultPath;
+    const title = basename5(vault.vaultPath) || vault.vaultPath;
     const badge = vault.healthy ? "READY" : "NEEDS ATTENTION";
     const styledBadge = vault.healthy ? colors2.green(badge) : colors2.yellow(badge);
     if (width >= 48 && displayWidth(title) + badge.length + 3 <= width) {
@@ -28019,7 +28088,7 @@ function getBundledScriptsRoot() {
 }
 
 // src/infra/discover-scripts.ts
-import { readdir as readdir6, readFile as readFile26, stat as stat7 } from "node:fs/promises";
+import { readdir as readdir6, readFile as readFile26, stat as stat8 } from "node:fs/promises";
 import { join as join37 } from "node:path";
 
 // src/domain/script-id.ts
@@ -28096,7 +28165,7 @@ async function scanScriptsRoot(scriptsRoot) {
     let entryStat;
     for (const candidate of ENTRY_FILES) {
       try {
-        const candidateStat = await stat7(join37(dirPath, candidate));
+        const candidateStat = await stat8(join37(dirPath, candidate));
         if (candidateStat.isFile()) {
           entryRelative = candidate;
           entryStat = candidateStat;
@@ -28106,7 +28175,7 @@ async function scanScriptsRoot(scriptsRoot) {
     }
     let manifestStat;
     try {
-      manifestStat = await stat7(manifestPath);
+      manifestStat = await stat8(manifestPath);
     } catch {
       pushWarning(warnings, dirPath, `missing ${MANIFEST_FILE} or ${ENTRY_FILES.join("/")} under script package`);
       continue;
@@ -28932,7 +29001,7 @@ import {
   writeFile as writeFile15
 } from "node:fs/promises";
 import { homedir as homedir12 } from "node:os";
-import { dirname as dirname23, isAbsolute as isAbsolute8, join as join38, resolve as resolve18 } from "node:path";
+import { dirname as dirname23, isAbsolute as isAbsolute9, join as join38, resolve as resolve18 } from "node:path";
 var sourceRegistryVersion = 1;
 var sourceSwitchWaitMs = 2000;
 var sourceSwitchPollMs = 50;
@@ -29219,7 +29288,7 @@ async function resolveCliSourceSelector(rawSelector, inventory, deps) {
   if (discovered)
     return discovered;
   const explicitPath = resolve18(deps.cwd(), selector);
-  if (existsSync8(explicitPath) || isAbsolute8(selector)) {
+  if (existsSync8(explicitPath) || isAbsolute9(selector)) {
     return candidateFromExplicitPath(explicitPath, inventory.active.path, deps);
   }
   throw new CliSourceError({
@@ -29270,7 +29339,7 @@ async function resolveDevelopmentCheckout(path, deps) {
     });
   }
   const rawCommonDir = commonResult.stdout.trim();
-  const commonDir = await canonicalExistingPath(isAbsolute8(rawCommonDir) ? rawCommonDir : resolve18(root, rawCommonDir));
+  const commonDir = await canonicalExistingPath(isAbsolute9(rawCommonDir) ? rawCommonDir : resolve18(root, rawCommonDir));
   const listResult = await deps.runGit(root, [
     "worktree",
     "list",
@@ -29517,7 +29586,7 @@ async function readSourceRegistry(home) {
     return {};
   try {
     const value2 = JSON.parse(await readFile27(path, "utf8"));
-    if (value2.version !== sourceRegistryVersion || typeof value2.mainRoot !== "string" || !isAbsolute8(value2.mainRoot) || typeof value2.commonDir !== "string" || !isAbsolute8(value2.commonDir)) {
+    if (value2.version !== sourceRegistryVersion || typeof value2.mainRoot !== "string" || !isAbsolute9(value2.mainRoot) || typeof value2.commonDir !== "string" || !isAbsolute9(value2.commonDir)) {
       throw new Error("unsupported or invalid registry fields");
     }
     return {
@@ -29623,7 +29692,7 @@ function runProcess2(command, args) {
 }
 
 // src/command/source-presentation.ts
-import { isAbsolute as isAbsolute9, relative as relative8, resolve as resolve19, sep as sep9 } from "node:path";
+import { isAbsolute as isAbsolute10, relative as relative8, resolve as resolve19, sep as sep9 } from "node:path";
 function presentCliSourceCandidate(candidate, home) {
   const managedState = getCliManagedSourceState(candidate);
   const state = candidate.active ? "active" : managedState === "absent" ? "not installed" : candidate.available ? "ready" : "unavailable";
@@ -29658,7 +29727,7 @@ function abbreviateHomePath(path, home) {
     return "~";
   if (relativePath.startsWith(`..${sep9}`) || relativePath === "..")
     return path;
-  if (isAbsolute9(relativePath))
+  if (isAbsolute10(relativePath))
     return path;
   return `~${sep9}${relativePath}`;
 }

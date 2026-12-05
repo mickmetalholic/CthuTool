@@ -378,11 +378,14 @@ and publications remain in place.
   `version`, `pluginId`, and a short confirmation as `marker` in
   `~/.cthutool/ai-toolkit/claude-3p-sync.json`
   so `status` can report it as installed.
-- **DeepSeek Harness** defaults to the `desktop` profile. In the app, use
-  **Plugins → Add plugin** with the staged tarball and enable the toolkit. To
-  upgrade a locally imported bundle, uninstall the previous Toolkit entry in
-  the app before importing the new tarball. For a CLI-managed profile, pass
-  `--dsh-profile <name>` to use its native installer.
+- **DeepSeek Harness** defaults to the `desktop` profile. Distribution stages
+  a tarball and uses the CLI bundled with Desktop to install or upgrade it.
+  If Desktop is running, fully quit it from the application menu or system
+  tray and rerun distribution. Reopen Desktop to load the result. Enable
+  the toolkit in **Plugins** if you previously disabled it. If the bundled
+  CLI is unavailable, you can import the staged tarball from **Plugins**.
+  For a CLI-managed profile, pass `--dsh-profile <name>` to use its native
+  installer.
 - **ChatGPT Web** stages a separate ZIP for the private account plugin.
   Its manifest keeps the existing `cthu-ai-toolkit-chatgpt` ID so updates can
   target the existing account plugin. Read its current release ID before each

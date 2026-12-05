@@ -14,7 +14,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { runCommand } from 'citty';
 import { strFromU8, unzipSync } from 'fflate';
@@ -1033,6 +1033,114 @@ describe('Cthu AI Toolkit', () => {
     for (const path of markerFiles)
       expect((await stat(path)).mtimeMs).toBe(previousTime.getTime());
   });
+
+  test.skipIf(process.platform !== 'win32')(
+    'DSH Desktop waits for exit, then installs and upgrades through its bundled CLI',
+    async () => {
+      const fixture = await fixtureSource();
+      const release = await readToolkitRelease(fixture);
+      const older = await planToolkitTarget(
+        { ...release, version: '0.1.1' },
+        'deepseek-harness',
+        paths,
+      );
+      const current = await planToolkitTarget(
+        release,
+        'deepseek-harness',
+        paths,
+      );
+      const appData = join(home, 'AppData', 'Local');
+      const launcher = join(
+        appData,
+        'Programs/DeepSeek Harness/resources/runtime/cli/bin/dsh.cmd',
+      );
+      await json(launcher, {});
+      const dshHome = join(home, '.dsh');
+      const profile = join(dshHome, 'profiles', 'desktop');
+      const manifest = join(profile, 'package.json');
+      const installed = join(
+        profile,
+        'node_modules',
+        current.pluginId,
+        'package.json',
+      );
+      const savedAppData = process.env.LOCALAPPDATA;
+      const savedDshHome = process.env.DSH_HOME;
+      process.env.LOCALAPPDATA = appData;
+      process.env.DSH_HOME = dshHome;
+      let running = true;
+      let requested = older;
+      const adds: string[][] = [];
+      const run: NonNullable<
+        Parameters<typeof installToolkitTarget>[3]
+      > = async (command, args, cwd) => {
+        let stdout = '';
+        if (command === 'npm') {
+          expect(args[0]).toBe('pack');
+          await writeFile(requested.artifact, 'mock tarball');
+        } else if (command === 'tasklist.exe') {
+          stdout = running
+            ? '"DeepSeek Harness.exe","42","Console","1","12,345 K"\r\n'
+            : 'INFO: No tasks are running which match the specified criteria.';
+        } else {
+          expect(command).toBe(launcher);
+          expect(cwd).toBe(dirname(requested.artifact));
+          adds.push(args);
+          await json(installed, { version: requested.version });
+          await json(manifest, {
+            dsh: { profile: { bundles: [current.pluginId] } },
+          });
+        }
+        return { code: 0, stdout, stderr: '' };
+      };
+      try {
+        const pending = await installToolkitTarget(older, fixture, paths, run);
+        expect(pending.status).toBe('pending_install');
+        expect(pending.detail).toContain('Fully quit DeepSeek Harness Desktop');
+        await access(older.artifact);
+        expect(adds).toEqual([]);
+
+        running = false;
+        expect(await installToolkitTarget(older, fixture, paths, run)).toEqual({
+          status: 'installed',
+        });
+        requested = current;
+        expect(
+          await installToolkitTarget(current, fixture, paths, run),
+        ).toEqual({
+          status: 'installed',
+        });
+        expect(
+          await installToolkitTarget(current, fixture, paths, run),
+        ).toEqual({
+          status: 'installed',
+        });
+        await json(manifest, { dsh: { profile: { bundles: [] } } });
+        const disabled = await installToolkitTarget(
+          current,
+          fixture,
+          paths,
+          run,
+        );
+        expect(disabled.status).toBe('pending_install');
+        expect(disabled.detail).toContain('enable Cthu AI Toolkit');
+        expect(adds).toEqual(
+          [older, current].map(({ artifact }) => [
+            'plugin',
+            '--profile',
+            'desktop',
+            'add',
+            `file:./${basename(artifact)}`,
+          ]),
+        );
+      } finally {
+        if (savedAppData === undefined) delete process.env.LOCALAPPDATA;
+        else process.env.LOCALAPPDATA = savedAppData;
+        if (savedDshHome === undefined) delete process.env.DSH_HOME;
+        else process.env.DSH_HOME = savedDshHome;
+      }
+    },
+  );
 
   test('Antigravity passes native validation, then installs and verifies the version', async () => {
     const fixture = await fixtureSource();

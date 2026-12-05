@@ -1,5 +1,5 @@
-import { access, cp, mkdir, readFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { access, cp, mkdir, readFile, stat } from 'node:fs/promises';
+import { basename, dirname, isAbsolute, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parse } from 'yaml';
 import {
@@ -43,10 +43,15 @@ type Run = (
 function hostRunner(home: string): Run {
   const system = createDotfilesSystem(home);
   return async (command, args, cwd) => {
-    if (process.platform === 'win32' && command === 'dsh') {
+    if (
+      process.platform === 'win32' &&
+      (command === 'dsh' || (isAbsolute(command) && command.endsWith('.cmd')))
+    ) {
       const script =
-        "$ErrorActionPreference='Stop'; & dsh " +
-        args.map((arg) => `'${arg.replaceAll("'", "''")}'`).join(' ') +
+        "$ErrorActionPreference='Stop'; & " +
+        [command, ...args]
+          .map((arg) => `'${arg.replaceAll("'", "''")}'`)
+          .join(' ') +
         '; exit $LASTEXITCODE';
       return system.run(
         'powershell.exe',
@@ -260,11 +265,7 @@ async function installHermes(
   return { status: 'installed', revision };
 }
 
-export async function isDshDesktopToolkitInstalled(
-  paths: ToolkitPaths,
-  id: string,
-  version: string,
-) {
+async function readDshDesktopToolkit(paths: ToolkitPaths, id: string) {
   const root = join(
     process.env.DSH_HOME || join(paths.home, '.dsh'),
     'profiles',
@@ -277,15 +278,121 @@ export async function isDshDesktopToolkitInstalled(
     const installed = JSON.parse(
       await readFile(join(root, 'node_modules', id, 'package.json'), 'utf8'),
     );
-    return (
-      installed.version === version &&
-      Array.isArray(profile.dsh?.profile?.bundles) &&
-      profile.dsh.profile.bundles.includes(id)
-    );
+    return {
+      version: installed.version,
+      enabled:
+        Array.isArray(profile.dsh?.profile?.bundles) &&
+        profile.dsh.profile.bundles.includes(id),
+    };
   } catch (error) {
-    if (toolkitMissing(error)) return false;
+    if (toolkitMissing(error)) return undefined;
     throw error;
   }
+}
+
+export async function isDshDesktopToolkitInstalled(
+  paths: ToolkitPaths,
+  id: string,
+  version: string,
+) {
+  const installed = await readDshDesktopToolkit(paths, id);
+  return installed?.version === version && installed?.enabled === true;
+}
+
+async function findDshDesktopCli(home: string) {
+  const roots =
+    process.platform === 'win32'
+      ? [
+          join(
+            process.env.LOCALAPPDATA || join(home, 'AppData', 'Local'),
+            'Programs',
+          ),
+          process.env.ProgramFiles,
+        ]
+      : process.platform === 'darwin'
+        ? [join(home, 'Applications'), '/Applications']
+        : [];
+  const app =
+    process.platform === 'win32'
+      ? 'DeepSeek Harness/resources'
+      : 'DeepSeek Harness.app/Contents/Resources';
+  const launcher = process.platform === 'win32' ? 'dsh.cmd' : 'dsh';
+  for (const root of roots) {
+    if (!root) continue;
+    const path = join(root, app, 'runtime', 'cli', 'bin', launcher);
+    try {
+      if ((await stat(path)).isFile()) return path;
+    } catch (error) {
+      if (!toolkitMissing(error)) throw error;
+    }
+  }
+}
+
+async function isDshDesktopRunning(run: Run) {
+  if (process.platform === 'win32') {
+    const processes = await requireSuccess(run, 'tasklist.exe', [
+      '/FI',
+      'IMAGENAME eq DeepSeek Harness.exe',
+      '/FO',
+      'CSV',
+      '/NH',
+    ]);
+    return /^"DeepSeek Harness\.exe",/im.test(processes);
+  }
+  const result = await run('pgrep', [
+    '-f',
+    String.raw`/DeepSeek Harness\.app/Contents/MacOS/DeepSeek Harness( |$)`,
+  ]);
+  if (result.code > 1)
+    throw new Error(
+      `Could not check if DeepSeek Harness Desktop is running: ${result.stderr.trim()}`,
+    );
+  return result.code === 0;
+}
+
+async function installDshDesktop(
+  plan: ToolkitPlan,
+  paths: ToolkitPaths,
+  run: Run,
+): Promise<ToolkitOutcome> {
+  const { pluginId, version, artifact } = plan;
+  let installed = await readDshDesktopToolkit(paths, pluginId);
+  if (installed?.version !== version) {
+    const launcher = await findDshDesktopCli(paths.home);
+    if (!launcher) {
+      return {
+        status: 'pending_install',
+        detail:
+          'DeepSeek Harness Desktop CLI was not found. Use Plugins → Add plugin with this tarball, then enable the toolkit.',
+      };
+    }
+    if (await isDshDesktopRunning(run)) {
+      return {
+        status: 'pending_install',
+        detail:
+          'Fully quit DeepSeek Harness Desktop from the application menu or system tray, then run chc ai-toolkit distribute again.',
+      };
+    }
+    await requireSuccess(
+      run,
+      launcher,
+      ['plugin', '--profile', 'desktop', 'add', `file:./${basename(artifact)}`],
+      dirname(artifact),
+    );
+    installed = await readDshDesktopToolkit(paths, pluginId);
+  }
+  if (installed?.version !== version)
+    throw new Error(
+      `DeepSeek Harness Desktop did not install ${pluginId} ${version}`,
+    );
+  if (!installed?.enabled) {
+    return {
+      status: 'pending_install',
+      detail:
+        'Open DeepSeek Harness Desktop and enable Cthu AI Toolkit under Plugins.',
+    };
+  }
+  return { status: 'installed' };
 }
 
 async function installDsh(
@@ -300,18 +407,8 @@ async function installDsh(
     plan.directory,
   );
   await access(plan.artifact);
-  if (paths.dshProfile === 'desktop') {
-    if (
-      await isDshDesktopToolkitInstalled(paths, plan.pluginId, plan.version)
-    ) {
-      return { status: 'installed' };
-    }
-    return {
-      status: 'pending_install',
-      detail:
-        'Use DeepSeek Harness desktop Plugins → Add plugin with this tarball and enable the bundle. The desktop profile is managed by the application.',
-    };
-  }
+  if (paths.dshProfile.toLowerCase() === 'desktop')
+    return installDshDesktop(plan, paths, run);
   await requireSuccess(run, 'dsh', [
     'plugin',
     '--profile',
