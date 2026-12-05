@@ -285,24 +285,27 @@
     throw "Missing committed CLI bundle: $bundlePath`nThe selected ref must include apps/cli/dist/index.js."
   }
 
-  $prefix = Join-Path $HOME ".cthutool\npm"
-  $bin = Join-Path $HOME ".cthutool\bin"
-  $launcher = Join-Path $bin "chc.cmd"
-  foreach ($protectedPath in @((Join-Path $HOME ".cthutool"), $prefix, $bin)) {
-    if ((Test-Path -LiteralPath $protectedPath) -and
-        ((Get-Item -LiteralPath $protectedPath -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-      throw "Refusing linked CLI storage: $protectedPath"
+  $isWindowsHost = [Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT
+  if ($isWindowsHost) {
+    $prefix = Join-Path $HOME ".cthutool\npm"
+    $bin = Join-Path $HOME ".cthutool\bin"
+    $launcher = Join-Path $bin "chc.cmd"
+    foreach ($protectedPath in @((Join-Path $HOME ".cthutool"), $prefix, $bin)) {
+      if ((Test-Path -LiteralPath $protectedPath) -and
+          ((Get-Item -LiteralPath $protectedPath -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw "Refusing linked CLI storage: $protectedPath"
+      }
     }
+    if ((Test-Path -LiteralPath $launcher) -and
+        (Get-Content -LiteralPath $launcher -Raw) -notmatch 'CthuTool managed launcher|CthuTool bootstrap launcher') {
+      throw "Unmanaged launcher exists: $launcher"
+    }
+    $nodePath = Get-NativeOutput -Name "node" -Arguments @("-p", "process.execPath")
+    $nodeBin = Split-Path -Parent $nodePath
+    $env:npm_config_prefix = $prefix
+    $originalPath = $env:PATH
+    $env:PATH = "$nodeBin;$prefix;$env:PATH"
   }
-  if ((Test-Path -LiteralPath $launcher) -and
-      (Get-Content -LiteralPath $launcher -Raw) -notmatch 'CthuTool managed launcher|CthuTool bootstrap launcher') {
-    throw "Unmanaged launcher exists: $launcher"
-  }
-  $nodePath = Get-NativeOutput -Name "node" -Arguments @("-p", "process.execPath")
-  $nodeBin = Split-Path -Parent $nodePath
-  $env:npm_config_prefix = $prefix
-  $originalPath = $env:PATH
-  $env:PATH = "$nodeBin;$prefix;$env:PATH"
 
   Write-Output "- installing global command"
   Invoke-NativeChecked -Name "npm" -Arguments @(
@@ -312,25 +315,33 @@
     $installSource
   )
 
-  $entry = Join-Path $prefix "node_modules\cthutool\apps\cli\bin\chc.mjs"
-  if (-not (Test-Path -LiteralPath $entry -PathType Leaf)) {
-    throw "Installed package is missing its CLI entry: $entry"
+  if ($isWindowsHost) {
+    $entry = Join-Path $prefix "node_modules\cthutool\apps\cli\bin\chc.mjs"
+    if (-not (Test-Path -LiteralPath $entry -PathType Leaf)) {
+      throw "Installed package is missing its CLI entry: $entry"
+    }
+    New-Item -ItemType Directory -Path $bin -Force | Out-Null
+    $content = "@echo off`r`nrem CthuTool managed launcher`r`nsetlocal`r`nset `"npm_config_prefix=$prefix`"`r`ncall node -e `"process.exit(process.versions.node.split('.')[0]==='24'?0:1)`" >nul 2>nul`r`nif errorlevel 1 set `"PATH=$nodeBin;%PATH%`"`r`ncall node `"$entry`" %*`r`nexit /b %ERRORLEVEL%`r`n"
+    $temporaryLauncher = "$launcher.tmp"
+    try {
+      [IO.File]::WriteAllText($temporaryLauncher, $content, [Text.Encoding]::Default)
+      Move-Item -Force -LiteralPath $temporaryLauncher -Destination $launcher
+    } finally {
+      Remove-Item -LiteralPath $temporaryLauncher -Force -ErrorAction SilentlyContinue
+    }
+    $userPath = [Environment]::GetEnvironmentVariable("PATH", "User")
+    $otherUserPath = @(($userPath -split ';') | Where-Object { $_ -and $_.TrimEnd('\') -ine $bin.TrimEnd('\') })
+    [Environment]::SetEnvironmentVariable("PATH", ((@($bin) + $otherUserPath) -join ';'), "User")
+    $env:PATH = "$bin;$originalPath"
+    Invoke-NativeChecked -Name $launcher -Arguments @("source", "status", "--no-interactive")
+    Write-Output "Installed: $launcher"
+  } else {
+    $installedCommand = Get-Command -Name "chc" -ErrorAction SilentlyContinue
+    if (-not $installedCommand) {
+      throw "Installed chc, but the command is not available on PATH. Restart PowerShell and try chc --help."
+    }
+    Write-Output "Installed: $($installedCommand.Source)"
   }
-  New-Item -ItemType Directory -Path $bin -Force | Out-Null
-  $content = "@echo off`r`nrem CthuTool managed launcher`r`nsetlocal`r`nset `"npm_config_prefix=$prefix`"`r`ncall node -e `"process.exit(process.versions.node.split('.')[0]==='24'?0:1)`" >nul 2>nul`r`nif errorlevel 1 set `"PATH=$nodeBin;%PATH%`"`r`ncall node `"$entry`" %*`r`nexit /b %ERRORLEVEL%`r`n"
-  $temporaryLauncher = "$launcher.tmp"
-  try {
-    [IO.File]::WriteAllText($temporaryLauncher, $content, [Text.Encoding]::Default)
-    Move-Item -Force -LiteralPath $temporaryLauncher -Destination $launcher
-  } finally {
-    Remove-Item -LiteralPath $temporaryLauncher -Force -ErrorAction SilentlyContinue
-  }
-  $userPath = [Environment]::GetEnvironmentVariable("PATH", "User")
-  $otherUserPath = @(($userPath -split ';') | Where-Object { $_ -and $_.TrimEnd('\') -ine $bin.TrimEnd('\') })
-  [Environment]::SetEnvironmentVariable("PATH", ((@($bin) + $otherUserPath) -join ';'), "User")
-  $env:PATH = "$bin;$originalPath"
-  Invoke-NativeChecked -Name $launcher -Arguments @("source", "status", "--no-interactive")
-  Write-Output "Installed: $launcher"
 
   $selectedCompletion = $completionMode
   if ($selectedCompletion -eq "auto") {
@@ -339,7 +350,11 @@
 
   if ($selectedCompletion -ne "none") {
     Write-Output "- enabling $selectedCompletion completion"
-    & $launcher completion enable $selectedCompletion
+    if ($isWindowsHost) {
+      & $launcher completion enable $selectedCompletion
+    } else {
+      & chc completion enable $selectedCompletion
+    }
     if ($LASTEXITCODE -ne 0) {
       Write-Warning "Installed chc does not support automatic $selectedCompletion completion setup."
     }
