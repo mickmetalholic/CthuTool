@@ -1,13 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import {
-  chmod,
-  lstat,
-  mkdir,
-  open,
-  readFile,
-  rename,
-  rm,
-} from 'node:fs/promises';
+import { chmod, lstat, mkdir, open, rename, rm } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import type { DotfilesSystem } from './system';
 import { checkedRun } from './system';
@@ -31,15 +23,31 @@ async function protect(
   path: string,
   system: DotfilesSystem,
   directory: boolean,
-  verifyOnly = false,
 ) {
   if (system.os !== 'windows') {
     await chmod(path, directory ? 0o700 : 0o600);
     return;
   }
-  // Replace the ACL rather than merely adding an allow ACE to an inherited ACL.
-  const setup = `$acl=Get-Acl -LiteralPath $p;$acl.SetOwner($sid);$acl.SetAccessRuleProtection($true,$false);foreach($r in @($acl.Access)){$acl.RemoveAccessRuleSpecific($r)};$inherit=if((Get-Item -LiteralPath $p).PSIsContainer){[Security.AccessControl.InheritanceFlags]'ContainerInherit,ObjectInherit'}else{[Security.AccessControl.InheritanceFlags]::None};$rule=[Security.AccessControl.FileSystemAccessRule]::new($sid,'FullControl',$inherit,'None','Allow');$acl.AddAccessRule($rule);Set-Acl -LiteralPath $p -AclObject $acl;`;
-  const script = `$ErrorActionPreference='Stop';$p=$env:CTHU_PRIVATE_PATH;$sid=[Security.Principal.WindowsIdentity]::GetCurrent().User;${verifyOnly ? '' : setup}$a=Get-Acl -LiteralPath $p;if($a.GetOwner([Security.Principal.SecurityIdentifier]).Value -ne $sid.Value){throw 'Unexpected private storage owner'};foreach($r in $a.Access){if($r.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value -ne $sid.Value){throw 'Unexpected ACL principal'}};if(-not $a.AreAccessRulesProtected){throw 'ACL inheritance is enabled'}`;
+  // Limit the update to the owner and access rules. Writing audit rules requires elevation.
+  const kind = directory ? 'Directory' : 'File';
+  const inheritance = directory ? 'ContainerInherit,ObjectInherit' : 'None';
+  const script = [
+    "$ErrorActionPreference='Stop'",
+    '$p=$env:CTHU_PRIVATE_PATH',
+    '$sid=[Security.Principal.WindowsIdentity]::GetCurrent().User',
+    "$sections=[Security.AccessControl.AccessControlSections]'Access,Owner'",
+    `$acl=[IO.${kind}]::GetAccessControl($p,$sections)`,
+    'if($acl.GetOwner([Security.Principal.SecurityIdentifier]).Value -ne $sid.Value){$acl.SetOwner($sid)}',
+    '$acl.SetAccessRuleProtection($true,$false)',
+    'foreach($r in @($acl.GetAccessRules($true,$false,[Security.Principal.SecurityIdentifier]))){$acl.RemoveAccessRuleSpecific($r)}',
+    `$rule=[Security.AccessControl.FileSystemAccessRule]::new($sid,'FullControl','${inheritance}','None','Allow')`,
+    '$acl.AddAccessRule($rule)',
+    `[IO.${kind}]::SetAccessControl($p,$acl)`,
+    `$saved=[IO.${kind}]::GetAccessControl($p,$sections)`,
+    "if($saved.GetOwner([Security.Principal.SecurityIdentifier]).Value -ne $sid.Value){throw 'Unexpected private storage owner'}",
+    "foreach($r in $saved.GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier])){if($r.IdentityReference.Value -ne $sid.Value){throw 'Unexpected ACL principal'}}",
+    "if(-not $saved.AreAccessRulesProtected){throw 'ACL inheritance is enabled'}",
+  ].join(';');
   await checkedRun(
     system,
     'powershell.exe',
@@ -80,29 +88,5 @@ export async function privateWrite(
     await replace(temp, path);
   } finally {
     await rm(temp, { force: true });
-  }
-}
-export async function privateRead(path: string, system: DotfilesSystem) {
-  await assertNoLinks(path, system.home);
-  try {
-    const info = await lstat(path);
-    if (!info.isFile()) throw new Error('Private cache is not a regular file');
-    for (const p of [path, dirname(path)]) {
-      const st = await lstat(p);
-      if (
-        system.os !== 'windows' &&
-        ((st.mode & 0o077) !== 0 ||
-          (process.getuid && st.uid !== process.getuid()))
-      )
-        throw new Error(`Private storage permissions are unsafe: ${p}`);
-    }
-    if (system.os === 'windows') {
-      await protect(dirname(path), system, true, true);
-      await protect(path, system, false, true);
-    }
-    return await readFile(path, 'utf8');
-  } catch (e) {
-    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
-    throw e;
   }
 }

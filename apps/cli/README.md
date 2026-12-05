@@ -298,6 +298,117 @@ MOBI files, PDFs nested in ZIP/RAR archives, loose image directories,
 deduplication, metadata lookup, and library-specific naming are preprocessing
 or organization concerns outside this command.
 
+## User configuration
+
+Run `chc config` for a table of supported settings, their effective values, and
+where those values come from. The table includes unset settings and shows how
+to configure them. It reads the Dotfiles binding, Obsidian vault profiles,
+Agent settings, and Anki MCP address from their respective owners.
+
+```text
+chc config
+chc config list mcp
+chc config get mcp.anki.url
+chc config list --json
+```
+
+For settings managed by an existing workflow, use
+`chc config dotfiles bind --source <checkout> --host <id>`,
+`chc config obsidian setup --vault <path>`, or `chc config agent settings`.
+Use `chc config set agent.autostart true` to enable Agent autostart on supported
+systems. The original commands still work with the same settings. Use
+`chc source status` and `chc source use <selector>` to manage the CLI source.
+
+## Cthu AI Toolkit
+
+Cthu AI Toolkit distributes repository-owned skills as native plugins. Keep
+each skill under `ai-toolkit/skills/` with a `distribution.yaml` beside its
+`SKILL.md`. The declaration selects `targets` and can list packaged `resources`
+and logical binding names in `requires`. For an example, see
+[`distribution-check`](../../ai-toolkit/skills/distribution-check/distribution.yaml).
+The directory is included only on the declared targets, and the declaration
+itself stays in the source. An empty target is skipped.
+
+[`toolkit.yaml`](../../ai-toolkit/toolkit.yaml) holds the release version.
+Each MCP server under `ai-toolkit/mcp/` has an `mcp.yaml` definition and a
+`distribution.yaml` target list. For example, the
+[Anki declaration](../../ai-toolkit/mcp/anki/distribution.yaml) selects Codex.
+Move centralized skill lists and MCP definitions into the respective component
+directories. Keep tool credentials in the target environment or account.
+
+```powershell
+chc ai-toolkit distribute --target all --dry-run
+chc ai-toolkit distribute --target all
+chc ai-toolkit distribute --target claude-3p
+chc ai-toolkit status --json
+```
+
+Targets are `codex`, `chatgpt`, `antigravity`, `hermes`, `claude-3p`, and
+`deepseek-harness`. Artifacts and per-target results live under
+`~/.cthutool/ai-toolkit/`. Retry one target by naming it explicitly.
+
+- **Codex** installs from a separate staging source. **Hermes** installs a
+  pinned commit from the toolkit's local Git staging repository.
+- **Antigravity** validates the package with `agy`. A Windows directory rename
+  failure can fall back to the [documented global plugin directory](https://antigravity.google/docs/plugins#manual-plugin-installation).
+- **Claude Desktop on 3P** needs administrator access to deploy into the Windows
+  organization plugin directory. The CLI reports pending sync after deployment.
+  After invoking the skill in Claude Desktop, record the verified `version`,
+  `pluginId`, and returned `marker` in `~/.cthutool/ai-toolkit/claude-3p-sync.json`
+  so `status` can report it as installed.
+- **DeepSeek Harness** defaults to the `desktop` profile. In the app, use
+  **Plugins → Add plugin** with the staged tarball and enable the toolkit. To
+  upgrade a locally imported bundle, uninstall the previous Toolkit entry in
+  the app before importing the new tarball. For a CLI-managed profile, pass
+  `--dsh-profile <name>` to use its native installer.
+- **ChatGPT** uses one archive for web and desktop Chat. Publish the staged ZIP
+  in an authorized Plugin Creator session under the separate private
+  `cthu-ai-toolkit-chatgpt` identity. Read its current release ID before each
+  update. Follow the [package and update contract](../../.agents/skills/chatgpt-plugin-exporter/references/packaging-and-upload.md).
+  For an update, `--json` can report `chatgptUpdate.deletePaths` from the previous
+  managed ZIP when its SHA-256 matches the publication receipt. Match the
+  reported plugin ID and previous release ID against the current Toolkit release
+  and verify the listed paths are present in its file inventory. Pass only the
+  verified paths to Plugin Creator as `delete_paths`, with that current release
+  ID as `expected_release_id`. If the receipt or ZIP is unavailable, recover
+  the previously published Toolkit source inventory before deciding which paths
+  to remove. Verify the removed paths and retained skills after the update.
+  Record `accountPluginId`, `releaseId`, and `url` from the publication, plus
+  `version` and `archiveSha256` from the CLI result, in
+  `~/.cthutool/ai-toolkit/chatgpt-publication.json` for `status` to correlate the
+  private release with the staged archive.
+
+To verify the skill, start a fresh session, invoke `distribution-check`, and
+compare its response with the packaged reference. For an upgrade check, bump
+the release version and change the reference marker before distributing again.
+
+### Anki in the Codex Toolkit
+
+`chc ai-toolkit distribute --target codex` packages the `anki` skill and resolves
+its HTTPS endpoint from the current user's `~/.cthutool/config.json`.
+
+```text
+chc config set mcp.anki.url <Anki-MCP-HTTPS-URL>
+chc ai-toolkit distribute --target codex --dry-run
+chc ai-toolkit distribute --target codex
+```
+
+If the address is missing, Codex distribution reports the setting to configure
+and preserves the current installation. Set the address and retry Codex alone.
+Changing the address and distributing again updates the local Toolkit plugin,
+including when its version is unchanged. The installation records a tool
+allowlist for this plugin's `anki` server in the Codex config. Invoke
+`$cthu-ai-toolkit-codex:anki` to find, create, or edit notes, inspect cards and
+review status, update tags on selected notes, or move selected cards to an
+existing deck. The existing Anki connections and other target packages keep
+their own configuration.
+
+The skill checks AnkiWeb sync status before each operation and waits for any
+required normal sync. After a confirmed change it immediately synchronizes
+again. A failed post-write sync is reported with the affected note or card
+IDs. A retry resumes synchronization for those IDs. A known full sync pauses
+for a decision about which collection to keep.
+
 ## Codex Skills and Plugins
 
 `chc codex` has two operations:
@@ -539,4 +650,4 @@ pnpm --filter @cthutool/cli typecheck
 
 ### Dotfiles
 
-`chc dotfiles init` binds a machine to an already published host. `env setup/doctor` manages software environment; `config add/diff/apply` reviews and applies home files; `notion auth/diff/pull/validate` manages direct API access and local plan snapshots. Setup, home apply and `mise install` are separate explicit steps. See [the dotfiles guide](../../docs/dotfiles/README.md) for standalone SSH bootstrap, existing-source migration, Token caching and first Notion alignment.
+`chc dotfiles init` binds a machine to an already published host. `env setup/doctor` manages the software environment. `config add/diff/apply` reviews and applies home files. `notion auth/diff/pull` reads `NOTION_TOKEN` from the environment for direct API access, and `notion validate` checks the local snapshot offline. Setup, home apply and `mise install` are separate explicit steps. See [the dotfiles guide](../../docs/dotfiles/README.md) for standalone SSH bootstrap, existing-source migration and first Notion alignment.

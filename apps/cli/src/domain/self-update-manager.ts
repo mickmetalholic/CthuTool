@@ -952,10 +952,9 @@ export async function getCliInstallationStatus(
           ),
         )
       : {};
-  const sourceKind = classifyCliSourceKind(
+  const { sourceKind, sourceId } = describeCliSource(
     resolved.installDir,
     resolved.managedRoot,
-    gitRoot,
   );
   const worktreeBranch =
     deps.exists(gitRoot) && sourceKind === 'worktree'
@@ -974,12 +973,7 @@ export async function getCliInstallationStatus(
     version: getCliVersion(),
     mode,
     sourceKind,
-    sourceId:
-      sourceKind === 'managed'
-        ? 'remote'
-        : sourceKind === 'main'
-          ? 'local'
-          : createWorktreeSourceId(resolved.installDir),
+    sourceId,
     installDir: resolved.installDir,
     repo,
     ref,
@@ -1036,17 +1030,22 @@ function sanitizeCommitSubject(value: string): string | undefined {
     : `${characters.slice(0, maxSubjectLength - 1).join('')}…`;
 }
 
-function classifyCliSourceKind(
+function describeCliSource(
   installDir: string,
   managedRoot: string,
-  gitRoot: string,
-): CliInstallationStatus['sourceKind'] {
-  if (resolve(installDir) === resolve(managedRoot)) return 'managed';
+): Pick<CliInstallationStatus, 'sourceKind' | 'sourceId'> {
+  if (resolve(installDir) === resolve(managedRoot))
+    return { sourceKind: 'managed', sourceId: 'remote' };
   try {
-    return statSync(gitRoot).isFile() ? 'worktree' : 'main';
+    if (statSync(join(installDir, '.git')).isFile())
+      return {
+        sourceKind: 'worktree',
+        sourceId: createWorktreeSourceId(installDir),
+      };
   } catch {
-    return 'main';
+    // A packaged installation may have no Git metadata.
   }
+  return { sourceKind: 'main', sourceId: 'local' };
 }
 
 async function readCheckoutDirtyState(

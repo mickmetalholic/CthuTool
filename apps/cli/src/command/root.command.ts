@@ -1,5 +1,6 @@
 import { defineCommand } from 'citty';
 import { agentCommand } from './agent.command';
+import { createAiToolkitCommand } from './ai-toolkit.command';
 import { codexCommand } from './codex.command';
 import {
   type AnyCommandDef,
@@ -11,6 +12,7 @@ import {
   createCompletionCommand,
   createInternalCompleteCommand,
 } from './completion.command';
+import { configCommand } from './config.command';
 import { dotfilesCommand } from './dotfiles.command';
 import { obsidianCommand } from './obsidian.command';
 import { normalizeScriptsArgs, scriptsCommand } from './run-scripts.command';
@@ -24,6 +26,12 @@ import { sourceCommand } from './source.command';
 let rootCommand: AnyCommandDef;
 
 const rootCommandRegistrations: readonly CliCommandRegistration[] = [
+  {
+    name: 'config',
+    command: configCommand,
+    visibility: 'public',
+    bareBehavior: 'run',
+  },
   {
     name: 'dotfiles',
     command: dotfilesCommand,
@@ -39,6 +47,12 @@ const rootCommandRegistrations: readonly CliCommandRegistration[] = [
   {
     name: 'codex',
     command: codexCommand,
+    visibility: 'public',
+    bareBehavior: 'help',
+  },
+  {
+    name: 'ai-toolkit',
+    command: createAiToolkitCommand(),
     visibility: 'public',
     bareBehavior: 'help',
   },

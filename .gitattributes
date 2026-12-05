@@ -1,2 +1,8 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# The Dotfiles manifest hashes these generated snapshots byte for byte.
+/dotfiles/data/packages.yaml text eol=lf
+/dotfiles/data/runtime-tools.yaml text eol=lf
+/dotfiles/data/toolsets.yaml text eol=lf
+/dotfiles/home/.chezmoidata/hosts.yaml text eol=lf

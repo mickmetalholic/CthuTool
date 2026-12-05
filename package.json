@@ -10,6 +10,7 @@
     "apps/cli/dist",
     "apps/cli/package.json",
     "apps/cli/README.md",
+    "ai-toolkit",
     "dotfiles/data",
     "dotfiles/home",
     "dotfiles/notion/sources.json",

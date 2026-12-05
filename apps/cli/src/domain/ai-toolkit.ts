@@ -1,0 +1,414 @@
+import { lstat, readdir, readFile, realpath, stat } from 'node:fs/promises';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { parse } from 'yaml';
+import { ankiUrlKey, ankiUrlSetup, readAnkiUrl } from './chc-config-store';
+
+export const toolkitId = 'cthu-ai-toolkit';
+export const toolkitName = 'Cthu AI Toolkit';
+export const toolkitTargets = [
+  'codex',
+  'chatgpt',
+  'antigravity',
+  'hermes',
+  'claude-3p',
+  'deepseek-harness',
+] as const;
+
+export type ToolkitTarget = (typeof toolkitTargets)[number];
+const identifier = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const releaseVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+const distributionFile = 'distribution.yaml';
+
+type ToolkitSkill = {
+  directory: string;
+  name: string;
+  targets: string[];
+  resources: string[];
+  requires: string[];
+};
+
+type ToolkitMcp = {
+  name: string;
+  targets: string[];
+  urlConfigKey: typeof ankiUrlKey;
+  enabledTools: string[];
+};
+
+export type ToolkitRelease = {
+  root: string;
+  version: string;
+  skills: ToolkitSkill[];
+  mcp: ToolkitMcp[];
+};
+
+export type ToolkitCodexBinding = {
+  url: string;
+  enabledTools: string[];
+};
+
+export type ToolkitPlan = {
+  target: ToolkitTarget;
+  version: string;
+  pluginId: string;
+  skills: { name: string; description: string; resources: string[] }[];
+  bindings: string[];
+  codexBindings: Record<string, ToolkitCodexBinding>;
+  artifact: string;
+  destination: string;
+  directory: string;
+  files: Record<string, Uint8Array>;
+};
+
+export type ToolkitPaths = {
+  home: string;
+  state: string;
+  claudeRoot: string | null;
+  dshProfile: string;
+};
+
+export function toolkitRecord(
+  value: unknown,
+): Record<string, unknown> | undefined {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
+}
+
+function requiredRecord(value: unknown, label: string) {
+  const result = toolkitRecord(value);
+  if (!result) throw new Error(`${label} must be a mapping`);
+  return result;
+}
+
+function strings(value: unknown, label: string): string[] {
+  if (!Array.isArray(value) || value.some((item) => typeof item !== 'string')) {
+    throw new Error(`${label} must be a list of strings`);
+  }
+  const seen = new Set<string>();
+  for (const entry of value) {
+    if (seen.has(entry))
+      throw new Error(`${label} contains duplicate entry: ${entry}`);
+    seen.add(entry);
+  }
+  return value;
+}
+
+export function selectToolkitTargets(value: unknown): readonly ToolkitTarget[] {
+  if (value === 'all') return toolkitTargets;
+  const target = toolkitTargets.find((candidate) => candidate === value);
+  if (target) return [target];
+  throw new Error(
+    `Use --target with all or one of ${toolkitTargets.join(', ')}`,
+  );
+}
+
+export function isToolkitReleaseVersion(value: unknown): value is string {
+  return typeof value === 'string' && releaseVersion.test(value);
+}
+
+export function chatgptToolkitArchivePath(state: string, version: string) {
+  return resolve(
+    state,
+    'artifacts',
+    version,
+    'chatgpt',
+    `${toolkitId}-chatgpt-${version}.zip`,
+  );
+}
+
+export async function readToolkitRelease(
+  root: string,
+): Promise<ToolkitRelease> {
+  const manifest = requiredRecord(
+    parse(await readFile(join(root, 'toolkit.yaml'), 'utf8')),
+    'toolkit.yaml',
+  );
+  if (!isToolkitReleaseVersion(manifest.version)) {
+    throw new Error('toolkit.yaml version must be a major.minor.patch release');
+  }
+  const oldTargets = Object.values(toolkitRecord(manifest.targets) ?? {});
+  if (
+    Object.hasOwn(manifest, 'skills') ||
+    oldTargets.some((value) =>
+      Object.hasOwn(toolkitRecord(value) ?? {}, 'skills'),
+    )
+  ) {
+    throw new Error(
+      'Move centralized skill definitions and target lists in toolkit.yaml into each skill’s distribution.yaml',
+    );
+  }
+  if (Object.hasOwn(manifest, 'targets') || Object.hasOwn(manifest, 'bindings'))
+    throw new Error(
+      'Move centralized MCP definitions in toolkit.yaml into each MCP directory',
+    );
+  const sourceRoot = await realpath(root);
+  const [skills, mcp] = await Promise.all([
+    readDistributions(
+      sourceRoot,
+      'skills',
+      async (name, directory, targets, definition) => {
+        rejectUnknownFields(definition, ['targets', 'resources', 'requires']);
+        return {
+          directory,
+          name,
+          targets,
+          resources: strings(definition.resources ?? [], 'resources'),
+          requires: strings(definition.requires ?? [], 'requires'),
+        };
+      },
+    ),
+    readDistributions<ToolkitMcp>(
+      sourceRoot,
+      'mcp',
+      async (name, directory, targets, definition) => {
+        rejectUnknownFields(definition, ['targets']);
+        const mcpFile = join(directory, 'mcp.yaml');
+        try {
+          const mcp = await readDeclaration(directory, 'mcp.yaml');
+          rejectUnknownFields(mcp, [
+            'transport',
+            'urlConfigKey',
+            'enabledTools',
+          ]);
+          if (mcp.transport !== 'streamable-http')
+            throw new Error('transport must be streamable-http');
+          if (mcp.urlConfigKey !== ankiUrlKey)
+            throw new Error('Unsupported MCP URL configuration key');
+          const enabledTools = strings(mcp.enabledTools, 'enabledTools');
+          if (
+            !enabledTools.length ||
+            enabledTools.some((tool) => !/^[a-zA-Z0-9_-]+$/.test(tool))
+          )
+            throw new Error('enabledTools must contain valid tool names');
+          return {
+            name,
+            targets,
+            urlConfigKey: mcp.urlConfigKey,
+            enabledTools,
+          };
+        } catch (error) {
+          throw new Error(
+            `${mcpFile}: ${error instanceof Error ? error.message : String(error)}`,
+            { cause: error },
+          );
+        }
+      },
+    ),
+  ]);
+  return { root, version: manifest.version, skills, mcp };
+}
+
+function rejectUnknownFields(
+  definition: Record<string, unknown>,
+  allowed: string[],
+) {
+  const unknown = Object.keys(definition).filter(
+    (field) => !allowed.includes(field),
+  );
+  if (unknown.length) throw new Error(`Unknown fields: ${unknown.join(', ')}`);
+}
+
+async function readDeclaration(directory: string, file: string) {
+  return requiredRecord(
+    parse(new TextDecoder().decode(await readComponentFile(directory, file))),
+    file,
+  );
+}
+
+async function readDistributions<T>(
+  sourceRoot: string,
+  kind: 'skills' | 'mcp',
+  read: (
+    name: string,
+    directory: string,
+    targets: string[],
+    declaration: Record<string, unknown>,
+  ) => Promise<T>,
+): Promise<T[]> {
+  let categoryRoot: string;
+  try {
+    categoryRoot = await realpath(join(sourceRoot, kind));
+  } catch (error) {
+    if (kind === 'mcp' && (error as NodeJS.ErrnoException).code === 'ENOENT')
+      return [];
+    throw error;
+  }
+  if (!inside(sourceRoot, categoryRoot) || categoryRoot === sourceRoot)
+    throw new Error(
+      `The toolkit ${kind} directory is outside the toolkit source`,
+    );
+  const entries = await readdir(categoryRoot, { withFileTypes: true });
+  const names = entries
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+  const components: T[] = [];
+  for (const name of names) {
+    const directory = join(categoryRoot, name);
+    const path = join(directory, distributionFile);
+    try {
+      await lstat(path);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue;
+      throw error;
+    }
+    try {
+      if (!identifier.test(name))
+        throw new Error(`Invalid component name: ${name}`);
+      const definition = await readDeclaration(directory, distributionFile);
+      const targets = strings(definition.targets, 'targets');
+      if (targets.length === 0)
+        throw new Error('targets must select at least one target');
+      for (const target of targets) {
+        if (!toolkitTargets.some((candidate) => candidate === target))
+          throw new Error(`Unknown target: ${target}`);
+      }
+      components.push(await read(name, directory, targets, definition));
+    } catch (error) {
+      throw new Error(
+        `${path}: ${error instanceof Error ? error.message : String(error)}`,
+        { cause: error },
+      );
+    }
+  }
+  return components;
+}
+
+function inside(root: string, path: string): boolean {
+  const name = relative(root, path);
+  return name !== '..' && !name.startsWith(`..${sep}`) && !isAbsolute(name);
+}
+
+async function readComponentFile(
+  root: string,
+  resource: string,
+): Promise<Uint8Array> {
+  if (
+    !resource
+      .split('/')
+      .every((part) => /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(part))
+  ) {
+    throw new Error(`Invalid skill resource path: ${resource}`);
+  }
+  const path = await realpath(join(root, resource));
+  if (!inside(root, path) || !(await stat(path)).isFile()) {
+    throw new Error(
+      `Skill resource must be a file inside its skill directory: ${resource}`,
+    );
+  }
+  return readFile(path);
+}
+
+export async function planToolkitTarget(
+  release: ToolkitRelease,
+  target: ToolkitTarget,
+  paths: ToolkitPaths,
+): Promise<ToolkitPlan> {
+  const selections = release.skills.filter((skill) =>
+    skill.targets.includes(target),
+  );
+  const mcp = release.mcp.filter((server) => server.targets.includes(target));
+  const bindingNames = new Set(mcp.map(({ name }) => name));
+  if (target !== 'codex' && mcp.length)
+    throw new Error(
+      `${target} binding adapter is unavailable for ${[...bindingNames].join(', ')}`,
+    );
+  const files: Record<string, Uint8Array> = {};
+  const skills: ToolkitPlan['skills'] = [];
+
+  for (const { directory, name, requires, resources } of selections) {
+    for (const binding of requires) {
+      if (!bindingNames.has(binding))
+        throw new Error(`${target} has no ${binding} binding for ${name}`);
+    }
+    try {
+      const skill = await readComponentFile(directory, 'SKILL.md');
+      const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(
+        new TextDecoder().decode(skill),
+      );
+      const metadata = requiredRecord(
+        frontmatter && parse(frontmatter[1]),
+        'SKILL.md frontmatter',
+      );
+      if (
+        metadata.name !== name ||
+        typeof metadata.description !== 'string' ||
+        !metadata.description.trim()
+      ) {
+        throw new Error('SKILL.md must have a matching name and a description');
+      }
+      skills.push({ name, description: metadata.description, resources });
+      files[`skills/${name}/SKILL.md`] = skill;
+      for (const resource of resources) {
+        if (resource.toLowerCase() === distributionFile)
+          throw new Error(
+            `${distributionFile} is reserved for packaging metadata`,
+          );
+        files[`skills/${name}/${resource}`] = await readComponentFile(
+          directory,
+          resource,
+        );
+      }
+    } catch (error) {
+      throw new Error(
+        `${target} skill ${name}: ${error instanceof Error ? error.message : String(error)}`,
+        { cause: error },
+      );
+    }
+  }
+  const codexBindings: Record<string, ToolkitCodexBinding> = {};
+  for (const { name, urlConfigKey, enabledTools } of mcp) {
+    const required = `${target} MCP ${name} requires ${urlConfigKey}. Run ${ankiUrlSetup}.`;
+    let url: string | undefined;
+    try {
+      url = await readAnkiUrl(paths.home);
+    } catch {
+      throw new Error(required);
+    }
+    if (!url) throw new Error(required);
+    codexBindings[name] = { url, enabledTools };
+  }
+  const pluginId =
+    target === 'codex' || target === 'chatgpt'
+      ? `${toolkitId}-${target}`
+      : toolkitId;
+  if (target === 'claude-3p' && skills.length && !paths.claudeRoot)
+    throw new Error('The Claude 3P deployment target requires Windows');
+  const parent = resolve(paths.state, 'artifacts', release.version, target);
+  const directory =
+    target === 'codex'
+      ? join(parent, 'codex', 'plugins', pluginId)
+      : join(parent, pluginId);
+  const artifacts = {
+    codex: parent,
+    chatgpt: chatgptToolkitArchivePath(paths.state, release.version),
+    antigravity: directory,
+    hermes: join(paths.state, 'hermes', pluginId),
+    'claude-3p': directory,
+    'deepseek-harness': join(parent, `${pluginId}-${release.version}.tgz`),
+  } satisfies Record<ToolkitTarget, string>;
+  const destinations = {
+    codex: join(paths.home, '.codex', 'plugins', 'cache', 'personal', pluginId),
+    chatgpt: `Private ChatGPT account plugin (${pluginId})`,
+    antigravity: join(paths.home, '.gemini', 'config', 'plugins', pluginId),
+    hermes: join(
+      process.env.HERMES_HOME || join(paths.home, '.hermes'),
+      'plugins',
+      pluginId,
+    ),
+    'claude-3p': paths.claudeRoot ? join(paths.claudeRoot, pluginId) : '',
+    'deepseek-harness': `DeepSeek Harness profile ${paths.dshProfile}`,
+  } satisfies Record<ToolkitTarget, string>;
+  return {
+    target,
+    version: release.version,
+    pluginId,
+    skills,
+    bindings: [...bindingNames],
+    codexBindings,
+    artifact: artifacts[target],
+    destination: destinations[target],
+    directory,
+    files,
+  };
+}

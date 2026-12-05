@@ -5,8 +5,6 @@ export type CliErrorCode =
   | 'notion_transport'
   | 'notion_response'
   | 'notion_rate_limited'
-  | 'notion_cache_invalid'
-  | 'notion_environment_priority'
   | 'cancelled'
   | 'missing_required_argument'
   | 'unknown_selection'

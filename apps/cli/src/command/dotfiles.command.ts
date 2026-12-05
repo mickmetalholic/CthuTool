@@ -1,8 +1,11 @@
 import { lstat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { isCancel, multiselect, password, select } from '@clack/prompts';
+import { isCancel, multiselect, select } from '@clack/prompts';
 import { type ArgsDef, defineCommand } from 'citty';
-import { type AuthInteraction, ensureAuth } from '../domain/dotfiles/auth';
+import {
+  requireNotionToken,
+  verifyNotionAccess,
+} from '../domain/dotfiles/auth';
 import {
   adoptFiles,
   applyConfiguration,
@@ -69,27 +72,6 @@ const hostArg = {
       'Canonical published host (this invocation only; init saves binding)',
   },
 } as const;
-const defaultAuth: AuthInteraction = {
-  async hiddenToken() {
-    const r = await password({
-      message:
-        'Notion API Token (read access to software, toolsets and hosts; stored privately on this machine)',
-    });
-    return isCancel(r) ? undefined : r;
-  },
-  async chooseAuth() {
-    const r = await select({
-      message:
-        'Notion credentials (NOTION_TOKEN takes priority over the local cache)',
-      options: [
-        { value: 'reuse' as const, label: 'Continue using and validate' },
-        { value: 'replace' as const, label: 'Replace cached Token' },
-        { value: 'clear' as const, label: 'Clear local cache' },
-      ],
-    });
-    return isCancel(r) ? undefined : r;
-  },
-};
 const defaultConfig: ConfigInteraction = {
   async selectHost(ids) {
     if (!ids.length)
@@ -115,7 +97,6 @@ const defaultConfig: ConfigInteraction = {
 };
 export type DotfilesCommandDeps = {
   system: DotfilesSystem;
-  auth: AuthInteraction;
   config: ConfigInteraction;
   isTty: () => boolean;
 };
@@ -124,7 +105,6 @@ export function createDotfilesCommand(
 ) {
   const deps: DotfilesCommandDeps = {
     system: createDotfilesSystem(),
-    auth: defaultAuth,
     config: defaultConfig,
     isTty: () => process.stdin.isTTY === true,
     ...overrides,
@@ -428,23 +408,13 @@ export function createDotfilesCommand(
   );
   const auth = leaf(
     'notion auth',
-    'Validate, replace or clear the local Token cache (interactive menu)',
+    'Validate NOTION_TOKEN and read access to the configured data sources',
     sourceArg,
-    async (args, interactive) => {
-      const result = await ensureAuth({
-        system: deps.system,
-        source: async () =>
-          (await resolveSource(deps.system, string(args.source))).source,
-        interactive,
-        interaction: deps.auth,
-        manage: true,
-      });
-      return result.cleared
-        ? {
-            cleared: true,
-            environmentStillActive: result.environmentStillActive,
-          }
-        : { authenticated: true, credentialSource: result.credentialSource };
+    async (args) => {
+      const token = requireNotionToken(deps.system);
+      const { source } = await resolveSource(deps.system, string(args.source));
+      await verifyNotionAccess(deps.system, source, token);
+      return { authenticated: true, credentialSource: 'environment' };
     },
   );
   const validate = leaf(
@@ -468,7 +438,7 @@ export function createDotfilesCommand(
       `notion ${pull ? 'pull' : 'diff'}`,
       pull
         ? 'Publish Notion plan data to local YAML/manifest; no Git commit or machine changes'
-        : 'Compare Notion API plan data with the local published YAML snapshot; first auth may cache Token',
+        : 'Compare Notion API plan data with the local published YAML snapshot',
       {
         ...sourceArg,
         ...(pull
@@ -481,7 +451,8 @@ export function createDotfilesCommand(
             }
           : {}),
       },
-      async (args, interactive, report) => {
+      async (args, _interactive, report) => {
+        const token = requireNotionToken(deps.system);
         const { source } = await resolveSource(
           deps.system,
           string(args.source),
@@ -498,20 +469,13 @@ export function createDotfilesCommand(
             title: 'Notion access',
             detail: 'Verifying credentials and data source access…',
           });
-          const auth = await ensureAuth({
-            system: deps.system,
-            source: async () => source,
-            interactive,
-            interaction: deps.auth,
-          });
-          if (!('client' in auth) || !auth.client)
-            throw new Error('Authentication did not produce an API client');
+          const client = await verifyNotionAccess(deps.system, source, token);
           report({
             type: 'phase',
             title: 'Notion data',
             detail: 'Reading software, toolsets and hosts…',
           });
-          const data = await readNotion(auth.client);
+          const data = await readNotion(client);
           const normalized = normalizeNotion(data, old.catalog, old.manifest);
           const candidate = candidateSnapshot(
             normalized,

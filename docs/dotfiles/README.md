@@ -10,7 +10,7 @@
 | config add | Back up explicit files; use native chezmoi add, or merge for existing templates | `chc dotfiles config add ~/.zshrc ~/.config/starship.toml` |
 | config diff | Compare rendered repository templates with actual home files | `chc dotfiles config diff` |
 | config apply | Back up files and use native chezmoi conflict prompts; unattended runs preflight first | `chc dotfiles config apply` |
-| notion auth | Hidden Token input, validation, interactive replace/clear menu | `chc dotfiles notion auth` |
+| notion auth | Verify `NOTION_TOKEN` and access to the configured Notion data sources | `chc dotfiles notion auth` |
 | notion diff | Compare Notion API plan data with the published local YAML snapshot | `chc dotfiles notion diff --source ~/Documents/GitHub/CthuTool` |
 | notion pull | Export valid Notion plan data transactionally into that checkout | `chc dotfiles notion pull --source ~/Documents/GitHub/CthuTool` |
 | notion validate | Advanced/CI offline snapshot, model, digest and reference validation | `chc dotfiles notion validate --source ~/Documents/GitHub/CthuTool` |
@@ -23,7 +23,7 @@ Download `scripts/bootstrap.sh` (macOS/Linux) or `scripts/bootstrap.ps1` (Window
 
 POSIX options: `--dir <path>`, `--host <canonical-id>`, `--no-interactive`, `--configure-ssh-remote`. PowerShell: `-Directory <path>`, `-HostId <canonical-id>`, `-NoInteractive`, `-ConfigureSshRemote`. The default destination is `~/Documents/GitHub/CthuTool`. Matching existing checkouts are reused without reset/pull; an existing HTTPS origin changes only with the explicit option. No Go/pnpm/Bun/build is needed on the target machine.
 
-Bootstrap installs the committed CLI from the chosen checkout into a user npm prefix and writes a fixed Node 24 launcher under `~/.cthutool/bin`. It calls notion auth, then init. Opening a new terminal retains the launcher PATH. Auth/binding failure leaves completed installation intact and prints resume commands. A saved binding is complete even when home configuration has not yet been applied. Noninteractive bootstrap requires working SSH, `--host`/`-HostId` and an existing environment/cached Token; it never waits for key registration or Token input.
+Bootstrap installs the committed CLI from the chosen checkout into a user npm prefix and writes a fixed Node 24 launcher under `~/.cthutool/bin`. It calls notion auth, then init. Set `NOTION_TOKEN` in the environment before running bootstrap. Opening a new terminal retains the launcher PATH. Auth/binding failure leaves completed installation intact and prints resume commands. A saved binding is complete even when home configuration has not yet been applied. Noninteractive bootstrap also requires working SSH and `--host`/`-HostId`.
 
 ## Binding and existing files
 
@@ -49,15 +49,15 @@ Git user.name/email are read from Git only. The old whole-file Git template is n
 
 ## Notion authentication and publication
 
-Create a Notion integration Token with read access to each data source listed in sources.json and share all three sources with it. Run notion auth in a terminal; never paste a Token into chat, a command argument, Git or chezmoi. Resolution is NOTION_TOKEN environment first, then `~/.cthutool/credentials/notion.json`, then hidden input. New input is cached only after token and metadata access to all three sources verify. Environment credentials are not persisted. Cached files have 0600 permissions under a 0700 directory (current-user ACL on Windows). Failed replacement preserves the previous cache.
+Create a Notion integration Token with read access to the three data sources listed in `sources.json`. Supply it through the `NOTION_TOKEN` environment variable and run `chc dotfiles notion auth` to verify access. The same variable supplies `notion diff` and `notion pull`. A missing variable produces a setup hint in both interactive and unattended runs. Existing installations that previously used a cached Token now also require `NOTION_TOKEN`. Chc leaves any legacy cache file untouched.
 
-With an existing credential, auth offers validate/reuse, replace and local clear. Clearing does not revoke the integration or unset NOTION_TOKEN. Unset NOTION_TOKEN before replacing a lower-priority cached identity. Without a TTY or with --no-interactive/--json, auth only validates; missing credentials fail with no prompt and one JSON result when requested. Notion validate and ordinary env/config work offline with the Git snapshot.
+Keep the Token out of command arguments, Git and chezmoi. Notion validate and ordinary env/config work offline with the Git snapshot.
 
 Publication flow: edit and review active Notion rows → notion diff → notion pull → Git diff/review/commit/push → update each machine's bound checkout → explicit env setup or config diff/apply as appropriate. Notion pull does not run Git pull, update another checkout, write Notion, install packages, or apply home files. Relation order is a set; existing YAML member order is preserved. A missing/hidden page, published row changed to draft, or unexplained stable-key rename fails rather than deleting data. Explicit retired rows additionally require comma-separated `--allow-retire software:key,hosts:key` acknowledgements. Reviewed renames are recorded with page-ID continuity in manifest.identityMigrations.
 
 First publication is intentionally gated by manifest.alignmentReviewed. Complete [the schema mapping](notion-schema.md) and [the separate first-alignment review](reconciliation.md); do not flip the gate to bypass drift. The initial Git model and the older Notion tables differed materially.
 
-A failed publication rolls back locally. An interrupted process blocks snapshot consumers; retrying the same notion pull recovers a validated previous generation before authentication. Recovery conflicts preserve backups and journal paths for manual review. No standalone recovery command is needed. See rollback.md.
+A failed publication rolls back locally. An interrupted process blocks snapshot consumers. With `NOTION_TOKEN` set, retrying `notion pull` recovers a validated previous generation before contacting Notion. Recovery conflicts preserve backups and journal paths for manual review. No standalone recovery command is needed. See rollback.md.
 
 ## Tool ownership
 
