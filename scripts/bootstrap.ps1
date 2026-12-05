@@ -148,28 +148,14 @@ try {
   $stage = 'CLI installation'
   foreach($protectedPath in @((Join-Path $HOME '.cthutool'),(Join-Path $HOME '.cthutool\npm'),(Join-Path $HOME '.cthutool\bin'))){if((Test-Path $protectedPath) -and ((Get-Item $protectedPath -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)){throw "Refusing linked bootstrap storage: $protectedPath"}}
   if (-not (Test-Path (Join-Path $Directory 'apps\cli\dist\index.js'))) { throw 'Checkout lacks committed CLI bundle.' }
-  $env:npm_config_prefix = Join-Path $HOME '.cthutool\npm'
-  $env:PATH = "$nodeBin;$env:npm_config_prefix;$env:PATH"
+  $env:PATH = "$nodeBin;$env:PATH"
   $env:CHC_INSTALL_MODE = 'local'
   $env:CHC_INSTALL_COMPLETION = 'none'
   & (Join-Path $Directory 'scripts\install-chc.ps1')
   if ($LASTEXITCODE -ne 0) { throw 'Local CLI installation failed.' }
   $bin = Join-Path $HOME '.cthutool\bin'
-  New-Item -ItemType Directory -Force -Path $bin | Out-Null
   $launcher = Join-Path $bin 'chc.cmd'
-  if ((Test-Path $launcher) -and (Get-Content -Raw $launcher) -notmatch 'CthuTool bootstrap launcher') { throw "Unmanaged launcher exists: $launcher" }
-  $entry = Join-Path $env:npm_config_prefix 'node_modules\cthutool\apps\cli\bin\chc.mjs'
-  $content = "@echo off`r`nrem CthuTool bootstrap launcher`r`nset `"PATH=$nodeBin;$bin;$HOME\.local\bin;%PATH%`"`r`nset `"npm_config_prefix=$env:npm_config_prefix`"`r`n`"$nodePath`" `"$entry`" %*`r`nexit /b %ERRORLEVEL%`r`n"
-  [IO.File]::WriteAllText("$launcher.tmp",$content,[Text.Encoding]::Default)
-  Move-Item -Force -LiteralPath "$launcher.tmp" -Destination $launcher
-  $userPath = [Environment]::GetEnvironmentVariable('PATH','User')
-  if (($userPath -split ';') -notcontains $bin) { [Environment]::SetEnvironmentVariable('PATH',"$bin;$userPath",'User') }
-  $env:PATH = "$bin;$env:PATH"
-  $profilePath = Join-Path $HOME 'Documents\PowerShell\Microsoft.PowerShell_profile.ps1'
-  New-Item -ItemType Directory -Force -Path (Split-Path $profilePath) | Out-Null
-  if (-not (Test-Path $profilePath) -or (Get-Content -Raw $profilePath) -notmatch '# >>> cthutool bootstrap PATH >>>') {
-    Add-Content -LiteralPath $profilePath -Value "`n# >>> cthutool bootstrap PATH >>>`n`$env:PATH = `"`$HOME\.cthutool\bin;`$env:PATH`"`n# <<< cthutool bootstrap PATH <<<"
-  }
+  if (-not (Test-Path -LiteralPath $launcher)) { throw 'Local CLI installation did not create its launcher.' }
   Invoke-Checked $launcher @('source','status','--no-interactive')
   $flags = if ($interactive) { @() } else { @('--no-interactive') }
   $stage = 'Notion authentication'
