@@ -1,2 +1,2 @@
-targets: [chatgpt-desktop]
+targets: [chatgpt-desktop, antigravity, hermes, claude-3p, deepseek-harness]
 requires: [anki]

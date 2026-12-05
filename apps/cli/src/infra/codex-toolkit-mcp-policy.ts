@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { parse } from 'smol-toml';
-import { type ToolkitCodexBinding, toolkitRecord } from '../domain/ai-toolkit';
+import { type ToolkitMcpBinding, toolkitRecord } from '../domain/ai-toolkit';
 import { toolkitMissing, writeToolkitFile } from './ai-toolkit-files';
 
 function serverPolicy(content: string, pluginId: string, server: string) {
@@ -13,7 +13,7 @@ function serverPolicy(content: string, pluginId: string, server: string) {
 export async function configureCodexToolkitMcpPolicy(
   configPath: string,
   pluginId: string,
-  bindings: Readonly<Record<string, ToolkitCodexBinding>>,
+  bindings: Readonly<Record<string, ToolkitMcpBinding>>,
 ) {
   if (!Object.keys(bindings).length) return;
 

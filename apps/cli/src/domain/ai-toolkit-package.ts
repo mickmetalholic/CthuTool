@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { strToU8, unzipSync, type Zippable, zipSync } from 'fflate';
+import { stringify as yaml } from 'yaml';
 import {
   replaceToolkitDirectory,
   toolkitDirectoryMatches,
@@ -11,7 +12,18 @@ import { type ToolkitPlan, toolkitIconPath, toolkitName } from './ai-toolkit';
 
 const portableSchema =
   'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json';
+const portableMcpSchema =
+  'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json';
 const description = 'CthuTool workflows distributed to supported AI tools.';
+export const toolkitMcpBridgeFile = 'mcp/anki-bridge.mjs';
+
+function localMcpServer(enabledTools: string[], args: string[]) {
+  return {
+    command: 'node',
+    args,
+    env: { CTHU_TOOLKIT_ANKI_TOOLS: JSON.stringify(enabledTools) },
+  };
+}
 
 export function removedChatgptSkillPaths(
   previous: Uint8Array,
@@ -46,14 +58,13 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
   const add = (path: string, data: unknown) => {
     files[path] = strToU8(toolkitJson(data));
   };
+  const mcp = Object.entries(plan.mcpBindings);
+  const readBridge = () => readFile(join(source, 'mcp/anki/bridge.mjs'));
 
   switch (plan.target) {
     case 'chatgpt-desktop': {
       const mcpServers = Object.fromEntries(
-        Object.entries(plan.codexBindings).map(([name, binding]) => [
-          name,
-          { url: binding.url },
-        ]),
+        mcp.map(([name, binding]) => [name, { url: binding.url }]),
       );
       const hasMcp = Object.keys(mcpServers).length > 0;
       if (hasMcp) add('.mcp.json', { mcpServers });
@@ -86,6 +97,23 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
       break;
     case 'hermes':
       add('plugin.json', { $schema: portableSchema, ...manifest });
+      if (mcp.length) {
+        files[toolkitMcpBridgeFile] = await readBridge();
+        add('mcp.json', {
+          $schema: portableMcpSchema,
+          mcpServers: Object.fromEntries(
+            mcp.map(([name, binding]) => [
+              name,
+              {
+                type: 'stdio',
+                ...localMcpServer(binding.enabledTools, [
+                  `\${PLUGIN_ROOT}/${toolkitMcpBridgeFile}`,
+                ]),
+              },
+            ]),
+          ),
+        });
+      }
       break;
     case 'antigravity':
       add('plugin.json', {
@@ -94,6 +122,15 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
         displayName: toolkitName,
         ...(hasIcon ? { logo: toolkitIconPath } : {}),
       });
+      if (mcp.length)
+        add('mcp_config.json', {
+          mcpServers: Object.fromEntries(
+            mcp.map(([name, { url, enabledTools }]) => [
+              name,
+              { serverUrl: url, enabledTools },
+            ]),
+          ),
+        });
       break;
     case 'claude-3p':
       add('.claude-plugin/plugin.json', {
@@ -101,8 +138,24 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
         installationPreference: 'auto_install',
       });
       add('version.json', { version: plan.version });
+      if (mcp.length) {
+        files[toolkitMcpBridgeFile] = await readBridge();
+        add('.mcp.json', {
+          mcpServers: Object.fromEntries(
+            mcp.map(([name, binding]) => [
+              name,
+              {
+                type: 'stdio',
+                ...localMcpServer(binding.enabledTools, [
+                  `\${CLAUDE_PLUGIN_ROOT}/${toolkitMcpBridgeFile}`,
+                ]),
+              },
+            ]),
+          ),
+        });
+      }
       break;
-    case 'deepseek-harness':
+    case 'deepseek-harness': {
       add('package.json', {
         ...manifest,
         type: 'module',
@@ -125,13 +178,35 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
         'catalog.json',
         plan.skills.map(({ name, description }) => ({ name, description })),
       );
+      const bridge = mcp.length ? (await readBridge()).toString('utf8') : '';
       files['cordis.patch.yml'] = strToU8(
-        `- insert:\n    - id: ${plan.pluginId}\n      name: ${plan.pluginId}\n`,
+        yaml([
+          {
+            insert: [
+              { id: plan.pluginId, name: plan.pluginId },
+              ...mcp.map(([name, binding]) => ({
+                id: `${plan.pluginId}-mcp-${name}`,
+                name: '@deepseek-ai/dsh-mcp-client',
+                config: {
+                  transport: 'stdio',
+                  serverName: name,
+                  // The desktop profile can import this tarball independently of CHC's staging directory.
+                  ...localMcpServer(binding.enabledTools, [
+                    '--input-type=module',
+                    '--eval',
+                    bridge,
+                  ]),
+                },
+              })),
+            ],
+          },
+        ]),
       );
       files['provider.mjs'] = await readFile(
         join(source, 'deepseek-harness', 'provider.mjs'),
       );
       break;
+    }
   }
 
   if (plan.target === 'chatgpt-web') {
@@ -143,16 +218,18 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
       ];
     }
     await writeToolkitFile(plan.artifact, zipSync(members));
-    return;
+    return Object.keys(files);
   }
 
   const members = new Map(Object.entries(files));
-  if (await toolkitDirectoryMatches(plan.directory, members)) return;
-  await replaceToolkitDirectory(plan.directory, async (directory) => {
-    for (const [path, data] of members) {
-      const target = join(directory, path);
-      await mkdir(dirname(target), { recursive: true });
-      await writeFile(target, data);
-    }
-  });
+  if (!(await toolkitDirectoryMatches(plan.directory, members))) {
+    await replaceToolkitDirectory(plan.directory, async (directory) => {
+      for (const [path, data] of members) {
+        const target = join(directory, path);
+        await mkdir(dirname(target), { recursive: true });
+        await writeFile(target, data);
+      }
+    });
+  }
+  return Object.keys(files);
 }

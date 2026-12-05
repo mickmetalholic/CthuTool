@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Connect ChatGPT Desktop users of Cthu AI Toolkit to the remote Anki collection and keep note operations coordinated with AnkiWeb synchronization.
+Connect users of Cthu AI Toolkit to the remote Anki collection and keep note operations coordinated with AnkiWeb synchronization.
 
 ## Requirements
 
-### Requirement: ChatGPT Desktop Toolkit packages the Anki binding and skill
+### Requirement: Local Toolkit targets package the Anki binding and skill
 
-The Toolkit SHALL declare Anki as an independently maintained MCP named `anki` with a desktop-only target list. The ChatGPT Desktop package SHALL include that MCP and the existing `anki` skill that requires it, under the Toolkit desktop plugin identity. The MCP definition SHALL reference `mcp.anki.url` and resolve the address from the user's saved CHC configuration while planning ChatGPT Desktop distribution. The endpoint SHALL be materialized in the generated local ChatGPT Desktop plugin configuration. Tracked Toolkit source, distribution previews, routine output, receipts, and non-desktop packages SHALL exclude the resolved address.
+The Toolkit SHALL distribute the `anki` MCP and its companion skill to ChatGPT Desktop, Antigravity, Hermes, Claude Desktop 3P, and DeepSeek Harness. The MCP SHALL use the user's saved `mcp.anki.url` and expose its configured tool allowlist on each target. ChatGPT Desktop and Antigravity SHALL materialize the address in generated local MCP configuration. Hermes, Claude Desktop 3P, and DeepSeek Harness SHALL use a local stdio adapter that reads the address at runtime and enforces the allowlist for discovery and calls. Tracked Toolkit source, previews, routine output, receipts, and the ChatGPT Web package SHALL exclude the resolved address.
 
 #### Scenario: The ChatGPT Desktop plugin discovers its bundled Anki tools
 
@@ -18,19 +18,20 @@ The Toolkit SHALL declare Anki as an independently maintained MCP named `anki` w
 
 #### Scenario: The local address is missing
 
-- **WHEN** ChatGPT Desktop distribution or its preview plans the Anki MCP with an unset or invalid `mcp.anki.url`
-- **THEN** the CLI reports which key to set and leaves ChatGPT Desktop artifacts and the existing installation untouched
-- **AND** other selected targets continue independently and have no Anki configuration dependency
+- **WHEN** distribution or its preview plans the Anki MCP with an unset or invalid `mcp.anki.url`
+- **THEN** the CLI reports which key to set for each affected target and leaves that target's artifacts and installation untouched
+- **AND** the ChatGPT Web target has no Anki configuration dependency
 
 #### Scenario: The user changes the address
 
-- **WHEN** a user saves a different valid Anki URL and distributes ChatGPT Desktop again
-- **THEN** the installed Toolkit Anki connection uses the new address under the same plugin identity, even if the Toolkit version is unchanged
+- **WHEN** a user saves a different valid Anki URL
+- **THEN** a subsequent ChatGPT Desktop or Antigravity distribution writes the updated connection under the same plugin identity, even if the Toolkit version is unchanged
+- **AND** a fresh local Anki adapter session for Hermes, Claude Desktop 3P, or DeepSeek Harness reads the new address
 
 #### Scenario: Other targets and existing plugins retain their configuration
 
-- **WHEN** the Toolkit plans all targets or installs the ChatGPT Desktop update alongside existing plugins
-- **THEN** the `anki` skill and binding appear only in the ChatGPT Desktop Toolkit package
+- **WHEN** the Toolkit plans all targets or installs alongside existing plugins
+- **THEN** the `anki` skill and binding appear in the five local packages and are absent from ChatGPT Web
 - **AND** the configuration and installation of `cthu-codex`, `cthu-chat`, and the user-level `anki_shadowsnexus` connection remain intact
 
 ### Requirement: Anki operations establish a synchronized starting point

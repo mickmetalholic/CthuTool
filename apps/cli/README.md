@@ -336,7 +336,8 @@ it into their packages and reference it in their respective manifests.
 Hermes and Claude Desktop 3P use their native default artwork.
 Each MCP server under `ai-toolkit/mcp/` has an `mcp.yaml` definition and a
 `distribution.yaml` target list. For example, the
-[Anki declaration](../../ai-toolkit/mcp/anki/distribution.yaml) selects ChatGPT Desktop.
+[Anki declaration](../../ai-toolkit/mcp/anki/distribution.yaml) selects the five
+non-web targets.
 Move centralized skill lists and MCP definitions into the respective component
 directories. Keep tool credentials in the target environment or account.
 
@@ -359,8 +360,9 @@ The distribution summary groups targets with no selected content. Use
 The status table shows the latest recorded result and version beside the
 contents selected by the current source release. Pending actions for the
 current release and recorded failures appear below the table. Use `--details`
-to see saved artifact and destination paths. The current release selects
-only ChatGPT Desktop for the Anki skill and MCP.
+to see saved artifact and destination paths. The current release includes
+the Anki skill and MCP on ChatGPT Desktop, Antigravity, Hermes, Claude Desktop
+on 3P, and DeepSeek Harness.
 Targets with no package are skipped during distribution, and earlier installs
 and publications remain in place.
 
@@ -401,26 +403,24 @@ and publications remain in place.
 To verify a distribution, start a fresh session in the target host and invoke
 one of the skills in the new package.
 
-### Anki in the ChatGPT Desktop Toolkit
+### Anki in the Toolkit
 
-`chc ai-toolkit distribute --target chatgpt-desktop` packages the `anki` skill and resolves
-its HTTPS endpoint from the current user's `~/.cthutool/config.json`.
+The `anki` skill and MCP use the current user's saved
+`mcp.anki.url` in `~/.cthutool/config.json`.
 
 ```text
 chc config set mcp.anki.url <Anki-MCP-HTTPS-URL>
-chc ai-toolkit distribute --target chatgpt-desktop --dry-run
-chc ai-toolkit distribute --target chatgpt-desktop
+chc ai-toolkit distribute --dry-run
+chc ai-toolkit distribute
 ```
 
-If the address is missing, desktop distribution reports the setting to configure
-and preserves the current installation. Set the address and retry the desktop target.
-Changing the address and distributing again updates the local Toolkit plugin,
-including when its version is unchanged. The installation records a tool
-allowlist for this plugin's `anki` server in the local plugin configuration. Invoke
-`$cthu-ai-toolkit-chatgpt-desktop:anki` to find, create, or edit notes, inspect cards and
-review status, update tags on selected notes, or move selected cards to an
-existing deck. The existing Anki connections and other target packages keep
-their own configuration.
+If the address is missing, distribution reports the setting for the affected
+targets. ChatGPT Desktop and Antigravity put the address in local plugin
+configuration. Hermes, Claude Desktop 3P, and DeepSeek Harness use a bundled
+stdio adapter that reads the current user's saved address at runtime, so
+`node` must be on the host's PATH. All five expose the same allowlist.
+Invoke the Toolkit's `anki` skill in the target host to work with its bundled
+connection. ChatGPT Web has no Anki content in this release.
 
 The skill checks AnkiWeb sync status before each operation and waits for any
 required normal sync. After a confirmed change it immediately synchronizes

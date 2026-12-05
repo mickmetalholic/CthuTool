@@ -7,7 +7,10 @@ import {
   type ToolkitPlan,
   toolkitRecord,
 } from '../domain/ai-toolkit';
-import { buildToolkitPackage } from '../domain/ai-toolkit-package';
+import {
+  buildToolkitPackage,
+  toolkitMcpBridgeFile,
+} from '../domain/ai-toolkit-package';
 import { installRepositoryCodexPlugins } from '../domain/codex-plugin-install-manager';
 import {
   deployToolkitDirectory,
@@ -149,6 +152,13 @@ async function installAntigravity(
         );
       }
     }
+  } else if (Object.keys(plan.mcpBindings).length) {
+    await updateToolkitFiles(
+      plan.directory,
+      plan.destination,
+      'plugin.json',
+      plan.pluginId,
+    );
   }
   if (needsActivation(await check())) {
     await requireSuccess(run, 'agy', ['plugin', 'enable', plan.pluginId]);
@@ -161,17 +171,22 @@ async function installAntigravity(
   return { status: 'installed' };
 }
 
-async function prepareHermesRevision(plan: ToolkitPlan, run: Run) {
+async function prepareHermesRevision(
+  plan: ToolkitPlan,
+  files: string[],
+  run: Run,
+) {
   const repo = plan.artifact;
   const git = (args: string[]) => requireSuccess(run, 'git', args, repo);
   await mkdir(repo, { recursive: true });
   await git(['init', '--quiet']);
-  const files = ['plugin.json', ...Object.keys(plan.files)];
   const tracked = (await git(['ls-files', '-z'])).split('\0').filter(Boolean);
   const removed = tracked.filter((path) => !files.includes(path));
   if (
     removed.some(
       (path) =>
+        path !== 'mcp.json' &&
+        path !== toolkitMcpBridgeFile &&
         !/^skills\/[a-z0-9-]+\/(?:[a-zA-Z0-9][a-zA-Z0-9._-]*\/)*[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(
           path,
         ),
@@ -209,9 +224,10 @@ async function prepareHermesRevision(plan: ToolkitPlan, run: Run) {
 
 async function installHermes(
   plan: ToolkitPlan,
+  files: string[],
   run: Run,
 ): Promise<ToolkitOutcome> {
-  const revision = await prepareHermesRevision(plan, run);
+  const revision = await prepareHermesRevision(plan, files, run);
   const check = async () =>
     inventoryEntry(
       await requireSuccess(run, 'hermes', [
@@ -328,7 +344,7 @@ export async function installToolkitTarget(
   paths: ToolkitPaths,
   run: Run = hostRunner(paths.home),
 ): Promise<ToolkitOutcome> {
-  await buildToolkitPackage(plan, source);
+  const files = await buildToolkitPackage(plan, source);
   switch (plan.target) {
     case 'chatgpt-desktop': {
       const codexPaths = createCodexConfigPaths({
@@ -338,7 +354,7 @@ export async function installToolkitTarget(
       await configureCodexToolkitMcpPolicy(
         join(codexPaths.localCodexRoot, 'config.toml'),
         `${plan.pluginId}@personal`,
-        plan.codexBindings,
+        plan.mcpBindings,
       );
       const result = await installRepositoryCodexPlugins(codexPaths);
       if (
@@ -360,7 +376,7 @@ export async function installToolkitTarget(
     case 'antigravity':
       return installAntigravity(plan, run);
     case 'hermes':
-      return installHermes(plan, run);
+      return installHermes(plan, files, run);
     case 'claude-3p':
       try {
         await deployToolkitDirectory(plan.directory, plan.destination);

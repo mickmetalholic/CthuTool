@@ -5,7 +5,7 @@ description: Use Cthu AI Toolkit to find or create Anki notes, inspect cards, ed
 
 # Anki
 
-Use the `anki` MCP bundled with `cthu-ai-toolkit-chatgpt-desktop`. Identify it by its plugin provenance and remote tool names. The global `anki_shadowsnexus` connection and CthuCodex's `cthu_anki_*` tools are separate. If the Toolkit connection is unavailable or ambiguous, report that before accessing the collection.
+Use the `anki` MCP bundled with Cthu AI Toolkit on the current host. Identify it by its plugin provenance, the `anki` server name, and the remote tool names. Hosts may add their own prefixes to those names. The global `anki_shadowsnexus` connection and CthuCodex's `cthu_anki_*` tools are separate. If the Toolkit connection is unavailable or ambiguous, report that before accessing the collection.
 
 ## Before each operation
 

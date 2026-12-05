@@ -18190,7 +18190,7 @@ async function planToolkitTarget(release, target, paths) {
   const selections = release.skills.filter((skill) => skill.targets.includes(target));
   const mcp = release.mcp.filter((server) => server.targets.includes(target));
   const bindingNames = new Set(mcp.map(({ name }) => name));
-  if (target !== "chatgpt-desktop" && mcp.length)
+  if (target === "chatgpt-web" && mcp.length)
     throw new Error(`${target} binding adapter is unavailable for ${[...bindingNames].join(", ")}`);
   const files = {};
   const skills = [];
@@ -18217,7 +18217,7 @@ async function planToolkitTarget(release, target, paths) {
       throw new Error(`${target} skill ${name}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
     }
   }
-  const codexBindings = {};
+  const mcpBindings = {};
   for (const { name, urlConfigKey, enabledTools } of mcp) {
     const required = `${target} MCP ${name} requires ${urlConfigKey}. Run ${ankiUrlSetup}.`;
     let url;
@@ -18228,7 +18228,7 @@ async function planToolkitTarget(release, target, paths) {
     }
     if (!url)
       throw new Error(required);
-    codexBindings[name] = { url, enabledTools };
+    mcpBindings[name] = { url, enabledTools };
   }
   if (release.icon && toolkitIconTargets.has(target) && (skills.length > 0 || mcp.length > 0)) {
     try {
@@ -18268,7 +18268,7 @@ async function planToolkitTarget(release, target, paths) {
     pluginId,
     skills,
     bindings: [...bindingNames],
-    codexBindings,
+    mcpBindings,
     artifact: artifacts[target],
     destination: destinations[target],
     directory,
@@ -18409,7 +18409,16 @@ async function updateToolkitFiles(source, destination, manifest, id) {
 
 // src/domain/ai-toolkit-package.ts
 var portableSchema = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json";
+var portableMcpSchema = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json";
 var description = "CthuTool workflows distributed to supported AI tools.";
+var toolkitMcpBridgeFile = "mcp/anki-bridge.mjs";
+function localMcpServer(enabledTools, args) {
+  return {
+    command: "node",
+    args,
+    env: { CTHU_TOOLKIT_ANKI_TOOLS: JSON.stringify(enabledTools) }
+  };
+}
 function removedChatgptSkillPaths(previous, plan) {
   const prefix = `${plan.pluginId}/`;
   const removed = new Set;
@@ -18431,12 +18440,11 @@ async function buildToolkitPackage(plan, source) {
   const add = (path, data) => {
     files[path] = strToU8(toolkitJson(data));
   };
+  const mcp = Object.entries(plan.mcpBindings);
+  const readBridge = () => readFile10(join13(source, "mcp/anki/bridge.mjs"));
   switch (plan.target) {
     case "chatgpt-desktop": {
-      const mcpServers = Object.fromEntries(Object.entries(plan.codexBindings).map(([name, binding]) => [
-        name,
-        { url: binding.url }
-      ]));
+      const mcpServers = Object.fromEntries(mcp.map(([name, binding]) => [name, { url: binding.url }]));
       const hasMcp = Object.keys(mcpServers).length > 0;
       if (hasMcp)
         add(".mcp.json", { mcpServers });
@@ -18469,6 +18477,21 @@ async function buildToolkitPackage(plan, source) {
       break;
     case "hermes":
       add("plugin.json", { $schema: portableSchema, ...manifest });
+      if (mcp.length) {
+        files[toolkitMcpBridgeFile] = await readBridge();
+        add("mcp.json", {
+          $schema: portableMcpSchema,
+          mcpServers: Object.fromEntries(mcp.map(([name, binding]) => [
+            name,
+            {
+              type: "stdio",
+              ...localMcpServer(binding.enabledTools, [
+                `\${PLUGIN_ROOT}/${toolkitMcpBridgeFile}`
+              ])
+            }
+          ]))
+        });
+      }
       break;
     case "antigravity":
       add("plugin.json", {
@@ -18477,6 +18500,13 @@ async function buildToolkitPackage(plan, source) {
         displayName: toolkitName,
         ...hasIcon ? { logo: toolkitIconPath } : {}
       });
+      if (mcp.length)
+        add("mcp_config.json", {
+          mcpServers: Object.fromEntries(mcp.map(([name, { url, enabledTools }]) => [
+            name,
+            { serverUrl: url, enabledTools }
+          ]))
+        });
       break;
     case "claude-3p":
       add(".claude-plugin/plugin.json", {
@@ -18484,8 +18514,22 @@ async function buildToolkitPackage(plan, source) {
         installationPreference: "auto_install"
       });
       add("version.json", { version: plan.version });
+      if (mcp.length) {
+        files[toolkitMcpBridgeFile] = await readBridge();
+        add(".mcp.json", {
+          mcpServers: Object.fromEntries(mcp.map(([name, binding]) => [
+            name,
+            {
+              type: "stdio",
+              ...localMcpServer(binding.enabledTools, [
+                `\${CLAUDE_PLUGIN_ROOT}/${toolkitMcpBridgeFile}`
+              ])
+            }
+          ]))
+        });
+      }
       break;
-    case "deepseek-harness":
+    case "deepseek-harness": {
       add("package.json", {
         ...manifest,
         type: "module",
@@ -18505,12 +18549,30 @@ async function buildToolkitPackage(plan, source) {
         dsh: { bundle: { patch: "./cordis.patch.yml" } }
       });
       add("catalog.json", plan.skills.map(({ name, description: description2 }) => ({ name, description: description2 })));
-      files["cordis.patch.yml"] = strToU8(`- insert:
-    - id: ${plan.pluginId}
-      name: ${plan.pluginId}
-`);
+      const bridge = mcp.length ? (await readBridge()).toString("utf8") : "";
+      files["cordis.patch.yml"] = strToU8($stringify([
+        {
+          insert: [
+            { id: plan.pluginId, name: plan.pluginId },
+            ...mcp.map(([name, binding]) => ({
+              id: `${plan.pluginId}-mcp-${name}`,
+              name: "@deepseek-ai/dsh-mcp-client",
+              config: {
+                transport: "stdio",
+                serverName: name,
+                ...localMcpServer(binding.enabledTools, [
+                  "--input-type=module",
+                  "--eval",
+                  bridge
+                ])
+              }
+            }))
+          ]
+        }
+      ]));
       files["provider.mjs"] = await readFile10(join13(source, "deepseek-harness", "provider.mjs"));
       break;
+    }
   }
   if (plan.target === "chatgpt-web") {
     const members2 = {};
@@ -18521,18 +18583,19 @@ async function buildToolkitPackage(plan, source) {
       ];
     }
     await writeToolkitFile(plan.artifact, zipSync(members2));
-    return;
+    return Object.keys(files);
   }
   const members = new Map(Object.entries(files));
-  if (await toolkitDirectoryMatches(plan.directory, members))
-    return;
-  await replaceToolkitDirectory(plan.directory, async (directory) => {
-    for (const [path, data] of members) {
-      const target = join13(directory, path);
-      await mkdir7(dirname8(target), { recursive: true });
-      await writeFile6(target, data);
-    }
-  });
+  if (!await toolkitDirectoryMatches(plan.directory, members)) {
+    await replaceToolkitDirectory(plan.directory, async (directory) => {
+      for (const [path, data] of members) {
+        const target = join13(directory, path);
+        await mkdir7(dirname8(target), { recursive: true });
+        await writeFile6(target, data);
+      }
+    });
+  }
+  return Object.keys(files);
 }
 
 // src/infra/ai-toolkit-installers.ts
@@ -20291,6 +20354,8 @@ async function installAntigravity(plan, run) {
         await replaceToolkitDirectory(plan.destination, (staging) => cp3(plan.directory, staging, { recursive: true }));
       }
     }
+  } else if (Object.keys(plan.mcpBindings).length) {
+    await updateToolkitFiles(plan.directory, plan.destination, "plugin.json", plan.pluginId);
   }
   if (needsActivation(await check())) {
     await requireSuccess(run, "agy", ["plugin", "enable", plan.pluginId]);
@@ -20300,15 +20365,14 @@ async function installAntigravity(plan, run) {
   }
   return { status: "installed" };
 }
-async function prepareHermesRevision(plan, run) {
+async function prepareHermesRevision(plan, files, run) {
   const repo = plan.artifact;
   const git = (args) => requireSuccess(run, "git", args, repo);
   await mkdir9(repo, { recursive: true });
   await git(["init", "--quiet"]);
-  const files = ["plugin.json", ...Object.keys(plan.files)];
   const tracked = (await git(["ls-files", "-z"])).split("\x00").filter(Boolean);
   const removed = tracked.filter((path) => !files.includes(path));
-  if (removed.some((path) => !/^skills\/[a-z0-9-]+\/(?:[a-zA-Z0-9][a-zA-Z0-9._-]*\/)*[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(path))) {
+  if (removed.some((path) => path !== "mcp.json" && path !== toolkitMcpBridgeFile && !/^skills\/[a-z0-9-]+\/(?:[a-zA-Z0-9][a-zA-Z0-9._-]*\/)*[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(path))) {
     throw new Error(`Unexpected tracked files in toolkit staging repository: ${repo}`);
   }
   if (removed.length)
@@ -20337,8 +20401,8 @@ async function prepareHermesRevision(plan, run) {
   }
   return (await git(["rev-parse", "HEAD"])).trim();
 }
-async function installHermes(plan, run) {
-  const revision = await prepareHermesRevision(plan, run);
+async function installHermes(plan, files, run) {
+  const revision = await prepareHermesRevision(plan, files, run);
   const check = async () => inventoryEntry(await requireSuccess(run, "hermes", [
     "plugins",
     "list",
@@ -20406,14 +20470,14 @@ async function installDsh(plan, paths, run) {
   return { status: "installed" };
 }
 async function installToolkitTarget(plan, source, paths, run = hostRunner(paths.home)) {
-  await buildToolkitPackage(plan, source);
+  const files = await buildToolkitPackage(plan, source);
   switch (plan.target) {
     case "chatgpt-desktop": {
       const codexPaths = createCodexConfigPaths({
         repoRoot: plan.artifact,
         homeRoot: paths.home
       });
-      await configureCodexToolkitMcpPolicy(join17(codexPaths.localCodexRoot, "config.toml"), `${plan.pluginId}@personal`, plan.codexBindings);
+      await configureCodexToolkitMcpPolicy(join17(codexPaths.localCodexRoot, "config.toml"), `${plan.pluginId}@personal`, plan.mcpBindings);
       const result = await installRepositoryCodexPlugins(codexPaths);
       if (result.syncedPluginCaches.length !== 1 || result.syncedPluginCaches[0].name !== plan.pluginId) {
         throw new Error("The ChatGPT Desktop installer did not report exactly one toolkit cache");
@@ -20428,7 +20492,7 @@ async function installToolkitTarget(plan, source, paths, run = hostRunner(paths.
     case "antigravity":
       return installAntigravity(plan, run);
     case "hermes":
-      return installHermes(plan, run);
+      return installHermes(plan, files, run);
     case "claude-3p":
       try {
         await deployToolkitDirectory(plan.directory, plan.destination);
@@ -20662,7 +20726,7 @@ function pathsFor(profile) {
 function publicPlan({
   files: _files,
   directory: _directory,
-  codexBindings: _codexBindings,
+  mcpBindings: _mcpBindings,
   ...plan
 }) {
   return plan;
@@ -20819,7 +20883,7 @@ function createAiToolkitCommand(deps = {
                 report.detail += " For updates, verify the previous managed inventory before publishing.";
             }
           } catch (error) {
-            const detail = Object.values(plan?.codexBindings ?? {}).reduce((description2, { url }) => description2.replaceAll(url, "[configured MCP URL]"), message(error));
+            const detail = Object.values(plan?.mcpBindings ?? {}).reduce((description2, { url }) => description2.replaceAll(url, "[configured MCP URL]"), message(error));
             const result = {
               ...plan ? publicPlan(plan) : { target, version: release2.version },
               status: "failed",

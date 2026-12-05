@@ -61,7 +61,7 @@ export type ToolkitRelease = {
   mcp: ToolkitMcp[];
 };
 
-export type ToolkitCodexBinding = {
+export type ToolkitMcpBinding = {
   url: string;
   enabledTools: string[];
 };
@@ -72,7 +72,7 @@ export type ToolkitPlan = {
   pluginId: string;
   skills: { name: string; description: string; resources: string[] }[];
   bindings: string[];
-  codexBindings: Record<string, ToolkitCodexBinding>;
+  mcpBindings: Record<string, ToolkitMcpBinding>;
   artifact: string;
   destination: string;
   directory: string;
@@ -351,7 +351,7 @@ export async function planToolkitTarget(
   );
   const mcp = release.mcp.filter((server) => server.targets.includes(target));
   const bindingNames = new Set(mcp.map(({ name }) => name));
-  if (target !== 'chatgpt-desktop' && mcp.length)
+  if (target === 'chatgpt-web' && mcp.length)
     throw new Error(
       `${target} binding adapter is unavailable for ${[...bindingNames].join(', ')}`,
     );
@@ -398,7 +398,7 @@ export async function planToolkitTarget(
       );
     }
   }
-  const codexBindings: Record<string, ToolkitCodexBinding> = {};
+  const mcpBindings: Record<string, ToolkitMcpBinding> = {};
   for (const { name, urlConfigKey, enabledTools } of mcp) {
     const required = `${target} MCP ${name} requires ${urlConfigKey}. Run ${ankiUrlSetup}.`;
     let url: string | undefined;
@@ -408,7 +408,7 @@ export async function planToolkitTarget(
       throw new Error(required);
     }
     if (!url) throw new Error(required);
-    codexBindings[name] = { url, enabledTools };
+    mcpBindings[name] = { url, enabledTools };
   }
   if (
     release.icon &&
@@ -475,7 +475,7 @@ export async function planToolkitTarget(
     pluginId,
     skills,
     bindings: [...bindingNames],
-    codexBindings,
+    mcpBindings,
     artifact: artifacts[target],
     destination: destinations[target],
     directory,

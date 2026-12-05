@@ -44,10 +44,7 @@ import {
   formatToolkitStatus,
 } from './ai-toolkit-output';
 
-type ToolkitReport = Omit<
-  ToolkitPlan,
-  'files' | 'directory' | 'codexBindings'
-> &
+type ToolkitReport = Omit<ToolkitPlan, 'files' | 'directory' | 'mcpBindings'> &
   (ToolkitOutcome | { status: 'planned' }) & {
     archiveSha256?: string;
     files?: string[];
@@ -78,7 +75,7 @@ function pathsFor(profile: string): ToolkitPaths {
 function publicPlan({
   files: _files,
   directory: _directory,
-  codexBindings: _codexBindings,
+  mcpBindings: _mcpBindings,
   ...plan
 }: ToolkitPlan) {
   return plan;
@@ -293,7 +290,7 @@ export function createAiToolkitCommand(
                       ' For updates, verify the previous managed inventory before publishing.';
                 }
               } catch (error) {
-                const detail = Object.values(plan?.codexBindings ?? {}).reduce(
+                const detail = Object.values(plan?.mcpBindings ?? {}).reduce(
                   (description, { url }) =>
                     description.replaceAll(url, '[configured MCP URL]'),
                   message(error),
