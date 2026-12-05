@@ -69,9 +69,13 @@ function runPowerShell(script: string, env: Record<string, string> = {}) {
 }
 
 const describePowerShell = pwshAvailable ? describe : describe.skip;
+// The success fixtures mock npm but cannot safely execute a generated Windows
+// .cmd launcher or change the real user's PATH. They exercise pwsh on POSIX;
+// verify the Windows launcher separately with a real npm installation.
+const itMockedInstall = process.platform === "win32" ? it.skip : it;
 
 describePowerShell("install-chc.ps1", () => {
-  it("uses the script repository root for local file execution", () => {
+  itMockedInstall("uses the script repository root for local file execution", () => {
     const fixture = createFixture();
     try {
       const result = runPowerShell(
@@ -96,7 +100,7 @@ describePowerShell("install-chc.ps1", () => {
     }
   });
 
-  it("uses remote managed mode for raw expression execution", () => {
+  itMockedInstall("uses remote managed mode for raw expression execution", () => {
     const fixture = createFixture();
     const installDir = join(fixture.dir, "managed", "CthuTool");
     const target = "2222222222222222222222222222222222222222";
