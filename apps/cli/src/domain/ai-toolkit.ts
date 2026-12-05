@@ -5,6 +5,7 @@ import { ankiUrlKey, ankiUrlSetup, readAnkiUrl } from './chc-config-store';
 
 export const toolkitId = 'cthu-ai-toolkit';
 export const toolkitName = 'Cthu AI Toolkit';
+export const toolkitIconPath = 'assets/icon.png';
 export const toolkitTargets = [
   'chatgpt-desktop',
   'chatgpt-web',
@@ -27,6 +28,12 @@ export const legacyToolkitTargets: Partial<Record<ToolkitTarget, string>> = {
   'chatgpt-desktop': 'codex',
   'chatgpt-web': 'chatgpt',
 };
+const toolkitIconTargets = new Set<ToolkitTarget>([
+  'chatgpt-desktop',
+  'chatgpt-web',
+  'antigravity',
+  'deepseek-harness',
+]);
 const identifier = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const releaseVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const distributionFile = 'distribution.yaml';
@@ -49,6 +56,7 @@ type ToolkitMcp = {
 export type ToolkitRelease = {
   root: string;
   version: string;
+  icon?: string;
   skills: ToolkitSkill[];
   mcp: ToolkitMcp[];
 };
@@ -150,6 +158,12 @@ export async function readToolkitRelease(
   if (!isToolkitReleaseVersion(manifest.version)) {
     throw new Error('toolkit.yaml version must be a major.minor.patch release');
   }
+  const { icon } = manifest;
+  if (
+    icon !== undefined &&
+    (typeof icon !== 'string' || !icon.endsWith('.png'))
+  )
+    throw new Error('toolkit.yaml icon must be a relative PNG path');
   const oldTargets = Object.values(toolkitRecord(manifest.targets) ?? {});
   if (
     Object.hasOwn(manifest, 'skills') ||
@@ -219,7 +233,7 @@ export async function readToolkitRelease(
       },
     ),
   ]);
-  return { root, version: manifest.version, skills, mcp };
+  return { root, version: manifest.version, icon, skills, mcp };
 }
 
 function rejectUnknownFields(
@@ -395,6 +409,23 @@ export async function planToolkitTarget(
     }
     if (!url) throw new Error(required);
     codexBindings[name] = { url, enabledTools };
+  }
+  if (
+    release.icon &&
+    toolkitIconTargets.has(target) &&
+    (skills.length > 0 || mcp.length > 0)
+  ) {
+    try {
+      files[toolkitIconPath] = await readComponentFile(
+        release.root,
+        release.icon,
+      );
+    } catch (error) {
+      throw new Error(
+        `${target} icon ${release.icon}: ${error instanceof Error ? error.message : String(error)}`,
+        { cause: error },
+      );
+    }
   }
   const pluginIds = {
     'chatgpt-desktop': `${toolkitId}-chatgpt-desktop`,

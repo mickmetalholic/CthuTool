@@ -329,7 +329,11 @@ and logical binding names in `requires`. For an example, see the
 The directory is included only on the declared targets, and the declaration
 itself stays in the source. An empty target is skipped.
 
-[`toolkit.yaml`](../../ai-toolkit/toolkit.yaml) holds the release version.
+[`toolkit.yaml`](../../ai-toolkit/toolkit.yaml) holds the release version and
+optional shared `icon` path. Use one square PNG, at least 128 × 128 and at most
+256 KiB. ChatGPT Desktop, ChatGPT Web, Antigravity, and DeepSeek Harness copy
+it into their packages and reference it in their respective manifests.
+Hermes and Claude Desktop 3P use their native default artwork.
 Each MCP server under `ai-toolkit/mcp/` has an `mcp.yaml` definition and a
 `distribution.yaml` target list. For example, the
 [Anki declaration](../../ai-toolkit/mcp/anki/distribution.yaml) selects ChatGPT Desktop.

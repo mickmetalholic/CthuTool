@@ -24,6 +24,7 @@ import {
   readToolkitRelease,
   selectToolkitTargets,
   type ToolkitPaths,
+  toolkitIconPath,
   toolkitTargets,
 } from '../../src/domain/ai-toolkit';
 import { buildToolkitPackage } from '../../src/domain/ai-toolkit-package';
@@ -267,6 +268,7 @@ describe('Cthu AI Toolkit', () => {
         'skills/anki/SKILL.md',
         samplePath,
         markerPath,
+        toolkitIconPath,
       ]);
       expect(preview[0].destination).toContain(
         'cthu-ai-toolkit-chatgpt-desktop',
@@ -363,7 +365,7 @@ describe('Cthu AI Toolkit', () => {
       );
       expect(plan.bindings).toEqual(codex ? ['anki'] : []);
       expect(Object.keys(plan.files)).toEqual(
-        codex ? ['skills/anki/SKILL.md'] : [],
+        codex ? ['skills/anki/SKILL.md', toolkitIconPath] : [],
       );
     }
     await expect(access(paths.state)).rejects.toThrow();
@@ -479,14 +481,19 @@ describe('Cthu AI Toolkit', () => {
     await buildToolkitPackage(firstPlan, fixture);
     expect(await readFile(firstPlan.artifact)).toEqual(archive);
     const firstFiles = unzipSync(archive);
-    expect(Object.keys(firstFiles)).toHaveLength(3);
+    expect(Object.keys(firstFiles)).toHaveLength(4);
     const manifest = JSON.parse(
       strFromU8(firstFiles[`${firstPlan.pluginId}/plugin.json`]),
     );
     expect(manifest.name).toBe('cthu-ai-toolkit-chatgpt');
-    expect(manifest.extensions['com.openai'].interface.displayName).toBe(
-      'Cthu AI Toolkit',
-    );
+    expect(manifest.extensions['com.openai'].interface).toMatchObject({
+      displayName: 'Cthu AI Toolkit',
+      logo: `./${toolkitIconPath}`,
+      composerIcon: `./${toolkitIconPath}`,
+    });
+    expect(
+      Buffer.from(firstFiles[`${firstPlan.pluginId}/${toolkitIconPath}`]),
+    ).toEqual(await readFile(join(source, toolkitIconPath)));
     const desktop = await planToolkitTarget(first, 'chatgpt-desktop', paths);
     expect(desktop.pluginId).toBe('cthu-ai-toolkit-chatgpt-desktop');
     expect(desktop.artifact).not.toBe(firstPlan.artifact);
@@ -506,6 +513,40 @@ describe('Cthu AI Toolkit', () => {
     expect(
       strFromU8(unzipSync(await readFile(next.artifact))[deployedMarker]),
     ).toBe(nextMarker);
+  });
+
+  test('packages the shared icon through native manifests that support it', async () => {
+    const fixture = await portableFixture();
+    const release = await readToolkitRelease(fixture);
+    const icon = await readFile(join(source, toolkitIconPath));
+    expect(icon.readUInt32BE(16)).toBe(256);
+    expect(icon.readUInt32BE(20)).toBe(256);
+    expect(icon.length).toBeLessThanOrEqual(256 * 1024);
+    for (const target of ['antigravity', 'deepseek-harness'] as const) {
+      const plan = await planToolkitTarget(release, target, paths);
+      await buildToolkitPackage(plan, fixture);
+      expect(await readFile(join(plan.directory, toolkitIconPath))).toEqual(
+        icon,
+      );
+      const manifest =
+        target === 'antigravity' ? 'plugin.json' : 'package.json';
+      const metadata = JSON.parse(
+        await readFile(join(plan.directory, manifest), 'utf8'),
+      );
+      if (target === 'antigravity') {
+        expect(metadata.logo).toBe(toolkitIconPath);
+      } else {
+        expect(metadata.icon).toBe(`./${toolkitIconPath}`);
+        expect(metadata.files).toContain(toolkitIconPath);
+      }
+    }
+    for (const target of ['hermes', 'claude-3p'] as const) {
+      const plan = await planToolkitTarget(release, target, paths);
+      await buildToolkitPackage(plan, fixture);
+      await expect(
+        access(join(plan.directory, toolkitIconPath)),
+      ).rejects.toThrow();
+    }
   });
 
   test('stages exact removals for a verified previous private ChatGPT release', async () => {
@@ -544,7 +585,8 @@ describe('Cthu AI Toolkit', () => {
     await rm(join(fixture, 'skills/anki/distribution.yaml'));
     await rm(join(fixture, mcpDeclaration));
     await json(join(fixture, 'toolkit.yaml'), {
-      version: '0.2.3',
+      version: '0.2.4',
+      icon: toolkitIconPath,
     });
     expect(
       (
@@ -611,6 +653,7 @@ describe('Cthu AI Toolkit', () => {
     Object.assign(remoteFiles, unzipSync(await readFile(report.artifact)));
     expect(Object.keys(remoteFiles).sort()).toEqual([
       `${prefix}assets/account-only.txt`,
+      `${prefix}${toolkitIconPath}`,
       `${prefix}plugin.json`,
       `${prefix}${samplePath}`,
       `${prefix}${markerPath}`,
@@ -702,7 +745,14 @@ describe('Cthu AI Toolkit', () => {
     const manifest = JSON.parse(
       await readFile(join(installed, '.codex-plugin/plugin.json'), 'utf8'),
     );
-    expect(manifest.interface.displayName).toBe('Cthu AI Toolkit');
+    expect(manifest.interface).toMatchObject({
+      displayName: 'Cthu AI Toolkit',
+      logo: `./${toolkitIconPath}`,
+      composerIcon: `./${toolkitIconPath}`,
+    });
+    expect(await readFile(join(installed, toolkitIconPath))).toEqual(
+      await readFile(join(source, toolkitIconPath)),
+    );
     expect(manifest.mcpServers).toBe('./.mcp.json');
     expect(
       JSON.parse(await readFile(join(installed, '.mcp.json'), 'utf8')),

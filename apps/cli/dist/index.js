@@ -17993,6 +17993,7 @@ async function updateAnkiUrl(home, value) {
 // src/domain/ai-toolkit.ts
 var toolkitId = "cthu-ai-toolkit";
 var toolkitName = "Cthu AI Toolkit";
+var toolkitIconPath = "assets/icon.png";
 var toolkitTargets = [
   "chatgpt-desktop",
   "chatgpt-web",
@@ -18013,6 +18014,12 @@ var legacyToolkitTargets = {
   "chatgpt-desktop": "codex",
   "chatgpt-web": "chatgpt"
 };
+var toolkitIconTargets = new Set([
+  "chatgpt-desktop",
+  "chatgpt-web",
+  "antigravity",
+  "deepseek-harness"
+]);
 var identifier = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 var releaseVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 var distributionFile = "distribution.yaml";
@@ -18059,6 +18066,9 @@ async function readToolkitRelease(root) {
   if (!isToolkitReleaseVersion(manifest.version)) {
     throw new Error("toolkit.yaml version must be a major.minor.patch release");
   }
+  const { icon } = manifest;
+  if (icon !== undefined && (typeof icon !== "string" || !icon.endsWith(".png")))
+    throw new Error("toolkit.yaml icon must be a relative PNG path");
   const oldTargets = Object.values(toolkitRecord(manifest.targets) ?? {});
   if (Object.hasOwn(manifest, "skills") || oldTargets.some((value) => Object.hasOwn(toolkitRecord(value) ?? {}, "skills"))) {
     throw new Error("Move centralized skill definitions and target lists in toolkit.yaml into each skill’s distribution.yaml");
@@ -18105,7 +18115,7 @@ async function readToolkitRelease(root) {
       }
     })
   ]);
-  return { root, version: manifest.version, skills, mcp };
+  return { root, version: manifest.version, icon, skills, mcp };
 }
 function rejectUnknownFields(definition, allowed) {
   const unknown = Object.keys(definition).filter((field) => !allowed.includes(field));
@@ -18219,6 +18229,13 @@ async function planToolkitTarget(release, target, paths) {
     if (!url)
       throw new Error(required);
     codexBindings[name] = { url, enabledTools };
+  }
+  if (release.icon && toolkitIconTargets.has(target) && (skills.length > 0 || mcp.length > 0)) {
+    try {
+      files[toolkitIconPath] = await readComponentFile(release.root, release.icon);
+    } catch (error) {
+      throw new Error(`${target} icon ${release.icon}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+    }
   }
   const pluginIds = {
     "chatgpt-desktop": `${toolkitId}-chatgpt-desktop`,
@@ -18409,6 +18426,8 @@ function removedChatgptSkillPaths(previous, plan) {
 async function buildToolkitPackage(plan, source) {
   const files = { ...plan.files };
   const manifest = { name: plan.pluginId, version: plan.version, description };
+  const hasIcon = Object.hasOwn(files, toolkitIconPath);
+  const openAiIcon = hasIcon ? { logo: `./${toolkitIconPath}`, composerIcon: `./${toolkitIconPath}` } : {};
   const add = (path, data) => {
     files[path] = strToU8(toolkitJson(data));
   };
@@ -18425,7 +18444,11 @@ async function buildToolkitPackage(plan, source) {
         ...manifest,
         ...plan.skills.length ? { skills: "./skills/" } : {},
         ...hasMcp ? { mcpServers: "./.mcp.json" } : {},
-        interface: { displayName: toolkitName, shortDescription: description }
+        interface: {
+          displayName: toolkitName,
+          shortDescription: description,
+          ...openAiIcon
+        }
       });
       break;
     }
@@ -18437,7 +18460,8 @@ async function buildToolkitPackage(plan, source) {
           "com.openai": {
             interface: {
               displayName: toolkitName,
-              shortDescription: "CthuTool workflows"
+              shortDescription: "CthuTool workflows",
+              ...openAiIcon
             }
           }
         }
@@ -18450,7 +18474,8 @@ async function buildToolkitPackage(plan, source) {
       add("plugin.json", {
         $schema: "https://antigravity.google/schemas/v1/plugin.json",
         ...manifest,
-        displayName: toolkitName
+        displayName: toolkitName,
+        ...hasIcon ? { logo: toolkitIconPath } : {}
       });
       break;
     case "claude-3p":
@@ -18469,7 +18494,14 @@ async function buildToolkitPackage(plan, source) {
           "./cordis.patch.yml": "./cordis.patch.yml",
           "./package.json": "./package.json"
         },
-        files: ["provider.mjs", "catalog.json", "cordis.patch.yml", "skills/"],
+        ...hasIcon ? { icon: `./${toolkitIconPath}` } : {},
+        files: [
+          "provider.mjs",
+          "catalog.json",
+          "cordis.patch.yml",
+          "skills/",
+          ...hasIcon ? [toolkitIconPath] : []
+        ],
         dsh: { bundle: { patch: "./cordis.patch.yml" } }
       });
       add("catalog.json", plan.skills.map(({ name, description: description2 }) => ({ name, description: description2 })));

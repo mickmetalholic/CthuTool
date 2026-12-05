@@ -30,6 +30,12 @@ The toolkit SHALL derive the contents of the `chatgpt-desktop`, `chatgpt-web`, `
 - **AND** each target has a separate package plan, distribution result, and status row
 - **AND** both plugin manifests use the display name `Cthu AI Toolkit`
 
+#### Scenario: Supported plugin packages include the shared icon
+
+- **WHEN** `toolkit.yaml` specifies a PNG icon and the target has package content
+- **THEN** the ChatGPT Desktop, ChatGPT Web, Antigravity, and DeepSeek Harness packages include the shared icon and reference it in their native manifests
+- **AND** the icon alone does not cause a target to be distributed
+
 #### Scenario: A skill directory has no distribution declaration
 
 - **WHEN** a skill directory under the Toolkit source has no `distribution.yaml`

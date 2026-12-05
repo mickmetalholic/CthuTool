@@ -7,7 +7,7 @@ import {
   toolkitJson,
   writeToolkitFile,
 } from '../infra/ai-toolkit-files';
-import { type ToolkitPlan, toolkitName } from './ai-toolkit';
+import { type ToolkitPlan, toolkitIconPath, toolkitName } from './ai-toolkit';
 
 const portableSchema =
   'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json';
@@ -39,6 +39,10 @@ export function removedChatgptSkillPaths(
 export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
   const files = { ...plan.files };
   const manifest = { name: plan.pluginId, version: plan.version, description };
+  const hasIcon = Object.hasOwn(files, toolkitIconPath);
+  const openAiIcon = hasIcon
+    ? { logo: `./${toolkitIconPath}`, composerIcon: `./${toolkitIconPath}` }
+    : {};
   const add = (path: string, data: unknown) => {
     files[path] = strToU8(toolkitJson(data));
   };
@@ -57,7 +61,11 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
         ...manifest,
         ...(plan.skills.length ? { skills: './skills/' } : {}),
         ...(hasMcp ? { mcpServers: './.mcp.json' } : {}),
-        interface: { displayName: toolkitName, shortDescription: description },
+        interface: {
+          displayName: toolkitName,
+          shortDescription: description,
+          ...openAiIcon,
+        },
       });
       break;
     }
@@ -70,6 +78,7 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
             interface: {
               displayName: toolkitName,
               shortDescription: 'CthuTool workflows',
+              ...openAiIcon,
             },
           },
         },
@@ -83,6 +92,7 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
         $schema: 'https://antigravity.google/schemas/v1/plugin.json',
         ...manifest,
         displayName: toolkitName,
+        ...(hasIcon ? { logo: toolkitIconPath } : {}),
       });
       break;
     case 'claude-3p':
@@ -101,7 +111,14 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
           './cordis.patch.yml': './cordis.patch.yml',
           './package.json': './package.json',
         },
-        files: ['provider.mjs', 'catalog.json', 'cordis.patch.yml', 'skills/'],
+        ...(hasIcon ? { icon: `./${toolkitIconPath}` } : {}),
+        files: [
+          'provider.mjs',
+          'catalog.json',
+          'cordis.patch.yml',
+          'skills/',
+          ...(hasIcon ? [toolkitIconPath] : []),
+        ],
         dsh: { bundle: { patch: './cordis.patch.yml' } },
       });
       add(
