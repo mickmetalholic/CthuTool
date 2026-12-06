@@ -18035,6 +18035,12 @@ var cardTargets = new Set([
   "antigravity",
   "deepseek-harness"
 ]);
+var standaloneStdioTargets = new Set([
+  "chatgpt-desktop",
+  "antigravity",
+  "claude-3p",
+  "deepseek-harness"
+]);
 function toolkitRecord(value) {
   return value && typeof value === "object" && !Array.isArray(value) ? value : undefined;
 }
@@ -18110,12 +18116,43 @@ async function readToolkitRelease(root) {
       };
     }),
     readDistributions(sourceRoot, "mcp", async (name, directory, targets, definition) => {
-      rejectUnknownFields(definition, ["targets"]);
+      rejectUnknownFields(definition, ["targets", "mode"]);
       const mcpFile = join11(directory, "mcp.yaml");
       try {
         const mcp2 = await readDeclaration(directory, "mcp.yaml");
-        if (mcp2.transport === "stdio")
-          return;
+        if (mcp2.transport === "stdio") {
+          if (definition.mode === undefined)
+            return;
+          if (definition.mode !== "standalone")
+            throw new Error("stdio mode must be standalone");
+          if (targets.some((target) => !standaloneStdioTargets.has(target)))
+            throw new Error("Standalone stdio MCP selects a target without a local server adapter");
+          rejectUnknownFields(mcp2, [
+            "transport",
+            "entry",
+            "tool",
+            "resources",
+            "appMessages",
+            "claudeCode"
+          ]);
+          if (typeof mcp2.entry !== "string" || typeof mcp2.tool !== "string" || !/^[a-zA-Z0-9_-]+$/.test(mcp2.tool) || !["deny", "approve", "allow"].includes(String(mcp2.appMessages ?? "deny")))
+            throw new Error("Invalid standalone stdio MCP declaration");
+          if (mcp2.claudeCode !== undefined && typeof mcp2.claudeCode !== "boolean")
+            throw new Error("claudeCode must be true or false");
+          return {
+            name,
+            directory,
+            targets,
+            entry: mcp2.entry,
+            tool: mcp2.tool,
+            resources: strings(mcp2.resources ?? [], "resources"),
+            appMessages: mcp2.appMessages ?? "deny",
+            claudeCode: mcp2.claudeCode,
+            enabledTools: []
+          };
+        }
+        if (definition.mode !== undefined)
+          throw new Error("MCP mode is only supported for standalone stdio");
         rejectUnknownFields(mcp2, [
           "transport",
           "urlConfigKey",
@@ -18303,6 +18340,33 @@ async function planToolkitTarget(release, target, paths) {
   const skills = [];
   const hooks = [];
   const stdioBindings = {};
+  for (const {
+    name,
+    directory: directory2,
+    entry,
+    tool,
+    resources,
+    appMessages,
+    claudeCode
+  } of mcp) {
+    if (!entry)
+      continue;
+    if (!directory2 || !tool)
+      throw new Error(`${target} standalone MCP ${name} is incomplete`);
+    const prefix = `mcp/${name}`;
+    for (const resource of new Set([entry, ...resources ?? []])) {
+      if (["mcp.yaml", distributionFile].includes(resource.toLowerCase()))
+        throw new Error(`Standalone MCP ${name} cannot package declaration ${resource}`);
+      files[`${prefix}/${resource}`] = await readComponentFile(directory2, resource);
+    }
+    stdioBindings[name] = {
+      entry: `${prefix}/${entry}`,
+      tool,
+      serverName: name,
+      appMessages,
+      claudeCode
+    };
+  }
   for (const { name, directory: directory2, feedback, resources } of selectedToolkitHooks(release, target)) {
     try {
       if (!hookTargets.has(target))
@@ -18358,11 +18422,14 @@ async function planToolkitTarget(release, target, paths) {
   const mcpBindings = {};
   for (const {
     name,
+    entry,
     urlConfigKey,
     url: hostedUrl,
     auth,
     enabledTools
   } of mcp) {
+    if (entry)
+      continue;
     if (hostedUrl) {
       mcpBindings[name] = { url: hostedUrl, enabledTools, auth };
       continue;
@@ -18739,7 +18806,7 @@ async function buildToolkitPackage(plan, source) {
             ]
           }
         });
-      if (mcp.length) {
+      if (mcp.length || stdio.length) {
         if (localMcp.length)
           files[toolkitMcpBridgeFile] = await readBridge();
         add(".mcp.json", {
@@ -18756,6 +18823,14 @@ async function buildToolkitPackage(plan, source) {
             ...oauthMcp.map(([name, binding]) => [
               name,
               { type: "http", url: binding.url, oauth: true }
+            ]),
+            ...stdio.map(([name, { entry }]) => [
+              name,
+              {
+                type: "stdio",
+                command: "node",
+                args: [`\${CLAUDE_PLUGIN_ROOT}/${entry}`]
+              }
             ])
           ])
         });
@@ -18774,7 +18849,7 @@ async function buildToolkitPackage(plan, source) {
             id: "mcp-apps",
             name: "dsh-mcp-apps",
             config: {
-              servers: Object.fromEntries(stdio.map(([, { entry, serverName }]) => [
+              servers: Object.fromEntries(stdio.map(([, { entry, serverName, appMessages }]) => [
                 serverName,
                 {
                   transport: "stdio",
@@ -18785,7 +18860,7 @@ async function buildToolkitPackage(plan, source) {
                     }
                   ],
                   allowAppToolCalls: "deny",
-                  allowAppMessages: "deny"
+                  allowAppMessages: appMessages ?? "deny"
                 }
               ]))
             }
@@ -18878,22 +18953,33 @@ async function buildToolkitPackage(plan, source) {
   };
   await writePackage(plan.directory, files);
   if (plan.target === "claude-3p") {
+    const codeStdio = stdio.filter(([, binding]) => binding.claudeCode !== false);
     const codeFiles = {
       ...files,
       ".claude-plugin/plugin.json": strToU8(toolkitJson(manifest))
     };
     if (oauthMcp.length) {
-      if (localMcp.length)
+      if (localMcp.length || codeStdio.length)
         codeFiles[".mcp.json"] = strToU8(toolkitJson({
-          mcpServers: Object.fromEntries(localMcp.map(([name, binding]) => [
-            name,
-            {
-              type: "stdio",
-              ...localMcpServer(binding.enabledTools, [
-                `\${CLAUDE_PLUGIN_ROOT}/${toolkitMcpBridgeFile}`
-              ])
-            }
-          ]))
+          mcpServers: Object.fromEntries([
+            ...localMcp.map(([name, binding]) => [
+              name,
+              {
+                type: "stdio",
+                ...localMcpServer(binding.enabledTools, [
+                  `\${CLAUDE_PLUGIN_ROOT}/${toolkitMcpBridgeFile}`
+                ])
+              }
+            ]),
+            ...codeStdio.map(([name, { entry }]) => [
+              name,
+              {
+                type: "stdio",
+                command: "node",
+                args: [`\${CLAUDE_PLUGIN_ROOT}/${entry}`]
+              }
+            ])
+          ])
         }));
       else
         delete codeFiles[".mcp.json"];

@@ -220,7 +220,7 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
             ],
           },
         });
-      if (mcp.length) {
+      if (mcp.length || stdio.length) {
         if (localMcp.length) files[toolkitMcpBridgeFile] = await readBridge();
         add('.mcp.json', {
           mcpServers: Object.fromEntries([
@@ -236,6 +236,14 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
             ...oauthMcp.map(([name, binding]) => [
               name,
               { type: 'http', url: binding.url, oauth: true },
+            ]),
+            ...stdio.map(([name, { entry }]) => [
+              name,
+              {
+                type: 'stdio',
+                command: 'node',
+                args: [`\${CLAUDE_PLUGIN_ROOT}/${entry}`],
+              },
             ]),
           ]),
         });
@@ -258,7 +266,7 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
               name: 'dsh-mcp-apps',
               config: {
                 servers: Object.fromEntries(
-                  stdio.map(([, { entry, serverName }]) => [
+                  stdio.map(([, { entry, serverName, appMessages }]) => [
                     serverName,
                     {
                       transport: 'stdio',
@@ -270,7 +278,7 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
                         },
                       ],
                       allowAppToolCalls: 'deny',
-                      allowAppMessages: 'deny',
+                      allowAppMessages: appMessages ?? 'deny',
                     },
                   ]),
                 ),
@@ -381,16 +389,19 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
   };
   await writePackage(plan.directory, files);
   if (plan.target === 'claude-3p') {
+    const codeStdio = stdio.filter(
+      ([, binding]) => binding.claudeCode !== false,
+    );
     const codeFiles: Record<string, Uint8Array> = {
       ...files,
       '.claude-plugin/plugin.json': strToU8(toolkitJson(manifest)),
     };
     if (oauthMcp.length) {
-      if (localMcp.length)
+      if (localMcp.length || codeStdio.length)
         codeFiles['.mcp.json'] = strToU8(
           toolkitJson({
-            mcpServers: Object.fromEntries(
-              localMcp.map(([name, binding]) => [
+            mcpServers: Object.fromEntries([
+              ...localMcp.map(([name, binding]) => [
                 name,
                 {
                   type: 'stdio',
@@ -399,7 +410,15 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
                   ]),
                 },
               ]),
-            ),
+              ...codeStdio.map(([name, { entry }]) => [
+                name,
+                {
+                  type: 'stdio',
+                  command: 'node',
+                  args: [`\${CLAUDE_PLUGIN_ROOT}/${entry}`],
+                },
+              ]),
+            ]),
           }),
         );
       else delete codeFiles['.mcp.json'];

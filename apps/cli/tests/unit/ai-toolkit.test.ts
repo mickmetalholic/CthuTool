@@ -103,6 +103,16 @@ function enabledTargets(...selected: TargetName[]) {
 async function fixtureSource() {
   const fixture = join(home, 'toolkit');
   await cp(source, fixture, { recursive: true });
+  for (const name of [
+    'anki-create-english-expression-card',
+    'anki-create-japanese-card',
+    'cthutool-cli',
+    'english-story-retelling',
+    'notion-manage',
+    'notion-review-notes',
+  ])
+    await rm(join(fixture, 'skills', name), { recursive: true });
+  await rm(join(fixture, 'mcp/notion-review'), { recursive: true });
   return fixture;
 }
 
@@ -250,7 +260,8 @@ describe('Cthu AI Toolkit', () => {
   });
 
   test('status separates current package content from saved results and paths', async () => {
-    const release = await readToolkitRelease(source);
+    const fixture = await fixtureSource();
+    const release = await readToolkitRelease(fixture);
     const artifact = join(paths.state, 'old-chatgpt.zip');
     const destination = join(paths.home, 'private plugin');
     const failure = 'Run chc config set mcp.anki.url';
@@ -271,7 +282,7 @@ describe('Cthu AI Toolkit', () => {
     await json(join(paths.state, 'results', 'codex.json'), codex);
     await json(join(paths.state, 'results', 'chatgpt.json'), chatgpt);
     const command = createAiToolkitCommand({
-      source: () => source,
+      source: () => fixture,
       paths: () => paths,
       install: installToolkitTarget,
     });
@@ -536,7 +547,7 @@ describe('Cthu AI Toolkit', () => {
     }
   });
   test('plans each release without writing and applies target selections', async () => {
-    const release = await readToolkitRelease(source);
+    const release = await readToolkitRelease(await fixtureSource());
     expect(release.mcp.map(({ name }) => name)).toEqual(['anki', 'notion']);
     for (const target of toolkitTargets) {
       const plan = await planToolkitTarget(release, target, paths);
@@ -1043,9 +1054,10 @@ describe('Cthu AI Toolkit', () => {
   });
 
   test('packages Anki on local hosts using their MCP formats', async () => {
-    const release = await readToolkitRelease(source);
+    const fixture = await fixtureSource();
+    const release = await readToolkitRelease(fixture);
     const antigravity = await planToolkitTarget(release, 'antigravity', paths);
-    await buildToolkitPackage(antigravity, source);
+    await buildToolkitPackage(antigravity, fixture);
     expect(
       JSON.parse(
         await readFile(join(antigravity.directory, 'mcp_config.json'), 'utf8'),
@@ -1068,7 +1080,7 @@ describe('Cthu AI Toolkit', () => {
       ['claude-3p', '.mcp.json', `\${CLAUDE_PLUGIN_ROOT}`],
     ] as const) {
       const plan = await planToolkitTarget(release, target, paths);
-      const files = await buildToolkitPackage(plan, source);
+      const files = await buildToolkitPackage(plan, fixture);
       expect(files).toContain(toolkitMcpBridgeFile);
       expect(files).toContain(manifest);
       const config = await readFile(join(plan.directory, manifest), 'utf8');
@@ -1105,7 +1117,7 @@ describe('Cthu AI Toolkit', () => {
     }
 
     const dsh = await planToolkitTarget(release, 'deepseek-harness', paths);
-    await buildToolkitPackage(dsh, source);
+    await buildToolkitPackage(dsh, fixture);
     const patch = await readFile(
       join(dsh.directory, 'cordis.patch.yml'),
       'utf8',
@@ -1478,7 +1490,7 @@ describe('Cthu AI Toolkit', () => {
     await rm(join(fixture, 'skills/anki/distribution.yaml'));
     await rm(join(fixture, mcpDeclaration));
     await json(join(fixture, 'toolkit.yaml'), {
-      version: '0.2.9',
+      version: '0.2.10',
       icon: toolkitIconPath,
     });
     expect(
@@ -1581,6 +1593,18 @@ describe('Cthu AI Toolkit', () => {
     const baseline = await readFile(saved);
     const release = await readToolkitRelease(source);
     const plan = await planToolkitTarget(release, 'chatgpt-desktop', paths);
+    expect(plan.skills.map(({ name }) => name)).toContain(
+      'anki-create-english-expression-card',
+    );
+    expect(plan.skills.map(({ name }) => name)).toContain(
+      'anki-create-japanese-card',
+    );
+    expect(Object.keys(plan.files)).toContain(
+      'skills/anki-create-japanese-card/references/vocabulary.md',
+    );
+    expect(Object.keys(plan.files)).toContain(
+      'skills/anki-create-japanese-card/references/sentence.md',
+    );
     expect(new Set(plan.mcpBindings.anki.enabledTools)).toEqual(
       new Set([
         'get_api_version',

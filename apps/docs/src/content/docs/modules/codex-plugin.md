@@ -10,11 +10,11 @@ CthuCodex is the repository-managed Codex plugin for CthuTool workflows and reus
 - language coach hook
 - language-feedback MCP Apps server and compact correction card
 - Anki MCP server
-- Anki card-creation skills
-- `cthutool-cli` skill for operating the installed `chc` CLI
-- unified `$notion-manage` skill for 12 personal libraries, including belongings inventory
-- `$notion-review-notes` skill for reviewing due notes in Knowledge Vault
-- English speaking skills, starting with `$cthu-codex:english-story-retelling`
+
+`notion-manage`, `notion-review-notes`, `english-story-retelling`, and the Anki
+card-creation skills have moved
+to Cthu AI Toolkit. Use `chc ai-toolkit distribute` for their supported targets;
+the Notion sections below describe those Toolkit workflows.
 
 The language coach uses deterministic local filtering before injecting coaching instructions. It ignores code blocks, inline code, command lines, and identifier-only snippets, and it does not translate Chinese prompts by default.
 
@@ -57,17 +57,6 @@ agent entry points, retires unchanged originals, archives the change, and opens
 a PR. If either agent cannot load the replacement, the original stays active
 and the run stops. Bundled, Hub-managed, protected, external,
 organization-managed, opted-out, and unprovenanced Hermes Skills are excluded.
-
-## CthuTool CLI Skill
-
-`$cthutool-cli` helps agents select and verify installed CLI operations across
-source management, local Agent lifecycle, Codex skills/plugins, Obsidian vault
-links, bundled scripts, and shell completion. It supports automatic discovery
-for matching requests and works from directories outside the source checkout.
-The skill follows live command help and existing user authorization, prefers
-supported JSON/non-interactive inputs, and distinguishes CLI updates from Agent
-runtime updates. Update the plugin with `chc codex install` and start a fresh
-thread to load the new skill.
 
 ## Language Feedback UI
 
@@ -152,7 +141,7 @@ Available tools:
 
 ## Japanese Sentence Cards
 
-Use `$anki-create-japanese-sentence-card` for Japanese grammar sentence cards. The skill defaults to deck `0.Japanese::Japanese Sentences` and model `Japanese Sentence`.
+Use the AI Toolkit's `$anki-create-japanese-card` for Japanese grammar sentence cards. It defaults to deck `0.Japanese::Japanese Sentences` and model `Japanese Sentence` for a grammar target.
 
 It accepts either a marked grammar point:
 
@@ -171,7 +160,7 @@ When `tags:` is provided, or when a standalone line looks like a tag hierarchy, 
 
 ## Japanese Vocabulary Cards
 
-Use `$anki-create-japanese-vocabulary-card` for Japanese vocabulary cards. The skill defaults to deck `0.Japanese::Japanese Vocabulary` and model `Japanese Vocabulary`.
+Use the same AI Toolkit `$anki-create-japanese-card` skill for vocabulary targets. It defaults to deck `0.Japanese::Japanese Vocabulary` and model `Japanese Vocabulary`.
 
 It accepts a vocabulary target marked with double brackets:
 
@@ -185,11 +174,11 @@ Or a single bold target when no double-bracket target exists:
 子供が生まれて（うまれて）うれしかった一方で、**重い**責任（せきにん）も感じた。
 ```
 
-The skill removes markup, preserves kana annotations, stores dictionary-form vocabulary in `単語`, and generates `穴埋め例文` by replacing the sentence surface form with a short English cue.
+The skill removes markup, preserves kana annotations, stores dictionary-form vocabulary in `単語`, and generates `穴埋め例文` by replacing the sentence surface form with a short English cue. After creation it shows the stored fields, note ID, and sync status in chat.
 
 ## English Expression Cards
 
-Use `$anki-create-english-expression-card` for English expression cards. The skill defaults to deck `0.English` and model `English Expression`.
+Use the AI Toolkit's `$anki-create-english-expression-card` for English expression cards. The skill defaults to deck `0.English` and model `English Expression`.
 
 It accepts a marked expression:
 
@@ -206,11 +195,13 @@ get past the maze of
 
 The `Sentence` field uses Anki cloze syntax with a short synonym or paraphrase hint. The `Explanation` field uses the existing English style with `Definition`, `Synonyms`, and `Other Examples` sections.
 
+The Toolkit skills use its remote Anki connection and show card contents in chat. They do not require the user's local Anki window to be open and do not use the legacy plugin's batch validation or Browser-opening actions.
+
 ## English Speaking Skills
 
 English speaking skills use the `english-` name prefix and the `English ·`
 display prefix alongside the `anki-` and `notion-` skill families. Use
-`$cthu-codex:english-story-retelling` to draft a retelling exercise from a
+`$english-story-retelling` to draft a retelling exercise from a
 personal story or source, or ask it to add the exercise to the Notion story bank.
 
 ## Unified Notion management
@@ -223,7 +214,7 @@ resolver. Implicit invocation remains disabled; the separate library entry point
 have been removed. Shared CRUD, naming, data-protection, and verification rules live
 in the entry point; `references/templates.md` owns template/icon operations and
 `references/covers.md` owns cover handling. Library references retain their specific
-sources, schema hints, identities, and relation permissions. Source: `codex/plugins/cthu-codex/skills/notion-manage/SKILL.md`.
+sources, schema hints, identities, and relation permissions. Source: `ai-toolkit/skills/notion-manage/SKILL.md`.
 
 Creation and requested name changes use verified original-language titles in their
 original script. Books instead use the selected edition's published title: Chinese
@@ -293,7 +284,7 @@ New books follow the shared cover workflow below. Query limits,
 unresolved writes, and unsupported deletion are reported explicitly.
 
 This replaces the former `$notion-maintain-books` entrypoint. Use
-`$notion-manage` after updating the plugin; it does not activate implicitly.
+`$notion-manage` after distributing the Toolkit; it does not activate implicitly.
 
 ## Notion Channel Library
 
@@ -360,7 +351,7 @@ application fails. Each new entry follows the shared cover workflow below. Repre
 is labeled for work-level entries. Deletion uses supported reversible Notion
 trash/archive only; incomplete queries and unverified writes are reported.
 
-Skill source: `codex/plugins/cthu-codex/skills/notion-manage/references/comics.md`.
+Skill source: `ai-toolkit/skills/notion-manage/references/comics.md`.
 
 ## Notion Music Release Library
 
@@ -556,8 +547,8 @@ permission limits and unrelated cross-library memberships remain intact.
 ## Authoritative Sources
 
 - Plugin README: `codex/plugins/cthu-codex/README.md`
-- Book Library skill: `codex/plugins/cthu-codex/skills/notion-manage/references/books.md`
-- Requirements: `openspec/specs/codex-plugins-cthu-codex-anki-mcp/spec.md`, `openspec/specs/codex-plugins-cthu-codex-language-coach/spec.md`, `openspec/specs/codex-plugins-cthu-codex-japanese-sentence-skill/spec.md`, `openspec/specs/codex-plugins-cthu-codex-japanese-vocabulary-skill/spec.md`, `openspec/specs/codex-plugins-cthu-codex-english-expression-skill/spec.md`, `openspec/specs/codex-plugins-cthu-codex-notion-channel-skill/spec.md`, `openspec/specs/codex-plugins-cthu-codex-notion-album-skill/spec.md`, `openspec/specs/codex-plugins-cthu-codex-notion-movie-library-skill/spec.md`
+- Book Library skill: `ai-toolkit/skills/notion-manage/references/books.md`
+- Requirements: `openspec/specs/codex-plugins-cthu-codex-anki-mcp/spec.md`, `openspec/specs/codex-plugins-cthu-codex-language-coach/spec.md`, `openspec/specs/apps-cli-ai-toolkit-english-expression-skill/spec.md`, `openspec/specs/apps-cli-ai-toolkit-japanese-card-skill/spec.md`, `openspec/specs/apps-cli-ai-toolkit-notion-channel-skill/spec.md`, `openspec/specs/apps-cli-ai-toolkit-notion-album-skill/spec.md`, `openspec/specs/apps-cli-ai-toolkit-notion-movie-library-skill/spec.md`
 
 ## Notion cover workflow
 
@@ -568,14 +559,10 @@ games; IMDb for documentaries and animation. Except for missing seasonal TMDB po
 including Chinese books, comics, music releases, and missing direct-link covers,
 use the matching Douban cover downloaded as an image file.
 
-Douban images are handled by the portable `scripts/set-cover.mjs` helper: download,
-file-signature validation, local save, native Notion upload, cover assignment, and
-refetch verification. Pass a verified image URL and page ID as JSON on stdin; it
-does not select images or create records. Existing covers require explicit
-`replace: true` to overwrite, and concurrent cover changes stop assignment. Configure `NOTION_TOKEN` in the local process environment with
-access to the target pages; never store it in the skill or repository. If the token
-or API is unavailable, keep the image in `~/downloads` and provide its absolute
-file path and the Notion page link for manual setup. Download failures are reported
-without claiming a file was saved. Cover writes are refetched to verify success.
+Set verified direct image URLs through the connected Notion `update_page` cover
+operation. If the host supports file uploads, use its connected upload flow for a
+Douban image. Otherwise keep the downloaded image and provide its path and Notion
+page link for manual setup. The Toolkit workflow does not use `NOTION_TOKEN`.
+Cover writes are refetched to verify success.
 Existing covers are preserved unless replacement is requested. Knowledge, channels,
 apps, and people/organizations need no covers; their icon rules remain separate.

@@ -49,6 +49,12 @@ type ToolkitSkill = {
 type ToolkitMcp = {
   name: string;
   targets: ToolkitTarget[];
+  directory?: string;
+  entry?: string;
+  tool?: string;
+  resources?: string[];
+  appMessages?: 'deny' | 'approve' | 'allow';
+  claudeCode?: boolean;
   urlConfigKey?: typeof ankiUrlKey;
   url?: string;
   auth?: 'oauth';
@@ -72,6 +78,12 @@ const hookTargets = new Set<ToolkitTarget>([
 const cardTargets = new Set<ToolkitTarget>([
   'chatgpt-desktop',
   'antigravity',
+  'deepseek-harness',
+]);
+const standaloneStdioTargets = new Set<ToolkitTarget>([
+  'chatgpt-desktop',
+  'antigravity',
+  'claude-3p',
   'deepseek-harness',
 ]);
 
@@ -99,7 +111,13 @@ export type ToolkitPlan = {
   mcpBindings: Record<string, ToolkitMcpBinding>;
   stdioBindings: Record<
     string,
-    { entry: string; tool: string; serverName: string }
+    {
+      entry: string;
+      tool: string;
+      serverName: string;
+      appMessages?: 'deny' | 'approve' | 'allow';
+      claudeCode?: boolean;
+    }
   >;
   hooks: { name: string; entry: string; feedback: string }[];
   artifact: string;
@@ -244,11 +262,57 @@ export async function readToolkitRelease(
       sourceRoot,
       'mcp',
       async (name, directory, targets, definition) => {
-        rejectUnknownFields(definition, ['targets']);
+        rejectUnknownFields(definition, ['targets', 'mode']);
         const mcpFile = join(directory, 'mcp.yaml');
         try {
           const mcp = await readDeclaration(directory, 'mcp.yaml');
-          if (mcp.transport === 'stdio') return undefined;
+          if (mcp.transport === 'stdio') {
+            if (definition.mode === undefined) return undefined;
+            if (definition.mode !== 'standalone')
+              throw new Error('stdio mode must be standalone');
+            if (targets.some((target) => !standaloneStdioTargets.has(target)))
+              throw new Error(
+                'Standalone stdio MCP selects a target without a local server adapter',
+              );
+            rejectUnknownFields(mcp, [
+              'transport',
+              'entry',
+              'tool',
+              'resources',
+              'appMessages',
+              'claudeCode',
+            ]);
+            if (
+              typeof mcp.entry !== 'string' ||
+              typeof mcp.tool !== 'string' ||
+              !/^[a-zA-Z0-9_-]+$/.test(mcp.tool) ||
+              !['deny', 'approve', 'allow'].includes(
+                String(mcp.appMessages ?? 'deny'),
+              )
+            )
+              throw new Error('Invalid standalone stdio MCP declaration');
+            if (
+              mcp.claudeCode !== undefined &&
+              typeof mcp.claudeCode !== 'boolean'
+            )
+              throw new Error('claudeCode must be true or false');
+            return {
+              name,
+              directory,
+              targets,
+              entry: mcp.entry,
+              tool: mcp.tool,
+              resources: strings(mcp.resources ?? [], 'resources'),
+              appMessages: (mcp.appMessages ?? 'deny') as
+                | 'deny'
+                | 'approve'
+                | 'allow',
+              claudeCode: mcp.claudeCode as boolean | undefined,
+              enabledTools: [],
+            };
+          }
+          if (definition.mode !== undefined)
+            throw new Error('MCP mode is only supported for standalone stdio');
           rejectUnknownFields(mcp, [
             'transport',
             'urlConfigKey',
@@ -558,6 +622,38 @@ export async function planToolkitTarget(
   const hooks: ToolkitPlan['hooks'] = [];
   const stdioBindings: ToolkitPlan['stdioBindings'] = {};
 
+  for (const {
+    name,
+    directory,
+    entry,
+    tool,
+    resources,
+    appMessages,
+    claudeCode,
+  } of mcp) {
+    if (!entry) continue;
+    if (!directory || !tool)
+      throw new Error(`${target} standalone MCP ${name} is incomplete`);
+    const prefix = `mcp/${name}`;
+    for (const resource of new Set([entry, ...(resources ?? [])])) {
+      if (['mcp.yaml', distributionFile].includes(resource.toLowerCase()))
+        throw new Error(
+          `Standalone MCP ${name} cannot package declaration ${resource}`,
+        );
+      files[`${prefix}/${resource}`] = await readComponentFile(
+        directory,
+        resource,
+      );
+    }
+    stdioBindings[name] = {
+      entry: `${prefix}/${entry}`,
+      tool,
+      serverName: name,
+      appMessages,
+      claudeCode,
+    };
+  }
+
   for (const { name, directory, feedback, resources } of selectedToolkitHooks(
     release,
     target,
@@ -661,11 +757,13 @@ export async function planToolkitTarget(
   const mcpBindings: Record<string, ToolkitMcpBinding> = {};
   for (const {
     name,
+    entry,
     urlConfigKey,
     url: hostedUrl,
     auth,
     enabledTools,
   } of mcp) {
+    if (entry) continue;
     if (hostedUrl) {
       mcpBindings[name] = { url: hostedUrl, enabledTools, auth };
       continue;

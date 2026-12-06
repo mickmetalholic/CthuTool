@@ -12,6 +12,6 @@ Primary source:
 Related OpenSpec areas:
 
 - `openspec/specs/codex-plugins-cthu-codex-anki-mcp/`
-- `openspec/specs/codex-plugins-cthu-codex-japanese-sentence-skill/`
-- `openspec/specs/codex-plugins-cthu-codex-japanese-vocabulary-skill/`
+- `openspec/specs/apps-cli-ai-toolkit-english-expression-skill/`
+- `openspec/specs/apps-cli-ai-toolkit-japanese-card-skill/`
 - `openspec/specs/codex-plugins-cthu-codex-language-coach/`

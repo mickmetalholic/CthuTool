@@ -39,3 +39,25 @@ unknown, or invalid target values while reading the release.
 It is packaged only when the hook selects it as `feedback` for a target and
 the MCP's own `distribution.yaml` enables that target. It is not distributed
 as a standalone MCP. Targets using `feedback: markdown` do not need it.
+
+The `anki-create-english-expression-card` and `anki-create-japanese-card`
+skills use the Toolkit's `anki` connection on its five local targets. The
+Japanese skill covers vocabulary and grammar sentence notes. Both display
+created fields, note IDs, and sync status in chat; they do not request a local
+Anki Browser window or use the old CthuCodex batch-validation tool.
+
+The Notion workflows (`notion-manage`, `notion-review-notes`, and
+`english-story-retelling`) are packaged for all six targets. Hermes and Claude
+3P Desktop receive the official Notion OAuth MCP; Claude Code and other targets
+use a Notion connection already available in their host. The skills check for that connection at use
+time and do not read `NOTION_TOKEN`. The separate Dotfiles Notion CLI remains a
+token-based workflow.
+
+`notion-review` is a standalone presentation MCP. It is packaged for ChatGPT
+Desktop, Antigravity App, Claude 3P Desktop, and DeepSeek Harness, with a text fallback
+for hosts that do not render MCP Apps or accept `ui/message`. DSH asks for
+approval before the panel may submit a message. Select `--dsh-profile web` to
+distribute it to the DSH Web profile. Hermes uses the numbered text
+flow; Claude Code omits the panel server. ChatGPT Web receives the review skill without the local panel because its
+plugin package cannot start a local stdio server; a hosted HTTPS MCP would be a
+separate deployment.
