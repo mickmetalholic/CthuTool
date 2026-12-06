@@ -14,6 +14,7 @@ import {
   type ToolkitPlan,
   type ToolkitTarget,
   toolkitRecord,
+  toolkitTargetLabels,
   toolkitTargets,
 } from '../domain/ai-toolkit';
 import {
@@ -52,6 +53,7 @@ import {
   formatDistributionFailures,
   formatToolkitDistribution,
   formatToolkitStatus,
+  withToolkitProgress,
 } from './ai-toolkit-output';
 
 type ToolkitReport = Omit<
@@ -304,14 +306,25 @@ export function createAiToolkitCommand(
             if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(profile))
               throw new Error('Invalid DeepSeek Harness profile name');
             const paths = deps.paths(profile);
-            const release = await readToolkitRelease(deps.source());
             const dryRun = args['dry-run'];
+            const showProgress =
+              !dryRun && !scope.context.json && !scope.context.quiet;
+            const release = await withToolkitProgress(
+              showProgress,
+              'Reading Cthu AI Toolkit release',
+              () => readToolkitRelease(deps.source()),
+            );
             const rows: DistributionRow[] = [];
             for (const target of targets) {
               let plan: ToolkitPlan | undefined;
               let report: ToolkitReport;
               try {
-                plan = await planToolkitTarget(release, target, paths);
+                const selectedPlan = await planToolkitTarget(
+                  release,
+                  target,
+                  paths,
+                );
+                plan = selectedPlan;
                 if (
                   !plan.skills.length &&
                   !plan.bindings.length &&
@@ -356,7 +369,18 @@ export function createAiToolkitCommand(
                             }
                           : {}),
                       }
-                    : await deps.install(plan, release.root, paths)),
+                    : await withToolkitProgress(
+                        showProgress,
+                        `Distributing to ${toolkitTargetLabels[target]}`,
+                        (reportPhase) =>
+                          deps.install(
+                            selectedPlan,
+                            release.root,
+                            paths,
+                            undefined,
+                            reportPhase,
+                          ),
+                      )),
                 };
                 if (report.status === 'pending_publication') {
                   report.archiveSha256 = createHash('sha256')
