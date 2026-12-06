@@ -49,7 +49,9 @@ type ToolkitSkill = {
 type ToolkitMcp = {
   name: string;
   targets: ToolkitTarget[];
-  urlConfigKey: typeof ankiUrlKey;
+  urlConfigKey?: typeof ankiUrlKey;
+  url?: string;
+  auth?: 'oauth';
   enabledTools: string[];
 };
 
@@ -84,6 +86,7 @@ export type ToolkitRelease = {
 export type ToolkitMcpBinding = {
   url: string;
   enabledTools: string[];
+  auth?: 'oauth';
 };
 
 export type ToolkitPlan = {
@@ -231,22 +234,47 @@ export async function readToolkitRelease(
           rejectUnknownFields(mcp, [
             'transport',
             'urlConfigKey',
+            'url',
+            'auth',
             'enabledTools',
           ]);
           if (mcp.transport !== 'streamable-http')
             throw new Error('transport must be streamable-http');
-          if (mcp.urlConfigKey !== ankiUrlKey)
-            throw new Error('Unsupported MCP URL configuration key');
-          const enabledTools = strings(mcp.enabledTools, 'enabledTools');
+          const configured = mcp.urlConfigKey === ankiUrlKey;
+          const hosted =
+            typeof mcp.url === 'string' &&
+            /^https:\/\/[^\s/]+(?:\/[^\s]*)?$/.test(mcp.url);
           if (
-            !enabledTools.length ||
+            (mcp.urlConfigKey !== undefined && !configured) ||
+            (mcp.url !== undefined && !hosted)
+          )
+            throw new Error('Unsupported MCP URL source');
+          if (configured === hosted)
+            throw new Error('Declare exactly one supported MCP URL source');
+          if (configured && mcp.auth !== undefined)
+            throw new Error('Configured MCP URLs cannot declare auth');
+          if (hosted && mcp.auth !== 'oauth')
+            throw new Error('Hosted MCP URLs require OAuth');
+          if (
+            hosted &&
+            targets.some(
+              (target) => target !== 'hermes' && target !== 'claude-3p',
+            )
+          )
+            throw new Error('Hosted OAuth MCP supports Hermes and Claude 3P');
+          const enabledTools = strings(mcp.enabledTools ?? [], 'enabledTools');
+          if (
+            (configured && !enabledTools.length) ||
+            (hosted && enabledTools.length) ||
             enabledTools.some((tool) => !/^[a-zA-Z0-9_-]+$/.test(tool))
           )
-            throw new Error('enabledTools must contain valid tool names');
+            throw new Error('enabledTools must match the MCP URL source');
           return {
             name,
             targets,
-            urlConfigKey: mcp.urlConfigKey,
+            ...(configured
+              ? { urlConfigKey: ankiUrlKey }
+              : { url: mcp.url as string, auth: 'oauth' as const }),
             enabledTools,
           };
         } catch (error) {
@@ -602,7 +630,17 @@ export async function planToolkitTarget(
     }
   }
   const mcpBindings: Record<string, ToolkitMcpBinding> = {};
-  for (const { name, urlConfigKey, enabledTools } of mcp) {
+  for (const {
+    name,
+    urlConfigKey,
+    url: hostedUrl,
+    auth,
+    enabledTools,
+  } of mcp) {
+    if (hostedUrl) {
+      mcpBindings[name] = { url: hostedUrl, enabledTools, auth };
+      continue;
+    }
     const required = `${target} MCP ${name} requires ${urlConfigKey}. Run ${ankiUrlSetup}.`;
     let url: string | undefined;
     try {

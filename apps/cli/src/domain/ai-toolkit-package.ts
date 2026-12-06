@@ -63,6 +63,8 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
     files[path] = strToU8(toolkitJson(data));
   };
   const mcp = Object.entries(plan.mcpBindings);
+  const localMcp = mcp.filter(([, binding]) => binding.auth !== 'oauth');
+  const oauthMcp = mcp.filter(([, binding]) => binding.auth === 'oauth');
   const stdio = Object.entries(plan.stdioBindings);
   const readBridge = () => readFile(join(source, 'mcp/anki/bridge.mjs'));
   const hookCommand = (
@@ -133,11 +135,11 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
     case 'hermes':
       add('plugin.json', { $schema: portableSchema, ...manifest });
       if (mcp.length) {
-        files[toolkitMcpBridgeFile] = await readBridge();
+        if (localMcp.length) files[toolkitMcpBridgeFile] = await readBridge();
         add('mcp.json', {
           $schema: portableMcpSchema,
-          mcpServers: Object.fromEntries(
-            mcp.map(([name, binding]) => [
+          mcpServers: Object.fromEntries([
+            ...localMcp.map(([name, binding]) => [
               name,
               {
                 type: 'stdio',
@@ -146,7 +148,11 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
                 ]),
               },
             ]),
-          ),
+            ...oauthMcp.map(([name, binding]) => [
+              name,
+              { type: 'streamable-http', url: binding.url },
+            ]),
+          ]),
         });
       }
       break;
@@ -200,10 +206,10 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
       });
       add('version.json', { version: plan.version });
       if (mcp.length) {
-        files[toolkitMcpBridgeFile] = await readBridge();
+        if (localMcp.length) files[toolkitMcpBridgeFile] = await readBridge();
         add('.mcp.json', {
-          mcpServers: Object.fromEntries(
-            mcp.map(([name, binding]) => [
+          mcpServers: Object.fromEntries([
+            ...localMcp.map(([name, binding]) => [
               name,
               {
                 type: 'stdio',
@@ -212,7 +218,11 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
                 ]),
               },
             ]),
-          ),
+            ...oauthMcp.map(([name, binding]) => [
+              name,
+              { type: 'http', url: binding.url, oauth: true },
+            ]),
+          ]),
         });
       }
       break;
@@ -356,10 +366,29 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
   };
   await writePackage(plan.directory, files);
   if (plan.target === 'claude-3p') {
-    const codeFiles = {
+    const codeFiles: Record<string, Uint8Array> = {
       ...files,
       '.claude-plugin/plugin.json': strToU8(toolkitJson(manifest)),
     };
+    if (oauthMcp.length) {
+      if (localMcp.length)
+        codeFiles['.mcp.json'] = strToU8(
+          toolkitJson({
+            mcpServers: Object.fromEntries(
+              localMcp.map(([name, binding]) => [
+                name,
+                {
+                  type: 'stdio',
+                  ...localMcpServer(binding.enabledTools, [
+                    `\${CLAUDE_PLUGIN_ROOT}/${toolkitMcpBridgeFile}`,
+                  ]),
+                },
+              ]),
+            ),
+          }),
+        );
+      else delete codeFiles['.mcp.json'];
+    }
     await writePackage(claudeCodePluginDirectory(plan), codeFiles);
   }
   return Object.keys(files);

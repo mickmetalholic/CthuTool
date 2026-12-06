@@ -23,6 +23,7 @@ import {
   updateToolkitFiles,
 } from './ai-toolkit-files';
 import { configureHermesToolkitHooks } from './ai-toolkit-hermes-hooks';
+import { configureHermesToolkitMcp } from './ai-toolkit-hermes-mcp';
 import { createCodexConfigPaths } from './codex-config-paths';
 import { configureCodexToolkitMcpPolicy } from './codex-toolkit-mcp-policy';
 import { type CommandResult, createDotfilesSystem } from './dotfiles/system';
@@ -264,7 +265,15 @@ async function installHermes(
       plan.pluginId,
     );
   const before = await check();
-  if (before?.version !== plan.version) {
+  const installedRevision =
+    typeof before?.source === 'string' &&
+    before.source.startsWith('git pinned@')
+      ? before.source.slice('git pinned@'.length)
+      : undefined;
+  if (
+    before?.version !== plan.version ||
+    (installedRevision !== undefined && !revision.startsWith(installedRevision))
+  ) {
     await requireSuccess(run, 'hermes', [
       'plugins',
       'install',
@@ -283,15 +292,29 @@ async function installHermes(
     );
   }
   await configureHermesToolkitHooks(plan);
+  const mcpConflicts = await configureHermesToolkitMcp(plan);
+  if (mcpConflicts.length)
+    return {
+      status: 'pending_install',
+      revision,
+      detail: `Hermes already has a different ${mcpConflicts.join(', ')} MCP server. Keep that entry or replace it manually before retrying Toolkit distribution.`,
+    };
+  const guidance = [
+    ...(plan.hooks.length
+      ? [
+          'Review the Toolkit pre_llm_call hook in Hermes and approve it for this profile before use.',
+        ]
+      : []),
+    ...(Object.values(plan.mcpBindings).some(({ auth }) => auth === 'oauth')
+      ? [
+          'Authorize Notion with hermes mcp login notion, then reload MCP in Hermes.',
+        ]
+      : []),
+  ];
   return {
     status: 'installed',
     revision,
-    ...(plan.hooks.length
-      ? {
-          detail:
-            'Review the Toolkit pre_llm_call hook in Hermes and approve it for this profile before use.',
-        }
-      : {}),
+    ...(guidance.length ? { detail: guidance.join(' ') } : {}),
   };
 }
 

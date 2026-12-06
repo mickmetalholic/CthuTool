@@ -36,12 +36,14 @@ import {
 } from '../../src/domain/ai-toolkit';
 import {
   buildToolkitPackage,
+  claudeCodePluginDirectory,
   toolkitMcpBridgeFile,
 } from '../../src/domain/ai-toolkit-package';
 import {
   chcConfigPath,
   updateAnkiUrl,
 } from '../../src/domain/chc-config-store';
+import { configureHermesToolkitMcp } from '../../src/infra/ai-toolkit-hermes-mcp';
 import { installToolkitTarget } from '../../src/infra/ai-toolkit-installers';
 import { processOutput } from '../../src/runtime/output';
 import { displayWidth } from '../../src/runtime/terminal-text';
@@ -51,6 +53,7 @@ const samplePath = 'skills/sample-skill/SKILL.md';
 const markerPath = 'skills/sample-skill/references/release.md';
 const sampleDeclaration = 'skills/sample-skill/distribution.yaml';
 const mcpDeclaration = 'mcp/anki/distribution.yaml';
+const notionDeclaration = 'mcp/notion/distribution.yaml';
 const coachDirectory = 'hooks/language-coach';
 const coachDeclaration = `${coachDirectory}/distribution.yaml`;
 const feedbackDirectory = 'mcp/language-feedback';
@@ -93,6 +96,7 @@ async function desktopFixture() {
   const distribution = { targets: ['chatgpt-desktop'] };
   await json(join(root, 'skills/anki/distribution.yaml'), distribution);
   await json(join(root, mcpDeclaration), distribution);
+  await rm(join(root, notionDeclaration));
   await rm(join(root, coachDeclaration));
   return root;
 }
@@ -537,6 +541,7 @@ describe('Cthu AI Toolkit', () => {
       const hasCoach = hasCard || target === 'hermes';
       expect(plan.bindings).toEqual([
         ...(hasAnki ? ['anki'] : []),
+        ...(['hermes', 'claude-3p'].includes(target) ? ['notion'] : []),
         ...(hasCard ? ['language-feedback'] : []),
       ]);
       expect(plan.hooks.map(({ name }) => name)).toEqual(
@@ -583,6 +588,7 @@ describe('Cthu AI Toolkit', () => {
     };
     await rm(join(fixture, 'skills/anki/distribution.yaml'));
     await rm(join(fixture, mcpDeclaration));
+    await rm(join(fixture, notionDeclaration));
     await json(declarationPath, setup);
     const command = createAiToolkitCommand({
       source: () => fixture,
@@ -966,6 +972,25 @@ describe('Cthu AI Toolkit', () => {
           ),
         },
       });
+      if (target === 'claude-3p') {
+        expect(JSON.parse(config).mcpServers.notion).toEqual({
+          type: 'http',
+          url: 'https://mcp.notion.com/mcp',
+          oauth: true,
+        });
+        const codeMcp = JSON.parse(
+          await readFile(
+            join(claudeCodePluginDirectory(plan), '.mcp.json'),
+            'utf8',
+          ),
+        );
+        expect(codeMcp.mcpServers.notion).toBeUndefined();
+      } else {
+        expect(JSON.parse(config).mcpServers.notion).toEqual({
+          type: 'streamable-http',
+          url: 'https://mcp.notion.com/mcp',
+        });
+      }
     }
 
     const dsh = await planToolkitTarget(release, 'deepseek-harness', paths);
@@ -1106,7 +1131,8 @@ describe('Cthu AI Toolkit', () => {
 
   test('pins the Hermes hook and Anki and reconciles only Toolkit profile entries', async () => {
     process.env.HERMES_HOME = join(home, 'Hermes profile');
-    const release = await readToolkitRelease(source);
+    const fixture = await fixtureSource();
+    const release = await readToolkitRelease(fixture);
     const plan = await planToolkitTarget(release, 'hermes', paths);
     const profile = dirname(dirname(plan.destination));
     const configPath = join(profile, 'config.yaml');
@@ -1129,6 +1155,7 @@ describe('Cthu AI Toolkit', () => {
     let revision: string | undefined;
     let installedVersion: string | undefined;
     let requestedVersion = plan.version;
+    const installedRevisions: string[] = [];
     const run = async (command: string, args: string[], cwd?: string) => {
       if (command === 'git') {
         const result = Bun.spawnSync(['git', ...args], { cwd });
@@ -1140,6 +1167,7 @@ describe('Cthu AI Toolkit', () => {
       }
       if (args[1] === 'install') {
         revision = args[args.indexOf('--ref') + 1];
+        installedRevisions.push(revision);
         installedVersion = requestedVersion;
       }
       return {
@@ -1151,6 +1179,7 @@ describe('Cthu AI Toolkit', () => {
                   name: plan.pluginId,
                   version: installedVersion,
                   enabled: true,
+                  source: `git pinned@${revision.slice(0, 8)}`,
                 },
               ]
             : [],
@@ -1158,10 +1187,12 @@ describe('Cthu AI Toolkit', () => {
         stderr: '',
       };
     };
-    expect(await installToolkitTarget(plan, source, paths, run)).toMatchObject({
-      status: 'installed',
-      revision: expect.any(String),
-    });
+    expect(await installToolkitTarget(plan, fixture, paths, run)).toMatchObject(
+      {
+        status: 'installed',
+        revision: expect.any(String),
+      },
+    );
     const staged = Bun.spawnSync(
       ['git', 'ls-tree', '-r', '--name-only', revision ?? 'HEAD'],
       { cwd: plan.artifact },
@@ -1180,6 +1211,10 @@ describe('Cthu AI Toolkit', () => {
     ).not.toContain(fixtureAnkiUrl);
     const firstConfig = await readFile(configPath, 'utf8');
     const firstHooks = parseYaml(firstConfig).hooks;
+    expect(parseYaml(firstConfig).mcp_servers.notion).toEqual({
+      url: 'https://mcp.notion.com/mcp',
+      auth: 'oauth',
+    });
     expect(firstConfig).toContain('# existing preference');
     expect(firstHooks.pre_llm_call).toHaveLength(2);
     expect(firstHooks.pre_llm_call[0]).toEqual({ command: 'other-script' });
@@ -1191,8 +1226,23 @@ describe('Cthu AI Toolkit', () => {
     expect(firstHooks.on_session_start).toEqual([
       { command: 'startup-script' },
     ]);
-    await installToolkitTarget(plan, source, paths, run);
+    await installToolkitTarget(plan, fixture, paths, run);
+    expect(installedRevisions).toHaveLength(1);
     expect(await readFile(configPath, 'utf8')).toBe(firstConfig);
+
+    const skillPath = join(fixture, 'skills/anki/SKILL.md');
+    await writeFile(
+      skillPath,
+      `${await readFile(skillPath, 'utf8')}\nUpdated package content.\n`,
+    );
+    await installToolkitTarget(
+      await planToolkitTarget(release, 'hermes', paths),
+      fixture,
+      paths,
+      run,
+    );
+    expect(installedRevisions).toHaveLength(2);
+    expect(installedRevisions[1]).not.toBe(installedRevisions[0]);
 
     requestedVersion = '0.2.6';
     const withdrawn = await planToolkitTarget(
@@ -1200,10 +1250,17 @@ describe('Cthu AI Toolkit', () => {
       'hermes',
       paths,
     );
-    await installToolkitTarget(withdrawn, source, paths, run);
-    expect(await readFile(configPath, 'utf8')).toBe(
-      `# existing preference\nmodel: existing\n${unrelated}`,
-    );
+    await installToolkitTarget(withdrawn, fixture, paths, run);
+    const finalConfig = await readFile(configPath, 'utf8');
+    expect(finalConfig).toContain('# existing preference');
+    expect(parseYaml(finalConfig).hooks).toEqual({
+      pre_llm_call: [{ command: 'other-script' }],
+      on_session_start: [{ command: 'startup-script' }],
+    });
+    expect(parseYaml(finalConfig).mcp_servers.notion).toEqual({
+      url: 'https://mcp.notion.com/mcp',
+      auth: 'oauth',
+    });
     expect(
       await readFile(join(profile, 'shell-hooks-allowlist.json'), 'utf8'),
     ).toBe('{"approvals":[]}');
@@ -1212,6 +1269,32 @@ describe('Cthu AI Toolkit', () => {
         cwd: plan.artifact,
       }).stdout.toString(),
     ).not.toContain(coachDirectory);
+  });
+
+  test('preserves an existing Hermes Notion MCP with a different implementation', async () => {
+    const plan = await planToolkitTarget(
+      await readToolkitRelease(source),
+      'hermes',
+      paths,
+    );
+    const configPath = join(dirname(dirname(plan.destination)), 'config.yaml');
+    const existing =
+      '# keep this server\nmcp_servers:\n  notion:\n    command: npx\n    args: [legacy-notion-server]\n';
+    await mkdir(dirname(configPath), { recursive: true });
+    await writeFile(configPath, existing);
+    expect(await configureHermesToolkitMcp(plan)).toEqual(['notion']);
+    expect(await readFile(configPath, 'utf8')).toBe(existing);
+    expect(await configureHermesToolkitMcp(plan, new Set(['notion']))).toEqual(
+      [],
+    );
+    const replaced = await readFile(configPath, 'utf8');
+    expect(replaced).toContain('# keep this server');
+    expect(parseYaml(replaced).mcp_servers.notion).toEqual({
+      url: 'https://mcp.notion.com/mcp',
+      auth: 'oauth',
+    });
+    expect(await configureHermesToolkitMcp(plan)).toEqual([]);
+    expect(await readFile(configPath, 'utf8')).toBe(replaced);
   });
 
   test('packages the shared icon through native manifests that support it', async () => {
@@ -1284,7 +1367,7 @@ describe('Cthu AI Toolkit', () => {
     await rm(join(fixture, 'skills/anki/distribution.yaml'));
     await rm(join(fixture, mcpDeclaration));
     await json(join(fixture, 'toolkit.yaml'), {
-      version: '0.2.7',
+      version: '0.2.8',
       icon: toolkitIconPath,
     });
     expect(
