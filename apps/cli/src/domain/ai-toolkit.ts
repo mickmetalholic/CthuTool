@@ -64,8 +64,13 @@ const hookTargets = new Set<ToolkitTarget>([
   'chatgpt-desktop',
   'antigravity',
   'hermes',
+  'deepseek-harness',
 ]);
-const cardTargets = new Set<ToolkitTarget>(['chatgpt-desktop', 'antigravity']);
+const cardTargets = new Set<ToolkitTarget>([
+  'chatgpt-desktop',
+  'antigravity',
+  'deepseek-harness',
+]);
 
 export type ToolkitRelease = {
   root: string;

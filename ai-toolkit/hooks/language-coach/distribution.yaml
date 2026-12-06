@@ -6,3 +6,5 @@ targets:
     feedback: language-feedback
   hermes:
     feedback: markdown
+  deepseek-harness:
+    feedback: language-feedback

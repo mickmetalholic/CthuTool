@@ -18026,9 +18026,14 @@ var distributionFile = "distribution.yaml";
 var hookTargets = new Set([
   "chatgpt-desktop",
   "antigravity",
-  "hermes"
+  "hermes",
+  "deepseek-harness"
 ]);
-var cardTargets = new Set(["chatgpt-desktop", "antigravity"]);
+var cardTargets = new Set([
+  "chatgpt-desktop",
+  "antigravity",
+  "deepseek-harness"
+]);
 function toolkitRecord(value) {
   return value && typeof value === "object" && !Array.isArray(value) ? value : undefined;
 }
@@ -18686,21 +18691,54 @@ async function buildToolkitPackage(plan, source) {
       }
       break;
     case "deepseek-harness": {
+      const hasCard = stdio.length > 0;
+      const mcpAppsConfig = "dsh-mcp-apps.yml";
+      const hookEntries = plan.hooks.map((hook) => ({
+        ...hook,
+        exportName: `./hooks/${hook.name}`
+      }));
+      if (hasCard)
+        files[mcpAppsConfig] = strToU8($stringify([
+          {
+            id: "mcp-apps",
+            name: "dsh-mcp-apps",
+            config: {
+              servers: Object.fromEntries(stdio.map(([, { entry, serverName }]) => [
+                serverName,
+                {
+                  transport: "stdio",
+                  command: "node",
+                  args: [
+                    {
+                      __jsExpr: `process.getBuiltinModule('node:url').fileURLToPath(new URL(${JSON.stringify(entry)}, baseUrl))`
+                    }
+                  ],
+                  allowAppToolCalls: "deny",
+                  allowAppMessages: "deny"
+                }
+              ]))
+            }
+          }
+        ]));
       add("package.json", {
         ...manifest,
         type: "module",
         exports: {
           ".": "./provider.mjs",
           "./cordis.patch.yml": "./cordis.patch.yml",
-          "./package.json": "./package.json"
+          "./package.json": "./package.json",
+          ...Object.fromEntries(hookEntries.map(({ exportName, entry }) => [
+            exportName,
+            `./${entry}`
+          ]))
         },
+        ...hasCard ? { dependencies: { "dsh-mcp-apps": "0.3.1" } } : {},
         ...hasIcon ? { icon: `./${toolkitIconPath}` } : {},
         files: [
           "provider.mjs",
           "catalog.json",
           "cordis.patch.yml",
-          "skills/",
-          ...hasIcon ? [toolkitIconPath] : []
+          ...Object.keys(files)
         ],
         dsh: { bundle: { patch: "./cordis.patch.yml" } }
       });
@@ -18710,6 +18748,20 @@ async function buildToolkitPackage(plan, source) {
         {
           insert: [
             { id: plan.pluginId, name: plan.pluginId },
+            ...hasCard ? [
+              {
+                id: `${plan.pluginId}-mcp-apps`,
+                name: "@deepseek-ai/cordis-plugin-include",
+                config: {
+                  path: `./node_modules/${plan.pluginId}/${mcpAppsConfig}`
+                }
+              }
+            ] : [],
+            ...hookEntries.map(({ name, exportName, feedback }) => ({
+              id: `${plan.pluginId}-${name}`,
+              name: `${plan.pluginId}${exportName.slice(1)}`,
+              ...feedback === "markdown" ? {} : { config: { card: true } }
+            })),
             ...mcp.map(([name, binding]) => ({
               id: `${plan.pluginId}-mcp-${name}`,
               name: "@deepseek-ai/dsh-mcp-client",

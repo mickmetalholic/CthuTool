@@ -434,9 +434,9 @@ for a decision about which collection to keep.
 ### English coach
 
 `ai-toolkit/hooks/language-coach/distribution.yaml` selects the hosts and
-their feedback format. ChatGPT Desktop and Antigravity Desktop include the
-local `language-feedback` MCP for cards and fall back to Markdown if the card
-tool is unavailable. Hermes uses Markdown and keeps its existing Anki MCP.
+their feedback format. ChatGPT Desktop, Antigravity Desktop, and DeepSeek
+Harness include the same local `language-feedback` MCP and card. They fall
+back to Markdown if the card tool is unavailable. Hermes uses Markdown.
 The coach checks the latest user-authored English prose before the requested
 task. Chinese prompts, commands, and code-only prompts skip coaching.
 
@@ -451,6 +451,17 @@ the installed Toolkit. Run `hermes hooks list` to inspect the registration.
 A foreground `hermes chat` can prompt for consent for that command. For a
 gateway profile, grant consent to the specific command in the intended profile
 and start a fresh session. [Hermes shell-hook consent](https://hermes-agent.nousresearch.com/docs/user-guide/features/hooks#consent-model)
+
+For DeepSeek Harness Desktop, close the app before running
+`chc ai-toolkit distribute --target deepseek-harness`, then reopen it and
+start a fresh session. The Toolkit package brings its generic MCP Apps
+renderer and retains the existing Anki binding. If the previous
+`@dsh-local/coach-card` is installed, disable it in the profile for the
+acceptance session so that only one coach runs. Verify that English produces
+one card and a normal answer and that Chinese and code-only prompts stay
+quiet. Keep the old package and its saved feedback in
+`$DSH_HOME/english-coach/sessions.json` until acceptance is complete.
+Re-enable it and restore the previous Toolkit release for rollback.
 
 If a machine still has CthuCodex, disable its English hook during the cutover
 to avoid duplicate feedback. To pause coaching, disable the Toolkit hook

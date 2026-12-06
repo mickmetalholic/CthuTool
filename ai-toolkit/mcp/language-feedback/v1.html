@@ -8,39 +8,29 @@
     <style>
       :root {
         color-scheme: light dark;
-        font-family:
-          var(--font-sans, -apple-system),
-          BlinkMacSystemFont,
-          "Segoe UI",
-          sans-serif;
-        --surface: var(--color-background-primary, #ffffff);
-        --surface-muted: var(--color-background-secondary, #f5f6f6);
-        --text: var(--color-text-primary, #25292c);
-        --text-muted: var(--color-text-secondary, #60676c);
-        --border: var(--color-border-secondary, #dce0e2);
-        --rule: #bdc4c8;
-        --success: var(--color-text-success, #26704a);
-        --danger: var(--color-text-danger, #ad343c);
-        --focus: var(--color-ring-info, #526a80);
+        font-family: var(--font-sans, system-ui), sans-serif;
+        --surface: var(--color-background-primary, light-dark(#fff, #212224));
+        --text: var(--color-text-primary, light-dark(#181a1d, #f0f1f2));
+        --muted: var(--color-text-secondary, light-dark(#59616c, #aeb4be));
+        --border: var(--color-border-secondary, light-dark(#dce0e5, #3c4047));
+        --hover: var(--color-background-secondary, light-dark(#f1f3f5, #2d3036));
+        --focus: var(--color-ring-info, light-dark(#3464b0, #9dbdff));
+        --edit-text: light-dark(#174576, #b9d9fb);
+        --edit-rule: light-dark(#7aa3cf, #638bb5);
+      }
+
+      :root[data-theme="light"] {
+        color-scheme: light;
       }
 
       :root[data-theme="dark"] {
-        --surface: var(--color-background-primary, #202224);
-        --surface-muted: var(--color-background-secondary, #2b2e31);
-        --text: var(--color-text-primary, #e9ebed);
-        --text-muted: var(--color-text-secondary, #a6aeb4);
-        --border: var(--color-border-secondary, #3b4044);
-        --rule: #626b73;
-        --success: var(--color-text-success, #8dc8a5);
-        --danger: var(--color-text-danger, #ef9b9b);
-        --focus: var(--color-ring-info, #a4bbcd);
+        color-scheme: dark;
       }
 
       * {
         box-sizing: border-box;
       }
 
-      /* Component layout rules must not override the HTML hidden state. */
       [hidden] {
         display: none !important;
       }
@@ -50,216 +40,160 @@
         padding: 2px;
         background: transparent;
         color: var(--text);
-        font-size: 14px;
-        line-height: 1.6;
-      }
-
-      button {
-        font: inherit;
-      }
-
-      .loading {
-        display: flex;
-        align-items: center;
-        min-height: 72px;
-        padding: 16px 20px;
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        background: var(--surface);
-        color: var(--text-muted);
         font-size: 13px;
-      }
-
-      .coach-card {
-        overflow: hidden;
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        background: var(--surface);
-      }
-
-      .card-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        padding: 12px 20px;
-        border-bottom: 1px solid var(--border);
+        line-height: 1.5;
       }
 
       h1,
-      h2,
       p {
         margin: 0;
       }
 
-      h1 {
-        font-size: 13px;
-        font-weight: 600;
-        line-height: 1.4;
+      .coach-card,
+      .loading {
+        padding: 12px 14px;
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        background: var(--surface);
       }
 
-      .content {
-        display: grid;
-        gap: 20px;
-        padding: 18px 20px 20px;
-      }
-
+      .loading,
       .no-suggestions {
-        padding: 16px 20px;
-        font-size: 13px;
+        color: var(--muted);
       }
 
-      .section-label {
-        color: var(--text-muted);
-        font-size: 12px;
-        font-weight: 500;
-        line-height: 1.4;
-      }
-
-      .original-block {
-        display: grid;
-        gap: 6px;
-      }
-
-      .original-text {
-        color: var(--text-muted);
-        font-size: 13px;
-        overflow-wrap: anywhere;
-        white-space: pre-wrap;
-      }
-
-      .best-block {
-        display: grid;
-        padding-left: 14px;
-        border-left: 2px solid var(--rule);
-      }
-
-      .suggestion-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        margin-bottom: 8px;
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
       }
 
       .best-text {
-        font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
-        font-size: 21px;
-        font-weight: 400;
+        align-self: center;
+        font-size: 16px;
+        font-weight: 500;
         line-height: 1.5;
-        overflow-wrap: anywhere;
-        white-space: pre-wrap;
         user-select: text;
       }
 
-      .copy-button {
-        display: inline-flex;
-        flex: 0 0 auto;
-        min-height: 30px;
-        align-items: center;
-        gap: 6px;
-        padding: 4px 9px;
-        border: 1px solid var(--border);
-        border-radius: 4px;
-        background: transparent;
-        color: var(--text-muted);
-        cursor: pointer;
-        font-size: 12px;
-        line-height: 1.5;
-      }
-
-      .copy-button:hover {
-        background: var(--surface-muted);
-        color: var(--text);
-      }
-
-      .copy-button:focus-visible {
-        outline: 2px solid var(--focus);
-        outline-offset: 3px;
-      }
-
-      .copy-button svg {
-        width: 13px;
-        height: 13px;
-      }
-
-      .copy-status {
-        color: var(--success);
-        font-family: inherit;
-        font-size: 12px;
-      }
-
-      .copy-status:not(:empty) {
-        margin-top: 8px;
-      }
-
-      .copy-status[data-state="error"] {
-        color: var(--danger);
-      }
-
-      .notes-block {
+      .revision-line {
         display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: start;
         gap: 12px;
-        padding-top: 16px;
+      }
+
+      .best-text ins {
+        color: var(--edit-text);
+        font-weight: 600;
+        text-decoration: underline var(--edit-rule);
+        text-underline-offset: 3px;
+      }
+
+      .best-text,
+      .detail-text {
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+      }
+
+      .detail-row {
+        display: grid;
+        grid-template-columns: 58px minmax(0, 1fr);
+        align-items: baseline;
+        gap: 10px;
+        color: var(--muted);
+      }
+
+      .detail-label {
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .original-row del {
+        text-decoration-thickness: 1px;
+      }
+
+      .feedback-context {
+        display: grid;
+        gap: 6px;
+        margin-top: 9px;
+        padding-top: 9px;
         border-top: 1px solid var(--border);
       }
 
       .note-list {
         display: grid;
-        gap: 12px;
+        gap: 6px;
         margin: 0;
         padding: 0;
         list-style: none;
       }
 
-      .note-item {
-        display: grid;
-        grid-template-columns: 80px minmax(0, 1fr);
-        align-items: baseline;
-        gap: 12px;
+      .copy-button {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        min-height: 28px;
+        padding: 2px 7px;
+        margin-right: -4px;
+        border: 0;
+        border-radius: 5px;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+        font: inherit;
+        font-size: 12px;
       }
 
-      .note-category {
-        color: var(--text-muted);
-        font-size: 11px;
-        line-height: 1.6;
+      .copy-button:hover {
+        background: var(--hover);
+        color: var(--text);
       }
 
-      .note-message {
-        font-size: 13px;
-        overflow-wrap: anywhere;
-        white-space: pre-wrap;
+      .copy-button:focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
       }
 
-      @media (prefers-color-scheme: dark) {
-        :root:not([data-theme="light"]) {
-          --surface: var(--color-background-primary, #202224);
-          --surface-muted: var(--color-background-secondary, #2b2e31);
-          --text: var(--color-text-primary, #e9ebed);
-          --text-muted: var(--color-text-secondary, #a6aeb4);
-          --border: var(--color-border-secondary, #3b4044);
-          --rule: #626b73;
-          --success: var(--color-text-success, #8dc8a5);
-          --danger: var(--color-text-danger, #ef9b9b);
-          --focus: var(--color-ring-info, #a4bbcd);
+      .copy-button svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      .copy-status {
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .copy-status[data-state="error"] {
+        margin-top: 4px;
+      }
+
+      .copy-status:not([data-state="error"]) {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+
+      @media (max-width: 340px) {
+        .coach-card,
+        .loading {
+          padding-inline: 12px;
+        }
+
+        .revision-line {
+          gap: 8px;
         }
       }
 
-      @media (max-width: 420px) {
-        .card-header,
-        .content,
-        .no-suggestions {
-          padding-right: 16px;
-          padding-left: 16px;
-        }
-
-        .best-text {
-          font-size: 20px;
-        }
-
-        .note-item {
-          grid-template-columns: 1fr;
-          gap: 2px;
+      @media (max-width: 260px) {
+        .detail-row {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 1px;
         }
       }
     </style>
@@ -270,24 +204,22 @@
     </div>
 
     <main id="app" hidden>
-      <article class="coach-card" aria-labelledby="coach-title">
+      <article class="coach-card" aria-label="English feedback">
         <p id="no-suggestions" class="no-suggestions" hidden>
-          Your message is grammatically correct and sounds natural.
+          Looks good as written.
         </p>
-        <header id="feedback-header" class="card-header">
-          <h1 id="coach-title">English feedback</h1>
-        </header>
 
-        <div id="feedback-details" class="content">
-          <section class="original-block" aria-labelledby="original-label">
-            <h2 id="original-label" class="section-label">You wrote</h2>
-            <p id="original-text" class="original-text"></p>
-          </section>
-
-          <section class="best-block" aria-labelledby="best-label">
-            <div class="suggestion-header">
-              <h2 id="best-label" class="section-label">Suggested wording</h2>
-              <button id="copy-button" class="copy-button" type="button">
+        <div id="feedback-details">
+          <h1 class="sr-only">English feedback</h1>
+          <section id="best-block" aria-label="Suggested wording">
+            <div class="revision-line">
+              <p id="best-text" class="best-text" tabindex="-1"></p>
+              <button
+                id="copy-button"
+                class="copy-button"
+                type="button"
+                aria-label="Copy suggestion"
+              >
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
@@ -298,10 +230,9 @@
                   <rect x="8" y="8" width="11" height="11" rx="2" />
                   <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
                 </svg>
-                <span id="copy-label">Copy suggestion</span>
+                <span id="copy-label">Copy</span>
               </button>
             </div>
-            <p id="best-text" class="best-text" tabindex="-1"></p>
             <p
               id="copy-status"
               class="copy-status"
@@ -310,14 +241,13 @@
             ></p>
           </section>
 
-          <section
-            id="notes-block"
-            class="notes-block"
-            aria-labelledby="notes-label"
-          >
-            <h2 id="notes-label" class="section-label">Notes</h2>
-            <ol id="note-list" class="note-list"></ol>
-          </section>
+          <div id="feedback-context" class="feedback-context">
+            <p id="original-row" class="detail-row original-row">
+              <span class="detail-label">Original</span>
+              <span id="original-text" class="detail-text"></span>
+            </p>
+            <ul id="note-list" class="note-list" aria-label="Notes" hidden></ul>
+          </div>
         </div>
       </article>
     </main>
@@ -341,13 +271,13 @@
 
         const loading = document.getElementById("loading");
         const app = document.getElementById("app");
-        const feedbackHeader = document.getElementById("feedback-header");
         const feedbackDetails = document.getElementById("feedback-details");
         const noSuggestionsText = document.getElementById("no-suggestions");
+        const feedbackContext = document.getElementById("feedback-context");
+        const originalRow = document.getElementById("original-row");
         const originalText = document.getElementById("original-text");
-        const bestLabel = document.getElementById("best-label");
+        const bestBlock = document.getElementById("best-block");
         const bestText = document.getElementById("best-text");
-        const notesBlock = document.getElementById("notes-block");
         const noteList = document.getElementById("note-list");
         const copyButton = document.getElementById("copy-button");
         const copyLabel = document.getElementById("copy-label");
@@ -402,21 +332,93 @@
           }
         }
 
+        function renderRevision(original, revised) {
+          const tokenize = (text) =>
+            text.match(/\s+|[\p{L}\p{N}\p{M}]+(?:['’][\p{L}\p{N}\p{M}]+)*|[^\s]/gu) ?? [];
+          const before = tokenize(original);
+          const after = tokenize(revised);
+          const maxTokens = Math.max(before.length, after.length);
+          if (original === revised || maxTokens > 240) {
+            originalText.textContent = original;
+            bestText.textContent = revised;
+            return;
+          }
+
+          // Align unchanged words, including those between two separate edits.
+          const stride = after.length + 1;
+          const common = new Uint16Array((before.length + 1) * stride);
+          for (let i = before.length - 1; i >= 0; i--) {
+            for (let j = after.length - 1; j >= 0; j--) {
+              const index = i * stride + j;
+              common[index] = before[i] === after[j]
+                ? 1 + common[index + stride + 1]
+                : Math.max(common[index + stride], common[index + 1]);
+            }
+          }
+
+          const oldParts = document.createDocumentFragment();
+          const newParts = document.createDocumentFragment();
+          const append = (fragment, token, change) => {
+            if (!change || !token.trim()) {
+              fragment.append(token);
+              return;
+            }
+            const mark = document.createElement(change);
+            mark.textContent = token;
+            fragment.append(mark);
+          };
+          let i = 0;
+          let j = 0;
+          let matched = 0;
+          let compared = 0;
+          while (i < before.length || j < after.length) {
+            if (i < before.length && before[i] === after[j]) {
+              append(oldParts, before[i]);
+              append(newParts, after[j]);
+              if (before[i].trim()) {
+                matched++;
+                compared++;
+              }
+              i++;
+              j++;
+            } else if (
+              i < before.length &&
+              (j === after.length ||
+                common[(i + 1) * stride + j] >= common[i * stride + j + 1])
+            ) {
+              if (before[i].trim()) compared++;
+              append(oldParts, before[i++], "del");
+            } else {
+              if (after[j].trim()) compared++;
+              append(newParts, after[j++], "ins");
+            }
+          }
+
+          // For broad rewrites, a clean comparison is clearer than marking most words.
+          const broadRewrite = compared > 12 && matched * 2 < compared;
+          originalText.replaceChildren(broadRewrite ? original : oldParts);
+          bestText.replaceChildren(broadRewrite ? revised : newParts);
+        }
+
         function renderFeedback(feedback) {
           if (!isFeedback(feedback)) return;
           currentFeedback = feedback;
-          originalText.textContent = feedback.original;
-          bestText.textContent = feedback.bestVersion;
           const unchanged =
             feedback.original.trim() === feedback.bestVersion.trim();
+          renderRevision(feedback.original, feedback.bestVersion);
           const noSuggestions = unchanged && feedback.notes.length === 0;
-          feedbackHeader.hidden = noSuggestions;
           feedbackDetails.hidden = noSuggestions;
           noSuggestionsText.hidden = !noSuggestions;
-          bestLabel.textContent = unchanged
-            ? "No changes needed"
-            : "Suggested wording";
-          copyLabel.textContent = unchanged ? "Copy text" : "Copy suggestion";
+          originalRow.hidden = unchanged;
+          bestBlock.setAttribute(
+            "aria-label",
+            unchanged ? "Original wording" : "Suggested wording",
+          );
+          copyButton.setAttribute(
+            "aria-label",
+            unchanged ? "Copy original text" : "Copy suggestion",
+          );
+          copyLabel.textContent = "Copy";
           noteList.replaceChildren();
 
           for (const note of feedback.notes) {
@@ -429,18 +431,19 @@
             }
 
             const item = document.createElement("li");
-            item.className = "note-item";
+            item.className = "detail-row";
             const category = document.createElement("span");
-            category.className = "note-category";
+            category.className = "detail-label";
             category.textContent = CATEGORY_LABELS[note.category];
             const message = document.createElement("span");
-            message.className = "note-message";
+            message.className = "detail-text";
             message.textContent = note.message;
             item.append(category, message);
             noteList.append(item);
           }
 
-          notesBlock.hidden = noteList.children.length === 0;
+          noteList.hidden = noteList.children.length === 0;
+          feedbackContext.hidden = unchanged && noteList.hidden;
           copyStatus.textContent = "";
           copyStatus.dataset.state = "";
           loading.hidden = true;
@@ -496,11 +499,12 @@
             }
             copyStatus.dataset.state = "success";
             copyStatus.textContent = "Copied to clipboard.";
+            copyLabel.textContent = "Copied";
           } catch {
             selectBestVersion();
             copyStatus.dataset.state = "error";
-            copyStatus.textContent =
-              "Couldn't copy. Copy the selected text manually.";
+            copyStatus.textContent = "Copy the selected text manually.";
+            copyLabel.textContent = "Copy";
           }
           reportSize();
         }

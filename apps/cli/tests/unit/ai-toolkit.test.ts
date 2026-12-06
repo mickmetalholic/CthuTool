@@ -395,7 +395,11 @@ describe('Cthu AI Toolkit', () => {
       expect(plan.skills.map((skill) => skill.name)).toEqual(
         hasAnki ? ['anki'] : [],
       );
-      const hasCard = target === 'chatgpt-desktop' || target === 'antigravity';
+      const hasCard = [
+        'chatgpt-desktop',
+        'antigravity',
+        'deepseek-harness',
+      ].includes(target);
       const hasCoach = hasCard || target === 'hermes';
       expect(plan.bindings).toEqual([
         ...(hasAnki ? ['anki'] : []),
@@ -838,7 +842,31 @@ describe('Cthu AI Toolkit', () => {
     );
     expect(patch).not.toContain(fixtureAnkiUrl);
     expect(patch).not.toContain(paths.state);
-    expect(parseYaml(patch)[0].insert[1]).toMatchObject({
+    const rows: { id: string }[] = parseYaml(patch)[0].insert;
+    expect(
+      rows.find(({ id }) => id === 'cthu-ai-toolkit-language-coach'),
+    ).toMatchObject({
+      name: 'cthu-ai-toolkit/hooks/language-coach',
+      config: { card: true },
+    });
+    const dshManifest = JSON.parse(
+      await readFile(join(dsh.directory, 'package.json'), 'utf8'),
+    );
+    expect(dshManifest).toMatchObject({
+      name: 'cthu-ai-toolkit',
+      dependencies: { 'dsh-mcp-apps': '0.3.1' },
+      exports: {
+        './hooks/language-coach': './hooks/language-coach/deepseek-harness.mjs',
+      },
+    });
+    expect(dshManifest.files).toContain('dsh-mcp-apps.yml');
+    expect(dshManifest.files).toContain(`${feedbackDirectory}/v1.html`);
+    expect(
+      await readFile(join(dsh.directory, feedbackDirectory, 'v1.html')),
+    ).toEqual(await readFile(join(source, feedbackDirectory, 'v1.html')));
+    expect(
+      rows.find(({ id }) => id === 'cthu-ai-toolkit-mcp-anki'),
+    ).toMatchObject({
       name: '@deepseek-ai/dsh-mcp-client',
       config: {
         serverName: 'anki',
@@ -1122,7 +1150,7 @@ describe('Cthu AI Toolkit', () => {
     await rm(join(fixture, 'skills/anki/distribution.yaml'));
     await rm(join(fixture, mcpDeclaration));
     await json(join(fixture, 'toolkit.yaml'), {
-      version: '0.2.6',
+      version: '0.2.7',
       icon: toolkitIconPath,
     });
     expect(
