@@ -67,6 +67,7 @@ const hookTargets = new Set<ToolkitTarget>([
   'antigravity',
   'hermes',
   'deepseek-harness',
+  'claude-3p',
 ]);
 const cardTargets = new Set<ToolkitTarget>([
   'chatgpt-desktop',

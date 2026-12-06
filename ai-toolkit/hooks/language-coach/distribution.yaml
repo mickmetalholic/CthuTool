@@ -6,5 +6,7 @@ targets:
     feedback: language-feedback
   hermes:
     feedback: markdown
+  claude-3p:
+    feedback: markdown
   deepseek-harness:
     feedback: language-feedback

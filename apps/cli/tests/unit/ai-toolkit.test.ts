@@ -538,7 +538,7 @@ describe('Cthu AI Toolkit', () => {
         'antigravity',
         'deepseek-harness',
       ].includes(target);
-      const hasCoach = hasCard || target === 'hermes';
+      const hasCoach = hasCard || target === 'hermes' || target === 'claude-3p';
       expect(plan.bindings).toEqual([
         ...(hasAnki ? ['anki'] : []),
         ...(['hermes', 'claude-3p'].includes(target) ? ['notion'] : []),
@@ -618,6 +618,7 @@ describe('Cthu AI Toolkit', () => {
       ['chatgpt-web', 'markdown', 'hook adapter is unavailable'],
       ['antigravity', 'absent-mcp', 'absent-mcp'],
       ['hermes', 'language-feedback', 'Card presentation is unavailable'],
+      ['claude-3p', 'language-feedback', 'Card presentation is unavailable'],
     ] as const) {
       await json(declarationPath, {
         ...setup,
@@ -655,13 +656,18 @@ describe('Cthu AI Toolkit', () => {
       'chatgpt-desktop',
       'antigravity',
       'hermes',
+      'claude-3p',
     ] as const) {
       const plan = await planToolkitTarget(release, target, paths);
       await buildToolkitPackage(plan, source);
       const entry = join(plan.directory, coachDirectory, `${target}.mjs`);
       const runHook = (input: string) => {
         const result = Bun.spawnSync(
-          ['node', entry, ...(target === 'hermes' ? [] : ['card'])],
+          [
+            'node',
+            entry,
+            ...(['hermes', 'claude-3p'].includes(target) ? [] : ['card']),
+          ],
           {
             cwd: home,
             stdin: Buffer.from(input),
@@ -674,6 +680,7 @@ describe('Cthu AI Toolkit', () => {
         if (target === 'antigravity')
           return { lastUserInput: prompt, invocationNum };
         if (target === 'hermes') return { extra: { user_message: prompt } };
+        if (target === 'claude-3p') return { prompt };
         return { user_prompt: prompt };
       };
       for (const prompt of [
@@ -716,8 +723,30 @@ describe('Cthu AI Toolkit', () => {
         expect(result).toContain('## English feedback');
         expect(result).toContain('fully answer');
         expect(result.includes('cthu_language_feedback_present')).toBe(
-          target !== 'hermes',
+          target !== 'hermes' && target !== 'claude-3p',
         );
+      }
+      if (target === 'claude-3p') {
+        const hookPath = 'hooks/hooks.json';
+        const hook = JSON.parse(
+          await readFile(join(plan.directory, hookPath), 'utf8'),
+        );
+        expect(hook.hooks.UserPromptSubmit[0].hooks).toEqual([
+          {
+            type: 'command',
+            command: 'node',
+            args: [`\${CLAUDE_PLUGIN_ROOT}/${coachDirectory}/claude-3p.mjs`],
+            timeout: 5,
+          },
+        ]);
+        expect(
+          JSON.parse(
+            await readFile(
+              join(claudeCodePluginDirectory(plan), hookPath),
+              'utf8',
+            ),
+          ),
+        ).toEqual(hook);
       }
       if (target === 'antigravity') {
         expect(runHook(JSON.stringify(wrap(english, 1)))).toEqual({});
@@ -1367,7 +1396,7 @@ describe('Cthu AI Toolkit', () => {
     await rm(join(fixture, 'skills/anki/distribution.yaml'));
     await rm(join(fixture, mcpDeclaration));
     await json(join(fixture, 'toolkit.yaml'), {
-      version: '0.2.8',
+      version: '0.2.9',
       icon: toolkitIconPath,
     });
     expect(

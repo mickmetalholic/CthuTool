@@ -18027,7 +18027,8 @@ var hookTargets = new Set([
   "chatgpt-desktop",
   "antigravity",
   "hermes",
-  "deepseek-harness"
+  "deepseek-harness",
+  "claude-3p"
 ]);
 var cardTargets = new Set([
   "chatgpt-desktop",
@@ -18709,6 +18710,21 @@ async function buildToolkitPackage(plan, source) {
         installationPreference: "auto_install"
       });
       add("version.json", { version: plan.version });
+      if (plan.hooks.length)
+        add("hooks/hooks.json", {
+          hooks: {
+            UserPromptSubmit: [
+              {
+                hooks: plan.hooks.map((hook) => ({
+                  type: "command",
+                  command: "node",
+                  args: [`\${CLAUDE_PLUGIN_ROOT}/${hook.entry}`],
+                  timeout: 5
+                }))
+              }
+            ]
+          }
+        });
       if (mcp.length) {
         if (localMcp.length)
           files[toolkitMcpBridgeFile] = await readBridge();

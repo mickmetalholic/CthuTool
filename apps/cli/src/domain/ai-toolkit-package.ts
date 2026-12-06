@@ -205,6 +205,21 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
         installationPreference: 'auto_install',
       });
       add('version.json', { version: plan.version });
+      if (plan.hooks.length)
+        add('hooks/hooks.json', {
+          hooks: {
+            UserPromptSubmit: [
+              {
+                hooks: plan.hooks.map((hook) => ({
+                  type: 'command',
+                  command: 'node',
+                  args: [`\${CLAUDE_PLUGIN_ROOT}/${hook.entry}`],
+                  timeout: 5,
+                })),
+              },
+            ],
+          },
+        });
       if (mcp.length) {
         if (localMcp.length) files[toolkitMcpBridgeFile] = await readBridge();
         add('.mcp.json', {
