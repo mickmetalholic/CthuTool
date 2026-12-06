@@ -7,6 +7,7 @@ import {
   toolkitRecord,
   toolkitTargetLabels,
 } from '../domain/ai-toolkit';
+import { processOutput } from '../runtime/output';
 import {
   displayWidth,
   terminalText,
@@ -23,6 +24,33 @@ const statuses = {
   not_distributed: ['○ Not distributed', 'dim'],
   failed: ['! Failed', 'red'],
 } as const;
+
+export async function withToolkitProgress<T>(
+  enabled: boolean,
+  label: string,
+  action: (reportPhase: (phase: string) => void) => Promise<T>,
+  intervalMs = 10_000,
+): Promise<T> {
+  if (!enabled) return action(() => {});
+
+  processOutput.stderr.write(`→ ${label}\n`);
+  const started = performance.now();
+  let phase = '';
+  const timer = setInterval(() => {
+    const elapsed = Math.floor((performance.now() - started) / 1000);
+    const detail = phase ? ` · ${phase}` : '';
+    processOutput.stderr.write(`  ${label}${detail} · ${elapsed}s elapsed\n`);
+  }, intervalMs);
+  timer.unref();
+
+  try {
+    return await action((value) => {
+      phase = value;
+    });
+  } finally {
+    clearInterval(timer);
+  }
+}
 
 type StatusRow = { target: ToolkitTarget; result: Record<string, unknown> };
 type StatusSource = { release: ToolkitRelease } | { error: string };

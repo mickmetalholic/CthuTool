@@ -35,6 +35,8 @@ export type ToolkitOutcome = {
   revision?: string;
 };
 
+type ReportProgress = (phase: string) => void;
+
 type Run = (
   command: string,
   args: string[],
@@ -365,8 +367,10 @@ async function installDshDesktop(
   plan: ToolkitPlan,
   paths: ToolkitPaths,
   run: Run,
+  reportProgress?: ReportProgress,
 ): Promise<ToolkitOutcome> {
   const { pluginId, version, artifact } = plan;
+  reportProgress?.('Checking Desktop profile');
   let installed = await readDshDesktopToolkit(paths, pluginId);
   if (installed?.version !== version) {
     const launcher = await findDshDesktopCli(paths.home);
@@ -384,12 +388,14 @@ async function installDshDesktop(
           'Fully quit DeepSeek Harness Desktop from the application menu or system tray, then run chc ai-toolkit distribute again.',
       };
     }
+    reportProgress?.('Installing plugin and dependencies');
     await requireSuccess(
       run,
       launcher,
       ['plugin', '--profile', 'desktop', 'add', `file:./${basename(artifact)}`],
       dirname(artifact),
     );
+    reportProgress?.('Checking installed plugin');
     installed = await readDshDesktopToolkit(paths, pluginId);
   }
   if (installed?.version !== version)
@@ -410,7 +416,9 @@ async function installDsh(
   plan: ToolkitPlan,
   paths: ToolkitPaths,
   run: Run,
+  reportProgress?: ReportProgress,
 ): Promise<ToolkitOutcome> {
+  reportProgress?.('Packing plugin archive');
   await requireSuccess(
     run,
     'npm',
@@ -419,7 +427,8 @@ async function installDsh(
   );
   await access(plan.artifact);
   if (paths.dshProfile.toLowerCase() === 'desktop')
-    return installDshDesktop(plan, paths, run);
+    return installDshDesktop(plan, paths, run, reportProgress);
+  reportProgress?.('Installing plugin and dependencies');
   await requireSuccess(run, 'dsh', [
     'plugin',
     '--profile',
@@ -427,6 +436,7 @@ async function installDsh(
     'add',
     plan.artifact,
   ]);
+  reportProgress?.('Checking installed plugin');
   const composed = parse(
     await requireSuccess(run, 'dsh', [
       '--profile',
@@ -451,8 +461,12 @@ export async function installToolkitTarget(
   source: string,
   paths: ToolkitPaths,
   run: Run = hostRunner(paths.home),
+  reportProgress?: ReportProgress,
 ): Promise<ToolkitOutcome> {
+  reportProgress?.('Building package');
   const files = await buildToolkitPackage(plan, source);
+  if (plan.target !== 'chatgpt-web' && plan.target !== 'deepseek-harness')
+    reportProgress?.('Installing or updating plugin');
   switch (plan.target) {
     case 'chatgpt-desktop': {
       const codexPaths = createCodexConfigPaths({
@@ -512,6 +526,6 @@ export async function installToolkitTarget(
           'Open Claude Desktop on 3P and confirm that the toolkit has synced.',
       };
     case 'deepseek-harness':
-      return installDsh(plan, paths, run);
+      return installDsh(plan, paths, run, reportProgress);
   }
 }

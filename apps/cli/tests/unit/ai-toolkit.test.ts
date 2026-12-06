@@ -21,7 +21,10 @@ import { strFromU8, unzipSync } from 'fflate';
 import { parse as parseToml } from 'smol-toml';
 import { parse as parseYaml } from 'yaml';
 import { createAiToolkitCommand } from '../../src/command/ai-toolkit.command';
-import { formatToolkitStatus } from '../../src/command/ai-toolkit-output';
+import {
+  formatToolkitStatus,
+  withToolkitProgress,
+} from '../../src/command/ai-toolkit-output';
 import {
   chatgptToolkitArchivePath,
   planToolkitTarget,
@@ -147,7 +150,10 @@ describe('Cthu AI Toolkit', () => {
       expect(summary).toContain('Skipped (5) · No package selected');
       expect(summary).toContain('ChatGPT Web · Antigravity · Hermes');
       expect(summary).not.toContain('artifacts');
-      expect(errors).toEqual([]);
+      expect(errors.splice(0)).toEqual([
+        '→ Reading Cthu AI Toolkit release\n',
+        '→ Distributing to ChatGPT Desktop\n',
+      ]);
 
       await runCommand(command, {
         rawArgs: ['distribute', '--dry-run', '--details'],
@@ -160,6 +166,18 @@ describe('Cthu AI Toolkit', () => {
       expect(preview).toContain('Destination  ');
       expect(preview).toContain('Files  skills/anki/SKILL.md');
       expect(preview).not.toContain(fixtureAnkiUrl);
+      expect(errors).toEqual([]);
+
+      await runCommand(command, {
+        rawArgs: ['distribute', '--target', 'chatgpt-desktop', '--json'],
+      });
+      expect(JSON.parse(chunks.pop() ?? '').result[0].status).toBe('installed');
+      expect(errors).toEqual([]);
+      await runCommand(command, {
+        rawArgs: ['distribute', '--target', 'chatgpt-desktop', '--quiet'],
+      });
+      expect(chunks).toEqual([]);
+      expect(errors).toEqual([]);
 
       await updateAnkiUrl(home);
       await runCommand(command, {
@@ -172,6 +190,43 @@ describe('Cthu AI Toolkit', () => {
       output.mockRestore();
       errorOutput.mockRestore();
       process.exitCode = oldExitCode;
+    }
+  });
+
+  test('distribution reports a pending phase before the installer returns and stops after failure', async () => {
+    const lines: string[] = [];
+    let notifyFirstUpdate = () => {};
+    const firstUpdate = new Promise<void>((resolve) => {
+      notifyFirstUpdate = resolve;
+    });
+    const output = spyOn(processOutput.stderr, 'write').mockImplementation(
+      (line) => {
+        lines.push(line);
+        if (line.includes('elapsed')) notifyFirstUpdate();
+      },
+    );
+
+    try {
+      const running = withToolkitProgress(
+        true,
+        'Distributing to DeepSeek Harness',
+        async (reportPhase) => {
+          expect(lines).toEqual(['→ Distributing to DeepSeek Harness\n']);
+          reportPhase('Installing plugin and dependencies');
+          await firstUpdate;
+          expect(lines[1]).toMatch(
+            /DeepSeek Harness · Installing plugin and dependencies · \d+s elapsed/,
+          );
+          throw new Error('Installer failed');
+        },
+        10,
+      );
+      await expect(running).rejects.toThrow('Installer failed');
+      const finished = lines.length;
+      await Bun.sleep(40);
+      expect(lines).toHaveLength(finished);
+    } finally {
+      output.mockRestore();
     }
   });
 

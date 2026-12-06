@@ -20784,8 +20784,9 @@ async function isDshDesktopRunning(run) {
     throw new Error(`Could not check if DeepSeek Harness Desktop is running: ${result.stderr.trim()}`);
   return result.code === 0;
 }
-async function installDshDesktop(plan, paths, run) {
+async function installDshDesktop(plan, paths, run, reportProgress) {
   const { pluginId, version, artifact } = plan;
+  reportProgress?.("Checking Desktop profile");
   let installed = await readDshDesktopToolkit(paths, pluginId);
   if (installed?.version !== version) {
     const launcher = await findDshDesktopCli(paths.home);
@@ -20801,7 +20802,9 @@ async function installDshDesktop(plan, paths, run) {
         detail: "Fully quit DeepSeek Harness Desktop from the application menu or system tray, then run chc ai-toolkit distribute again."
       };
     }
+    reportProgress?.("Installing plugin and dependencies");
     await requireSuccess(run, launcher, ["plugin", "--profile", "desktop", "add", `file:./${basename3(artifact)}`], dirname12(artifact));
+    reportProgress?.("Checking installed plugin");
     installed = await readDshDesktopToolkit(paths, pluginId);
   }
   if (installed?.version !== version)
@@ -20814,11 +20817,13 @@ async function installDshDesktop(plan, paths, run) {
   }
   return { status: "installed" };
 }
-async function installDsh(plan, paths, run) {
+async function installDsh(plan, paths, run, reportProgress) {
+  reportProgress?.("Packing plugin archive");
   await requireSuccess(run, "npm", ["pack", "--ignore-scripts", "--pack-destination", dirname12(plan.artifact)], plan.directory);
   await access2(plan.artifact);
   if (paths.dshProfile.toLowerCase() === "desktop")
-    return installDshDesktop(plan, paths, run);
+    return installDshDesktop(plan, paths, run, reportProgress);
+  reportProgress?.("Installing plugin and dependencies");
   await requireSuccess(run, "dsh", [
     "plugin",
     "--profile",
@@ -20826,6 +20831,7 @@ async function installDsh(plan, paths, run) {
     "add",
     plan.artifact
   ]);
+  reportProgress?.("Checking installed plugin");
   const composed = $parse(await requireSuccess(run, "dsh", [
     "--profile",
     paths.dshProfile,
@@ -20836,8 +20842,11 @@ async function installDsh(plan, paths, run) {
   }
   return { status: "installed" };
 }
-async function installToolkitTarget(plan, source, paths, run = hostRunner(paths.home)) {
+async function installToolkitTarget(plan, source, paths, run = hostRunner(paths.home), reportProgress) {
+  reportProgress?.("Building package");
   const files = await buildToolkitPackage(plan, source);
+  if (plan.target !== "chatgpt-web" && plan.target !== "deepseek-harness")
+    reportProgress?.("Installing or updating plugin");
   switch (plan.target) {
     case "chatgpt-desktop": {
       const codexPaths = createCodexConfigPaths({
@@ -20880,7 +20889,7 @@ async function installToolkitTarget(plan, source, paths, run = hostRunner(paths.
         detail: "Open Claude Desktop on 3P and confirm that the toolkit has synced."
       };
     case "deepseek-harness":
-      return installDsh(plan, paths, run);
+      return installDsh(plan, paths, run, reportProgress);
   }
 }
 
@@ -20940,6 +20949,28 @@ var statuses = {
   not_distributed: ["○ Not distributed", "dim"],
   failed: ["! Failed", "red"]
 };
+async function withToolkitProgress(enabled, label, action, intervalMs = 1e4) {
+  if (!enabled)
+    return action(() => {});
+  processOutput.stderr.write(`→ ${label}
+`);
+  const started = performance.now();
+  let phase = "";
+  const timer = setInterval(() => {
+    const elapsed = Math.floor((performance.now() - started) / 1000);
+    const detail = phase ? ` · ${phase}` : "";
+    processOutput.stderr.write(`  ${label}${detail} · ${elapsed}s elapsed
+`);
+  }, intervalMs);
+  timer.unref();
+  try {
+    return await action((value) => {
+      phase = value;
+    });
+  } finally {
+    clearInterval(timer);
+  }
+}
 var plain = (value) => value;
 var targetWidth = Math.max(...Object.values(toolkitTargetLabels).map(displayWidth));
 function terminalLayout(options) {
@@ -21234,14 +21265,16 @@ function createAiToolkitCommand(deps = {
         if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(profile))
           throw new Error("Invalid DeepSeek Harness profile name");
         const paths = deps.paths(profile);
-        const release2 = await readToolkitRelease(deps.source());
         const dryRun = args["dry-run"];
+        const showProgress = !dryRun && !scope.context.json && !scope.context.quiet;
+        const release2 = await withToolkitProgress(showProgress, "Reading Cthu AI Toolkit release", () => readToolkitRelease(deps.source()));
         const rows = [];
         for (const target of targets) {
           let plan;
           let report;
           try {
-            plan = await planToolkitTarget(release2, target, paths);
+            const selectedPlan = await planToolkitTarget(release2, target, paths);
+            plan = selectedPlan;
             if (!plan.skills.length && !plan.bindings.length && !plan.hooks.length) {
               rows.push({
                 target,
@@ -21257,7 +21290,7 @@ function createAiToolkitCommand(deps = {
             }
             report = {
               ...publicPlan(plan),
-              ...dryRun ? { status: "planned", files: Object.keys(plan.files) } : await deps.install(plan, release2.root, paths)
+              ...dryRun ? { status: "planned", files: Object.keys(plan.files) } : await withToolkitProgress(showProgress, `Distributing to ${toolkitTargetLabels[target]}`, (reportPhase) => deps.install(selectedPlan, release2.root, paths, undefined, reportPhase))
             };
             if (report.status === "pending_publication") {
               report.archiveSha256 = createHash2("sha256").update(await readFile17(plan.artifact)).digest("hex");
