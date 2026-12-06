@@ -1489,8 +1489,9 @@ describe('Cthu AI Toolkit', () => {
     });
     await rm(join(fixture, 'skills/anki/distribution.yaml'));
     await rm(join(fixture, mcpDeclaration));
+    const [major, minor, patch] = previous.version.split('.').map(Number);
     await json(join(fixture, 'toolkit.yaml'), {
-      version: '0.2.10',
+      version: `${major}.${minor}.${patch + 1}`,
       icon: toolkitIconPath,
     });
     expect(

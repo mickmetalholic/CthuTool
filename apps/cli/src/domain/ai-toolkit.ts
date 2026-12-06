@@ -55,6 +55,7 @@ type ToolkitMcp = {
   resources?: string[];
   appMessages?: 'deny' | 'approve' | 'allow';
   claudeCode?: boolean;
+  antigravityName?: string;
   urlConfigKey?: typeof ankiUrlKey;
   url?: string;
   auth?: 'oauth';
@@ -281,6 +282,7 @@ export async function readToolkitRelease(
               'resources',
               'appMessages',
               'claudeCode',
+              'antigravityName',
             ]);
             if (
               typeof mcp.entry !== 'string' ||
@@ -296,6 +298,12 @@ export async function readToolkitRelease(
               typeof mcp.claudeCode !== 'boolean'
             )
               throw new Error('claudeCode must be true or false');
+            if (
+              mcp.antigravityName !== undefined &&
+              (typeof mcp.antigravityName !== 'string' ||
+                !identifier.test(mcp.antigravityName))
+            )
+              throw new Error('Invalid standalone MCP Antigravity name');
             return {
               name,
               directory,
@@ -308,6 +316,7 @@ export async function readToolkitRelease(
                 | 'approve'
                 | 'allow',
               claudeCode: mcp.claudeCode as boolean | undefined,
+              antigravityName: mcp.antigravityName as string | undefined,
               enabledTools: [],
             };
           }
@@ -630,6 +639,7 @@ export async function planToolkitTarget(
     resources,
     appMessages,
     claudeCode,
+    antigravityName,
   } of mcp) {
     if (!entry) continue;
     if (!directory || !tool)
@@ -648,7 +658,8 @@ export async function planToolkitTarget(
     stdioBindings[name] = {
       entry: `${prefix}/${entry}`,
       tool,
-      serverName: name,
+      serverName:
+        target === 'antigravity' && antigravityName ? antigravityName : name,
       appMessages,
       claudeCode,
     };

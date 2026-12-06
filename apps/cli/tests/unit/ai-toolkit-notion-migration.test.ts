@@ -90,10 +90,11 @@ test('Notion skills and review panel follow host capabilities', async () => {
       const config = JSON.parse(
         await readFile(join(plan.directory, 'mcp_config.json'), 'utf8'),
       );
+      expect(plan.stdioBindings['notion-review'].serverName).toBe('review');
       expect(
-        config.mcpServers['notion-review'].tools.cthu_notion_review_present
-          .eager,
+        config.mcpServers.review.tools.cthu_notion_review_present.eager,
       ).toBe(true);
+      expect(config.mcpServers['notion-review']).toBeUndefined();
     }
     if (target === 'claude-3p') {
       const desktop = JSON.parse(

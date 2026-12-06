@@ -18133,12 +18133,15 @@ async function readToolkitRelease(root) {
             "tool",
             "resources",
             "appMessages",
-            "claudeCode"
+            "claudeCode",
+            "antigravityName"
           ]);
           if (typeof mcp2.entry !== "string" || typeof mcp2.tool !== "string" || !/^[a-zA-Z0-9_-]+$/.test(mcp2.tool) || !["deny", "approve", "allow"].includes(String(mcp2.appMessages ?? "deny")))
             throw new Error("Invalid standalone stdio MCP declaration");
           if (mcp2.claudeCode !== undefined && typeof mcp2.claudeCode !== "boolean")
             throw new Error("claudeCode must be true or false");
+          if (mcp2.antigravityName !== undefined && (typeof mcp2.antigravityName !== "string" || !identifier.test(mcp2.antigravityName)))
+            throw new Error("Invalid standalone MCP Antigravity name");
           return {
             name,
             directory,
@@ -18148,6 +18151,7 @@ async function readToolkitRelease(root) {
             resources: strings(mcp2.resources ?? [], "resources"),
             appMessages: mcp2.appMessages ?? "deny",
             claudeCode: mcp2.claudeCode,
+            antigravityName: mcp2.antigravityName,
             enabledTools: []
           };
         }
@@ -18347,7 +18351,8 @@ async function planToolkitTarget(release, target, paths) {
     tool,
     resources,
     appMessages,
-    claudeCode
+    claudeCode,
+    antigravityName
   } of mcp) {
     if (!entry)
       continue;
@@ -18362,7 +18367,7 @@ async function planToolkitTarget(release, target, paths) {
     stdioBindings[name] = {
       entry: `${prefix}/${entry}`,
       tool,
-      serverName: name,
+      serverName: target === "antigravity" && antigravityName ? antigravityName : name,
       appMessages,
       claudeCode
     };
