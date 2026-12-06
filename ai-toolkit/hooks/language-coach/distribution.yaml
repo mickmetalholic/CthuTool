@@ -1,0 +1,8 @@
+resources: [coach.mjs]
+targets:
+  chatgpt-desktop:
+    feedback: language-feedback
+  antigravity:
+    feedback: language-feedback
+  hermes:
+    feedback: markdown

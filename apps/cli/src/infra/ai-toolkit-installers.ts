@@ -18,6 +18,7 @@ import {
   toolkitMissing,
   updateToolkitFiles,
 } from './ai-toolkit-files';
+import { configureHermesToolkitHooks } from './ai-toolkit-hermes-hooks';
 import { createCodexConfigPaths } from './codex-config-paths';
 import { configureCodexToolkitMcpPolicy } from './codex-toolkit-mcp-policy';
 import { type CommandResult, createDotfilesSystem } from './dotfiles/system';
@@ -157,7 +158,7 @@ async function installAntigravity(
         );
       }
     }
-  } else if (Object.keys(plan.mcpBindings).length) {
+  } else if (Object.keys(plan.mcpBindings).length || plan.hooks.length) {
     await updateToolkitFiles(
       plan.directory,
       plan.destination,
@@ -192,7 +193,7 @@ async function prepareHermesRevision(
       (path) =>
         path !== 'mcp.json' &&
         path !== toolkitMcpBridgeFile &&
-        !/^skills\/[a-z0-9-]+\/(?:[a-zA-Z0-9][a-zA-Z0-9._-]*\/)*[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(
+        !/^(?:skills|hooks)\/[a-z0-9-]+\/(?:[a-zA-Z0-9][a-zA-Z0-9._-]*\/)*[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(
           path,
         ),
     )
@@ -262,7 +263,17 @@ async function installHermes(
       `Hermes did not report ${plan.pluginId} ${plan.version} as enabled`,
     );
   }
-  return { status: 'installed', revision };
+  await configureHermesToolkitHooks(plan);
+  return {
+    status: 'installed',
+    revision,
+    ...(plan.hooks.length
+      ? {
+          detail:
+            'Review the Toolkit pre_llm_call hook in Hermes and approve it for this profile before use.',
+        }
+      : {}),
+  };
 }
 
 async function readDshDesktopToolkit(paths: ToolkitPaths, id: string) {
@@ -462,7 +473,15 @@ export async function installToolkitTarget(
           'The ChatGPT Desktop installer did not report exactly one toolkit cache',
         );
       }
-      return { status: 'installed' };
+      return {
+        status: 'installed',
+        ...(plan.hooks.length
+          ? {
+              detail:
+                'Review and trust the new Toolkit hook in ChatGPT Desktop before use.',
+            }
+          : {}),
+      };
     }
     case 'chatgpt-web':
       return {

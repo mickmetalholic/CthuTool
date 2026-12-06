@@ -1,5 +1,6 @@
 import pc from 'picocolors';
 import {
+  selectedToolkitHooks,
   type ToolkitRelease,
   type ToolkitTarget,
   toolkitName,
@@ -86,10 +87,11 @@ function statusLabel(status: string) {
     : (['? Unknown', 'dim'] as const);
 }
 
-function packageContents(skills: number, mcp: number) {
+function packageContents(skills: number, mcp: number, hooks: number) {
   return [
     ...(skills ? [`${skills} ${skills === 1 ? 'skill' : 'skills'}`] : []),
     ...(mcp ? [`${mcp} MCP`] : []),
+    ...(hooks ? [`${hooks} ${hooks === 1 ? 'hook' : 'hooks'}`] : []),
   ].join(' · ');
 }
 
@@ -129,10 +131,16 @@ export function formatToolkitStatus(
     const skills = release?.skills.filter((skill) =>
       skill.targets.includes(target),
     ).length;
-    const mcp = release?.mcp.filter((server) =>
-      server.targets.includes(target),
-    ).length;
-    const contents = packageContents(skills ?? 0, mcp ?? 0);
+    const hooks = release ? selectedToolkitHooks(release, target) : [];
+    const mcp = new Set([
+      ...(release?.mcp ?? [])
+        .filter((server) => server.targets.includes(target))
+        .map(({ name }) => name),
+      ...hooks
+        .map(({ feedback }) => feedback)
+        .filter((feedback) => feedback !== 'markdown'),
+    ]);
+    const contents = packageContents(skills ?? 0, mcp.size, hooks.length);
     const packageLabel = release ? contents || 'No package' : '—';
     if (wide) {
       lines.push(
@@ -212,7 +220,9 @@ export function formatToolkitDistribution(
     const [label, tone] = statusLabel(row.status);
     const skills = Array.isArray(row.skills) ? row.skills : [];
     const mcp = Array.isArray(row.bindings) ? row.bindings : [];
-    const contents = packageContents(skills.length, mcp.length) || '—';
+    const hooks = Array.isArray(row.hooks) ? row.hooks : [];
+    const contents =
+      packageContents(skills.length, mcp.length, hooks.length) || '—';
     if (wide) {
       lines.push(
         ...tableRow(widths, [name, label, contents], [c.bold, c[tone], plain]),
@@ -224,11 +234,16 @@ export function formatToolkitDistribution(
 
     const pending = row.status.startsWith('pending_');
     const fields: string[] = [];
-    if (pending && typeof row.detail === 'string') fields.push(row.detail);
+    if (
+      (pending || row.status === 'installed') &&
+      typeof row.detail === 'string'
+    )
+      fields.push(row.detail);
     if (row.status === 'planned' || options.details) {
       if (skills.length)
         fields.push(`Skills  ${skills.map(({ name }) => name).join(', ')}`);
       if (mcp.length) fields.push(`MCP  ${mcp.join(', ')}`);
+      if (hooks.length) fields.push(`Hooks  ${hooks.join(', ')}`);
     }
     const needsArtifact =
       row.status === 'pending_publication' || row.status === 'pending_install';

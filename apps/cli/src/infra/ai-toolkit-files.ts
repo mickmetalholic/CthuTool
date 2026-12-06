@@ -19,11 +19,12 @@ export function toolkitMissing(error: unknown) {
 export async function writeToolkitFile(
   path: string,
   data: string | Uint8Array,
+  mode?: number,
 ) {
   const temporary = `${path}.${randomUUID()}.tmp`;
   await mkdir(dirname(path), { recursive: true });
   try {
-    await writeFile(temporary, data);
+    await writeFile(temporary, data, { mode });
     await rename(temporary, path);
   } finally {
     await rm(temporary, { force: true });

@@ -44,8 +44,12 @@ import {
   formatToolkitStatus,
 } from './ai-toolkit-output';
 
-type ToolkitReport = Omit<ToolkitPlan, 'files' | 'directory' | 'mcpBindings'> &
+type ToolkitReport = Omit<
+  ToolkitPlan,
+  'files' | 'directory' | 'mcpBindings' | 'stdioBindings' | 'hooks'
+> &
   (ToolkitOutcome | { status: 'planned' }) & {
+    hooks: string[];
     archiveSha256?: string;
     files?: string[];
     chatgptUpdate?: {
@@ -76,9 +80,11 @@ function publicPlan({
   files: _files,
   directory: _directory,
   mcpBindings: _mcpBindings,
+  stdioBindings: _stdioBindings,
+  hooks,
   ...plan
 }: ToolkitPlan) {
-  return plan;
+  return { ...plan, hooks: hooks.map(({ name }) => name) };
 }
 
 function message(error: unknown) {
@@ -259,15 +265,21 @@ export function createAiToolkitCommand(
               let report: ToolkitReport;
               try {
                 plan = await planToolkitTarget(release, target, paths);
-                if (plan.skills.length === 0 && plan.bindings.length === 0) {
+                if (
+                  !plan.skills.length &&
+                  !plan.bindings.length &&
+                  !plan.hooks.length
+                ) {
                   rows.push({
                     target,
                     version: release.version,
                     pluginId: plan.pluginId,
                     skills: [],
                     bindings: [],
+                    hooks: [],
                     status: 'skipped',
-                    detail: 'No skills or MCP servers select this target.',
+                    detail:
+                      'No skills, MCP servers, or hooks select this target.',
                   });
                   continue;
                 }

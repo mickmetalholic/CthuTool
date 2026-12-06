@@ -59,15 +59,46 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
     files[path] = strToU8(toolkitJson(data));
   };
   const mcp = Object.entries(plan.mcpBindings);
+  const stdio = Object.entries(plan.stdioBindings);
   const readBridge = () => readFile(join(source, 'mcp/anki/bridge.mjs'));
+  const hookCommand = (
+    root: string,
+    { entry, feedback }: ToolkitPlan['hooks'][number],
+    serverName?: string,
+  ) => ({
+    type: 'command',
+    command: `node "${root}/${entry}"${feedback === 'markdown' ? '' : ' card'}${serverName ? ` ${plan.pluginId}_${serverName}` : ''}`,
+    timeout: 5,
+  });
 
   switch (plan.target) {
     case 'chatgpt-desktop': {
-      const mcpServers = Object.fromEntries(
-        mcp.map(([name, binding]) => [name, { url: binding.url }]),
-      );
+      const mcpServers = Object.fromEntries([
+        ...mcp.map(([name, binding]) => [name, { url: binding.url }]),
+        ...stdio.map(([name, { entry }]) => [
+          name,
+          {
+            command: 'node',
+            args: [`./${entry}`],
+            env: { CTHU_TOOLKIT_TARGET: plan.target },
+          },
+        ]),
+      ]);
       const hasMcp = Object.keys(mcpServers).length > 0;
       if (hasMcp) add('.mcp.json', { mcpServers });
+      if (plan.hooks.length)
+        add('hooks/hooks.json', {
+          hooks: {
+            UserPromptSubmit: [
+              {
+                hooks: plan.hooks.map((hook) => ({
+                  ...hookCommand('<PLUGIN_ROOT>', hook),
+                  statusMessage: 'Preparing language coaching',
+                })),
+              },
+            ],
+          },
+        });
       add('.codex-plugin/plugin.json', {
         ...manifest,
         ...(plan.skills.length ? { skills: './skills/' } : {}),
@@ -122,14 +153,40 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
         displayName: toolkitName,
         ...(hasIcon ? { logo: toolkitIconPath } : {}),
       });
-      if (mcp.length)
+      if (plan.hooks.length)
+        add(
+          'hooks.json',
+          Object.fromEntries(
+            plan.hooks.map((hook) => [
+              `${plan.pluginId}-${hook.name}`,
+              {
+                PreInvocation: [
+                  hookCommand(
+                    '.',
+                    hook,
+                    plan.stdioBindings[hook.feedback]?.serverName,
+                  ),
+                ],
+              },
+            ]),
+          ),
+        );
+      if (mcp.length || stdio.length)
         add('mcp_config.json', {
-          mcpServers: Object.fromEntries(
-            mcp.map(([name, { url, enabledTools }]) => [
+          mcpServers: Object.fromEntries([
+            ...mcp.map(([name, { url, enabledTools }]) => [
               name,
               { serverUrl: url, enabledTools },
             ]),
-          ),
+            ...stdio.map(([, { entry, serverName, tool }]) => [
+              serverName,
+              {
+                command: 'node',
+                args: [`\${PLUGIN_ROOT}/${entry}`],
+                tools: { [tool]: { eager: true } },
+              },
+            ]),
+          ]),
         });
       break;
     case 'claude-3p':

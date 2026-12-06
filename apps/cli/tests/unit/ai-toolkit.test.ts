@@ -48,12 +48,18 @@ const samplePath = 'skills/sample-skill/SKILL.md';
 const markerPath = 'skills/sample-skill/references/release.md';
 const sampleDeclaration = 'skills/sample-skill/distribution.yaml';
 const mcpDeclaration = 'mcp/anki/distribution.yaml';
+const coachDirectory = 'hooks/language-coach';
+const coachDeclaration = `${coachDirectory}/distribution.yaml`;
+const feedbackDirectory = 'mcp/language-feedback';
 const fixtureAnkiUrl = 'https://anki.example.invalid/mcp';
 
 let home: string;
 let paths: ToolkitPaths;
+let savedHermesHome: string | undefined;
 beforeEach(async () => {
   home = await mkdtemp(join(tmpdir(), 'cthu-toolkit-test-'));
+  savedHermesHome = process.env.HERMES_HOME;
+  process.env.HERMES_HOME = join(home, '.hermes');
   paths = {
     home,
     state: join(home, 'state'),
@@ -63,6 +69,8 @@ beforeEach(async () => {
   await updateAnkiUrl(home, fixtureAnkiUrl);
 });
 afterEach(async () => {
+  if (savedHermesHome === undefined) delete process.env.HERMES_HOME;
+  else process.env.HERMES_HOME = savedHermesHome;
   await rm(home, { recursive: true, force: true });
 });
 
@@ -82,6 +90,7 @@ async function desktopFixture() {
   const distribution = { targets: ['chatgpt-desktop'] };
   await json(join(root, 'skills/anki/distribution.yaml'), distribution);
   await json(join(root, mcpDeclaration), distribution);
+  await rm(join(root, coachDeclaration));
   return root;
 }
 
@@ -201,7 +210,9 @@ describe('Cthu AI Toolkit', () => {
       await runCommand(command, { rawArgs: ['status'] });
       const table = chunks.pop() ?? '';
       expect(table).toContain(`Source release ${release.version}`);
-      expect(table).toMatch(/ChatGPT Desktop[^\n]*Failed[^\n]*1 skill · 1 MCP/);
+      expect(table).toMatch(
+        /ChatGPT Desktop[^\n]*Failed[^\n]*1 skill · 2 MCP · 1 hook/,
+      );
       expect(table).toMatch(
         /ChatGPT Web[^\n]*Awaiting publication[^\n]*0\.2\.0[^\n]*No package/,
       );
@@ -384,8 +395,22 @@ describe('Cthu AI Toolkit', () => {
       expect(plan.skills.map((skill) => skill.name)).toEqual(
         hasAnki ? ['anki'] : [],
       );
-      expect(plan.bindings).toEqual(hasAnki ? ['anki'] : []);
+      const hasCard = target === 'chatgpt-desktop' || target === 'antigravity';
+      const hasCoach = hasCard || target === 'hermes';
+      expect(plan.bindings).toEqual([
+        ...(hasAnki ? ['anki'] : []),
+        ...(hasCard ? ['language-feedback'] : []),
+      ]);
+      expect(plan.hooks.map(({ name }) => name)).toEqual(
+        hasCoach ? ['language-coach'] : [],
+      );
       expect(Object.keys(plan.files)).toEqual([
+        ...(hasCoach
+          ? [`${coachDirectory}/${target}.mjs`, `${coachDirectory}/coach.mjs`]
+          : []),
+        ...(hasCard
+          ? [`${feedbackDirectory}/server.mjs`, `${feedbackDirectory}/v1.html`]
+          : []),
         ...(hasAnki ? ['skills/anki/SKILL.md'] : []),
         ...(hasIcon ? [toolkitIconPath] : []),
       ]);
@@ -409,6 +434,228 @@ describe('Cthu AI Toolkit', () => {
         (skill) => skill.name,
       ),
     ).toEqual(['anki']);
+  });
+
+  test('plans a hook-only package and validates the coach declaration before writing', async () => {
+    const fixture = await fixtureSource();
+    const declarationPath = join(fixture, coachDeclaration);
+    const setup = {
+      resources: ['coach.mjs'],
+      targets: { hermes: { feedback: 'markdown' } },
+    };
+    await rm(join(fixture, 'skills/anki/distribution.yaml'));
+    await rm(join(fixture, mcpDeclaration));
+    await json(declarationPath, setup);
+    const command = createAiToolkitCommand({
+      source: () => fixture,
+      paths: () => paths,
+      async install() {
+        throw new Error('Preview must not install');
+      },
+    });
+    const chunks: string[] = [];
+    const output = spyOn(processOutput.stdout, 'write').mockImplementation(
+      (chunk) => chunks.push(chunk),
+    );
+    try {
+      await runCommand(command, {
+        rawArgs: ['distribute', '--target', 'hermes', '--dry-run', '--json'],
+      });
+      expect(JSON.parse(chunks.pop() ?? '').result[0]).toMatchObject({
+        status: 'planned',
+        hooks: ['language-coach'],
+        skills: [],
+        bindings: [],
+      });
+    } finally {
+      output.mockRestore();
+    }
+    for (const [target, feedback, error] of [
+      ['chatgpt-web', 'markdown', 'hook adapter is unavailable'],
+      ['antigravity', 'absent-mcp', 'absent-mcp'],
+      ['hermes', 'language-feedback', 'Card presentation is unavailable'],
+    ] as const) {
+      await json(declarationPath, {
+        ...setup,
+        targets: { [target]: { feedback } },
+      });
+      await expect(
+        planToolkitTarget(await readToolkitRelease(fixture), target, paths),
+      ).rejects.toThrow(error);
+    }
+    await json(declarationPath, {
+      ...setup,
+      targets: { nowhere: { feedback: 'markdown' } },
+    });
+    await expect(readToolkitRelease(fixture)).rejects.toThrow(
+      'Unknown target: nowhere',
+    );
+    await json(declarationPath, { ...setup, resources: ['../outside.mjs'] });
+    await expect(
+      planToolkitTarget(await readToolkitRelease(fixture), 'hermes', paths),
+    ).rejects.toThrow('Invalid skill resource path');
+    await json(declarationPath, setup);
+    await rm(join(fixture, coachDirectory, 'hermes.mjs'));
+    await expect(
+      planToolkitTarget(await readToolkitRelease(fixture), 'hermes', paths),
+    ).rejects.toThrow('hermes.mjs');
+    await expect(access(paths.state)).rejects.toThrow();
+  });
+
+  test('retains the coaching rules through all packaged hook input formats', async () => {
+    const release = await readToolkitRelease(source);
+    const english = 'Please makes this easier to understand.';
+    const chinese = '帮我解释一下这个 hook 的用法';
+    const longPaste = '一段很长的粘贴材料用来验证结尾的英文问题。'.repeat(12);
+    for (const target of [
+      'chatgpt-desktop',
+      'antigravity',
+      'hermes',
+    ] as const) {
+      const plan = await planToolkitTarget(release, target, paths);
+      await buildToolkitPackage(plan, source);
+      const entry = join(plan.directory, coachDirectory, `${target}.mjs`);
+      const runHook = (input: string) => {
+        const result = Bun.spawnSync(
+          ['node', entry, ...(target === 'hermes' ? [] : ['card'])],
+          {
+            cwd: home,
+            stdin: Buffer.from(input),
+          },
+        );
+        expect(result.exitCode).toBe(0);
+        return JSON.parse(result.stdout.toString());
+      };
+      const wrap = (prompt: string, invocationNum = 0) => {
+        if (target === 'antigravity')
+          return { lastUserInput: prompt, invocationNum };
+        if (target === 'hermes') return { extra: { user_message: prompt } };
+        return { user_prompt: prompt };
+      };
+      for (const prompt of [
+        '',
+        chinese,
+        '现在是中文也触发了',
+        '为什么 ChatGPT Desktop 里的 Cthu AI Toolkit English coach 在中文也触发了？',
+        '帮我检查 ChatGPT Desktop、Claude Desktop 和 DeepSeek Harness 的图标',
+        '把 Claude Desktop 和 DeepSeek Harness 的 icon 修下',
+        '这个 “Can you help me with this?” 是什么意思？',
+        '这个 "Can you help me with this?" 是什么意思？',
+        '这是什么 https://example.invalid/English/Grammar/Check/With/Many/Long/Words',
+        '> Please help me understand this English quotation.',
+        '/help works in this tool',
+        '`Please help me understand`',
+        'parseData getKey useThing',
+        `${longPaste}\n\nok`,
+      ]) {
+        expect(runHook(JSON.stringify(wrap(prompt)))).toEqual({});
+      }
+      expect(runHook('{not-json')).toEqual({});
+      if (target === 'chatgpt-desktop')
+        expect(
+          runHook(
+            JSON.stringify(
+              wrap(
+                '<send_user_message_question_reply>[{"question":"Review the Toolkit hook in ChatGPT Desktop","answer":"已确认"}]',
+              ),
+            ),
+          ),
+        ).toEqual({});
+      for (const prompt of [
+        english,
+        'I need to 修改 this section and explain why.',
+        'Can you 检查一下 this change?',
+        `${longPaste}\n\nCan you explain this to me?`,
+        english,
+      ]) {
+        const result = JSON.stringify(runHook(JSON.stringify(wrap(prompt))));
+        expect(result).toContain('## English feedback');
+        expect(result).toContain('fully answer');
+        expect(result.includes('cthu_language_feedback_present')).toBe(
+          target !== 'hermes',
+        );
+      }
+      if (target === 'antigravity') {
+        expect(runHook(JSON.stringify(wrap(english, 1)))).toEqual({});
+        const hook = JSON.parse(
+          await readFile(join(plan.directory, 'hooks.json'), 'utf8'),
+        );
+        expect(
+          hook['cthu-ai-toolkit-language-coach'].PreInvocation[0].command,
+        ).toBe(
+          `node "./${coachDirectory}/antigravity.mjs" card cthu-ai-toolkit_feedback`,
+        );
+      }
+    }
+  });
+
+  test('the bundled stdio server exposes a read-only card and plain text from outside the repo', async () => {
+    const plan = await planToolkitTarget(
+      await readToolkitRelease(source),
+      'antigravity',
+      paths,
+    );
+    await buildToolkitPackage(plan, source);
+    const messages = [
+      { method: 'initialize', params: { protocolVersion: '2025-06-18' } },
+      { method: 'tools/list' },
+      {
+        method: 'tools/call',
+        params: {
+          name: 'cthu_language_feedback_present',
+          arguments: {
+            version: 1,
+            variant: 'compact',
+            original: 'How does this works?',
+            bestVersion: 'How does this work?',
+            notes: [],
+          },
+        },
+      },
+      {
+        method: 'resources/read',
+        params: { uri: 'ui://cthu-language-feedback/v1.html' },
+      },
+    ];
+    const result = Bun.spawnSync(
+      ['node', join(plan.directory, feedbackDirectory, 'server.mjs')],
+      {
+        cwd: home,
+        stdin: Buffer.from(
+          `${messages
+            .map((message, id) =>
+              JSON.stringify({ jsonrpc: '2.0', id, ...message }),
+            )
+            .join('\n')}\n`,
+        ),
+      },
+    );
+    expect(result.exitCode).toBe(0);
+    const replies = result.stdout
+      .toString()
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line));
+    expect(replies[1].result.tools).toMatchObject([
+      {
+        name: 'cthu_language_feedback_present',
+        annotations: { readOnlyHint: true, destructiveHint: false },
+        _meta: { ui: { resourceUri: 'ui://cthu-language-feedback/v1.html' } },
+      },
+    ]);
+    expect(
+      replies[1].result.tools[0]._meta['openai/outputTemplate'],
+    ).toBeUndefined();
+    expect(replies[2].result.structuredContent.bestVersion).toBe(
+      'How does this work?',
+    );
+    expect(replies[2].result.content[0].text).toContain('How does this work?');
+    expect(replies[3].result.contents[0].mimeType).toBe(
+      'text/html;profile=mcp-app',
+    );
+    expect(replies[3].result.contents[0].text).toContain(
+      'Cthu AI Toolkit language feedback',
+    );
   });
 
   test('rejects invalid declarations and centralized or mixed manifests', async () => {
@@ -554,6 +801,11 @@ describe('Cthu AI Toolkit', () => {
           serverUrl: fixtureAnkiUrl,
           enabledTools: antigravity.mcpBindings.anki.enabledTools,
         },
+        feedback: {
+          command: 'node',
+          args: [`\${PLUGIN_ROOT}/${feedbackDirectory}/server.mjs`],
+          tools: { cthu_language_feedback_present: { eager: true } },
+        },
       },
     });
     for (const [target, manifest, root] of [
@@ -690,10 +942,31 @@ describe('Cthu AI Toolkit', () => {
     }
   });
 
-  test('the pinned Hermes revision includes the local Anki server and adapter', async () => {
+  test('pins the Hermes hook and Anki and reconciles only Toolkit profile entries', async () => {
+    process.env.HERMES_HOME = join(home, 'Hermes profile');
     const release = await readToolkitRelease(source);
     const plan = await planToolkitTarget(release, 'hermes', paths);
+    const profile = dirname(dirname(plan.destination));
+    const configPath = join(profile, 'config.yaml');
+    const unrelated =
+      'hooks:\n  pre_llm_call:\n    - command: other-script\n  on_session_start:\n    - command: startup-script\n';
+    const installedHooks = join(plan.destination, 'hooks').replaceAll(
+      '\\',
+      '/',
+    );
+    const legacyCommand = `node '${installedHooks}'/language-coach/hermes.mjs`;
+    await mkdir(profile, { recursive: true });
+    await writeFile(
+      configPath,
+      `# existing preference\nmodel: existing\n${unrelated.replace('  on_session_start:', `    - command: ${legacyCommand}\n      timeout: 9\n  on_session_start:`)}`,
+    );
+    await writeFile(
+      join(profile, 'shell-hooks-allowlist.json'),
+      '{"approvals":[]}',
+    );
     let revision: string | undefined;
+    let installedVersion: string | undefined;
+    let requestedVersion = plan.version;
     const run = async (command: string, args: string[], cwd?: string) => {
       if (command === 'git') {
         const result = Bun.spawnSync(['git', ...args], { cwd });
@@ -703,18 +976,27 @@ describe('Cthu AI Toolkit', () => {
           stderr: result.stderr.toString(),
         };
       }
-      if (args[1] === 'install') revision = args[args.indexOf('--ref') + 1];
+      if (args[1] === 'install') {
+        revision = args[args.indexOf('--ref') + 1];
+        installedVersion = requestedVersion;
+      }
       return {
         code: 0,
         stdout: JSON.stringify(
           revision
-            ? [{ name: plan.pluginId, version: plan.version, enabled: true }]
+            ? [
+                {
+                  name: plan.pluginId,
+                  version: installedVersion,
+                  enabled: true,
+                },
+              ]
             : [],
         ),
         stderr: '',
       };
     };
-    expect(await installToolkitTarget(plan, source, paths, run)).toEqual({
+    expect(await installToolkitTarget(plan, source, paths, run)).toMatchObject({
       status: 'installed',
       revision: expect.any(String),
     });
@@ -724,6 +1006,8 @@ describe('Cthu AI Toolkit', () => {
     );
     expect(staged.exitCode).toBe(0);
     expect(staged.stdout.toString().trim().split(/\r?\n/)).toEqual([
+      `${coachDirectory}/coach.mjs`,
+      `${coachDirectory}/hermes.mjs`,
       'mcp.json',
       toolkitMcpBridgeFile,
       'plugin.json',
@@ -732,6 +1016,40 @@ describe('Cthu AI Toolkit', () => {
     expect(
       await readFile(join(plan.artifact, 'mcp.json'), 'utf8'),
     ).not.toContain(fixtureAnkiUrl);
+    const firstConfig = await readFile(configPath, 'utf8');
+    const firstHooks = parseYaml(firstConfig).hooks;
+    expect(firstConfig).toContain('# existing preference');
+    expect(firstHooks.pre_llm_call).toHaveLength(2);
+    expect(firstHooks.pre_llm_call[0]).toEqual({ command: 'other-script' });
+    const quote = process.platform === 'win32' ? '"' : "'";
+    expect(firstHooks.pre_llm_call[1]).toEqual({
+      command: `node ${quote}${installedHooks}/language-coach/hermes.mjs${quote}`,
+      timeout: 9,
+    });
+    expect(firstHooks.on_session_start).toEqual([
+      { command: 'startup-script' },
+    ]);
+    await installToolkitTarget(plan, source, paths, run);
+    expect(await readFile(configPath, 'utf8')).toBe(firstConfig);
+
+    requestedVersion = '0.2.6';
+    const withdrawn = await planToolkitTarget(
+      { ...release, version: requestedVersion, hooks: [] },
+      'hermes',
+      paths,
+    );
+    await installToolkitTarget(withdrawn, source, paths, run);
+    expect(await readFile(configPath, 'utf8')).toBe(
+      `# existing preference\nmodel: existing\n${unrelated}`,
+    );
+    expect(
+      await readFile(join(profile, 'shell-hooks-allowlist.json'), 'utf8'),
+    ).toBe('{"approvals":[]}');
+    expect(
+      Bun.spawnSync(['git', 'ls-tree', '-r', '--name-only', 'HEAD'], {
+        cwd: plan.artifact,
+      }).stdout.toString(),
+    ).not.toContain(coachDirectory);
   });
 
   test('packages the shared icon through native manifests that support it', async () => {
@@ -804,7 +1122,7 @@ describe('Cthu AI Toolkit', () => {
     await rm(join(fixture, 'skills/anki/distribution.yaml'));
     await rm(join(fixture, mcpDeclaration));
     await json(join(fixture, 'toolkit.yaml'), {
-      version: '0.2.5',
+      version: '0.2.6',
       icon: toolkitIconPath,
     });
     expect(
@@ -973,16 +1291,28 @@ describe('Cthu AI Toolkit', () => {
       await readFile(join(source, toolkitIconPath)),
     );
     expect(manifest.mcpServers).toBe('./.mcp.json');
-    expect(
-      JSON.parse(await readFile(join(installed, '.mcp.json'), 'utf8')),
-    ).toEqual({
-      mcpServers: { anki: { url: nextUrl } },
+    const runtimeMcp = JSON.parse(
+      await readFile(join(installed, '.mcp.json'), 'utf8'),
+    ).mcpServers;
+    expect(runtimeMcp.anki).toEqual({ url: nextUrl });
+    expect(runtimeMcp['language-feedback']).toEqual({
+      command: 'node',
+      args: [`./${feedbackDirectory}/server.mjs`],
+      cwd: installed.replaceAll('\\', '/'),
+      env: { CTHU_TOOLKIT_TARGET: 'chatgpt-desktop' },
     });
-    expect(
-      JSON.parse(await readFile(join(next.directory, '.mcp.json'), 'utf8')),
-    ).toEqual({
-      mcpServers: { anki: { url: nextUrl } },
-    });
+    const packagedMcp = JSON.parse(
+      await readFile(join(next.directory, '.mcp.json'), 'utf8'),
+    ).mcpServers;
+    expect(packagedMcp.anki).toEqual({ url: nextUrl });
+    const runtimeHooks = JSON.parse(
+      await readFile(join(installed, 'hooks/hooks.json'), 'utf8'),
+    );
+    const command = runtimeHooks.hooks.UserPromptSubmit[0].hooks[0].command;
+    expect(command).toBe(
+      `node "${next.directory.replaceAll('\\', '/')}/${coachDirectory}/chatgpt-desktop.mjs" card`,
+    );
+    await access(join(installed, `${feedbackDirectory}/v1.html`));
     await json(chcConfigPath(home), { mcp: { anki: { url: 'invalid' } } });
     await expect(
       planToolkitTarget(release, 'chatgpt-desktop', paths),

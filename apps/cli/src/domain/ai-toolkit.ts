@@ -53,12 +53,27 @@ type ToolkitMcp = {
   enabledTools: string[];
 };
 
+type ToolkitHook = {
+  name: string;
+  directory: string;
+  resources: string[];
+  targets: Partial<Record<ToolkitTarget, string>>;
+};
+
+const hookTargets = new Set<ToolkitTarget>([
+  'chatgpt-desktop',
+  'antigravity',
+  'hermes',
+]);
+const cardTargets = new Set<ToolkitTarget>(['chatgpt-desktop', 'antigravity']);
+
 export type ToolkitRelease = {
   root: string;
   version: string;
   icon?: string;
   skills: ToolkitSkill[];
   mcp: ToolkitMcp[];
+  hooks: ToolkitHook[];
 };
 
 export type ToolkitMcpBinding = {
@@ -73,6 +88,11 @@ export type ToolkitPlan = {
   skills: { name: string; description: string; resources: string[] }[];
   bindings: string[];
   mcpBindings: Record<string, ToolkitMcpBinding>;
+  stdioBindings: Record<
+    string,
+    { entry: string; tool: string; serverName: string }
+  >;
+  hooks: { name: string; entry: string; feedback: string }[];
   artifact: string;
   destination: string;
   directory: string;
@@ -180,7 +200,7 @@ export async function readToolkitRelease(
       'Move centralized MCP definitions in toolkit.yaml into each MCP directory',
     );
   const sourceRoot = await realpath(root);
-  const [skills, mcp] = await Promise.all([
+  const [skills, mcp, hooks] = await Promise.all([
     readDistributions(
       sourceRoot,
       'skills',
@@ -232,8 +252,43 @@ export async function readToolkitRelease(
         }
       },
     ),
+    readDeclaredComponents<ToolkitHook>(
+      sourceRoot,
+      'hooks',
+      async (name, directory, definition) => {
+        rejectUnknownFields(definition, ['targets', 'resources']);
+        const targets: ToolkitHook['targets'] = {};
+        const entries = Object.entries(
+          requiredRecord(definition.targets, 'targets'),
+        );
+        if (!entries.length)
+          throw new Error('targets must select at least one target');
+        for (const [key, selection] of entries) {
+          const target = resolveToolkitTarget(key);
+          if (!target) throw new Error(`Unknown target: ${key}`);
+          if (Object.hasOwn(targets, target))
+            throw new Error(`targets contains duplicate entry: ${target}`);
+          const config = requiredRecord(selection, key);
+          rejectUnknownFields(config, ['feedback']);
+          if (
+            typeof config.feedback !== 'string' ||
+            !identifier.test(config.feedback)
+          )
+            throw new Error(
+              `${key} feedback must be markdown or a companion MCP ID`,
+            );
+          targets[target] = config.feedback;
+        }
+        return {
+          name,
+          directory,
+          targets,
+          resources: strings(definition.resources ?? [], 'resources'),
+        };
+      },
+    ),
   ]);
-  return { root, version: manifest.version, icon, skills, mcp };
+  return { root, version: manifest.version, icon, skills, mcp, hooks };
 }
 
 function rejectUnknownFields(
@@ -263,11 +318,40 @@ async function readDistributions<T>(
     declaration: Record<string, unknown>,
   ) => Promise<T>,
 ): Promise<T[]> {
+  return readDeclaredComponents(
+    sourceRoot,
+    kind,
+    (name, directory, definition) => {
+      const names = strings(definition.targets, 'targets');
+      if (names.length === 0)
+        throw new Error('targets must select at least one target');
+      const targets = new Set<ToolkitTarget>();
+      for (const name of names) {
+        const target = resolveToolkitTarget(name);
+        if (!target) throw new Error(`Unknown target: ${name}`);
+        if (targets.has(target))
+          throw new Error(`targets contains duplicate entry: ${target}`);
+        targets.add(target);
+      }
+      return read(name, directory, [...targets], definition);
+    },
+  );
+}
+
+async function readDeclaredComponents<T>(
+  sourceRoot: string,
+  kind: 'skills' | 'mcp' | 'hooks',
+  read: (
+    name: string,
+    directory: string,
+    declaration: Record<string, unknown>,
+  ) => Promise<T>,
+): Promise<T[]> {
   let categoryRoot: string;
   try {
     categoryRoot = await realpath(join(sourceRoot, kind));
   } catch (error) {
-    if (kind === 'mcp' && (error as NodeJS.ErrnoException).code === 'ENOENT')
+    if (kind !== 'skills' && (error as NodeJS.ErrnoException).code === 'ENOENT')
       return [];
     throw error;
   }
@@ -294,18 +378,7 @@ async function readDistributions<T>(
       if (!identifier.test(name))
         throw new Error(`Invalid component name: ${name}`);
       const definition = await readDeclaration(directory, distributionFile);
-      const names = strings(definition.targets, 'targets');
-      if (names.length === 0)
-        throw new Error('targets must select at least one target');
-      const targets = new Set<ToolkitTarget>();
-      for (const name of names) {
-        const target = resolveToolkitTarget(name);
-        if (!target) throw new Error(`Unknown target: ${name}`);
-        if (targets.has(target))
-          throw new Error(`targets contains duplicate entry: ${target}`);
-        targets.add(target);
-      }
-      components.push(await read(name, directory, [...targets], definition));
+      components.push(await read(name, directory, definition));
     } catch (error) {
       throw new Error(
         `${path}: ${error instanceof Error ? error.message : String(error)}`,
@@ -341,6 +414,69 @@ async function readComponentFile(
   return readFile(path);
 }
 
+export function selectedToolkitHooks(
+  release: ToolkitRelease,
+  target: ToolkitTarget,
+) {
+  return release.hooks.flatMap((hook) => {
+    const feedback = hook.targets[target];
+    return feedback ? [{ ...hook, feedback }] : [];
+  });
+}
+
+async function addHookCompanion(
+  root: string,
+  name: string,
+  target: ToolkitTarget,
+  files: ToolkitPlan['files'],
+) {
+  const prefix = `mcp/${name}`;
+  const source = await realpath(root);
+  const directory = await realpath(join(source, prefix));
+  if (
+    !inside(join(source, 'mcp'), directory) ||
+    directory === join(source, 'mcp')
+  )
+    throw new Error(
+      `Companion MCP ${name} is outside the toolkit MCP directory`,
+    );
+  const definition = await readDeclaration(directory, 'mcp.yaml');
+  rejectUnknownFields(definition, [
+    'transport',
+    'entry',
+    'resources',
+    'tool',
+    'antigravityName',
+  ]);
+  if (definition.transport !== 'stdio' || typeof definition.entry !== 'string')
+    throw new Error(`Companion MCP ${name} must declare a stdio entry script`);
+  if (
+    typeof definition.tool !== 'string' ||
+    !/^[a-zA-Z0-9_-]+$/.test(definition.tool)
+  )
+    throw new Error(`Companion MCP ${name} must declare its presentation tool`);
+  const paths = strings(definition.resources ?? [], 'resources');
+  const alias = definition.antigravityName;
+  if (
+    alias !== undefined &&
+    (typeof alias !== 'string' || !identifier.test(alias))
+  )
+    throw new Error(`Companion MCP ${name} has an invalid Antigravity name`);
+  for (const path of new Set([definition.entry, ...paths])) {
+    if (['mcp.yaml', distributionFile].includes(path.toLowerCase()))
+      throw new Error(
+        `Companion MCP ${name} cannot package declaration ${path}`,
+      );
+    files[`${prefix}/${path}`] = await readComponentFile(directory, path);
+  }
+  return {
+    entry: `${prefix}/${definition.entry}`,
+    tool: definition.tool,
+    serverName:
+      target === 'antigravity' && typeof alias === 'string' ? alias : name,
+  };
+}
+
 export async function planToolkitTarget(
   release: ToolkitRelease,
   target: ToolkitTarget,
@@ -357,6 +493,68 @@ export async function planToolkitTarget(
     );
   const files: Record<string, Uint8Array> = {};
   const skills: ToolkitPlan['skills'] = [];
+  const hooks: ToolkitPlan['hooks'] = [];
+  const stdioBindings: ToolkitPlan['stdioBindings'] = {};
+
+  for (const { name, directory, feedback, resources } of selectedToolkitHooks(
+    release,
+    target,
+  )) {
+    try {
+      if (!hookTargets.has(target))
+        throw new Error('hook adapter is unavailable');
+      const prefix = `hooks/${name}`;
+      const adapter = `${target}.mjs`;
+      for (const resource of new Set([adapter, ...resources])) {
+        if (resource.toLowerCase() === distributionFile)
+          throw new Error(
+            `${distributionFile} is reserved for packaging metadata`,
+          );
+        files[`${prefix}/${resource}`] = await readComponentFile(
+          directory,
+          resource,
+        );
+      }
+      if (feedback !== 'markdown') {
+        if (!cardTargets.has(target))
+          throw new Error(
+            `Card presentation is unavailable for companion MCP ${feedback}`,
+          );
+        if (
+          bindingNames.has(feedback) &&
+          !Object.hasOwn(stdioBindings, feedback)
+        )
+          throw new Error(
+            `Companion MCP ${feedback} conflicts with a standalone MCP`,
+          );
+        if (!Object.hasOwn(stdioBindings, feedback)) {
+          const companion = await addHookCompanion(
+            release.root,
+            feedback,
+            target,
+            files,
+          );
+          if (
+            mcp.some(({ name }) => name === companion.serverName) ||
+            Object.values(stdioBindings).some(
+              ({ serverName }) => serverName === companion.serverName,
+            )
+          )
+            throw new Error(
+              `Companion MCP ${feedback} shares the server name ${companion.serverName}`,
+            );
+          stdioBindings[feedback] = companion;
+          bindingNames.add(feedback);
+        }
+      }
+      hooks.push({ name, entry: `${prefix}/${adapter}`, feedback });
+    } catch (error) {
+      throw new Error(
+        `${target} hook ${name} (${feedback}): ${error instanceof Error ? error.message : String(error)}`,
+        { cause: error },
+      );
+    }
+  }
 
   for (const { directory, name, requires, resources } of selections) {
     for (const binding of requires) {
@@ -413,7 +611,7 @@ export async function planToolkitTarget(
   if (
     release.icon &&
     toolkitIconTargets.has(target) &&
-    (skills.length > 0 || mcp.length > 0)
+    (skills.length > 0 || bindingNames.size > 0 || hooks.length > 0)
   ) {
     try {
       files[toolkitIconPath] = await readComponentFile(
@@ -476,6 +674,8 @@ export async function planToolkitTarget(
     skills,
     bindings: [...bindingNames],
     mcpBindings,
+    stdioBindings,
+    hooks,
     artifact: artifacts[target],
     destination: destinations[target],
     directory,

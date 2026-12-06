@@ -8,7 +8,7 @@ Distribute Cthu AI Toolkit as a versioned plugin across supported AI tools. Each
 
 ### Requirement: Manifest controls toolkit contents
 
-The toolkit SHALL derive the contents of the `chatgpt-desktop`, `chatgpt-web`, `antigravity`, `hermes`, `claude-3p`, and `deepseek-harness` packages from per-skill and per-MCP declarations. A declaration beside `SKILL.md` SHALL specify explicit target keys and MAY list packaged resources and required logical tool bindings. Each enabled MCP server SHALL have its own definition and explicit target declaration under `ai-toolkit/mcp/<id>/`. For the selected package, its MCP servers SHALL be the servers whose declarations select that target. The planner SHALL check that each selected skill's required bindings are available for its target. `toolkit.yaml` SHALL declare the Toolkit version.
+The toolkit SHALL derive the contents of the `chatgpt-desktop`, `chatgpt-web`, `antigravity`, `hermes`, `claude-3p`, and `deepseek-harness` packages from per-skill, per-MCP, and per-hook declarations. A declaration beside `SKILL.md` SHALL specify explicit target keys and MAY list packaged resources and required logical tool bindings. A standalone MCP server SHALL have its own definition and explicit target declaration under `ai-toolkit/mcp/<id>/`. A hook SHALL select targets in `ai-toolkit/hooks/<id>/distribution.yaml` and MAY select a companion MCP by ID for each target. A companion MCP SHALL have its own definition and derive its package placement from the selecting hook. For each selected package, the planner SHALL include the selected standalone servers and the selected hook's companion servers in the host's native format. It SHALL check that required skill bindings, hook adapters, companion servers, and resources are available for their targets. `toolkit.yaml` SHALL declare the Toolkit version.
 
 #### Scenario: A checkout or npm installation resolves the Toolkit source
 
@@ -18,10 +18,18 @@ The toolkit SHALL derive the contents of the `chatgpt-desktop`, `chatgpt-web`, `
 
 #### Scenario: Each target gets its declared content
 
-- **WHEN** skills and MCP servers declare different target lists in their own `distribution.yaml` files
+- **WHEN** skills, standalone MCP servers, and hooks declare target selections in their own `distribution.yaml` files
 - **THEN** each package contains the original `SKILL.md` and the declared resources for skills that select that target, without the distribution declaration
-- **AND** the package contains the supported MCP servers that select that target in the host's native configuration format
+- **AND** the package contains the supported MCP servers and hook scripts selected for that target
+- **AND** installation uses the host's native declarations or profile registration to load the selected hooks
 - **AND** `--target all` applies each target's own selection
+
+#### Scenario: A hook selects a local companion server
+
+- **WHEN** a hook selects a supported local stdio MCP and its bundled resources for a target
+- **THEN** that package includes the server and resources with the host's native launch settings
+- **AND** the hook declaration alone controls which targets receive that companion
+- **AND** a target whose hook uses Markdown receives the hook without the companion MCP
 
 #### Scenario: ChatGPT Desktop and ChatGPT Web receive independent plugins
 
@@ -44,11 +52,12 @@ The toolkit SHALL derive the contents of the `chatgpt-desktop`, `chatgpt-web`, `
 #### Scenario: An MCP directory has no distribution declaration
 
 - **WHEN** an MCP directory under the Toolkit source has no `distribution.yaml`
-- **THEN** no target includes that server, and a selected skill that requires it fails target validation
+- **THEN** a package includes it only when a selected hook declares it as a companion
+- **AND** a selected skill that requires the server fails target validation if the server is absent from its package
 
 #### Scenario: Invalid selection is reported before distribution
 
-- **WHEN** a skill or MCP declaration is malformed, repeats a target, or names an unknown target
+- **WHEN** a skill, MCP, or hook declaration is malformed, repeats a target, or names an unknown target
 - **THEN** the CLI identifies the declaration and invalid value before writing packages or installing plugins
 
 #### Scenario: A selected skill lacks a package input
@@ -58,13 +67,29 @@ The toolkit SHALL derive the contents of the `chatgpt-desktop`, `chatgpt-web`, `
 
 #### Scenario: A selected MCP cannot be packaged
 
-- **WHEN** an MCP explicitly selects a host without support for its transport or the server lacks a required local value
+- **WHEN** an MCP selects a host without support for its transport or the server lacks a required local value
 - **THEN** the CLI identifies the server, target, and what needs correction before distributing that target
+
+#### Scenario: A selected hook cannot be packaged
+
+- **WHEN** a hook selects an unsupported or missing adapter, or its companion server or resources cannot be packaged for that target
+- **THEN** the CLI identifies the hook, target, and what needs correction before distributing that target
 
 #### Scenario: A target has no selected skills
 
-- **WHEN** no skill or MCP server declares a selected target
+- **WHEN** no skill, MCP server, or hook selects a target
 - **THEN** the CLI reports the empty selection and leaves any existing installation or publication for that target intact
+
+#### Scenario: A hook is the only selected component
+
+- **WHEN** a hook without a companion is the only component for a supported target
+- **THEN** the distribution plans and builds a package for that target
+
+#### Scenario: An installed target uses profile hook registration
+
+- **WHEN** a target requires a hook entry in its profile and the selected package installs successfully
+- **THEN** distribution registers the selected Toolkit command without changing unrelated hooks or settings
+- **AND** retrying an install leaves a single entry, and an upgrade of that package drops its own entry if the hook is withdrawn
 
 #### Scenario: A legacy source manifest still declares skills centrally
 
@@ -83,7 +108,7 @@ The CLI SHALL expose `chc ai-toolkit distribute` with optional `--target <name|a
 #### Scenario: Preview describes an installation plan
 
 - **WHEN** a user runs `chc ai-toolkit distribute --dry-run`
-- **THEN** the CLI reports the release version and selected contents, groups targets with no package, and shows artifact and destination paths with `--details` or `--json`
+- **THEN** the CLI reports the release version and selected contents including hooks, groups targets with no package, and shows artifact and destination paths with `--details` or `--json`
 - **AND** the preview leaves files, installed plugins, and accounts unchanged
 
 #### Scenario: Distribution shows a compact human summary
@@ -102,12 +127,12 @@ The CLI SHALL expose `chc ai-toolkit distribute` with optional `--target <name|a
 
 - **WHEN** a user checks distribution status
 - **THEN** the CLI identifies the target and version and distinguishes local installation, account publication, a pending sync or publication, and failure
-- **AND** a staged archive, copied directory, or reported installer success alone is insufficient to claim successful skill invocation
+- **AND** a staged archive, copied directory, or reported installer success alone is insufficient to claim successful skill or hook invocation
 
 #### Scenario: Status shows current package content beside saved results
 
 - **WHEN** a user runs `chc ai-toolkit status` in human-readable mode
-- **THEN** the CLI shows one entry per target with the last recorded result, its version, and whether the current source selects content for the target
+- **THEN** the CLI shows one entry per target with the last recorded result, its version, and whether the current source selects skills, MCP servers, or hooks for the target
 - **AND** pending actions for the current release and recorded failures display their details, and `--details` also shows saved artifact and destination paths
 - **AND** `--json` continues to return the saved distribution results
 

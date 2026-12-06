@@ -431,6 +431,34 @@ again. A failed post-write sync is reported with the affected note or card
 IDs. A retry resumes synchronization for those IDs. A known full sync pauses
 for a decision about which collection to keep.
 
+### English coach
+
+`ai-toolkit/hooks/language-coach/distribution.yaml` selects the hosts and
+their feedback format. ChatGPT Desktop and Antigravity Desktop include the
+local `language-feedback` MCP for cards and fall back to Markdown if the card
+tool is unavailable. Hermes uses Markdown and keeps its existing Anki MCP.
+The coach checks the latest user-authored English prose before the requested
+task. Chinese prompts, commands, and code-only prompts skip coaching.
+
+Run `chc ai-toolkit distribute --dry-run` to see each package's hooks. Use
+`chc ai-toolkit distribute --target <target>` to upgrade one coaching host.
+Open a fresh session after installation. In ChatGPT Desktop or the Codex CLI,
+review and trust the Toolkit hook using the host's hook controls. Check
+Antigravity's **Settings → Customizations → Hooks** if its hook is disabled.
+
+For Hermes, distribution registers a `pre_llm_call` shell hook that runs from
+the installed Toolkit. Run `hermes hooks list` to inspect the registration.
+A foreground `hermes chat` can prompt for consent for that command. For a
+gateway profile, grant consent to the specific command in the intended profile
+and start a fresh session. [Hermes shell-hook consent](https://hermes-agent.nousresearch.com/docs/user-guide/features/hooks#consent-model)
+
+If a machine still has CthuCodex, disable its English hook during the cutover
+to avoid duplicate feedback. To pause coaching, disable the Toolkit hook
+through the host controls or remove its `pre_llm_call` entry in Hermes.
+Redistributing a previous Toolkit release restores its package. When rolling
+back to an installer that predates Hermes hook registration, also remove the
+Toolkit hook entry in the Hermes profile.
+
 ## Codex Skills and Plugins
 
 `chc codex` has two operations:
