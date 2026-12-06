@@ -240,7 +240,7 @@ export async function readToolkitRelease(
         };
       },
     ),
-    readDistributions<ToolkitMcp>(
+    readDistributions<ToolkitMcp | undefined>(
       sourceRoot,
       'mcp',
       async (name, directory, targets, definition) => {
@@ -248,6 +248,7 @@ export async function readToolkitRelease(
         const mcpFile = join(directory, 'mcp.yaml');
         try {
           const mcp = await readDeclaration(directory, 'mcp.yaml');
+          if (mcp.transport === 'stdio') return undefined;
           rejectUnknownFields(mcp, [
             'transport',
             'urlConfigKey',
@@ -301,6 +302,8 @@ export async function readToolkitRelease(
           );
         }
       },
+    ).then((entries) =>
+      entries.filter((entry): entry is ToolkitMcp => entry !== undefined),
     ),
     readDeclaredComponents<ToolkitHook>(
       sourceRoot,
@@ -368,18 +371,27 @@ async function readDistributions<T>(
     sourceRoot,
     kind,
     (name, directory, definition) => {
-      const declared = declaredTargets(definition.targets);
-      const targets = toolkitTargets.filter((target) => {
-        const selection = declared[target];
-        if (typeof selection !== 'boolean')
-          throw new Error(`${target} must be true or false`);
-        return selection;
-      });
-      if (!targets.length)
-        throw new Error('targets must select at least one target');
-      return read(name, directory, targets, definition);
+      return read(
+        name,
+        directory,
+        enabledToolkitTargets(definition.targets),
+        definition,
+      );
     },
   );
+}
+
+function enabledToolkitTargets(value: unknown): ToolkitTarget[] {
+  const declared = declaredTargets(value);
+  const targets = toolkitTargets.filter((target) => {
+    const selection = declared[target];
+    if (typeof selection !== 'boolean')
+      throw new Error(`${target} must be true or false`);
+    return selection;
+  });
+  if (!targets.length)
+    throw new Error('targets must select at least one target');
+  return targets;
 }
 
 async function readDeclaredComponents<T>(
@@ -483,6 +495,12 @@ async function addHookCompanion(
   )
     throw new Error(
       `Companion MCP ${name} is outside the toolkit MCP directory`,
+    );
+  const distribution = await readDeclaration(directory, distributionFile);
+  rejectUnknownFields(distribution, ['targets']);
+  if (!enabledToolkitTargets(distribution.targets).includes(target))
+    throw new Error(
+      `Companion MCP ${name} is disabled for ${target} in ${distributionFile}`,
     );
   const definition = await readDeclaration(directory, 'mcp.yaml');
   rejectUnknownFields(definition, [

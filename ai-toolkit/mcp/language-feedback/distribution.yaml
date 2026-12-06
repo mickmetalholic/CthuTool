@@ -1,0 +1,7 @@
+targets:
+  chatgpt-desktop: true
+  chatgpt-web: false
+  antigravity: true
+  hermes: false
+  claude-3p: false
+  deepseek-harness: true

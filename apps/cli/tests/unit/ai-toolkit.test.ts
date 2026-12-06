@@ -57,6 +57,7 @@ const notionDeclaration = 'mcp/notion/distribution.yaml';
 const coachDirectory = 'hooks/language-coach';
 const coachDeclaration = `${coachDirectory}/distribution.yaml`;
 const feedbackDirectory = 'mcp/language-feedback';
+const feedbackDeclaration = `${feedbackDirectory}/distribution.yaml`;
 const fixtureAnkiUrl = 'https://anki.example.invalid/mcp';
 
 let home: string;
@@ -536,6 +537,7 @@ describe('Cthu AI Toolkit', () => {
   });
   test('plans each release without writing and applies target selections', async () => {
     const release = await readToolkitRelease(source);
+    expect(release.mcp.map(({ name }) => name)).toEqual(['anki', 'notion']);
     for (const target of toolkitTargets) {
       const plan = await planToolkitTarget(release, target, paths);
       const hasAnki = target !== 'chatgpt-web';
@@ -595,6 +597,27 @@ describe('Cthu AI Toolkit', () => {
         (skill) => skill.name,
       ),
     ).toEqual(['anki']);
+  });
+
+  test('requires companion MCP target declarations and honors disabled targets', async () => {
+    const fixture = await fixtureSource();
+    const declarationPath = join(fixture, feedbackDeclaration);
+    await json(declarationPath, {
+      targets: enabledTargets('antigravity', 'deepseek-harness'),
+    });
+    const release = await readToolkitRelease(fixture);
+    await expect(
+      planToolkitTarget(release, 'chatgpt-desktop', paths),
+    ).rejects.toThrow(
+      'Companion MCP language-feedback is disabled for chatgpt-desktop',
+    );
+    expect(
+      (await planToolkitTarget(release, 'antigravity', paths)).bindings,
+    ).toContain('language-feedback');
+    await json(declarationPath, { targets: { 'chatgpt-desktop': true } });
+    await expect(readToolkitRelease(fixture)).rejects.toThrow(
+      'missing: chatgpt-web',
+    );
   });
 
   test('plans a hook-only package and validates the coach declaration before writing', async () => {

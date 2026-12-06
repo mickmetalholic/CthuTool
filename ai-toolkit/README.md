@@ -34,3 +34,8 @@ targets:
 
 Each declaration must enable at least one target. The CLI rejects missing,
 unknown, or invalid target values while reading the release.
+
+`language-feedback` is a companion stdio MCP for the `language-coach` hook.
+It is packaged only when the hook selects it as `feedback` for a target and
+the MCP's own `distribution.yaml` enables that target. It is not distributed
+as a standalone MCP. Targets using `feedback: markdown` do not need it.
