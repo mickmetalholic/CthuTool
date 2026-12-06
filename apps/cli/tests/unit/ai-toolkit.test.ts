@@ -85,6 +85,20 @@ async function json(path: string, value: unknown) {
   await writeFile(path, JSON.stringify(value));
 }
 
+type TargetName = (typeof toolkitTargets)[number];
+
+function targetMatrix<T>(selected: Partial<Record<TargetName, T>>) {
+  return Object.fromEntries(
+    toolkitTargets.map((target) => [target, selected[target] ?? false]),
+  ) as Record<TargetName, T | false>;
+}
+
+function enabledTargets(...selected: TargetName[]) {
+  return targetMatrix(
+    Object.fromEntries(selected.map((target) => [target, true])),
+  );
+}
+
 async function fixtureSource() {
   const fixture = join(home, 'toolkit');
   await cp(source, fixture, { recursive: true });
@@ -93,7 +107,7 @@ async function fixtureSource() {
 
 async function desktopFixture() {
   const root = await fixtureSource();
-  const distribution = { targets: ['chatgpt-desktop'] };
+  const distribution = { targets: enabledTargets('chatgpt-desktop') };
   await json(join(root, 'skills/anki/distribution.yaml'), distribution);
   await json(join(root, mcpDeclaration), distribution);
   await rm(join(root, notionDeclaration));
@@ -116,7 +130,7 @@ async function fixtureSkill(root: string, name: string, declaration?: unknown) {
 async function portableFixture() {
   const root = await desktopFixture();
   await fixtureSkill(root, 'sample-skill', {
-    targets: toolkitTargets,
+    targets: enabledTargets(...toolkitTargets),
     resources: ['references/release.md'],
   });
   await mkdir(dirname(join(root, markerPath)), { recursive: true });
@@ -322,7 +336,7 @@ describe('Cthu AI Toolkit', () => {
     const fixture = await portableFixture();
     const release = await readToolkitRelease(fixture);
     const validator = await fixtureSkill(fixture, 'hermes-check', {
-      targets: ['hermes'],
+      targets: enabledTargets('hermes'),
       resources: ['missing.md'],
     });
     await writeFile(join(validator, 'missing.md'), 'Fixture');
@@ -425,7 +439,7 @@ describe('Cthu AI Toolkit', () => {
       const installedChatGpt = join(paths.state, 'results', 'chatgpt-web.json');
       const previousChatGpt = await readFile(installedChatGpt);
       await json(join(fixture, sampleDeclaration), {
-        targets: ['chatgpt-desktop'],
+        targets: enabledTargets('chatgpt-desktop'),
       });
       for (const options of [[], ['--dry-run']]) {
         await runCommand(command, {
@@ -563,8 +577,12 @@ describe('Cthu AI Toolkit', () => {
     expect(selectToolkitTargets('chatgpt')).toEqual(['chatgpt-web']);
     expect(() => selectToolkitTargets(undefined)).toThrow('Use --target');
     const fixture = await fixtureSource();
-    await fixtureSkill(fixture, 'zeta-chat', { targets: ['chatgpt-web'] });
-    await fixtureSkill(fixture, 'alpha-chat', { targets: ['chatgpt-web'] });
+    await fixtureSkill(fixture, 'zeta-chat', {
+      targets: enabledTargets('chatgpt-web'),
+    });
+    await fixtureSkill(fixture, 'alpha-chat', {
+      targets: enabledTargets('chatgpt-web'),
+    });
     await fixtureSkill(fixture, 'local-only');
     const subset = await readToolkitRelease(fixture);
     expect(
@@ -584,7 +602,7 @@ describe('Cthu AI Toolkit', () => {
     const declarationPath = join(fixture, coachDeclaration);
     const setup = {
       resources: ['coach.mjs'],
-      targets: { hermes: { feedback: 'markdown' } },
+      targets: targetMatrix({ hermes: { feedback: 'markdown' } }),
     };
     await rm(join(fixture, 'skills/anki/distribution.yaml'));
     await rm(join(fixture, mcpDeclaration));
@@ -622,7 +640,7 @@ describe('Cthu AI Toolkit', () => {
     ] as const) {
       await json(declarationPath, {
         ...setup,
-        targets: { [target]: { feedback } },
+        targets: targetMatrix({ [target]: { feedback } }),
       });
       await expect(
         planToolkitTarget(await readToolkitRelease(fixture), target, paths),
@@ -630,7 +648,28 @@ describe('Cthu AI Toolkit', () => {
     }
     await json(declarationPath, {
       ...setup,
-      targets: { nowhere: { feedback: 'markdown' } },
+      targets: { hermes: { feedback: 'markdown' } },
+    });
+    await expect(readToolkitRelease(fixture)).rejects.toThrow(
+      'missing: chatgpt-desktop',
+    );
+    await json(declarationPath, {
+      ...setup,
+      targets: targetMatrix({ hermes: true }),
+    });
+    await expect(readToolkitRelease(fixture)).rejects.toThrow(
+      'hermes must be a mapping',
+    );
+    await json(declarationPath, { ...setup, targets: targetMatrix({}) });
+    await expect(readToolkitRelease(fixture)).rejects.toThrow(
+      'targets must select at least one target',
+    );
+    await json(declarationPath, {
+      ...setup,
+      targets: {
+        ...setup.targets,
+        nowhere: { feedback: 'markdown' },
+      },
     });
     await expect(readToolkitRelease(fixture)).rejects.toThrow(
       'Unknown target: nowhere',
@@ -835,13 +874,21 @@ describe('Cthu AI Toolkit', () => {
     const fixture = await portableFixture();
     const declaration = join(fixture, sampleDeclaration);
     for (const [targets, message] of [
-      [['unknown'], 'Unknown target: unknown'],
       [
-        ['chatgpt-desktop', 'chatgpt-desktop'],
-        'duplicate entry: chatgpt-desktop',
+        { ...enabledTargets('chatgpt-desktop'), unknown: true },
+        'Unknown target: unknown',
       ],
-      [['chatgpt-desktop', 'codex'], 'duplicate entry: chatgpt-desktop'],
-      [[], 'targets must select at least one target'],
+      [
+        { ...enabledTargets('chatgpt-desktop'), codex: true },
+        'Unknown target: codex',
+      ],
+      [{ 'chatgpt-desktop': true }, 'missing: chatgpt-web'],
+      [
+        { ...enabledTargets('chatgpt-desktop'), 'chatgpt-web': 'yes' },
+        'chatgpt-web must be true or false',
+      ],
+      [enabledTargets(), 'targets must select at least one target'],
+      [['chatgpt-desktop'], 'targets must be a mapping'],
     ] as const) {
       await json(declaration, { targets });
       await expect(readToolkitRelease(fixture)).rejects.toThrow(message);
@@ -850,7 +897,14 @@ describe('Cthu AI Toolkit', () => {
     await expect(readToolkitRelease(fixture)).rejects.toThrow(
       'distribution.yaml:',
     );
-    await json(declaration, { targets: ['chatgpt-desktop'] });
+    await json(declaration, { targets: enabledTargets('chatgpt-desktop') });
+    await json(join(fixture, mcpDeclaration), { targets: { hermes: true } });
+    await expect(readToolkitRelease(fixture)).rejects.toThrow(
+      'missing: chatgpt-desktop',
+    );
+    await json(join(fixture, mcpDeclaration), {
+      targets: enabledTargets('chatgpt-desktop'),
+    });
     for (const legacy of [
       { skills: {}, targets: {} },
       { targets: { codex: { skills: [] } } },
@@ -875,7 +929,10 @@ describe('Cthu AI Toolkit', () => {
       [['../reference.md'], 'Invalid skill resource path'],
       [['distribution.yaml'], 'reserved for packaging metadata'],
     ] as const) {
-      await json(declaration, { targets: ['chatgpt-desktop'], resources });
+      await json(declaration, {
+        targets: enabledTargets('chatgpt-desktop'),
+        resources,
+      });
       await expect(
         planToolkitTarget(
           await readToolkitRelease(fixture),
@@ -885,7 +942,7 @@ describe('Cthu AI Toolkit', () => {
       ).rejects.toThrow(message);
     }
     await json(declaration, {
-      targets: ['chatgpt-desktop'],
+      targets: enabledTargets('chatgpt-desktop'),
       requires: ['anki-write'],
     });
     const release = await readToolkitRelease(fixture);
@@ -894,13 +951,15 @@ describe('Cthu AI Toolkit', () => {
     ).rejects.toThrow(
       'chatgpt-desktop has no anki-write binding for sample-skill',
     );
-    await json(join(fixture, mcpDeclaration), { targets: ['chatgpt-web'] });
+    await json(join(fixture, mcpDeclaration), {
+      targets: enabledTargets('chatgpt-web'),
+    });
     const unsupported = await readToolkitRelease(fixture);
     await expect(
       planToolkitTarget(unsupported, 'chatgpt-web', paths),
     ).rejects.toThrow('chatgpt-web binding adapter is unavailable for anki');
     await rm(join(fixture, mcpDeclaration));
-    await json(declaration, { targets: ['chatgpt-desktop'] });
+    await json(declaration, { targets: enabledTargets('chatgpt-desktop') });
     await rm(join(fixture, samplePath));
     await expect(
       planToolkitTarget(
@@ -1363,7 +1422,7 @@ describe('Cthu AI Toolkit', () => {
   test('stages exact removals for a verified previous private ChatGPT release', async () => {
     const fixture = await portableFixture();
     const departing = await fixtureSkill(fixture, 'departing', {
-      targets: ['chatgpt-web'],
+      targets: enabledTargets('chatgpt-web'),
       resources: ['notes.md'],
     });
     await writeFile(join(departing, 'notes.md'), 'Previously managed');
@@ -1391,7 +1450,7 @@ describe('Cthu AI Toolkit', () => {
     const receiptPath = join(paths.state, 'chatgpt-publication.json');
     await json(receiptPath, { ...receipt, archiveSha256: 'incorrect' });
     await json(join(departing, 'distribution.yaml'), {
-      targets: ['chatgpt-desktop'],
+      targets: enabledTargets('chatgpt-desktop'),
     });
     await rm(join(fixture, 'skills/anki/distribution.yaml'));
     await rm(join(fixture, mcpDeclaration));

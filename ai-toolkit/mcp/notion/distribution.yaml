@@ -1,1 +1,7 @@
-targets: [hermes, claude-3p]
+targets:
+  chatgpt-desktop: false
+  chatgpt-web: false
+  antigravity: false
+  hermes: true
+  claude-3p: true
+  deepseek-harness: false

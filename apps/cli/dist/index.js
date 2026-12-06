@@ -18059,6 +18059,16 @@ function strings(value, label) {
 function resolveToolkitTarget(name) {
   return toolkitTargets.find((candidate) => candidate === name || legacyToolkitTargets[candidate] === name);
 }
+function declaredTargets(value) {
+  const entries = requiredRecord(value, "targets");
+  const unknown = Object.keys(entries).filter((name) => !toolkitTargets.some((target) => target === name));
+  if (unknown.length)
+    throw new Error(`Unknown target: ${unknown.join(", ")}`);
+  const missing = toolkitTargets.filter((target) => !Object.hasOwn(entries, target));
+  if (missing.length)
+    throw new Error(`targets must declare every target; missing: ${missing.join(", ")}`);
+  return entries;
+}
 function selectToolkitTargets(value) {
   if (value === "all")
     return toolkitTargets;
@@ -18140,22 +18150,20 @@ async function readToolkitRelease(root) {
     }),
     readDeclaredComponents(sourceRoot, "hooks", async (name, directory, definition) => {
       rejectUnknownFields(definition, ["targets", "resources"]);
+      const declared = declaredTargets(definition.targets);
       const targets = {};
-      const entries = Object.entries(requiredRecord(definition.targets, "targets"));
-      if (!entries.length)
-        throw new Error("targets must select at least one target");
-      for (const [key, selection] of entries) {
-        const target = resolveToolkitTarget(key);
-        if (!target)
-          throw new Error(`Unknown target: ${key}`);
-        if (Object.hasOwn(targets, target))
-          throw new Error(`targets contains duplicate entry: ${target}`);
-        const config = requiredRecord(selection, key);
+      for (const target of toolkitTargets) {
+        const selection = declared[target];
+        if (selection === false)
+          continue;
+        const config = requiredRecord(selection, target);
         rejectUnknownFields(config, ["feedback"]);
         if (typeof config.feedback !== "string" || !identifier.test(config.feedback))
-          throw new Error(`${key} feedback must be markdown or a companion MCP ID`);
+          throw new Error(`${target} feedback must be markdown or a companion MCP ID`);
         targets[target] = config.feedback;
       }
+      if (!Object.keys(targets).length)
+        throw new Error("targets must select at least one target");
       return {
         name,
         directory,
@@ -18176,19 +18184,16 @@ async function readDeclaration(directory, file) {
 }
 async function readDistributions(sourceRoot, kind, read) {
   return readDeclaredComponents(sourceRoot, kind, (name, directory, definition) => {
-    const names = strings(definition.targets, "targets");
-    if (names.length === 0)
+    const declared = declaredTargets(definition.targets);
+    const targets = toolkitTargets.filter((target) => {
+      const selection = declared[target];
+      if (typeof selection !== "boolean")
+        throw new Error(`${target} must be true or false`);
+      return selection;
+    });
+    if (!targets.length)
       throw new Error("targets must select at least one target");
-    const targets = new Set;
-    for (const name2 of names) {
-      const target = resolveToolkitTarget(name2);
-      if (!target)
-        throw new Error(`Unknown target: ${name2}`);
-      if (targets.has(target))
-        throw new Error(`targets contains duplicate entry: ${target}`);
-      targets.add(target);
-    }
-    return read(name, directory, [...targets], definition);
+    return read(name, directory, targets, definition);
   });
 }
 async function readDeclaredComponents(sourceRoot, kind, read) {

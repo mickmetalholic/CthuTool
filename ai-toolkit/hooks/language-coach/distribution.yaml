@@ -2,6 +2,7 @@ resources: [coach.mjs]
 targets:
   chatgpt-desktop:
     feedback: language-feedback
+  chatgpt-web: false
   antigravity:
     feedback: language-feedback
   hermes:
