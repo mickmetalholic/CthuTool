@@ -59,6 +59,7 @@ describe('command discovery registry', () => {
 
     expect(bareHelpNames).toEqual([
       'agent',
+      'ai-toolkit',
       'codex',
       'completion',
       'dotfiles',
@@ -66,6 +67,18 @@ describe('command discovery registry', () => {
       'scripts',
       'source',
     ]);
+  });
+
+  test('AI Toolkit exposes distribution and status in completion', async () => {
+    await expect(
+      getCompletionCandidates({ rootCommand, words: ['ai-toolkit', ''] }),
+    ).resolves.toEqual(['distribute', 'status']);
+    await expect(
+      getCompletionCandidates({
+        rootCommand,
+        words: ['ai-toolkit', 'distribute', '--d'],
+      }),
+    ).resolves.toEqual(['--details', '--dry-run', '--dsh-profile']);
   });
 
   test('nested completion candidates match public child registrations', async () => {

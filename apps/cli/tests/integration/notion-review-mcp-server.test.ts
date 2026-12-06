@@ -8,13 +8,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { type Browser, chromium, type Page } from 'playwright';
 
 const plugin = new URL(
-  '../../../../codex/plugins/cthu-codex/',
+  '../../../../ai-toolkit/mcp/notion-review/',
   import.meta.url,
 );
-const serverPath = fileURLToPath(
-  new URL('scripts/notion-review-mcp-server.mjs', plugin),
-);
-const htmlPath = new URL('ui/notion-review/v1.html', plugin);
+const serverPath = fileURLToPath(new URL('server.mjs', plugin));
+const htmlPath = new URL('v1.html', plugin);
 const toolName = 'cthu_notion_review_present';
 const resourceUri = 'ui://cthu-notion-review/v1.html';
 const browserExecutable =
@@ -56,7 +54,7 @@ function loadServer() {
   return import(pathToFileURL(serverPath).href);
 }
 
-describe('CthuCodex notion review MCP server', () => {
+describe('Toolkit notion review MCP server', () => {
   test('stdio exposes a read-only renderer and the packaged MCP Apps resource', async () => {
     const child = Bun.spawn(['node', serverPath], {
       stdin: 'pipe',

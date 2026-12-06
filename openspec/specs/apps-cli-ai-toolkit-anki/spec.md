@@ -1,0 +1,99 @@
+# Cthu AI Toolkit Anki Specification
+
+## Purpose
+
+Connect users of Cthu AI Toolkit to the remote Anki collection and keep note operations coordinated with AnkiWeb synchronization.
+
+## Requirements
+
+### Requirement: Local Toolkit targets package the Anki binding and skill
+
+The Toolkit SHALL distribute the `anki` MCP and its companion skill to ChatGPT Desktop, Antigravity, Hermes, Claude Desktop 3P, and DeepSeek Harness. The MCP SHALL use the user's saved `mcp.anki.url` and expose its configured tool allowlist on each target. ChatGPT Desktop and Antigravity SHALL materialize the address in generated local MCP configuration. Hermes, Claude Desktop 3P, and DeepSeek Harness SHALL use a local stdio adapter that reads the address at runtime and enforces the allowlist for discovery and calls. Tracked Toolkit source, previews, routine output, receipts, and the ChatGPT Web package SHALL exclude the resolved address.
+
+#### Scenario: The ChatGPT Desktop plugin discovers its bundled Anki tools
+
+- **WHEN** an address is saved and `cthu-ai-toolkit-chatgpt-desktop` is installed in a ChatGPT Desktop profile without a user-level Anki MCP connection
+- **THEN** ChatGPT Desktop can load the plugin's `anki` skill and its bundled remote Anki tools at the configured endpoint
+- **AND** the plugin exposes the allowlisted connection, sync, query, note creation and editing, tag, and card move tools
+
+#### Scenario: The local address is missing
+
+- **WHEN** distribution or its preview plans the Anki MCP with an unset or invalid `mcp.anki.url`
+- **THEN** the CLI reports which key to set for each affected target and leaves that target's artifacts and installation untouched
+- **AND** the ChatGPT Web target has no Anki configuration dependency
+
+#### Scenario: The user changes the address
+
+- **WHEN** a user saves a different valid Anki URL
+- **THEN** a subsequent ChatGPT Desktop or Antigravity distribution writes the updated connection under the same plugin identity, even if the Toolkit version is unchanged
+- **AND** a fresh local Anki adapter session for Hermes, Claude Desktop 3P, or DeepSeek Harness reads the new address
+
+#### Scenario: Other targets and existing plugins retain their configuration
+
+- **WHEN** the Toolkit plans all targets or installs alongside existing plugins
+- **THEN** the `anki` skill and binding appear in the five local packages and are absent from ChatGPT Web
+- **AND** the configuration and installation of `cthu-codex`, `cthu-chat`, and the user-level `anki_shadowsnexus` connection remain intact
+
+### Requirement: Anki operations establish a synchronized starting point
+
+The `anki` skill SHALL check synchronization status before each user-requested collection operation and wait for any required normal synchronization before starting the operation.
+
+#### Scenario: The collection is current or can merge normally
+
+- **WHEN** a user asks the skill to query, create, or edit notes
+- **THEN** the skill first checks the synchronization status of the Toolkit's `anki` connection
+- **AND** it proceeds only if the collection is already current or a required normal sync has completed successfully
+
+#### Scenario: The synchronization preflight cannot complete
+
+- **WHEN** the status request fails, requests a full sync, or the normal sync fails or returns an unexpected full-sync result
+- **THEN** the skill reports the observed state and pauses before the requested collection operation
+- **AND** a known full-sync requirement is surfaced before requesting any synchronization that could replace either collection
+
+### Requirement: Anki writes are followed by immediate synchronization
+
+The `anki` skill SHALL resolve the deck, note type and fields before creating a note, and SHALL verify the note ID and current fields before editing. It SHALL initiate post-write synchronization immediately after each confirmed create or edit and report the write and sync outcomes separately when they differ.
+
+#### Scenario: A note is created or changed and synchronized
+
+- **WHEN** Anki confirms a requested create or field update
+- **THEN** the skill immediately performs the post-write synchronization, with the same check for a full-sync requirement
+- **AND** it waits for a final successful result before reporting the operation as synchronized and includes the affected note ID
+
+#### Scenario: Post-write synchronization fails or requires intervention
+
+- **WHEN** Anki confirms the write but the subsequent synchronization fails, cannot be verified, or requires a full sync
+- **THEN** the skill reports the note ID and the separate write and synchronization outcomes
+- **AND** a synchronization retry reuses the existing note and never repeats the create or edit
+
+#### Scenario: The write result is uncertain
+
+- **WHEN** an Anki write times out or returns an ambiguous result
+- **THEN** the skill checks the collection to resolve the note state before attempting another write
+- **AND** if the write is confirmed, the skill follows the same post-write synchronization path
+
+#### Scenario: A lookup completes without a note write
+
+- **WHEN** the user only asks to query or inspect Anki notes
+- **THEN** the skill returns the requested information after the preflight and performs no post-write synchronization
+
+### Requirement: Anki supports card queries and targeted organization
+
+The ChatGPT Desktop Anki allowlist SHALL include `find_cards`, `get_cards_info`, `cards_to_notes`, `are_due`, `are_suspended`, `get_all_tags`, `add_tags`, `remove_tags`, and `change_deck`. The Toolkit SHALL keep note, deck, media, and model-field deletion tools outside the allowlist. The skill SHALL apply its existing synchronization preflight to these operations and immediately synchronize confirmed tag writes and card moves.
+
+#### Scenario: Inspecting card and tag information
+
+- **WHEN** the user asks to find cards, inspect review status, or list tags
+- **THEN** the skill performs its synchronization preflight and returns the requested information without a post-write sync
+
+#### Scenario: Updating selected notes' tags
+
+- **WHEN** the user asks to add or remove specified tags from selected notes
+- **THEN** the skill checks synchronization, verifies the note IDs and current tags, and changes the requested tags while preserving unrelated tags
+- **AND** it immediately synchronizes a confirmed write and tracks the affected note IDs
+
+#### Scenario: Moving cards to an existing deck
+
+- **WHEN** the user asks to move selected cards to another deck
+- **THEN** the skill checks synchronization, verifies the card IDs and existing destination, and moves the selected cards
+- **AND** it immediately synchronizes a confirmed move and tracks the affected card IDs

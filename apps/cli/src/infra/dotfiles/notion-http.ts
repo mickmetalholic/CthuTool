@@ -72,7 +72,7 @@ export class NotionClient {
       } catch {
         throw new NotionError(
           'notion_transport',
-          'Notion request timed out or could not connect; credentials were preserved.',
+          'Notion request timed out or could not connect.',
         );
       }
       if (response.ok) {
@@ -116,7 +116,7 @@ export class NotionClient {
               : 'notion_response';
       throw new NotionError(
         code,
-        `Notion HTTP ${response.status} reading ${path.split('?')[0]}. ${code === 'notion_permission' ? 'Grant the integration read access to every configured data source.' : code === 'notion_auth_required' ? 'Run chc dotfiles notion auth or set NOTION_TOKEN.' : 'Retry after checking API availability.'}`,
+        `Notion HTTP ${response.status} reading ${path.split('?')[0]}. ${code === 'notion_permission' ? 'Grant the integration read access to every configured data source.' : code === 'notion_auth_required' ? 'Update NOTION_TOKEN in your environment and run the command again.' : 'Retry after checking API availability.'}`,
         response.status,
       );
     }

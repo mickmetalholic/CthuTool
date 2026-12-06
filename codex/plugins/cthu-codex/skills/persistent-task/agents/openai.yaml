@@ -1,7 +1,0 @@
-interface:
-  display_name: "Persistent Task"
-  short_description: "Complete execution phases with durable task state"
-  default_prompt: "Use $cthu-codex:persistent-task to clarify material choices upfront and finish authorized work through recovery and verification."
-
-policy:
-  allow_implicit_invocation: false

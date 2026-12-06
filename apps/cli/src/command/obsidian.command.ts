@@ -373,6 +373,21 @@ function mapServiceError(
   }
 }
 
+export const obsidianAgentsSetupCommand = defineCommand({
+  meta: {
+    name: 'setup',
+    description:
+      'Configure vault-local skill links and create missing Codex config with hooks disabled.',
+  },
+  args: commonArgs,
+  async run({ args }) {
+    const typedArgs = args as unknown as ObsidianArgs;
+    await runObservedObsidianSubcommand('setup', typedArgs, async (scope) => {
+      await runSetup(typedArgs, scope);
+    });
+  },
+});
+
 export const obsidianCommand = defineCommand({
   meta: {
     name: 'obsidian',
@@ -385,24 +400,7 @@ export const obsidianCommand = defineCommand({
         description: 'Manage the vault Agents source and agent skill links.',
       },
       subCommands: {
-        setup: defineCommand({
-          meta: {
-            name: 'setup',
-            description:
-              'Configure vault-local skill links and create missing Codex config with hooks disabled.',
-          },
-          args: commonArgs,
-          async run({ args }) {
-            const typedArgs = args as unknown as ObsidianArgs;
-            await runObservedObsidianSubcommand(
-              'setup',
-              typedArgs,
-              async (scope) => {
-                await runSetup(typedArgs, scope);
-              },
-            );
-          },
-        }),
+        setup: obsidianAgentsSetupCommand,
         status: defineCommand({
           meta: {
             name: 'status',

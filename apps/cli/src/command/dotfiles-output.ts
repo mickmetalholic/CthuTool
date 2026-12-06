@@ -57,9 +57,7 @@ export type DotfilesResults = {
   'config add': Awaited<ReturnType<typeof adoptFiles>>;
   'config diff': { output: string };
   'config apply': Awaited<ReturnType<typeof applyConfiguration>>;
-  'notion auth':
-    | { cleared: true; environmentStillActive: boolean }
-    | { authenticated: true; credentialSource: 'environment' | 'cache' };
+  'notion auth': { authenticated: true; credentialSource: 'environment' };
   'notion validate': {
     source: string;
     valid: boolean;
@@ -442,24 +440,12 @@ export function createDotfilesRenderer(
       next(['chc dotfiles config diff', 'mise install']);
       finish('chezmoi apply completed; check diff for any skipped files');
     },
-    'notion auth'(result) {
+    'notion auth'() {
       section('Notion credentials');
-      if ('cleared' in result) {
-        row('Cache', 'cleared');
-        if (result.environmentStillActive)
-          item('NOTION_TOKEN', 'still active in this environment', 'warning');
-        finish('Local credential cache cleared');
-      } else {
-        row(
-          'Token source',
-          result.credentialSource === 'environment'
-            ? 'NOTION_TOKEN environment variable'
-            : 'private local cache',
-        );
-        row('Access', 'software, toolsets and hosts verified');
-        next(['chc dotfiles notion diff']);
-        finish('Notion access verified');
-      }
+      row('Token source', 'NOTION_TOKEN environment variable');
+      row('Access', 'software, toolsets and hosts verified');
+      next(['chc dotfiles notion diff']);
+      finish('Notion access verified');
     },
     'notion validate'(result) {
       section('Published snapshot · offline');

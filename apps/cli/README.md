@@ -298,6 +298,186 @@ MOBI files, PDFs nested in ZIP/RAR archives, loose image directories,
 deduplication, metadata lookup, and library-specific naming are preprocessing
 or organization concerns outside this command.
 
+## User configuration
+
+Run `chc config` for a table of supported settings, their effective values, and
+where those values come from. The table includes unset settings and shows how
+to configure them. It reads the Dotfiles binding, Obsidian vault profiles,
+Agent settings, and Anki MCP address from their respective owners.
+
+```text
+chc config
+chc config list mcp
+chc config get mcp.anki.url
+chc config list --json
+```
+
+For settings managed by an existing workflow, use
+`chc config dotfiles bind --source <checkout> --host <id>`,
+`chc config obsidian setup --vault <path>`, or `chc config agent settings`.
+Use `chc config set agent.autostart true` to enable Agent autostart on supported
+systems. The original commands still work with the same settings. Use
+`chc source status` and `chc source use <selector>` to manage the CLI source.
+
+## Cthu AI Toolkit
+
+Cthu AI Toolkit distributes repository-owned skills as native plugins. Keep
+each skill under `ai-toolkit/skills/` with a `distribution.yaml` beside its
+`SKILL.md`. The declaration selects `targets` and can list packaged `resources`
+and logical binding names in `requires`. For an example, see the
+[Anki skill declaration](../../ai-toolkit/skills/anki/distribution.yaml).
+The directory is included only on the declared targets, and the declaration
+itself stays in the source. An empty target is skipped.
+
+[`toolkit.yaml`](../../ai-toolkit/toolkit.yaml) holds the release version and
+optional shared `icon` path. Use one square PNG, at least 128 × 128 and at most
+256 KiB. ChatGPT Desktop, ChatGPT Web, Antigravity, and DeepSeek Harness copy
+it into their packages and reference it in their respective manifests.
+Hermes and Claude Desktop 3P use their native default artwork.
+Each MCP server under `ai-toolkit/mcp/` has an `mcp.yaml` definition and a
+`distribution.yaml` target list. For example, the
+[Anki declaration](../../ai-toolkit/mcp/anki/distribution.yaml) selects the five
+non-web targets.
+Move centralized skill lists and MCP definitions into the respective component
+directories. Keep tool credentials in the target environment or account.
+
+```powershell
+chc ai-toolkit distribute --dry-run
+chc ai-toolkit distribute --dry-run --details
+chc ai-toolkit distribute
+chc ai-toolkit distribute --target claude-3p
+chc ai-toolkit status
+chc ai-toolkit status --details
+chc ai-toolkit status --json
+```
+
+Distribution defaults to all targets. Targets are `chatgpt-desktop`,
+`chatgpt-web`, `antigravity`, `hermes`, `claude-3p`, and `deepseek-harness`.
+Artifacts and per-target results live under `~/.cthutool/ai-toolkit/`.
+The distribution summary groups targets with no selected content. Use
+`distribute --details` for artifact and destination paths, or combine it with
+`--dry-run` to see the packaged file list. Retry one target by naming it explicitly.
+The status table shows the latest recorded result and version beside the
+contents selected by the current source release. Pending actions for the
+current release and recorded failures appear below the table. Use `--details`
+to see saved artifact and destination paths. The current release includes
+the Anki skill and MCP on ChatGPT Desktop, Antigravity, Hermes, Claude Desktop
+on 3P, and DeepSeek Harness.
+Targets with no package are skipped during distribution, and earlier installs
+and publications remain in place.
+
+- **ChatGPT Desktop** installs the local `cthu-ai-toolkit-chatgpt-desktop`
+  plugin from its own staging source.
+- **Hermes** installs a pinned commit from the toolkit's local Git staging
+  repository.
+- **Antigravity** validates the package with `agy`. A Windows directory rename
+  failure can fall back to the [documented global plugin directory](https://antigravity.google/docs/plugins#manual-plugin-installation).
+- **Claude 3P** distributes the same selected skills and MCP servers to Desktop
+  Chat/Cowork and local Code sessions. Desktop needs administrator access to
+  deploy into the Windows organization plugin directory. The CLI reports
+  pending sync after deployment. Code uses a local Toolkit marketplace under
+  `~/.cthutool/ai-toolkit/` and installs the plugin at user scope through the
+  `claude` CLI. A Claude account is not required when using a third-party
+  provider. Distribution and status show the two results separately; retry
+  with `--target claude-3p` if one surface is pending or fails. After verifying
+  a packaged skill in Claude Desktop, record the verified `version`,
+  `pluginId`, and a short confirmation as `marker` in
+  `~/.cthutool/ai-toolkit/claude-3p-sync.json`
+  so `status` can report the Desktop surface as installed. Code installation is
+  checked against `claude plugin list --json`; invocation still needs a Code
+  session.
+- **DeepSeek Harness** defaults to the `desktop` profile. Distribution stages
+  a tarball and uses the CLI bundled with Desktop to install or upgrade it.
+  If Desktop is running, fully quit it from the application menu or system
+  tray and rerun distribution. Reopen Desktop to load the result. Enable
+  the toolkit in **Plugins** if you previously disabled it. If the bundled
+  CLI is unavailable, you can import the staged tarball from **Plugins**.
+  For a CLI-managed profile, pass `--dsh-profile <name>` to use its native
+  installer.
+- **ChatGPT Web** stages a separate ZIP for the private account plugin.
+  Its manifest keeps the existing `cthu-ai-toolkit-chatgpt` ID so updates can
+  target the existing account plugin. Read its current release ID before each
+  update. Follow the [package and update contract](../../.agents/skills/chatgpt-plugin-exporter/references/packaging-and-upload.md).
+  For an update, `--json` can report `chatgptUpdate.deletePaths` from the previous
+  managed ZIP when its SHA-256 matches the publication receipt. Match the
+  reported plugin ID and previous release ID against the current Toolkit release
+  and verify the listed paths are present in its file inventory. Pass only the
+  verified paths to Plugin Creator as `delete_paths`, with that current release
+  ID as `expected_release_id`. If the receipt or ZIP is unavailable, recover
+  the previously published Toolkit source inventory before deciding which paths
+  to remove. Verify the removed paths and retained skills after the update.
+  Record `accountPluginId`, `releaseId`, and `url` from the publication, plus
+  `version` and `archiveSha256` from the CLI result, in
+  `~/.cthutool/ai-toolkit/chatgpt-publication.json` for `status` to correlate the
+  private release with the staged archive.
+
+To verify a distribution, start a fresh session in the target host and invoke
+one of the skills in the new package.
+
+### Anki in the Toolkit
+
+The `anki` skill and MCP use the current user's saved
+`mcp.anki.url` in `~/.cthutool/config.json`.
+
+```text
+chc config set mcp.anki.url <Anki-MCP-HTTPS-URL>
+chc ai-toolkit distribute --dry-run
+chc ai-toolkit distribute
+```
+
+If the address is missing, distribution reports the setting for the affected
+targets. ChatGPT Desktop and Antigravity put the address in local plugin
+configuration. Hermes, Claude Desktop 3P, and DeepSeek Harness use a bundled
+stdio adapter that reads the current user's saved address at runtime, so
+`node` must be on the host's PATH. All five expose the same allowlist.
+Invoke the Toolkit's `anki` skill in the target host to work with its bundled
+connection. ChatGPT Web has no Anki content in this release.
+
+The skill checks AnkiWeb sync status before each operation and waits for any
+required normal sync. After a confirmed change it immediately synchronizes
+again. A failed post-write sync is reported with the affected note or card
+IDs. A retry resumes synchronization for those IDs. A known full sync pauses
+for a decision about which collection to keep.
+
+### English coach
+
+`ai-toolkit/hooks/language-coach/distribution.yaml` selects the hosts and
+their feedback format. ChatGPT Desktop, Antigravity Desktop, and DeepSeek
+Harness include the same local `language-feedback` MCP and card. They fall
+back to Markdown if the card tool is unavailable. Hermes uses Markdown.
+The coach checks the latest user-authored English prose before the requested
+task. Chinese prompts, commands, and code-only prompts skip coaching.
+
+Run `chc ai-toolkit distribute --dry-run` to see each package's hooks. Use
+`chc ai-toolkit distribute --target <target>` to upgrade one coaching host.
+Open a fresh session after installation. In ChatGPT Desktop or the Codex CLI,
+review and trust the Toolkit hook using the host's hook controls. Check
+Antigravity's **Settings → Customizations → Hooks** if its hook is disabled.
+
+For Hermes, distribution registers a `pre_llm_call` shell hook that runs from
+the installed Toolkit. Run `hermes hooks list` to inspect the registration.
+A foreground `hermes chat` can prompt for consent for that command. For a
+gateway profile, grant consent to the specific command in the intended profile
+and start a fresh session. [Hermes shell-hook consent](https://hermes-agent.nousresearch.com/docs/user-guide/features/hooks#consent-model)
+
+For DeepSeek Harness Desktop, close the app before running
+`chc ai-toolkit distribute --target deepseek-harness`, then reopen it and
+start a fresh session. The Toolkit package brings its generic MCP Apps
+renderer and retains the existing Anki binding. If the previous
+`@dsh-local/coach-card` is installed, disable it in the profile for the
+acceptance session so that only one coach runs. Verify that English produces
+one card and a normal answer and that Chinese and code-only prompts stay
+quiet. Keep the old package and its saved feedback in
+`$DSH_HOME/english-coach/sessions.json` until acceptance is complete.
+Re-enable it and restore the previous Toolkit release for rollback.
+
+If a machine still has CthuCodex, disable its English hook during the cutover
+to avoid duplicate feedback. To pause coaching, disable the Toolkit hook
+through the host controls or remove its `pre_llm_call` entry in Hermes.
+Redistributing a previous Toolkit release restores its package. When rolling
+back to an installer that predates Hermes hook registration, also remove the
+Toolkit hook entry in the Hermes profile.
+
 ## Codex Skills and Plugins
 
 `chc codex` has two operations:
@@ -539,4 +719,4 @@ pnpm --filter @cthutool/cli typecheck
 
 ### Dotfiles
 
-`chc dotfiles init` binds a machine to an already published host. `env setup/doctor` manages software environment; `config add/diff/apply` reviews and applies home files; `notion auth/diff/pull/validate` manages direct API access and local plan snapshots. Setup, home apply and `mise install` are separate explicit steps. See [the dotfiles guide](../../docs/dotfiles/README.md) for standalone SSH bootstrap, existing-source migration, Token caching and first Notion alignment.
+`chc dotfiles init` binds a machine to an already published host. `env setup/doctor` manages the software environment. `config add/diff/apply` reviews and applies home files. `notion auth/diff/pull` reads `NOTION_TOKEN` from the environment for direct API access, and `notion validate` checks the local snapshot offline. Setup, home apply and `mise install` are separate explicit steps. See [the dotfiles guide](../../docs/dotfiles/README.md) for standalone SSH bootstrap, existing-source migration and first Notion alignment.

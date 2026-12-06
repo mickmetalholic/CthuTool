@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import {
-  chmod,
   cp,
   lstat,
   mkdir,
@@ -12,7 +11,10 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { credentialPath, ensureAuth } from '../../src/domain/dotfiles/auth';
+import {
+  requireNotionToken,
+  verifyNotionAccess,
+} from '../../src/domain/dotfiles/auth';
 import { diagnose, installEntry } from '../../src/domain/dotfiles/environment';
 import {
   assertCompatibleHost,
@@ -28,10 +30,7 @@ import {
   NotionClient,
   redactSecrets,
 } from '../../src/infra/dotfiles/notion-http';
-import {
-  privateRead,
-  privateWrite,
-} from '../../src/infra/dotfiles/private-store';
+import { privateWrite } from '../../src/infra/dotfiles/private-store';
 import {
   digest,
   GENERATED_FILES,
@@ -203,7 +202,7 @@ describe('published model and baseline plans', () => {
     if (k3s) expect((await installEntry(k3s, present)).status).toBe('manual');
   });
 });
-describe('Notion API, shared authentication and private cache', () => {
+describe('Notion API authentication and private storage', () => {
   test('bounded retries honor Retry-After and do not reflect request secrets', async () => {
     const config = await readSources(root);
     let count = 0;
@@ -301,122 +300,39 @@ describe('Notion API, shared authentication and private cache', () => {
     );
     await expect(failure.pages('source')).rejects.toThrow('403');
   });
-  test('cache uses 0700/0600, rejects links; replacement failure preserves old cache', async () => {
+  test('private writes restrict access and reject linked storage', async () => {
     const { s } = await testSystem();
-    const path = credentialPath(s);
+    const directory = join(s.home, '.cthutool/state/private');
+    const path = join(directory, 'record.json');
     await privateWrite(path, 'old', s);
-    expect((await lstat(path)).mode & 0o777).toBe(0o600);
-    expect(
-      (await lstat(join(s.home, '.cthutool/credentials'))).mode & 0o777,
-    ).toBe(0o700);
+    if (process.platform !== 'win32') {
+      expect((await lstat(path)).mode & 0o777).toBe(0o600);
+      expect((await lstat(directory)).mode & 0o777).toBe(0o700);
+    }
     await rm(path);
     await symlink(join(s.home, 'elsewhere'), path);
     await expect(privateWrite(path, 'secret', s)).rejects.toThrow('linked');
-    await rm(path);
-    await privateWrite(path, 'old', s);
-    await chmod(join(s.home, '.cthutool/credentials'), 0o755);
-    await expect(privateRead(path, s)).rejects.toThrow('permissions');
   });
-  test('auth can clear an unsafe cache or linked leaf without reading it or contacting Notion', async () => {
+
+  test('Notion uses only the environment and verifies access without persisting a Token', async () => {
     const { s } = await testSystem();
-    const path = credentialPath(s);
-    const clear = () =>
-      ensureAuth({
-        system: s,
-        source: async () => {
-          throw new Error('Clear must not resolve a source');
-        },
-        interactive: true,
-        manage: true,
-        env: '',
-        interaction: {
-          hiddenToken: async () => {
-            throw new Error('Clear must not prompt for a Token');
-          },
-          chooseAuth: async () => 'clear',
-        },
-      });
-    await privateWrite(path, 'invalid-cache', s);
-    await chmod(path, 0o644);
-    expect(await clear()).toEqual({
-      cleared: true,
-      environmentStillActive: false,
-    });
-    expect(await privateRead(path, s)).toBeUndefined();
-    const target = join(s.home, 'preserved-file');
-    await writeFile(target, 'preserve');
-    await symlink(target, path);
-    expect((await clear()).cleared).toBe(true);
-    expect(await readFile(target, 'utf8')).toBe('preserve');
-    expect(await privateRead(path, s)).toBeUndefined();
-  });
-  test('env wins without persistence, entered token verifies every source before save; missing noninteractive never prompts', async () => {
-    const { s } = await testSystem();
-    let prompts = 0;
-    const interaction = {
-      hiddenToken: async () => {
-        prompts++;
-        return 'new-fake-token';
-      },
-      chooseAuth: async () => 'reuse' as const,
-    };
-    const urls: string[] = [];
-    s.fetch = async (url) => {
-      urls.push(String(url));
+    const legacyPath = join(s.home, '.cthutool/credentials/notion.json');
+    await mkdir(join(s.home, '.cthutool/credentials'), { recursive: true });
+    const legacy = JSON.stringify({ version: 1, token: 'legacy-fake-token' });
+    await writeFile(legacyPath, legacy);
+
+    s.environment = { NOTION_TOKEN: ' ' };
+    expect(() => requireNotionToken(s)).toThrow('Set NOTION_TOKEN');
+
+    s.environment.NOTION_TOKEN = 'env-fake-token';
+    const headers: (string | null)[] = [];
+    s.fetch = async (_url, init) => {
+      headers.push(new Headers(init?.headers).get('authorization'));
       return Response.json({ properties: {} });
     };
-    await ensureAuth({
-      system: s,
-      source: async () => root,
-      interactive: false,
-      interaction,
-      env: 'env-fake-token',
-    });
-    expect(urls).toHaveLength(4);
-    expect(await privateRead(credentialPath(s), s)).toBeUndefined();
-    await expect(
-      ensureAuth({
-        system: s,
-        source: async () => root,
-        interactive: false,
-        interaction,
-        env: '',
-      }),
-    ).rejects.toThrow('Token missing');
-    expect(prompts).toBe(0);
-    await ensureAuth({
-      system: s,
-      source: async () => root,
-      interactive: true,
-      interaction,
-      env: '',
-    });
-    expect(prompts).toBe(1);
-    const old = await readFile(credentialPath(s), 'utf8');
-    s.fetch = async () =>
-      new Response('reflected new-fake-token', { status: 403 });
-    await expect(
-      ensureAuth({
-        system: s,
-        source: async () => root,
-        interactive: true,
-        interaction: { ...interaction, chooseAuth: async () => 'replace' },
-        manage: true,
-        env: '',
-      }),
-    ).rejects.toThrow('403');
-    expect(await readFile(credentialPath(s), 'utf8')).toBe(old);
-    await ensureAuth({
-      system: s,
-      source: async () => {
-        throw new Error('No source needed');
-      },
-      interactive: true,
-      interaction: { ...interaction, chooseAuth: async () => 'clear' },
-      manage: true,
-      env: '',
-    });
-    expect(await privateRead(credentialPath(s), s)).toBeUndefined();
+    await verifyNotionAccess(s, root, requireNotionToken(s));
+    expect(headers).toEqual(Array(4).fill('Bearer env-fake-token'));
+    expect(await readFile(legacyPath, 'utf8')).toBe(legacy);
   });
 });
 describe('lossless normalization and recoverable publication', () => {
@@ -519,19 +435,19 @@ describe('lossless normalization and recoverable publication', () => {
   });
 });
 
-test('private cache replacement fault leaves the previous Token and no temporary file', async () => {
+test('private write failure preserves the previous state and leaves no temporary file', async () => {
   const { s } = await testSystem();
-  const path = credentialPath(s);
+  const path = join(s.home, '.cthutool/state/private/record.json');
   await privateWrite(path, 'old-value', s);
   await expect(
     privateWrite(path, 'new-value', s, async () => {
       throw new Error('Injected rename failure');
     }),
   ).rejects.toThrow('Injected');
-  expect(await privateRead(path, s)).toBe('old-value');
+  expect(await readFile(path, 'utf8')).toBe('old-value');
   const { readdir } = await import('node:fs/promises');
-  expect(await readdir(join(s.home, '.cthutool/credentials'))).toEqual([
-    'notion.json',
+  expect(await readdir(join(s.home, '.cthutool/state/private'))).toEqual([
+    'record.json',
   ]);
 });
 test('interrupted generation recovery is local, and refuses later user edits without losing materials', async () => {
@@ -640,46 +556,20 @@ test('platform dispatch covers declarative managers, external owners and trusted
   }
 });
 
-test('cached 401 offers one replacement; repeated rejection preserves cache; environment failure never falls back', async () => {
+test('a rejected environment Token gives an actionable error without retrying', async () => {
   const { s } = await testSystem();
-  await privateWrite(
-    credentialPath(s),
-    JSON.stringify({ version: 1, token: 'old-fake-token' }),
-    s,
-  );
-  const old = await readFile(credentialPath(s), 'utf8');
-  let prompts = 0;
-  s.fetch = async () => new Response('', { status: 401 });
-  const interaction = {
-    hiddenToken: async () => {
-      prompts++;
-      return 'new-fake-token';
-    },
-    chooseAuth: async () => 'reuse' as const,
+  s.environment = { NOTION_TOKEN: 'rejected-fake-token' };
+  let requests = 0;
+  s.fetch = async () => {
+    requests++;
+    return new Response('rejected-fake-token', { status: 401 });
   };
   await expect(
-    ensureAuth({
-      system: s,
-      source: async () => root,
-      interactive: true,
-      interaction,
-      env: '',
-    }),
-  ).rejects.toThrow('401');
-  expect(prompts).toBe(1);
-  expect(await readFile(credentialPath(s), 'utf8')).toBe(old);
-  prompts = 0;
-  await expect(
-    ensureAuth({
-      system: s,
-      source: async () => root,
-      interactive: true,
-      interaction,
-      env: 'environment-fake-token',
-    }),
-  ).rejects.toThrow('401');
-  expect(prompts).toBe(0);
+    verifyNotionAccess(s, root, requireNotionToken(s)),
+  ).rejects.toThrow('Update NOTION_TOKEN');
+  expect(requests).toBe(1);
 });
+
 test('direct API fixture → diff → gated pull → offline validate → expanded host plan', async () => {
   const { runCommand } = await import('citty');
   const { spyOn } = await import('bun:test');
@@ -717,20 +607,10 @@ test('direct API fixture → diff → gated pull → offline validate → expand
     }
     throw new Error('Unexpected API request');
   };
-  await privateWrite(
-    credentialPath(s),
-    JSON.stringify({ version: 1, token: 'fixture-api-token' }),
-    s,
-  );
+  s.environment = { ...s.environment, NOTION_TOKEN: 'fixture-api-token' };
   const command = createDotfilesCommand({
     system: s,
     isTty: () => false,
-    auth: {
-      hiddenToken: async () => {
-        throw new Error('Must not prompt');
-      },
-      chooseAuth: async () => undefined,
-    },
   });
   async function invoke(args: string[]) {
     let output = '';
@@ -1006,10 +886,10 @@ test('init tooling reports the selected installer before a failed installation',
     process.env.PATH = previous;
   }
 });
-test('Windows ACL failure stops credential replacement before any new secret is written', async () => {
+test('Windows ACL failure stops a private write before any new state is written', async () => {
   const { s, calls } = await testSystem();
-  const path = credentialPath(s);
-  await privateWrite(path, 'previous-cache', s);
+  const path = join(s.home, '.cthutool/state/private/record.json');
+  await privateWrite(path, 'previous-state', s);
   s.os = 'windows';
   s.run = async (command, args) => {
     calls.push({ command, args });
@@ -1018,7 +898,7 @@ test('Windows ACL failure stops credential replacement before any new secret is 
   await expect(privateWrite(path, 'new-secret', s)).rejects.toThrow(
     'ACL denied',
   );
-  expect(await readFile(path, 'utf8')).toBe('previous-cache');
+  expect(await readFile(path, 'utf8')).toBe('previous-state');
   expect(calls[0].args.join(' ')).toContain('SetAccessRuleProtection');
   expect(calls[0].args.join(' ')).not.toContain('new-secret');
 });

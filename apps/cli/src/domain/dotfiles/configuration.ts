@@ -87,7 +87,7 @@ export async function saveBinding(
     host?: string;
     migrateFrom?: string;
     interactive: boolean;
-    interaction: ConfigInteraction;
+    interaction?: ConfigInteraction;
     catalog: Catalog;
   },
 ) {
@@ -95,7 +95,7 @@ export async function saveBinding(
   let host =
     input.host ??
     (old.host && input.catalog.hosts[old.host] ? old.host : undefined);
-  if (!host && input.interactive)
+  if (!host && input.interactive && input.interaction)
     host = await input.interaction.selectHost(
       Object.keys(input.catalog.hosts).filter((id) => {
         try {

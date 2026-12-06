@@ -20,18 +20,8 @@ chc codex install
 ```
 
 After install, start a new Codex thread or restart Codex so the bundled MCP
-servers are loaded. In a fresh thread, use `/mcp` to verify that `anki`,
-`language-feedback`, and `notion-review` are available.
-
-## CthuTool CLI Skill
-
-Use `$cthutool-cli` to operate or troubleshoot the installed `chc` CLI.
-The automatically discoverable skill covers source selection/update, Agent
-lifecycle, Codex skills/plugins, Obsidian agent links, bundled scripts, and
-PowerShell/zsh completion. It uses live command help, JSON/non-interactive
-operations where supported, and verification appropriate to the user's target.
-Its workflow reference is bundled, so it works outside a CthuTool checkout.
-After installing the updated plugin, start a fresh Codex thread to discover it.
+servers are loaded. In a fresh thread, use `/mcp` to verify that `anki` and
+`language-feedback` are available.
 
 ## Language Feedback UI
 
@@ -69,46 +59,11 @@ call a model, load remote assets, send feedback over the network, persist
 history or preferences, record telemetry, or mutate Anki. Copying uses only the
 host's local clipboard capability when the user activates the control.
 
-## Notion Libraries
+## Migrated Notion workflows
 
-Use `$notion-manage` explicitly to query, create, update, or reversibly remove
-records in twelve personal Notion libraries: books, channels, comics, music releases,
-movies, dramas, games, knowledge, documentaries, animation, apps, and belongings inventory.
-
-The entry point contains common CRUD rules and a library index. It reads only the
-relevant `references/<library>.md`; Classical Work matching and music resolver notes
-are loaded only when needed. People & Organizations is a shared relation reference;
-authorized creation applies the person/band template and verifies its icon. Each reference retains its schema hints, identity rules,
-and template/icon conventions. Belongings Inventory additionally protects the
-self-referential storage/container relationships and user-recorded purchase values.
-Live schema remains authoritative.
-
-Creation uses available templates, verifies icons, and returns images for manual
-addition. Clear requests authorize scoped operations; ambiguous destinations are
-clarified. Implicit invocation is disabled. The former eleven `notion-manage-*`
-entry points are replaced by this one skill, as are the earlier maintenance/add-only
-entries. The optional music resolver remains skill-local.
-
-## Notion Review Panel
-
-`$notion-review-notes` opens an inline panel on MCP Apps hosts. Select a
-category and a note, then submit the recall result. At stage 6 the panel offers
-archiving or another review in 90 days. Each submission returns to the chat,
-where the skill verifies the Notion write and returns a refreshed panel.
-The numbered text flow works on hosts without the panel.
-
-The bundled server uses stdio in Codex. For a remote MCP host, use:
-
-```bash
-node codex/plugins/cthu-codex/scripts/notion-review-mcp-server.mjs --http
-```
-
-The stateless HTTP endpoint is `/mcp` on `127.0.0.1:8787` by default.
-Set `CTHU_REVIEW_HOST` and `CTHU_REVIEW_PORT` for a managed deployment behind
-HTTPS. `CTHU_REVIEW_ALLOWED_ORIGINS` accepts a comma-separated origin list and
-defaults to `https://chatgpt.com`. The server renders supplied review metadata
-without storing it or connecting to Notion. Serving it in ChatGPT web requires
-connecting a hosted endpoint to the web plugin alongside its existing Notion app.
+`notion-manage`, `notion-review-notes`, `english-story-retelling`, and the review
+panel now belong to `ai-toolkit`. Use `chc ai-toolkit distribute` for supported
+targets. CthuCodex no longer bundles those skills or the panel MCP.
 
 ## Source Boundary
 

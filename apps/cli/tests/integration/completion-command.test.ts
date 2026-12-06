@@ -141,8 +141,10 @@ describe('shell completion command', () => {
 
     expect(lines((await runCli(['__complete', ''])).out)).toEqual([
       'agent',
+      'ai-toolkit',
       'codex',
       'completion',
+      'config',
       'dotfiles',
       'obsidian',
       'scripts',
@@ -151,6 +153,7 @@ describe('shell completion command', () => {
     expect(lines((await runCli(['__complete', 'co'])).out)).toEqual([
       'codex',
       'completion',
+      'config',
     ]);
     expect(lines((await runCli(['__complete', 'opencode', ''])).out)).toEqual(
       [],

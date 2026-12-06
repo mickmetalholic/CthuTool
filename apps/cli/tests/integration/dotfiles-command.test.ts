@@ -94,13 +94,6 @@ test('bare groups/help/completion and offline validate work from another cwd wit
   );
   expect(dry.code).toBe(0);
   expect(JSON.parse(dry.stdout).result.dryRun).toBe(true);
-  const missing = await cli(
-    ['dotfiles', 'notion', 'diff', '--source', root, '--json'],
-    home,
-  );
-  expect(missing.code).not.toBe(0);
-  expect(JSON.parse(missing.stdout).error.code).toBe('notion_auth_required');
-  expect(missing.stdout.trim().split('\n')).toHaveLength(1);
   for (const obsolete of [
     '--snapshot=x',
     '--direct-api',
@@ -117,6 +110,21 @@ test('bare groups/help/completion and offline validate work from another cwd wit
   expect(complete.stdout).toContain('notion');
   const { readdir } = await import('node:fs/promises');
   expect(await readdir(home)).toEqual([]);
+});
+test('each Notion API command reports a missing NOTION_TOKEN without prompting', async () => {
+  const home = await temporary();
+  for (const command of ['auth', 'diff', 'pull']) {
+    const missing = await cli(
+      ['dotfiles', 'notion', command, '--source', root, '--json'],
+      home,
+    );
+    expect(missing.code).not.toBe(0);
+    expect(JSON.parse(missing.stdout).error).toMatchObject({
+      code: 'notion_auth_required',
+      message: expect.stringContaining('Set NOTION_TOKEN'),
+    });
+    expect(missing.stdout.trim().split('\n')).toHaveLength(1);
+  }
 });
 // Optional real renderer: CI can provide a verified temporary binary. Never install a tool globally.
 const binary = process.env.CHC_TEST_CHEZMOI;

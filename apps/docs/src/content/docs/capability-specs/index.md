@@ -31,6 +31,26 @@ The list between the markers is checked by `pnpm --filter @cthutool/docs check:o
 - `apps-cli-agent-contract`
 - `apps-cli-agent-lifecycle`
 - `apps-cli-ai-tooling-standardization`
+- `apps-cli-ai-toolkit-anki`
+- `apps-cli-ai-toolkit-english-expression-skill`
+- `apps-cli-ai-toolkit-japanese-card-skill`
+- `apps-cli-ai-toolkit-cli-skill`
+- `apps-cli-ai-toolkit-distribution`
+- `apps-cli-ai-toolkit-language-coach`
+- `apps-cli-ai-toolkit-notion-album-skill`
+- `apps-cli-ai-toolkit-notion-animation-library-skill`
+- `apps-cli-ai-toolkit-notion-app-vault-skill`
+- `apps-cli-ai-toolkit-notion-book-library-skill`
+- `apps-cli-ai-toolkit-notion-channel-skill`
+- `apps-cli-ai-toolkit-notion-comic-library-skill`
+- `apps-cli-ai-toolkit-notion-documentary-library-skill`
+- `apps-cli-ai-toolkit-notion-drama-library-skill`
+- `apps-cli-ai-toolkit-notion-game-library-skill`
+- `apps-cli-ai-toolkit-notion-knowledge-skill`
+- `apps-cli-ai-toolkit-notion-management`
+- `apps-cli-ai-toolkit-notion-movie-library-skill`
+- `apps-cli-ai-toolkit-notion-people-reference`
+- `apps-cli-ai-toolkit-notion-review-panel`
 - `apps-cli-bundled-script-execution`
 - `apps-cli-codex-config`
 - `apps-cli-codex-plugin-management`
@@ -39,6 +59,12 @@ The list between the markers is checked by `pnpm --filter @cthutool/docs check:o
 - `apps-cli-command-discovery`
 - `apps-cli-cross-agent-skill-absorption`
 - `apps-cli-distribution-ci`
+- `apps-cli-dotfiles-host-binding`
+- `apps-cli-dotfiles-notion-credentials`
+- `apps-cli-dotfiles-notion-sync`
+- `apps-cli-dotfiles-runtime`
+- `apps-cli-global-config`
+- `apps-cli-machine-bootstrap`
 - `apps-cli-observability`
 - `apps-cli-obsidian-agents-link`
 - `apps-cli-self-installation`
@@ -55,25 +81,7 @@ The list between the markers is checked by `pnpm --filter @cthutool/docs check:o
 ## Codex Plugins
 
 - `codex-plugins-cthu-codex-anki-mcp`
-- `codex-plugins-cthu-codex-cli-skill`
-- `codex-plugins-cthu-codex-english-expression-skill`
-- `codex-plugins-cthu-codex-japanese-sentence-skill`
-- `codex-plugins-cthu-codex-japanese-vocabulary-skill`
 - `codex-plugins-cthu-codex-language-coach`
-- `codex-plugins-cthu-codex-notion-album-skill`
-- `codex-plugins-cthu-codex-notion-animation-library-skill`
-- `codex-plugins-cthu-codex-notion-app-vault-skill`
-- `codex-plugins-cthu-codex-notion-book-library-skill`
-- `codex-plugins-cthu-codex-notion-channel-skill`
-- `codex-plugins-cthu-codex-notion-comic-library-skill`
-- `codex-plugins-cthu-codex-notion-documentary-library-skill`
-- `codex-plugins-cthu-codex-notion-drama-library-skill`
-- `codex-plugins-cthu-codex-notion-game-library-skill`
-- `codex-plugins-cthu-codex-notion-knowledge-skill`
-- `codex-plugins-cthu-codex-notion-management`
-- `codex-plugins-cthu-codex-notion-movie-library-skill`
-- `codex-plugins-cthu-codex-notion-people-reference`
-- `codex-plugins-cthu-codex-persistent-task`
 - `codex-plugins-cthu-codex-skill-promoter`
 
 ## Packages

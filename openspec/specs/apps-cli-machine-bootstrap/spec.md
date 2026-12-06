@@ -48,7 +48,7 @@ Bootstrap SHALL clone `git@github.com:mickmetalholic/CthuTool.git` to `~/Documen
 - **THEN** bootstrap preserves them and does not reset or silently pull over them
 
 ### Requirement: CLI installation uses the chosen checkout and committed bundle
-Bootstrap SHALL install/link `chc` from the chosen checkout's committed distribution and make it usable under Node 24, including in a new terminal. It SHALL use that actual checkout for future default source updates, rather than cloning another hidden copy. Home files, Token cache, and user configuration MUST NOT become root-owned as a side effect of prerequisite installation.
+Bootstrap SHALL install/link `chc` from the chosen checkout's committed distribution and make it usable under Node 24, including in a new terminal. It SHALL use that actual checkout for future default source updates, rather than cloning another hidden copy. Home files and user configuration MUST NOT become root-owned as a side effect of prerequisite installation.
 
 #### Scenario: Installing from the default Documents checkout
 - **WHEN** prerequisites and the SSH checkout are ready
@@ -56,7 +56,7 @@ Bootstrap SHALL install/link `chc` from the chosen checkout's committed distribu
 - **AND** `chc source status` identifies that checkout and its SSH remote
 
 ### Requirement: Onboarding delegates authentication and binding to TypeScript
-After installing `chc`, bootstrap SHALL invoke the shared authentication flow through `chc dotfiles notion auth`, then dotfiles init for host binding and existing-configuration reconciliation. It SHALL NOT invoke a separate binding command or overwrite unresolved existing home files. It SHALL NOT implement a separate shell Token cache or software-plan editor. It SHALL NOT automatically pull Notion snapshots, install the host's software set, apply home configuration, or install mise runtimes.
+After installing `chc`, bootstrap SHALL use `chc dotfiles notion auth` to verify the environment's `NOTION_TOKEN`, then run dotfiles init for host binding and existing-configuration reconciliation. It SHALL NOT invoke a separate binding command or overwrite unresolved existing home files. It SHALL NOT implement a separate shell Token cache or software-plan editor. It SHALL NOT automatically pull Notion snapshots, install the host's software set, apply home configuration, or install mise runtimes.
 
 #### Scenario: Completing initial binding
 - **WHEN** the user completes authentication and selects a published compatible host
@@ -64,9 +64,9 @@ After installing `chc`, bootstrap SHALL invoke the shared authentication flow th
 - **AND** no package setup or home apply runs
 
 ### Requirement: Bootstrap is resumable and reports incomplete onboarding
-Each stage SHALL recognize completed work safely. Authentication cancellation, API failure, or binding failure after CLI installation MUST preserve the installed prerequisites and checkout, report onboarding as incomplete, and provide commands to resume the failed stage. Noninteractive mode SHALL require explicit inputs or existing state for all otherwise interactive stages.
+Each stage SHALL recognize completed work safely. Authentication, API, or binding failure after CLI installation MUST preserve the installed prerequisites and checkout, report onboarding as incomplete, and provide commands to resume the failed stage. Noninteractive mode SHALL require explicit inputs or existing state for all otherwise interactive stages.
 
-#### Scenario: Token entry is cancelled after installation
-- **WHEN** the user cancels the shared authentication prompt
+#### Scenario: NOTION_TOKEN is missing after installation
+- **WHEN** bootstrap invokes auth without `NOTION_TOKEN` in the environment
 - **THEN** Git, Node, the SSH checkout, and chc remain available
-- **AND** bootstrap reports the auth/init commands needed to resume without claiming completion
+- **AND** the user is prompted to set the environment variable and given the auth/init commands needed to resume

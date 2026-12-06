@@ -1,0 +1,1918 @@
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { once } from 'node:events';
+import {
+  access,
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  stat,
+  utimes,
+  writeFile,
+} from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join } from 'node:path';
+import { createInterface } from 'node:readline';
+import { runCommand } from 'citty';
+import { strFromU8, unzipSync } from 'fflate';
+import { parse as parseToml } from 'smol-toml';
+import { parse as parseYaml } from 'yaml';
+import { createAiToolkitCommand } from '../../src/command/ai-toolkit.command';
+import {
+  formatToolkitStatus,
+  withToolkitProgress,
+} from '../../src/command/ai-toolkit-output';
+import {
+  chatgptToolkitArchivePath,
+  planToolkitTarget,
+  readToolkitRelease,
+  selectToolkitTargets,
+  type ToolkitPaths,
+  toolkitIconPath,
+  toolkitTargets,
+} from '../../src/domain/ai-toolkit';
+import {
+  buildToolkitPackage,
+  claudeCodePluginDirectory,
+  toolkitMcpBridgeFile,
+} from '../../src/domain/ai-toolkit-package';
+import {
+  chcConfigPath,
+  updateAnkiUrl,
+} from '../../src/domain/chc-config-store';
+import { configureHermesToolkitMcp } from '../../src/infra/ai-toolkit-hermes-mcp';
+import { installToolkitTarget } from '../../src/infra/ai-toolkit-installers';
+import { processOutput } from '../../src/runtime/output';
+import { displayWidth } from '../../src/runtime/terminal-text';
+
+const source = join(import.meta.dir, '../../../../ai-toolkit');
+const samplePath = 'skills/sample-skill/SKILL.md';
+const markerPath = 'skills/sample-skill/references/release.md';
+const sampleDeclaration = 'skills/sample-skill/distribution.yaml';
+const mcpDeclaration = 'mcp/anki/distribution.yaml';
+const notionDeclaration = 'mcp/notion/distribution.yaml';
+const coachDirectory = 'hooks/language-coach';
+const coachDeclaration = `${coachDirectory}/distribution.yaml`;
+const feedbackDirectory = 'mcp/language-feedback';
+const feedbackDeclaration = `${feedbackDirectory}/distribution.yaml`;
+const fixtureAnkiUrl = 'https://anki.example.invalid/mcp';
+
+let home: string;
+let paths: ToolkitPaths;
+let savedHermesHome: string | undefined;
+beforeEach(async () => {
+  home = await mkdtemp(join(tmpdir(), 'cthu-toolkit-test-'));
+  savedHermesHome = process.env.HERMES_HOME;
+  process.env.HERMES_HOME = join(home, '.hermes');
+  paths = {
+    home,
+    state: join(home, 'state'),
+    claudeRoot: join(home, 'Claude', 'org-plugins'),
+    dshProfile: 'desktop',
+  };
+  await updateAnkiUrl(home, fixtureAnkiUrl);
+});
+afterEach(async () => {
+  if (savedHermesHome === undefined) delete process.env.HERMES_HOME;
+  else process.env.HERMES_HOME = savedHermesHome;
+  await rm(home, { recursive: true, force: true });
+});
+
+async function json(path: string, value: unknown) {
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, JSON.stringify(value));
+}
+
+type TargetName = (typeof toolkitTargets)[number];
+
+function targetMatrix<T>(selected: Partial<Record<TargetName, T>>) {
+  return Object.fromEntries(
+    toolkitTargets.map((target) => [target, selected[target] ?? false]),
+  ) as Record<TargetName, T | false>;
+}
+
+function enabledTargets(...selected: TargetName[]) {
+  return targetMatrix(
+    Object.fromEntries(selected.map((target) => [target, true])),
+  );
+}
+
+async function fixtureSource() {
+  const fixture = join(home, 'toolkit');
+  await cp(source, fixture, { recursive: true });
+  for (const name of [
+    'anki-create-english-expression-card',
+    'anki-create-japanese-card',
+    'cthutool-cli',
+    'english-story-retelling',
+    'notion-manage',
+    'notion-review-notes',
+  ])
+    await rm(join(fixture, 'skills', name), { recursive: true });
+  await rm(join(fixture, 'mcp/notion-review'), { recursive: true });
+  return fixture;
+}
+
+async function desktopFixture() {
+  const root = await fixtureSource();
+  const distribution = { targets: enabledTargets('chatgpt-desktop') };
+  await json(join(root, 'skills/anki/distribution.yaml'), distribution);
+  await json(join(root, mcpDeclaration), distribution);
+  await rm(join(root, notionDeclaration));
+  await rm(join(root, coachDeclaration));
+  return root;
+}
+
+async function fixtureSkill(root: string, name: string, declaration?: unknown) {
+  const directory = join(root, 'skills', name);
+  await mkdir(directory, { recursive: true });
+  await writeFile(
+    join(directory, 'SKILL.md'),
+    `---\nname: ${name}\ndescription: Fixture for ${name}\n---\n`,
+  );
+  if (declaration)
+    await json(join(directory, 'distribution.yaml'), declaration);
+  return directory;
+}
+
+async function portableFixture() {
+  const root = await desktopFixture();
+  await fixtureSkill(root, 'sample-skill', {
+    targets: enabledTargets(...toolkitTargets),
+    resources: ['references/release.md'],
+  });
+  await mkdir(dirname(join(root, markerPath)), { recursive: true });
+  await writeFile(join(root, markerPath), 'Fixture release reference');
+  return root;
+}
+
+describe('Cthu AI Toolkit', () => {
+  test('distribution summarizes skipped targets and keeps paths and errors available', async () => {
+    const fixture = await desktopFixture();
+    const release = await readToolkitRelease(fixture);
+    const command = createAiToolkitCommand({
+      source: () => fixture,
+      paths: () => paths,
+      async install() {
+        return { status: 'installed' };
+      },
+    });
+    const chunks: string[] = [];
+    const errors: string[] = [];
+    const output = spyOn(processOutput.stdout, 'write').mockImplementation(
+      (chunk) => chunks.push(chunk),
+    );
+    const errorOutput = spyOn(processOutput.stderr, 'write').mockImplementation(
+      (chunk) => errors.push(chunk),
+    );
+    const oldExitCode = process.exitCode ?? 0;
+    try {
+      await runCommand(command, { rawArgs: ['distribute'] });
+      const summary = chunks.pop() ?? '';
+      expect(summary).toContain(`Distribution · ${release.version}`);
+      expect(summary).toMatch(
+        /ChatGPT Desktop[^\n]*Installed[^\n]*1 skill · 1 MCP/,
+      );
+      expect(summary).toContain('Skipped (5) · No package selected');
+      expect(summary).toContain('ChatGPT Web · Antigravity · Hermes');
+      expect(summary).not.toContain('artifacts');
+      expect(errors.splice(0)).toEqual([
+        '→ Reading Cthu AI Toolkit release\n',
+        '→ Distributing to ChatGPT Desktop\n',
+      ]);
+
+      await runCommand(command, {
+        rawArgs: ['distribute', '--dry-run', '--details'],
+      });
+      const preview = chunks.pop() ?? '';
+      expect(preview).toContain(`Preview · ${release.version}`);
+      expect(preview).toContain('Skills  anki');
+      expect(preview).toContain('MCP  anki');
+      expect(preview).toContain('Artifact  ');
+      expect(preview).toContain('Destination  ');
+      expect(preview).toContain('Files  skills/anki/SKILL.md');
+      expect(preview).not.toContain(fixtureAnkiUrl);
+      expect(errors).toEqual([]);
+
+      await runCommand(command, {
+        rawArgs: ['distribute', '--target', 'chatgpt-desktop', '--json'],
+      });
+      expect(JSON.parse(chunks.pop() ?? '').result[0].status).toBe('installed');
+      expect(errors).toEqual([]);
+      await runCommand(command, {
+        rawArgs: ['distribute', '--target', 'chatgpt-desktop', '--quiet'],
+      });
+      expect(chunks).toEqual([]);
+      expect(errors).toEqual([]);
+
+      await updateAnkiUrl(home);
+      await runCommand(command, {
+        rawArgs: ['distribute', '--dry-run', '--quiet'],
+      });
+      expect(chunks).toEqual([]);
+      expect(errors.join('')).toContain('chc config set mcp.anki.url');
+      expect(process.exitCode).toBe(1);
+    } finally {
+      output.mockRestore();
+      errorOutput.mockRestore();
+      process.exitCode = oldExitCode;
+    }
+  });
+
+  test('distribution reports a pending phase before the installer returns and stops after failure', async () => {
+    const lines: string[] = [];
+    let notifyFirstUpdate = () => {};
+    const firstUpdate = new Promise<void>((resolve) => {
+      notifyFirstUpdate = resolve;
+    });
+    const output = spyOn(processOutput.stderr, 'write').mockImplementation(
+      (line) => {
+        lines.push(line);
+        if (line.includes('elapsed')) notifyFirstUpdate();
+      },
+    );
+
+    try {
+      const running = withToolkitProgress(
+        true,
+        'Distributing to DeepSeek Harness',
+        async (reportPhase) => {
+          expect(lines).toEqual(['→ Distributing to DeepSeek Harness\n']);
+          reportPhase('Installing plugin and dependencies');
+          await firstUpdate;
+          expect(lines[1]).toMatch(
+            /DeepSeek Harness · Installing plugin and dependencies · \d+s elapsed/,
+          );
+          throw new Error('Installer failed');
+        },
+        10,
+      );
+      await expect(running).rejects.toThrow('Installer failed');
+      const finished = lines.length;
+      await Bun.sleep(40);
+      expect(lines).toHaveLength(finished);
+    } finally {
+      output.mockRestore();
+    }
+  });
+
+  test('status separates current package content from saved results and paths', async () => {
+    const fixture = await fixtureSource();
+    const release = await readToolkitRelease(fixture);
+    const artifact = join(paths.state, 'old-chatgpt.zip');
+    const destination = join(paths.home, 'private plugin');
+    const failure = 'Run chc config set mcp.anki.url';
+    const codex = {
+      target: 'codex',
+      version: release.version,
+      status: 'failed',
+      detail: failure,
+    };
+    const chatgpt = {
+      target: 'chatgpt',
+      version: '0.2.0',
+      status: 'pending_publication',
+      artifact,
+      destination,
+      detail: 'Publish the old package.',
+    };
+    await json(join(paths.state, 'results', 'codex.json'), codex);
+    await json(join(paths.state, 'results', 'chatgpt.json'), chatgpt);
+    const command = createAiToolkitCommand({
+      source: () => fixture,
+      paths: () => paths,
+      install: installToolkitTarget,
+    });
+    const chunks: string[] = [];
+    const output = spyOn(processOutput.stdout, 'write').mockImplementation(
+      (chunk) => chunks.push(chunk),
+    );
+    const oldExitCode = process.exitCode ?? 0;
+    try {
+      await runCommand(command, { rawArgs: ['status'] });
+      const table = chunks.pop() ?? '';
+      expect(table).toContain(`Source release ${release.version}`);
+      expect(table).toMatch(
+        /ChatGPT Desktop[^\n]*Failed[^\n]*1 skill · 2 MCP · 1 hook/,
+      );
+      expect(table).toMatch(
+        /ChatGPT Web[^\n]*Awaiting publication[^\n]*0\.2\.0[^\n]*No package/,
+      );
+      expect(table).toContain(failure);
+      expect(table).not.toContain('Publish the old package.');
+      expect(table).not.toContain('old-chatgpt.zip');
+      expect(process.exitCode).toBe(1);
+
+      await runCommand(command, { rawArgs: ['status', '--details'] });
+      const expanded = chunks.pop() ?? '';
+      expect(expanded).toContain('old-chatgpt.zip');
+      expect(expanded).toContain('private plugin');
+      await runCommand(command, { rawArgs: ['status', '--json'] });
+      const jsonStatus = JSON.parse(chunks.pop() ?? '');
+      expect(jsonStatus).toMatchObject({
+        ok: false,
+        command: 'ai-toolkit status',
+      });
+      expect(jsonStatus.result.slice(0, 2)).toEqual([
+        { ...codex, target: 'chatgpt-desktop' },
+        { ...chatgpt, target: 'chatgpt-web' },
+      ]);
+      const web = {
+        target: 'chatgpt-web',
+        version: release.version,
+        status: 'published',
+      };
+      await json(join(paths.state, 'results', 'chatgpt-web.json'), web);
+      await runCommand(command, { rawArgs: ['status', '--json'] });
+      expect(JSON.parse(chunks.pop() ?? '').result[1]).toEqual(web);
+    } finally {
+      output.mockRestore();
+      process.exitCode = oldExitCode;
+    }
+
+    const compact = formatToolkitStatus(
+      [{ target: 'chatgpt-web', result: chatgpt }],
+      { release },
+      { columns: 30 },
+    );
+    expect(compact).toContain('Package  No package');
+    expect(compact.split('\n').every((line) => displayWidth(line) <= 30)).toBe(
+      true,
+    );
+  });
+
+  test('CLI preview is read only, and a retry affects only the failed target', async () => {
+    const fixture = await portableFixture();
+    const release = await readToolkitRelease(fixture);
+    const validator = await fixtureSkill(fixture, 'hermes-check', {
+      targets: enabledTargets('hermes'),
+      resources: ['missing.md'],
+    });
+    await writeFile(join(validator, 'missing.md'), 'Fixture');
+    const calls: string[] = [];
+    const command = createAiToolkitCommand({
+      source: () => fixture,
+      paths: () => paths,
+      inspectCode: async () => ({
+        status: 'installed',
+        version: release.version,
+      }),
+      async install(plan) {
+        calls.push(plan.target);
+        if (plan.target === 'claude-3p') return { status: 'pending_sync' };
+        return { status: 'installed' };
+      },
+    });
+    const chunks: string[] = [];
+    const output = spyOn(processOutput.stdout, 'write').mockImplementation(
+      (chunk) => chunks.push(chunk),
+    );
+    const oldExitCode = process.exitCode;
+    try {
+      await runCommand(command, {
+        rawArgs: ['distribute', '--dry-run', '--json'],
+      });
+      expect(calls).toEqual([]);
+      await expect(access(paths.state)).rejects.toThrow();
+      expect(chunks).toHaveLength(1);
+      const preview = JSON.parse(chunks.pop() ?? '').result;
+      expect(preview).toHaveLength(6);
+      expect(preview[0].skills[1].resources).toEqual(['references/release.md']);
+      expect(preview[0].files).toEqual([
+        'skills/anki/SKILL.md',
+        samplePath,
+        markerPath,
+        toolkitIconPath,
+      ]);
+      expect(preview[0].destination).toContain(
+        'cthu-ai-toolkit-chatgpt-desktop',
+      );
+      expect(JSON.stringify(preview)).not.toContain(fixtureAnkiUrl);
+      await updateAnkiUrl(home);
+      await runCommand(command, {
+        rawArgs: ['distribute', '--target', 'all', '--dry-run', '--json'],
+      });
+      const missing = JSON.parse(chunks.pop() ?? '').result;
+      expect(missing[0].status).toBe('failed');
+      expect(missing[0].detail).toContain('chc config set mcp.anki.url');
+      expect(
+        missing
+          .slice(1)
+          .every((row: { status: string }) => row.status === 'planned'),
+      ).toBe(true);
+      await expect(access(paths.state)).rejects.toThrow();
+      await updateAnkiUrl(home, fixtureAnkiUrl);
+
+      await rm(join(validator, 'missing.md'));
+      await runCommand(command, {
+        rawArgs: ['distribute', '--json'],
+      });
+      expect(calls).toEqual(
+        toolkitTargets.filter((target) => target !== 'hermes'),
+      );
+      expect(chunks).toHaveLength(1);
+      const result = JSON.parse(chunks.pop() ?? '');
+      expect(result.ok).toBe(false);
+      const failed = result.result.find(
+        (row: { target: string }) => row.target === 'hermes',
+      );
+      expect(failed.status).toBe('failed');
+      expect(failed.detail).toMatch(/hermes skill hermes-check: .*missing.md/);
+      expect(process.exitCode).toBe(1);
+
+      await writeFile(join(validator, 'missing.md'), 'Fixture');
+      process.exitCode = 0;
+      await runCommand(command, {
+        rawArgs: ['distribute', '--target', 'hermes', '--json'],
+      });
+      expect(calls).toHaveLength(6);
+      expect(calls.at(-1)).toBe('hermes');
+      expect(JSON.parse(chunks.pop() ?? '').ok).toBe(true);
+      await runCommand(command, { rawArgs: ['status', '--json'] });
+      const claude = JSON.parse(chunks.pop() ?? '').result.find(
+        (row: { target: string }) => row.target === 'claude-3p',
+      );
+      expect(claude.status).toBe('pending_sync');
+      await json(join(paths.state, 'claude-3p-sync.json'), {
+        version: claude.version,
+        pluginId: claude.pluginId,
+        marker: 'observed-release-marker',
+      });
+      await runCommand(command, { rawArgs: ['status', '--json'] });
+      expect(
+        JSON.parse(chunks.pop() ?? '').result.map(
+          (row: { status: string }) => row.status,
+        ),
+      ).toEqual(toolkitTargets.map(() => 'installed'));
+
+      const installedChatGpt = join(paths.state, 'results', 'chatgpt-web.json');
+      const previousChatGpt = await readFile(installedChatGpt);
+      await json(join(fixture, sampleDeclaration), {
+        targets: enabledTargets('chatgpt-desktop'),
+      });
+      for (const options of [[], ['--dry-run']]) {
+        await runCommand(command, {
+          rawArgs: [
+            'distribute',
+            '--target',
+            'chatgpt-web',
+            '--json',
+            ...options,
+          ],
+        });
+        expect(JSON.parse(chunks.pop() ?? '').result[0].status).toBe('skipped');
+      }
+      expect(calls).toHaveLength(6);
+      expect(await readFile(installedChatGpt)).toEqual(previousChatGpt);
+    } finally {
+      output.mockRestore();
+      process.exitCode = oldExitCode;
+    }
+  });
+
+  test('Claude preview, distribution, and status expose both surfaces', async () => {
+    const fixture = await portableFixture();
+    const release = await readToolkitRelease(fixture);
+    const command = createAiToolkitCommand({
+      source: () => fixture,
+      paths: () => paths,
+      inspectCode: async () => ({
+        status: 'failed',
+        version: release.version,
+        detail: 'Claude Code CLI unavailable. Retry distribution.',
+      }),
+      async install(plan) {
+        return {
+          status: 'failed',
+          surfaces: {
+            desktop: {
+              status: 'pending_sync',
+              version: plan.version,
+              artifact: plan.artifact,
+              destination: plan.destination,
+            },
+            code: {
+              status: 'failed',
+              version: plan.version,
+              detail: 'Claude Code CLI unavailable. Retry distribution.',
+            },
+          },
+        };
+      },
+    });
+    const chunks: string[] = [];
+    const errors: string[] = [];
+    const output = spyOn(processOutput.stdout, 'write').mockImplementation(
+      (chunk) => chunks.push(chunk),
+    );
+    const errorOutput = spyOn(processOutput.stderr, 'write').mockImplementation(
+      (chunk) => errors.push(chunk),
+    );
+    const oldExitCode = process.exitCode;
+    try {
+      await runCommand(command, {
+        rawArgs: ['distribute', '--target', 'claude-3p', '--dry-run'],
+      });
+      const preview = chunks.pop() ?? '';
+      expect(preview).toContain('Desktop  ○ Planned');
+      expect(preview).toContain('Code  ○ Planned');
+      expect(preview).toContain('claude-code-marketplace');
+      await expect(access(paths.state)).rejects.toThrow();
+
+      await runCommand(command, {
+        rawArgs: ['distribute', '--target', 'claude-3p'],
+      });
+      const distribution = chunks.pop() ?? '';
+      expect(distribution).toContain('Desktop  ◐ Awaiting sync');
+      expect(distribution).toContain('Code  ! Failed');
+      expect(distribution).toContain('Claude Code CLI unavailable');
+      await runCommand(command, { rawArgs: ['status', '--json'] });
+      const status = JSON.parse(chunks.pop() ?? '').result.find(
+        (row: { target: string }) => row.target === 'claude-3p',
+      );
+      expect(status.status).toBe('failed');
+      expect(status.surfaces.desktop.status).toBe('pending_sync');
+      expect(status.surfaces.code.status).toBe('failed');
+      await runCommand(command, { rawArgs: ['status'] });
+      const humanStatus = chunks.pop() ?? '';
+      expect(humanStatus).toContain('Desktop  ◐ Awaiting sync');
+      expect(humanStatus).toContain('Code  ! Failed');
+    } finally {
+      output.mockRestore();
+      errorOutput.mockRestore();
+      process.exitCode = oldExitCode;
+    }
+  });
+  test('plans each release without writing and applies target selections', async () => {
+    const release = await readToolkitRelease(await fixtureSource());
+    expect(release.mcp.map(({ name }) => name)).toEqual(['anki', 'notion']);
+    for (const target of toolkitTargets) {
+      const plan = await planToolkitTarget(release, target, paths);
+      const hasAnki = target !== 'chatgpt-web';
+      const hasIcon = [
+        'chatgpt-desktop',
+        'antigravity',
+        'deepseek-harness',
+      ].includes(target);
+      expect(plan.skills.map((skill) => skill.name)).toEqual(
+        hasAnki ? ['anki'] : [],
+      );
+      const hasCard = [
+        'chatgpt-desktop',
+        'antigravity',
+        'deepseek-harness',
+      ].includes(target);
+      const hasCoach = hasCard || target === 'hermes' || target === 'claude-3p';
+      expect(plan.bindings).toEqual([
+        ...(hasAnki ? ['anki'] : []),
+        ...(['hermes', 'claude-3p'].includes(target) ? ['notion'] : []),
+        ...(hasCard ? ['language-feedback'] : []),
+      ]);
+      expect(plan.hooks.map(({ name }) => name)).toEqual(
+        hasCoach ? ['language-coach'] : [],
+      );
+      expect(Object.keys(plan.files)).toEqual([
+        ...(hasCoach
+          ? [`${coachDirectory}/${target}.mjs`, `${coachDirectory}/coach.mjs`]
+          : []),
+        ...(hasCard
+          ? [`${feedbackDirectory}/server.mjs`, `${feedbackDirectory}/v1.html`]
+          : []),
+        ...(hasAnki ? ['skills/anki/SKILL.md'] : []),
+        ...(hasIcon ? [toolkitIconPath] : []),
+      ]);
+    }
+    await expect(access(paths.state)).rejects.toThrow();
+    expect(selectToolkitTargets('codex')).toEqual(['chatgpt-desktop']);
+    expect(selectToolkitTargets('chatgpt')).toEqual(['chatgpt-web']);
+    expect(() => selectToolkitTargets(undefined)).toThrow('Use --target');
+    const fixture = await fixtureSource();
+    await fixtureSkill(fixture, 'zeta-chat', {
+      targets: enabledTargets('chatgpt-web'),
+    });
+    await fixtureSkill(fixture, 'alpha-chat', {
+      targets: enabledTargets('chatgpt-web'),
+    });
+    await fixtureSkill(fixture, 'local-only');
+    const subset = await readToolkitRelease(fixture);
+    expect(
+      (await planToolkitTarget(subset, 'chatgpt-web', paths)).skills.map(
+        (skill) => skill.name,
+      ),
+    ).toEqual(['alpha-chat', 'zeta-chat']);
+    expect(
+      (await planToolkitTarget(subset, 'chatgpt-desktop', paths)).skills.map(
+        (skill) => skill.name,
+      ),
+    ).toEqual(['anki']);
+  });
+
+  test('requires companion MCP target declarations and honors disabled targets', async () => {
+    const fixture = await fixtureSource();
+    const declarationPath = join(fixture, feedbackDeclaration);
+    await json(declarationPath, {
+      targets: enabledTargets('antigravity', 'deepseek-harness'),
+    });
+    const release = await readToolkitRelease(fixture);
+    await expect(
+      planToolkitTarget(release, 'chatgpt-desktop', paths),
+    ).rejects.toThrow(
+      'Companion MCP language-feedback is disabled for chatgpt-desktop',
+    );
+    expect(
+      (await planToolkitTarget(release, 'antigravity', paths)).bindings,
+    ).toContain('language-feedback');
+    await json(declarationPath, { targets: { 'chatgpt-desktop': true } });
+    await expect(readToolkitRelease(fixture)).rejects.toThrow(
+      'missing: chatgpt-web',
+    );
+  });
+
+  test('plans a hook-only package and validates the coach declaration before writing', async () => {
+    const fixture = await fixtureSource();
+    const declarationPath = join(fixture, coachDeclaration);
+    const setup = {
+      resources: ['coach.mjs'],
+      targets: targetMatrix({ hermes: { feedback: 'markdown' } }),
+    };
+    await rm(join(fixture, 'skills/anki/distribution.yaml'));
+    await rm(join(fixture, mcpDeclaration));
+    await rm(join(fixture, notionDeclaration));
+    await json(declarationPath, setup);
+    const command = createAiToolkitCommand({
+      source: () => fixture,
+      paths: () => paths,
+      async install() {
+        throw new Error('Preview must not install');
+      },
+    });
+    const chunks: string[] = [];
+    const output = spyOn(processOutput.stdout, 'write').mockImplementation(
+      (chunk) => chunks.push(chunk),
+    );
+    try {
+      await runCommand(command, {
+        rawArgs: ['distribute', '--target', 'hermes', '--dry-run', '--json'],
+      });
+      expect(JSON.parse(chunks.pop() ?? '').result[0]).toMatchObject({
+        status: 'planned',
+        hooks: ['language-coach'],
+        skills: [],
+        bindings: [],
+      });
+    } finally {
+      output.mockRestore();
+    }
+    for (const [target, feedback, error] of [
+      ['chatgpt-web', 'markdown', 'hook adapter is unavailable'],
+      ['antigravity', 'absent-mcp', 'absent-mcp'],
+      ['hermes', 'language-feedback', 'Card presentation is unavailable'],
+      ['claude-3p', 'language-feedback', 'Card presentation is unavailable'],
+    ] as const) {
+      await json(declarationPath, {
+        ...setup,
+        targets: targetMatrix({ [target]: { feedback } }),
+      });
+      await expect(
+        planToolkitTarget(await readToolkitRelease(fixture), target, paths),
+      ).rejects.toThrow(error);
+    }
+    await json(declarationPath, {
+      ...setup,
+      targets: { hermes: { feedback: 'markdown' } },
+    });
+    await expect(readToolkitRelease(fixture)).rejects.toThrow(
+      'missing: chatgpt-desktop',
+    );
+    await json(declarationPath, {
+      ...setup,
+      targets: targetMatrix({ hermes: true }),
+    });
+    await expect(readToolkitRelease(fixture)).rejects.toThrow(
+      'hermes must be a mapping',
+    );
+    await json(declarationPath, { ...setup, targets: targetMatrix({}) });
+    await expect(readToolkitRelease(fixture)).rejects.toThrow(
+      'targets must select at least one target',
+    );
+    await json(declarationPath, {
+      ...setup,
+      targets: {
+        ...setup.targets,
+        nowhere: { feedback: 'markdown' },
+      },
+    });
+    await expect(readToolkitRelease(fixture)).rejects.toThrow(
+      'Unknown target: nowhere',
+    );
+    await json(declarationPath, { ...setup, resources: ['../outside.mjs'] });
+    await expect(
+      planToolkitTarget(await readToolkitRelease(fixture), 'hermes', paths),
+    ).rejects.toThrow('Invalid skill resource path');
+    await json(declarationPath, setup);
+    await rm(join(fixture, coachDirectory, 'hermes.mjs'));
+    await expect(
+      planToolkitTarget(await readToolkitRelease(fixture), 'hermes', paths),
+    ).rejects.toThrow('hermes.mjs');
+    await expect(access(paths.state)).rejects.toThrow();
+  });
+
+  test('retains the coaching rules through all packaged hook input formats', async () => {
+    const release = await readToolkitRelease(source);
+    const english = 'Please makes this easier to understand.';
+    const chinese = '帮我解释一下这个 hook 的用法';
+    const longPaste = '一段很长的粘贴材料用来验证结尾的英文问题。'.repeat(12);
+    for (const target of [
+      'chatgpt-desktop',
+      'antigravity',
+      'hermes',
+      'claude-3p',
+    ] as const) {
+      const plan = await planToolkitTarget(release, target, paths);
+      await buildToolkitPackage(plan, source);
+      const entry = join(plan.directory, coachDirectory, `${target}.mjs`);
+      const runHook = (input: string) => {
+        const result = Bun.spawnSync(
+          [
+            'node',
+            entry,
+            ...(['hermes', 'claude-3p'].includes(target) ? [] : ['card']),
+          ],
+          {
+            cwd: home,
+            stdin: Buffer.from(input),
+          },
+        );
+        expect(result.exitCode).toBe(0);
+        return JSON.parse(result.stdout.toString());
+      };
+      const wrap = (prompt: string, invocationNum = 0) => {
+        if (target === 'antigravity')
+          return { lastUserInput: prompt, invocationNum };
+        if (target === 'hermes') return { extra: { user_message: prompt } };
+        if (target === 'claude-3p') return { prompt };
+        return { user_prompt: prompt };
+      };
+      for (const prompt of [
+        '',
+        chinese,
+        '现在是中文也触发了',
+        '为什么 ChatGPT Desktop 里的 Cthu AI Toolkit English coach 在中文也触发了？',
+        '帮我检查 ChatGPT Desktop、Claude Desktop 和 DeepSeek Harness 的图标',
+        '把 Claude Desktop 和 DeepSeek Harness 的 icon 修下',
+        '这个 “Can you help me with this?” 是什么意思？',
+        '这个 "Can you help me with this?" 是什么意思？',
+        '这是什么 https://example.invalid/English/Grammar/Check/With/Many/Long/Words',
+        '> Please help me understand this English quotation.',
+        '/help works in this tool',
+        '`Please help me understand`',
+        'parseData getKey useThing',
+        `${longPaste}\n\nok`,
+      ]) {
+        expect(runHook(JSON.stringify(wrap(prompt)))).toEqual({});
+      }
+      expect(runHook('{not-json')).toEqual({});
+      if (target === 'chatgpt-desktop')
+        expect(
+          runHook(
+            JSON.stringify(
+              wrap(
+                '<send_user_message_question_reply>[{"question":"Review the Toolkit hook in ChatGPT Desktop","answer":"已确认"}]',
+              ),
+            ),
+          ),
+        ).toEqual({});
+      for (const prompt of [
+        english,
+        'I need to 修改 this section and explain why.',
+        'Can you 检查一下 this change?',
+        `${longPaste}\n\nCan you explain this to me?`,
+        english,
+      ]) {
+        const result = JSON.stringify(runHook(JSON.stringify(wrap(prompt))));
+        expect(result).toContain('## English feedback');
+        expect(result).toContain('fully answer');
+        expect(result.includes('cthu_language_feedback_present')).toBe(
+          target !== 'hermes' && target !== 'claude-3p',
+        );
+      }
+      if (target === 'claude-3p') {
+        const hookPath = 'hooks/hooks.json';
+        const hook = JSON.parse(
+          await readFile(join(plan.directory, hookPath), 'utf8'),
+        );
+        expect(hook.hooks.UserPromptSubmit[0].hooks).toEqual([
+          {
+            type: 'command',
+            command: 'node',
+            args: [`\${CLAUDE_PLUGIN_ROOT}/${coachDirectory}/claude-3p.mjs`],
+            timeout: 5,
+          },
+        ]);
+        expect(
+          JSON.parse(
+            await readFile(
+              join(claudeCodePluginDirectory(plan), hookPath),
+              'utf8',
+            ),
+          ),
+        ).toEqual(hook);
+      }
+      if (target === 'antigravity') {
+        expect(runHook(JSON.stringify(wrap(english, 1)))).toEqual({});
+        const hook = JSON.parse(
+          await readFile(join(plan.directory, 'hooks.json'), 'utf8'),
+        );
+        expect(
+          hook['cthu-ai-toolkit-language-coach'].PreInvocation[0].command,
+        ).toBe(
+          `node "./${coachDirectory}/antigravity.mjs" card cthu-ai-toolkit_feedback`,
+        );
+      }
+    }
+  });
+
+  test('the bundled stdio server exposes a read-only card and plain text from outside the repo', async () => {
+    const plan = await planToolkitTarget(
+      await readToolkitRelease(source),
+      'antigravity',
+      paths,
+    );
+    await buildToolkitPackage(plan, source);
+    const messages = [
+      { method: 'initialize', params: { protocolVersion: '2025-06-18' } },
+      { method: 'tools/list' },
+      {
+        method: 'tools/call',
+        params: {
+          name: 'cthu_language_feedback_present',
+          arguments: {
+            version: 1,
+            variant: 'compact',
+            original: 'How does this works?',
+            bestVersion: 'How does this work?',
+            notes: [],
+          },
+        },
+      },
+      {
+        method: 'resources/read',
+        params: { uri: 'ui://cthu-language-feedback/v1.html' },
+      },
+    ];
+    const result = Bun.spawnSync(
+      ['node', join(plan.directory, feedbackDirectory, 'server.mjs')],
+      {
+        cwd: home,
+        stdin: Buffer.from(
+          `${messages
+            .map((message, id) =>
+              JSON.stringify({ jsonrpc: '2.0', id, ...message }),
+            )
+            .join('\n')}\n`,
+        ),
+      },
+    );
+    expect(result.exitCode).toBe(0);
+    const replies = result.stdout
+      .toString()
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line));
+    expect(replies[1].result.tools).toMatchObject([
+      {
+        name: 'cthu_language_feedback_present',
+        annotations: { readOnlyHint: true, destructiveHint: false },
+        _meta: { ui: { resourceUri: 'ui://cthu-language-feedback/v1.html' } },
+      },
+    ]);
+    expect(
+      replies[1].result.tools[0]._meta['openai/outputTemplate'],
+    ).toBeUndefined();
+    expect(replies[2].result.structuredContent.bestVersion).toBe(
+      'How does this work?',
+    );
+    expect(replies[2].result.content[0].text).toContain('How does this work?');
+    expect(replies[3].result.contents[0].mimeType).toBe(
+      'text/html;profile=mcp-app',
+    );
+    expect(replies[3].result.contents[0].text).toContain(
+      'Cthu AI Toolkit language feedback',
+    );
+  });
+
+  test('rejects invalid declarations and centralized or mixed manifests', async () => {
+    const fixture = await portableFixture();
+    const declaration = join(fixture, sampleDeclaration);
+    for (const [targets, message] of [
+      [
+        { ...enabledTargets('chatgpt-desktop'), unknown: true },
+        'Unknown target: unknown',
+      ],
+      [
+        { ...enabledTargets('chatgpt-desktop'), codex: true },
+        'Unknown target: codex',
+      ],
+      [{ 'chatgpt-desktop': true }, 'missing: chatgpt-web'],
+      [
+        { ...enabledTargets('chatgpt-desktop'), 'chatgpt-web': 'yes' },
+        'chatgpt-web must be true or false',
+      ],
+      [enabledTargets(), 'targets must select at least one target'],
+      [['chatgpt-desktop'], 'targets must be a mapping'],
+    ] as const) {
+      await json(declaration, { targets });
+      await expect(readToolkitRelease(fixture)).rejects.toThrow(message);
+    }
+    await writeFile(declaration, 'targets: [');
+    await expect(readToolkitRelease(fixture)).rejects.toThrow(
+      'distribution.yaml:',
+    );
+    await json(declaration, { targets: enabledTargets('chatgpt-desktop') });
+    await json(join(fixture, mcpDeclaration), { targets: { hermes: true } });
+    await expect(readToolkitRelease(fixture)).rejects.toThrow(
+      'missing: chatgpt-desktop',
+    );
+    await json(join(fixture, mcpDeclaration), {
+      targets: enabledTargets('chatgpt-desktop'),
+    });
+    for (const legacy of [
+      { skills: {}, targets: {} },
+      { targets: { codex: { skills: [] } } },
+    ]) {
+      await json(join(fixture, 'toolkit.yaml'), {
+        version: '0.1.1',
+        ...legacy,
+      });
+      await expect(readToolkitRelease(fixture)).rejects.toThrow(
+        'Move centralized skill definitions',
+      );
+    }
+    await expect(access(paths.state)).rejects.toThrow();
+  });
+
+  test('reports affected skills and targets for missing package inputs', async () => {
+    const fixture = await portableFixture();
+    await rm(join(fixture, 'skills/anki/distribution.yaml'));
+    const declaration = join(fixture, sampleDeclaration);
+    for (const [resources, message] of [
+      [['references/missing.md'], 'missing.md'],
+      [['../reference.md'], 'Invalid skill resource path'],
+      [['distribution.yaml'], 'reserved for packaging metadata'],
+    ] as const) {
+      await json(declaration, {
+        targets: enabledTargets('chatgpt-desktop'),
+        resources,
+      });
+      await expect(
+        planToolkitTarget(
+          await readToolkitRelease(fixture),
+          'chatgpt-desktop',
+          paths,
+        ),
+      ).rejects.toThrow(message);
+    }
+    await json(declaration, {
+      targets: enabledTargets('chatgpt-desktop'),
+      requires: ['anki-write'],
+    });
+    const release = await readToolkitRelease(fixture);
+    await expect(
+      planToolkitTarget(release, 'chatgpt-desktop', paths),
+    ).rejects.toThrow(
+      'chatgpt-desktop has no anki-write binding for sample-skill',
+    );
+    await json(join(fixture, mcpDeclaration), {
+      targets: enabledTargets('chatgpt-web'),
+    });
+    const unsupported = await readToolkitRelease(fixture);
+    await expect(
+      planToolkitTarget(unsupported, 'chatgpt-web', paths),
+    ).rejects.toThrow('chatgpt-web binding adapter is unavailable for anki');
+    await rm(join(fixture, mcpDeclaration));
+    await json(declaration, { targets: enabledTargets('chatgpt-desktop') });
+    await rm(join(fixture, samplePath));
+    await expect(
+      planToolkitTarget(
+        await readToolkitRelease(fixture),
+        'chatgpt-desktop',
+        paths,
+      ),
+    ).rejects.toThrow(/chatgpt-desktop skill sample-skill: .*SKILL.md/);
+    await expect(access(paths.state)).rejects.toThrow();
+  });
+
+  test('builds a separate ChatGPT Web plugin archive for each version', async () => {
+    const fixture = await portableFixture();
+    const first = await readToolkitRelease(fixture);
+    const firstPlan = await planToolkitTarget(first, 'chatgpt-web', paths);
+    expect((await installToolkitTarget(firstPlan, fixture, paths)).status).toBe(
+      'pending_publication',
+    );
+    const archive = await readFile(firstPlan.artifact);
+    await buildToolkitPackage(firstPlan, fixture);
+    expect(await readFile(firstPlan.artifact)).toEqual(archive);
+    const firstFiles = unzipSync(archive);
+    expect(Object.keys(firstFiles)).toHaveLength(4);
+    expect(
+      Object.keys(firstFiles).some((path) => path.includes('/skills/anki/')),
+    ).toBe(false);
+    const manifest = JSON.parse(
+      strFromU8(firstFiles[`${firstPlan.pluginId}/plugin.json`]),
+    );
+    expect(manifest.name).toBe('cthu-ai-toolkit-chatgpt');
+    expect(manifest.extensions['com.openai'].interface).toMatchObject({
+      displayName: 'Cthu AI Toolkit',
+      logo: `./${toolkitIconPath}`,
+      composerIcon: `./${toolkitIconPath}`,
+    });
+    expect(
+      Buffer.from(firstFiles[`${firstPlan.pluginId}/${toolkitIconPath}`]),
+    ).toEqual(await readFile(join(source, toolkitIconPath)));
+    const desktop = await planToolkitTarget(first, 'chatgpt-desktop', paths);
+    expect(desktop.pluginId).toBe('cthu-ai-toolkit-chatgpt-desktop');
+    expect(desktop.artifact).not.toBe(firstPlan.artifact);
+    const deployedMarker = `${firstPlan.pluginId}/${markerPath}`;
+    expect(strFromU8(firstFiles[deployedMarker])).toBe(
+      await readFile(join(fixture, markerPath), 'utf8'),
+    );
+    const nextMarker = 'NEXT_TOOLKIT_RELEASE_0.9.1';
+    await writeFile(join(fixture, markerPath), nextMarker);
+    const next = await planToolkitTarget(
+      { ...first, version: '0.9.1' },
+      'chatgpt-web',
+      paths,
+    );
+    await buildToolkitPackage(next, fixture);
+    expect(next.pluginId).toBe(firstPlan.pluginId);
+    expect(
+      strFromU8(unzipSync(await readFile(next.artifact))[deployedMarker]),
+    ).toBe(nextMarker);
+  });
+
+  test('packages Anki on local hosts using their MCP formats', async () => {
+    const fixture = await fixtureSource();
+    const release = await readToolkitRelease(fixture);
+    const antigravity = await planToolkitTarget(release, 'antigravity', paths);
+    await buildToolkitPackage(antigravity, fixture);
+    expect(
+      JSON.parse(
+        await readFile(join(antigravity.directory, 'mcp_config.json'), 'utf8'),
+      ),
+    ).toEqual({
+      mcpServers: {
+        anki: {
+          serverUrl: fixtureAnkiUrl,
+          enabledTools: antigravity.mcpBindings.anki.enabledTools,
+        },
+        feedback: {
+          command: 'node',
+          args: [`\${PLUGIN_ROOT}/${feedbackDirectory}/server.mjs`],
+          tools: { cthu_language_feedback_present: { eager: true } },
+        },
+      },
+    });
+    for (const [target, manifest, root] of [
+      ['hermes', 'mcp.json', `\${PLUGIN_ROOT}`],
+      ['claude-3p', '.mcp.json', `\${CLAUDE_PLUGIN_ROOT}`],
+    ] as const) {
+      const plan = await planToolkitTarget(release, target, paths);
+      const files = await buildToolkitPackage(plan, fixture);
+      expect(files).toContain(toolkitMcpBridgeFile);
+      expect(files).toContain(manifest);
+      const config = await readFile(join(plan.directory, manifest), 'utf8');
+      expect(config).not.toContain(fixtureAnkiUrl);
+      expect(JSON.parse(config).mcpServers.anki).toMatchObject({
+        type: 'stdio',
+        command: 'node',
+        args: [`${root}/${toolkitMcpBridgeFile}`],
+        env: {
+          CTHU_TOOLKIT_ANKI_TOOLS: JSON.stringify(
+            plan.mcpBindings.anki.enabledTools,
+          ),
+        },
+      });
+      if (target === 'claude-3p') {
+        expect(JSON.parse(config).mcpServers.notion).toEqual({
+          type: 'http',
+          url: 'https://mcp.notion.com/mcp',
+          oauth: true,
+        });
+        const codeMcp = JSON.parse(
+          await readFile(
+            join(claudeCodePluginDirectory(plan), '.mcp.json'),
+            'utf8',
+          ),
+        );
+        expect(codeMcp.mcpServers.notion).toBeUndefined();
+      } else {
+        expect(JSON.parse(config).mcpServers.notion).toEqual({
+          type: 'streamable-http',
+          url: 'https://mcp.notion.com/mcp',
+        });
+      }
+    }
+
+    const dsh = await planToolkitTarget(release, 'deepseek-harness', paths);
+    await buildToolkitPackage(dsh, fixture);
+    const patch = await readFile(
+      join(dsh.directory, 'cordis.patch.yml'),
+      'utf8',
+    );
+    expect(patch).not.toContain(fixtureAnkiUrl);
+    expect(patch).not.toContain(paths.state);
+    const rows: { id: string }[] = parseYaml(patch)[0].insert;
+    expect(
+      rows.find(({ id }) => id === 'cthu-ai-toolkit-language-coach'),
+    ).toMatchObject({
+      name: 'cthu-ai-toolkit/hooks/language-coach',
+      config: { card: true },
+    });
+    const dshManifest = JSON.parse(
+      await readFile(join(dsh.directory, 'package.json'), 'utf8'),
+    );
+    expect(dshManifest).toMatchObject({
+      name: 'cthu-ai-toolkit',
+      dependencies: { 'dsh-mcp-apps': '0.3.1' },
+      exports: {
+        './hooks/language-coach': './hooks/language-coach/deepseek-harness.mjs',
+      },
+    });
+    expect(dshManifest.files).toContain('dsh-mcp-apps.yml');
+    expect(dshManifest.files).toContain(`${feedbackDirectory}/v1.html`);
+    expect(
+      await readFile(join(dsh.directory, feedbackDirectory, 'v1.html')),
+    ).toEqual(await readFile(join(source, feedbackDirectory, 'v1.html')));
+    expect(
+      rows.find(({ id }) => id === 'cthu-ai-toolkit-mcp-anki'),
+    ).toMatchObject({
+      name: '@deepseek-ai/dsh-mcp-client',
+      config: {
+        serverName: 'anki',
+        transport: 'stdio',
+        command: 'node',
+        args: [
+          '--input-type=module',
+          '--eval',
+          await readFile(join(source, 'mcp/anki/bridge.mjs'), 'utf8'),
+        ],
+        env: {
+          CTHU_TOOLKIT_ANKI_TOOLS: JSON.stringify(
+            dsh.mcpBindings.anki.enabledTools,
+          ),
+        },
+      },
+    });
+
+    await updateAnkiUrl(home);
+    for (const target of toolkitTargets.filter(
+      (target) => target !== 'chatgpt-web',
+    ))
+      await expect(planToolkitTarget(release, target, paths)).rejects.toThrow(
+        'chc config set mcp.anki.url',
+      );
+    expect(
+      (await planToolkitTarget(release, 'chatgpt-web', paths)).bindings,
+    ).toEqual([]);
+  });
+
+  test('the local Anki bridge filters discovery and rejects non-allowlisted calls', async () => {
+    const preload = join(home, 'mcp-fixture.mjs');
+    await writeFile(
+      preload,
+      `
+      globalThis.fetch = async (url, init) => {
+        const { id, method, params } = JSON.parse(init.body);
+        if (url !== ${JSON.stringify(fixtureAnkiUrl)}) throw new Error('Unexpected MCP URL');
+        const respond = (result) => Response.json({ jsonrpc: '2.0', id, result });
+        if (method === 'initialize') return Response.json({
+          jsonrpc: '2.0', id,
+          result: { protocolVersion: '2025-06-18', capabilities: { tools: {} } },
+        }, { headers: { 'Mcp-Session-Id': 'test-session' } });
+        if (init.headers['Mcp-Session-Id'] !== 'test-session') throw new Error('Session missing');
+        if (method === 'notifications/initialized') return new Response(null, { status: 202 });
+        if (method === 'tools/list') return new Response(
+          'data: ' + JSON.stringify({ jsonrpc: '2.0', id, result: {
+            tools: [{ name: 'get_sync_status' }, { name: 'delete_notes' }],
+          } }) + '\\n\\n',
+          { headers: { 'Content-Type': 'text/event-stream' } },
+        );
+        if (method === 'tools/call' && params.name === 'get_sync_status')
+          return respond({ content: [{ type: 'text', text: '{"required":0}' }] });
+        throw new Error('Disallowed request reached the upstream server');
+      };
+    `,
+    );
+    const child = spawn(
+      process.execPath,
+      ['--preload', preload, join(source, 'mcp/anki/bridge.mjs')],
+      {
+        env: {
+          ...Bun.env,
+          HOME: home,
+          USERPROFILE: home,
+          CTHU_TOOLKIT_ANKI_TOOLS: '["get_sync_status"]',
+        },
+        stdio: ['pipe', 'pipe', 'inherit'],
+      },
+    );
+    const exited = once(child, 'exit');
+    const lines = createInterface({ input: child.stdout });
+    const replies = lines[Symbol.asyncIterator]();
+    let id = 0;
+    async function call(method: string, params = {}) {
+      child.stdin.write(
+        `${JSON.stringify({ jsonrpc: '2.0', id: ++id, method, params })}\n`,
+      );
+      const next = await replies.next();
+      return JSON.parse(next.value ?? '');
+    }
+    try {
+      expect(
+        (await call('initialize', { protocolVersion: '2025-06-18' })).result
+          .capabilities,
+      ).toEqual({ tools: {} });
+      expect((await call('tools/list')).result.tools).toEqual([
+        { name: 'get_sync_status' },
+      ]);
+      expect(
+        (await call('tools/call', { name: 'delete_notes' })).error.message,
+      ).toContain('outside the Cthu AI Toolkit allowlist');
+      expect(
+        (await call('tools/call', { name: 'get_sync_status' })).result
+          .content[0].text,
+      ).toBe('{"required":0}');
+    } finally {
+      child.stdin.end();
+      lines.close();
+      await exited;
+    }
+  });
+
+  test('pins the Hermes hook and Anki and reconciles only Toolkit profile entries', async () => {
+    process.env.HERMES_HOME = join(home, 'Hermes profile');
+    const fixture = await fixtureSource();
+    const release = await readToolkitRelease(fixture);
+    const plan = await planToolkitTarget(release, 'hermes', paths);
+    const profile = dirname(dirname(plan.destination));
+    const configPath = join(profile, 'config.yaml');
+    const unrelated =
+      'hooks:\n  pre_llm_call:\n    - command: other-script\n  on_session_start:\n    - command: startup-script\n';
+    const installedHooks = join(plan.destination, 'hooks').replaceAll(
+      '\\',
+      '/',
+    );
+    const legacyCommand = `node '${installedHooks}'/language-coach/hermes.mjs`;
+    await mkdir(profile, { recursive: true });
+    await writeFile(
+      configPath,
+      `# existing preference\nmodel: existing\n${unrelated.replace('  on_session_start:', `    - command: ${legacyCommand}\n      timeout: 9\n  on_session_start:`)}`,
+    );
+    await writeFile(
+      join(profile, 'shell-hooks-allowlist.json'),
+      '{"approvals":[]}',
+    );
+    let revision: string | undefined;
+    let installedVersion: string | undefined;
+    let requestedVersion = plan.version;
+    const installedRevisions: string[] = [];
+    const run = async (command: string, args: string[], cwd?: string) => {
+      if (command === 'git') {
+        const result = Bun.spawnSync(['git', ...args], { cwd });
+        return {
+          code: result.exitCode,
+          stdout: result.stdout.toString(),
+          stderr: result.stderr.toString(),
+        };
+      }
+      if (args[1] === 'install') {
+        revision = args[args.indexOf('--ref') + 1];
+        installedRevisions.push(revision);
+        installedVersion = requestedVersion;
+      }
+      return {
+        code: 0,
+        stdout: JSON.stringify(
+          revision
+            ? [
+                {
+                  name: plan.pluginId,
+                  version: installedVersion,
+                  enabled: true,
+                  source: `git pinned@${revision.slice(0, 8)}`,
+                },
+              ]
+            : [],
+        ),
+        stderr: '',
+      };
+    };
+    expect(await installToolkitTarget(plan, fixture, paths, run)).toMatchObject(
+      {
+        status: 'installed',
+        revision: expect.any(String),
+      },
+    );
+    const staged = Bun.spawnSync(
+      ['git', 'ls-tree', '-r', '--name-only', revision ?? 'HEAD'],
+      { cwd: plan.artifact },
+    );
+    expect(staged.exitCode).toBe(0);
+    expect(staged.stdout.toString().trim().split(/\r?\n/)).toEqual([
+      `${coachDirectory}/coach.mjs`,
+      `${coachDirectory}/hermes.mjs`,
+      'mcp.json',
+      toolkitMcpBridgeFile,
+      'plugin.json',
+      'skills/anki/SKILL.md',
+    ]);
+    expect(
+      await readFile(join(plan.artifact, 'mcp.json'), 'utf8'),
+    ).not.toContain(fixtureAnkiUrl);
+    const firstConfig = await readFile(configPath, 'utf8');
+    const firstHooks = parseYaml(firstConfig).hooks;
+    expect(parseYaml(firstConfig).mcp_servers.notion).toEqual({
+      url: 'https://mcp.notion.com/mcp',
+      auth: 'oauth',
+    });
+    expect(firstConfig).toContain('# existing preference');
+    expect(firstHooks.pre_llm_call).toHaveLength(2);
+    expect(firstHooks.pre_llm_call[0]).toEqual({ command: 'other-script' });
+    const quote = process.platform === 'win32' ? '"' : "'";
+    expect(firstHooks.pre_llm_call[1]).toEqual({
+      command: `node ${quote}${installedHooks}/language-coach/hermes.mjs${quote}`,
+      timeout: 9,
+    });
+    expect(firstHooks.on_session_start).toEqual([
+      { command: 'startup-script' },
+    ]);
+    await installToolkitTarget(plan, fixture, paths, run);
+    expect(installedRevisions).toHaveLength(1);
+    expect(await readFile(configPath, 'utf8')).toBe(firstConfig);
+
+    const skillPath = join(fixture, 'skills/anki/SKILL.md');
+    await writeFile(
+      skillPath,
+      `${await readFile(skillPath, 'utf8')}\nUpdated package content.\n`,
+    );
+    await installToolkitTarget(
+      await planToolkitTarget(release, 'hermes', paths),
+      fixture,
+      paths,
+      run,
+    );
+    expect(installedRevisions).toHaveLength(2);
+    expect(installedRevisions[1]).not.toBe(installedRevisions[0]);
+
+    requestedVersion = '0.2.6';
+    const withdrawn = await planToolkitTarget(
+      { ...release, version: requestedVersion, hooks: [] },
+      'hermes',
+      paths,
+    );
+    await installToolkitTarget(withdrawn, fixture, paths, run);
+    const finalConfig = await readFile(configPath, 'utf8');
+    expect(finalConfig).toContain('# existing preference');
+    expect(parseYaml(finalConfig).hooks).toEqual({
+      pre_llm_call: [{ command: 'other-script' }],
+      on_session_start: [{ command: 'startup-script' }],
+    });
+    expect(parseYaml(finalConfig).mcp_servers.notion).toEqual({
+      url: 'https://mcp.notion.com/mcp',
+      auth: 'oauth',
+    });
+    expect(
+      await readFile(join(profile, 'shell-hooks-allowlist.json'), 'utf8'),
+    ).toBe('{"approvals":[]}');
+    expect(
+      Bun.spawnSync(['git', 'ls-tree', '-r', '--name-only', 'HEAD'], {
+        cwd: plan.artifact,
+      }).stdout.toString(),
+    ).not.toContain(coachDirectory);
+  });
+
+  test('preserves an existing Hermes Notion MCP with a different implementation', async () => {
+    const plan = await planToolkitTarget(
+      await readToolkitRelease(source),
+      'hermes',
+      paths,
+    );
+    const configPath = join(dirname(dirname(plan.destination)), 'config.yaml');
+    const existing =
+      '# keep this server\nmcp_servers:\n  notion:\n    command: npx\n    args: [legacy-notion-server]\n';
+    await mkdir(dirname(configPath), { recursive: true });
+    await writeFile(configPath, existing);
+    expect(await configureHermesToolkitMcp(plan)).toEqual(['notion']);
+    expect(await readFile(configPath, 'utf8')).toBe(existing);
+    expect(await configureHermesToolkitMcp(plan, new Set(['notion']))).toEqual(
+      [],
+    );
+    const replaced = await readFile(configPath, 'utf8');
+    expect(replaced).toContain('# keep this server');
+    expect(parseYaml(replaced).mcp_servers.notion).toEqual({
+      url: 'https://mcp.notion.com/mcp',
+      auth: 'oauth',
+    });
+    expect(await configureHermesToolkitMcp(plan)).toEqual([]);
+    expect(await readFile(configPath, 'utf8')).toBe(replaced);
+  });
+
+  test('packages the shared icon through native manifests that support it', async () => {
+    const fixture = await portableFixture();
+    const release = await readToolkitRelease(fixture);
+    const icon = await readFile(join(source, toolkitIconPath));
+    expect(icon.readUInt32BE(16)).toBe(256);
+    expect(icon.readUInt32BE(20)).toBe(256);
+    expect(icon.length).toBeLessThanOrEqual(256 * 1024);
+    for (const target of ['antigravity', 'deepseek-harness'] as const) {
+      const plan = await planToolkitTarget(release, target, paths);
+      await buildToolkitPackage(plan, fixture);
+      expect(await readFile(join(plan.directory, toolkitIconPath))).toEqual(
+        icon,
+      );
+      const manifest =
+        target === 'antigravity' ? 'plugin.json' : 'package.json';
+      const metadata = JSON.parse(
+        await readFile(join(plan.directory, manifest), 'utf8'),
+      );
+      if (target === 'antigravity') {
+        expect(metadata.logo).toBe(toolkitIconPath);
+      } else {
+        expect(metadata.icon).toBe(`./${toolkitIconPath}`);
+        expect(metadata.files).toContain(toolkitIconPath);
+      }
+    }
+    for (const target of ['hermes', 'claude-3p'] as const) {
+      const plan = await planToolkitTarget(release, target, paths);
+      await buildToolkitPackage(plan, fixture);
+      await expect(
+        access(join(plan.directory, toolkitIconPath)),
+      ).rejects.toThrow();
+    }
+  });
+
+  test('stages exact removals for a verified previous private ChatGPT release', async () => {
+    const fixture = await portableFixture();
+    const departing = await fixtureSkill(fixture, 'departing', {
+      targets: enabledTargets('chatgpt-web'),
+      resources: ['notes.md'],
+    });
+    await writeFile(join(departing, 'notes.md'), 'Previously managed');
+    const previous = await planToolkitTarget(
+      await readToolkitRelease(fixture),
+      'chatgpt-web',
+      paths,
+    );
+    const legacyArchive = chatgptToolkitArchivePath(
+      paths.state,
+      previous.version,
+      'chatgpt',
+    );
+    await buildToolkitPackage(
+      { ...previous, artifact: legacyArchive },
+      fixture,
+    );
+    const previousZip = await readFile(legacyArchive);
+    const receipt = {
+      accountPluginId: 'private-toolkit',
+      releaseId: 'verified-release',
+      version: previous.version,
+      archiveSha256: createHash('sha256').update(previousZip).digest('hex'),
+    };
+    const receiptPath = join(paths.state, 'chatgpt-publication.json');
+    await json(receiptPath, { ...receipt, archiveSha256: 'incorrect' });
+    await json(join(departing, 'distribution.yaml'), {
+      targets: enabledTargets('chatgpt-desktop'),
+    });
+    await rm(join(fixture, 'skills/anki/distribution.yaml'));
+    await rm(join(fixture, mcpDeclaration));
+    const [major, minor, patch] = previous.version.split('.').map(Number);
+    await json(join(fixture, 'toolkit.yaml'), {
+      version: `${major}.${minor}.${patch + 1}`,
+      icon: toolkitIconPath,
+    });
+    expect(
+      (
+        await planToolkitTarget(
+          await readToolkitRelease(fixture),
+          'chatgpt-desktop',
+          paths,
+        )
+      ).bindings,
+    ).toEqual([]);
+    const command = createAiToolkitCommand({
+      source: () => fixture,
+      paths: () => paths,
+      install: installToolkitTarget,
+    });
+    const chunks: string[] = [];
+    const output = spyOn(processOutput.stdout, 'write').mockImplementation(
+      (chunk) => chunks.push(chunk),
+    );
+    const args = {
+      rawArgs: ['distribute', '--target', 'chatgpt-web', '--json'],
+    };
+    try {
+      await runCommand(command, args);
+      expect(
+        JSON.parse(chunks.pop() ?? '').result[0].chatgptUpdate,
+      ).toBeUndefined();
+      await json(receiptPath, receipt);
+      await runCommand(command, args);
+    } finally {
+      output.mockRestore();
+    }
+    const report = JSON.parse(chunks.pop() ?? '').result[0];
+    expect(report.status).toBe('pending_publication');
+    expect(report.pluginId).toBe(previous.pluginId);
+    expect(report.chatgptUpdate).toEqual({
+      accountPluginId: receipt.accountPluginId,
+      previousReleaseId: receipt.releaseId,
+      deletePaths: ['skills/departing/SKILL.md', 'skills/departing/notes.md'],
+    });
+    const humanOutput = spyOn(processOutput.stdout, 'write').mockImplementation(
+      (chunk) => chunks.push(chunk),
+    );
+    try {
+      await runCommand(command, {
+        rawArgs: ['distribute', '--target', 'chatgpt-web'],
+      });
+      const human = chunks.pop() ?? '';
+      expect(human).toContain('Awaiting publication');
+      expect(human).toContain('Artifact  ');
+      expect(human).toContain('Verify and remove  skills/departing/SKILL.md');
+    } finally {
+      humanOutput.mockRestore();
+    }
+    const prefix = `${previous.pluginId}/`;
+    const remoteFiles = {
+      ...unzipSync(previousZip),
+      [`${prefix}assets/account-only.txt`]: new Uint8Array([1]),
+    };
+    for (const path of report.chatgptUpdate.deletePaths) {
+      expect(remoteFiles).toHaveProperty([`${prefix}${path}`]);
+      delete remoteFiles[`${prefix}${path}`];
+    }
+    Object.assign(remoteFiles, unzipSync(await readFile(report.artifact)));
+    expect(Object.keys(remoteFiles).sort()).toEqual([
+      `${prefix}assets/account-only.txt`,
+      `${prefix}${toolkitIconPath}`,
+      `${prefix}plugin.json`,
+      `${prefix}${samplePath}`,
+      `${prefix}${markerPath}`,
+    ]);
+  });
+
+  test('installs only the ChatGPT Desktop toolkit and refreshes its URL at the same version', async () => {
+    const marketplace = join(home, '.agents', 'plugins', 'marketplace.json');
+    const old = {
+      name: 'cthu-codex',
+      source: { source: 'local', path: './old-plugin' },
+    };
+    const config = join(home, '.codex', 'config.toml');
+    const retained =
+      '[plugins."cthu-codex@personal"]\nenabled = true\n\n[mcp_servers.anki_shadowsnexus]\nurl = "https://example.invalid/mcp"\n';
+    const cache = join(
+      home,
+      '.codex',
+      'plugins',
+      'cache',
+      'personal',
+      'cthu-codex',
+      '1.0.0',
+      'sentinel',
+    );
+    const saved = join(home, '.cthutool', 'codex', 'plugin-source.json');
+    await json(marketplace, { name: 'personal', plugins: [old] });
+    await mkdir(dirname(cache), { recursive: true });
+    await writeFile(cache, 'unchanged');
+    await writeFile(config, retained);
+    await json(saved, { version: 1, repoRoot: join(home, 'old') });
+    const baseline = await readFile(saved);
+    const release = await readToolkitRelease(source);
+    const plan = await planToolkitTarget(release, 'chatgpt-desktop', paths);
+    expect(plan.skills.map(({ name }) => name)).toContain(
+      'anki-create-english-expression-card',
+    );
+    expect(plan.skills.map(({ name }) => name)).toContain(
+      'anki-create-japanese-card',
+    );
+    expect(Object.keys(plan.files)).toContain(
+      'skills/anki-create-japanese-card/references/vocabulary.md',
+    );
+    expect(Object.keys(plan.files)).toContain(
+      'skills/anki-create-japanese-card/references/sentence.md',
+    );
+    expect(new Set(plan.mcpBindings.anki.enabledTools)).toEqual(
+      new Set([
+        'get_api_version',
+        'get_sync_status',
+        'sync',
+        'get_deck_names',
+        'get_model_names',
+        'get_model_field_names',
+        'find_notes',
+        'get_notes_info',
+        'find_cards',
+        'get_cards_info',
+        'cards_to_notes',
+        'are_due',
+        'are_suspended',
+        'get_all_tags',
+        'add_note',
+        'update_note_fields',
+        'add_tags',
+        'remove_tags',
+        'change_deck',
+      ]),
+    );
+    expect((await installToolkitTarget(plan, source, paths)).status).toBe(
+      'installed',
+    );
+    const afterInstall = await readFile(config, 'utf8');
+    const nextUrl = 'https://next-anki.example.invalid/mcp';
+    await updateAnkiUrl(home, nextUrl);
+    const next = await planToolkitTarget(release, 'chatgpt-desktop', paths);
+    await installToolkitTarget(next, source, paths);
+    expect(next.pluginId).toBe(plan.pluginId);
+    expect(next.version).toBe(plan.version);
+    const result = JSON.parse(await readFile(marketplace, 'utf8'));
+    expect(result.plugins).toHaveLength(2);
+    expect(result.plugins[0]).toEqual(old);
+    expect(await readFile(saved)).toEqual(baseline);
+    expect(await readFile(cache, 'utf8')).toBe('unchanged');
+    expect(await readFile(config, 'utf8')).toBe(afterInstall);
+    expect(afterInstall.startsWith(retained)).toBe(true);
+    expect(parseToml(afterInstall)).toMatchObject({
+      plugins: {
+        'cthu-ai-toolkit-chatgpt-desktop@personal': {
+          enabled: true,
+          mcp_servers: {
+            anki: { enabled_tools: plan.mcpBindings.anki.enabledTools },
+          },
+        },
+      },
+      mcp_servers: {
+        anki_shadowsnexus: { url: 'https://example.invalid/mcp' },
+      },
+    });
+    const installed = join(plan.destination, release.version);
+    const manifest = JSON.parse(
+      await readFile(join(installed, '.codex-plugin/plugin.json'), 'utf8'),
+    );
+    expect(manifest.interface).toMatchObject({
+      displayName: 'Cthu AI Toolkit',
+      logo: `./${toolkitIconPath}`,
+      composerIcon: `./${toolkitIconPath}`,
+    });
+    expect(await readFile(join(installed, toolkitIconPath))).toEqual(
+      await readFile(join(source, toolkitIconPath)),
+    );
+    expect(manifest.mcpServers).toBe('./.mcp.json');
+    const runtimeMcp = JSON.parse(
+      await readFile(join(installed, '.mcp.json'), 'utf8'),
+    ).mcpServers;
+    expect(runtimeMcp.anki).toEqual({ url: nextUrl });
+    expect(runtimeMcp['language-feedback']).toEqual({
+      command: 'node',
+      args: [`./${feedbackDirectory}/server.mjs`],
+      cwd: installed.replaceAll('\\', '/'),
+      env: { CTHU_TOOLKIT_TARGET: 'chatgpt-desktop' },
+    });
+    const packagedMcp = JSON.parse(
+      await readFile(join(next.directory, '.mcp.json'), 'utf8'),
+    ).mcpServers;
+    expect(packagedMcp.anki).toEqual({ url: nextUrl });
+    const runtimeHooks = JSON.parse(
+      await readFile(join(installed, 'hooks/hooks.json'), 'utf8'),
+    );
+    const command = runtimeHooks.hooks.UserPromptSubmit[0].hooks[0].command;
+    expect(command).toBe(
+      `node "${next.directory.replaceAll('\\', '/')}/${coachDirectory}/chatgpt-desktop.mjs" card`,
+    );
+    await access(join(installed, `${feedbackDirectory}/v1.html`));
+    await json(chcConfigPath(home), { mcp: { anki: { url: 'invalid' } } });
+    await expect(
+      planToolkitTarget(release, 'chatgpt-desktop', paths),
+    ).rejects.toThrow('chc config set mcp.anki.url');
+    expect(await readFile(join(installed, '.mcp.json'), 'utf8')).toContain(
+      nextUrl,
+    );
+    await expect(
+      access(join(installed, 'skills/distribution-check')),
+    ).rejects.toThrow();
+  });
+
+  test('Claude keeps the Desktop package while Code tooling fails', async () => {
+    const fixture = await portableFixture();
+    const release = await readToolkitRelease(fixture);
+    const plan = await planToolkitTarget(release, 'claude-3p', paths);
+    const neighbor = join(
+      dirname(plan.destination),
+      'existing',
+      'manifest.json',
+    );
+    await json(neighbor, { enabled: true });
+    const unavailable = async () => ({
+      code: 1,
+      stdout: '',
+      stderr: 'Claude Code CLI unavailable',
+    });
+    const first = await installToolkitTarget(plan, fixture, paths, unavailable);
+    expect(first.status).toBe('failed');
+    expect(first.surfaces?.desktop.status).toBe('pending_sync');
+    expect(first.surfaces?.code.status).toBe('failed');
+    expect(
+      JSON.parse(
+        await readFile(join(plan.destination, 'version.json'), 'utf8'),
+      ),
+    ).toEqual({ version: release.version });
+    const manifest = JSON.parse(
+      await readFile(
+        join(plan.destination, '.claude-plugin', 'plugin.json'),
+        'utf8',
+      ),
+    );
+    expect(manifest.installationPreference).toBe('auto_install');
+    const codeManifest = JSON.parse(
+      await readFile(
+        join(
+          dirname(plan.directory),
+          `${plan.pluginId}-code`,
+          '.claude-plugin',
+          'plugin.json',
+        ),
+        'utf8',
+      ),
+    );
+    expect(codeManifest.installationPreference).toBeUndefined();
+    expect(JSON.parse(await readFile(neighbor, 'utf8'))).toEqual({
+      enabled: true,
+    });
+    const markerFiles = [plan.artifact, plan.destination].map((root) =>
+      join(root, markerPath),
+    );
+    const previousTime = new Date('2000-01-01T00:00:00Z');
+    for (const path of markerFiles)
+      await utimes(path, previousTime, previousTime);
+    await installToolkitTarget(plan, fixture, paths, unavailable);
+    for (const path of markerFiles)
+      expect((await stat(path)).mtimeMs).toBe(previousTime.getTime());
+  });
+
+  test.skipIf(process.platform !== 'win32')(
+    'DSH Desktop waits for exit, then installs and upgrades through its bundled CLI',
+    async () => {
+      const fixture = await fixtureSource();
+      const release = await readToolkitRelease(fixture);
+      const older = await planToolkitTarget(
+        { ...release, version: '0.1.1' },
+        'deepseek-harness',
+        paths,
+      );
+      const current = await planToolkitTarget(
+        release,
+        'deepseek-harness',
+        paths,
+      );
+      const appData = join(home, 'AppData', 'Local');
+      const launcher = join(
+        appData,
+        'Programs/DeepSeek Harness/resources/runtime/cli/bin/dsh.cmd',
+      );
+      await json(launcher, {});
+      const dshHome = join(home, '.dsh');
+      const profile = join(dshHome, 'profiles', 'desktop');
+      const manifest = join(profile, 'package.json');
+      const installed = join(
+        profile,
+        'node_modules',
+        current.pluginId,
+        'package.json',
+      );
+      const savedAppData = process.env.LOCALAPPDATA;
+      const savedDshHome = process.env.DSH_HOME;
+      process.env.LOCALAPPDATA = appData;
+      process.env.DSH_HOME = dshHome;
+      let running = true;
+      let requested = older;
+      const adds: string[][] = [];
+      const run: NonNullable<
+        Parameters<typeof installToolkitTarget>[3]
+      > = async (command, args, cwd) => {
+        let stdout = '';
+        if (command === 'npm') {
+          expect(args[0]).toBe('pack');
+          await writeFile(requested.artifact, 'mock tarball');
+        } else if (command === 'tasklist.exe') {
+          stdout = running
+            ? '"DeepSeek Harness.exe","42","Console","1","12,345 K"\r\n'
+            : 'INFO: No tasks are running which match the specified criteria.';
+        } else {
+          expect(command).toBe(launcher);
+          expect(cwd).toBe(dirname(requested.artifact));
+          adds.push(args);
+          await json(installed, { version: requested.version });
+          await json(manifest, {
+            dsh: { profile: { bundles: [current.pluginId] } },
+          });
+        }
+        return { code: 0, stdout, stderr: '' };
+      };
+      try {
+        const pending = await installToolkitTarget(older, fixture, paths, run);
+        expect(pending.status).toBe('pending_install');
+        expect(pending.detail).toContain('Fully quit DeepSeek Harness Desktop');
+        await access(older.artifact);
+        expect(adds).toEqual([]);
+
+        running = false;
+        expect(await installToolkitTarget(older, fixture, paths, run)).toEqual({
+          status: 'installed',
+        });
+        requested = current;
+        expect(
+          await installToolkitTarget(current, fixture, paths, run),
+        ).toEqual({
+          status: 'installed',
+        });
+        expect(
+          await installToolkitTarget(current, fixture, paths, run),
+        ).toEqual({
+          status: 'installed',
+        });
+        await json(manifest, { dsh: { profile: { bundles: [] } } });
+        const disabled = await installToolkitTarget(
+          current,
+          fixture,
+          paths,
+          run,
+        );
+        expect(disabled.status).toBe('pending_install');
+        expect(disabled.detail).toContain('enable Cthu AI Toolkit');
+        expect(adds).toEqual(
+          [older, current].map(({ artifact }) => [
+            'plugin',
+            '--profile',
+            'desktop',
+            'add',
+            `file:./${basename(artifact)}`,
+          ]),
+        );
+      } finally {
+        if (savedAppData === undefined) delete process.env.LOCALAPPDATA;
+        else process.env.LOCALAPPDATA = savedAppData;
+        if (savedDshHome === undefined) delete process.env.DSH_HOME;
+        else process.env.DSH_HOME = savedDshHome;
+      }
+    },
+  );
+
+  test('Antigravity passes native validation, then installs and verifies the version', async () => {
+    const fixture = await fixtureSource();
+    const release = await readToolkitRelease(fixture);
+    const plan = await planToolkitTarget(release, 'antigravity', paths);
+    const calls: string[][] = [];
+    let installed = false;
+    const agy = async (command: string, args: string[]) => {
+      calls.push([command, ...args]);
+      if (args[1] === 'install') {
+        await cp(plan.directory, plan.destination, { recursive: true });
+        installed = true;
+      }
+      const plugins = installed
+        ? [{ name: plan.pluginId, version: plan.version, enabled: true }]
+        : [];
+      return { code: 0, stderr: '', stdout: JSON.stringify(plugins) };
+    };
+    const result = await installToolkitTarget(plan, fixture, paths, agy);
+    expect(result.status).toBe('installed');
+    expect(calls[0]).toEqual([
+      'agy',
+      'plugin',
+      'validate',
+      '--strict',
+      plan.directory,
+    ]);
+    expect(calls).toContainEqual(['agy', 'plugin', 'install', plan.directory]);
+    const nextUrl = 'https://next-anki.example.invalid/mcp';
+    await updateAnkiUrl(home, nextUrl);
+    const next = await planToolkitTarget(release, 'antigravity', paths);
+    await installToolkitTarget(next, fixture, paths, agy);
+    expect(
+      JSON.parse(
+        await readFile(join(next.destination, 'mcp_config.json'), 'utf8'),
+      ).mcpServers.anki.serverUrl,
+    ).toBe(nextUrl);
+    expect(calls.filter((call) => call[2] === 'install')).toHaveLength(1);
+    await expect(
+      installToolkitTarget(plan, fixture, paths, async (_command, args) => {
+        expect(args[1]).toBe('validate');
+        return { code: 1, stdout: '', stderr: 'invalid package' };
+      }),
+    ).rejects.toThrow('invalid package');
+  });
+});

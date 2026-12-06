@@ -31,6 +31,31 @@ export function resolveSelfUseConfigPath(paths: AgentPaths): string {
   return join(paths.userDataDir, 'config.json');
 }
 
+export function readNativeAgentSettings(paths: AgentPaths) {
+  let content: string;
+  try {
+    content = readFileSync(resolveSelfUseConfigPath(paths), 'utf8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    throw error;
+  }
+  const raw = JSON.parse(content) as Record<string, unknown>;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw))
+    throw new Error('Invalid native Agent configuration');
+  const text = (value: unknown) =>
+    typeof value === 'string' ? value.trim() || undefined : undefined;
+  const browser = raw.browserRuntime as Record<string, unknown> | undefined;
+  return {
+    deploymentOrigin: text(raw.deploymentOrigin),
+    deviceName: text(raw.deviceName),
+    connectionEnabled:
+      typeof raw.connectionEnabled === 'boolean'
+        ? raw.connectionEnabled
+        : undefined,
+    browserExecutablePath: text(browser?.executablePath),
+  };
+}
+
 export function nativeSetupEntryPoint(
   target: 'darwin-arm64' | 'darwin-x64' | 'windows-x64',
 ): string {
@@ -50,24 +75,16 @@ export function readSelfUseSetupSnapshot(
 
   if (existsSync(configPath)) {
     try {
-      const raw = JSON.parse(readFileSync(configPath, 'utf8')) as Record<
-        string,
-        unknown
-      >;
-      if (
-        typeof raw.deploymentOrigin === 'string' &&
-        raw.deploymentOrigin.trim()
-      ) {
+      const settings = readNativeAgentSettings(paths);
+      if (settings?.deploymentOrigin) {
         try {
-          deploymentOrigin = validateExactOrigin(raw.deploymentOrigin.trim());
+          deploymentOrigin = validateExactOrigin(settings.deploymentOrigin);
         } catch {
           migrationNotice =
             'Saved deploymentOrigin is invalid; reconfigure in native Agent Settings.';
         }
       }
-      if (typeof raw.deviceName === 'string' && raw.deviceName.trim()) {
-        deviceName = raw.deviceName.trim();
-      }
+      deviceName = settings?.deviceName;
     } catch {
       migrationNotice =
         'Self-use configuration could not be read; open native Agent Settings.';

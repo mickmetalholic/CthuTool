@@ -1,0 +1,22 @@
+transport: streamable-http
+urlConfigKey: mcp.anki.url
+enabledTools:
+  - get_api_version
+  - get_sync_status
+  - sync
+  - get_deck_names
+  - get_model_names
+  - get_model_field_names
+  - find_notes
+  - get_notes_info
+  - find_cards
+  - get_cards_info
+  - cards_to_notes
+  - are_due
+  - are_suspended
+  - get_all_tags
+  - add_note
+  - update_note_fields
+  - add_tags
+  - remove_tags
+  - change_deck

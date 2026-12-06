@@ -1,0 +1,28 @@
+targets:
+  chatgpt-desktop: true
+  chatgpt-web: true
+  antigravity: true
+  hermes: true
+  claude-3p: true
+  deepseek-harness: true
+resources:
+  - agents/openai.yaml
+  - references/animation.md
+  - references/apps.md
+  - references/belongings.md
+  - references/books.md
+  - references/channels.md
+  - references/classical-works.md
+  - references/comics.md
+  - references/covers.md
+  - references/documentaries.md
+  - references/dramas.md
+  - references/game-relations.md
+  - references/games.md
+  - references/knowledge.md
+  - references/movies.md
+  - references/music-releases.md
+  - references/music-resolver.md
+  - references/people-organizations.md
+  - references/templates.md
+  - scripts/resolve-album.mjs

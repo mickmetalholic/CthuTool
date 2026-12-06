@@ -1,0 +1,6 @@
+interface:
+  display_name: "Anki · English Expression"
+  short_description: "Create English expression cards"
+  default_prompt: "Use $anki-create-english-expression-card to create an English Expression card from this sentence."
+policy:
+  allow_implicit_invocation: false
