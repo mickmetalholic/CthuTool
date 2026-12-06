@@ -372,12 +372,20 @@ and publications remain in place.
   repository.
 - **Antigravity** validates the package with `agy`. A Windows directory rename
   failure can fall back to the [documented global plugin directory](https://antigravity.google/docs/plugins#manual-plugin-installation).
-- **Claude Desktop on 3P** needs administrator access to deploy into the Windows
-  organization plugin directory. The CLI reports pending sync after deployment.
-  After verifying a packaged skill in Claude Desktop, record the verified
-  `version`, `pluginId`, and a short confirmation as `marker` in
+- **Claude 3P** distributes the same selected skills and MCP servers to Desktop
+  Chat/Cowork and local Code sessions. Desktop needs administrator access to
+  deploy into the Windows organization plugin directory. The CLI reports
+  pending sync after deployment. Code uses a local Toolkit marketplace under
+  `~/.cthutool/ai-toolkit/` and installs the plugin at user scope through the
+  `claude` CLI. A Claude account is not required when using a third-party
+  provider. Distribution and status show the two results separately; retry
+  with `--target claude-3p` if one surface is pending or fails. After verifying
+  a packaged skill in Claude Desktop, record the verified `version`,
+  `pluginId`, and a short confirmation as `marker` in
   `~/.cthutool/ai-toolkit/claude-3p-sync.json`
-  so `status` can report it as installed.
+  so `status` can report the Desktop surface as installed. Code installation is
+  checked against `claude plugin list --json`; invocation still needs a Code
+  session.
 - **DeepSeek Harness** defaults to the `desktop` profile. Distribution stages
   a tarball and uses the CLI bundled with Desktop to install or upgrade it.
   If Desktop is running, fully quit it from the application menu or system

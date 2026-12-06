@@ -17,6 +17,10 @@ const portableMcpSchema =
 const description = 'CthuTool workflows distributed to supported AI tools.';
 export const toolkitMcpBridgeFile = 'mcp/anki-bridge.mjs';
 
+export function claudeCodePluginDirectory(plan: ToolkitPlan) {
+  return join(dirname(plan.directory), `${plan.pluginId}-code`);
+}
+
 function localMcpServer(enabledTools: string[], args: string[]) {
   return {
     command: 'node',
@@ -336,15 +340,27 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
     return Object.keys(files);
   }
 
-  const members = new Map(Object.entries(files));
-  if (!(await toolkitDirectoryMatches(plan.directory, members))) {
-    await replaceToolkitDirectory(plan.directory, async (directory) => {
+  const writePackage = async (
+    directory: string,
+    packageFiles: typeof files,
+  ) => {
+    const members = new Map(Object.entries(packageFiles));
+    if (await toolkitDirectoryMatches(directory, members)) return;
+    await replaceToolkitDirectory(directory, async (staging) => {
       for (const [path, data] of members) {
-        const target = join(directory, path);
+        const target = join(staging, path);
         await mkdir(dirname(target), { recursive: true });
         await writeFile(target, data);
       }
     });
+  };
+  await writePackage(plan.directory, files);
+  if (plan.target === 'claude-3p') {
+    const codeFiles = {
+      ...files,
+      '.claude-plugin/plugin.json': strToU8(toolkitJson(manifest)),
+    };
+    await writePackage(claudeCodePluginDirectory(plan), codeFiles);
   }
   return Object.keys(files);
 }

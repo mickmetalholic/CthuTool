@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 const root=dirname(dirname(fileURLToPath(import.meta.url)));
 const node=process.execPath;
 if(process.versions.node.split('.')[0]!=='24')throw new Error('Packaged dotfiles smoke requires Node 24');
@@ -19,7 +19,7 @@ try{
   if(existsSync(join(installed,'node_modules')))throw new Error('Standalone smoke unexpectedly has runtime/development node_modules');
   const entry=join(installed,'apps/cli/bin/chc.mjs');const preload=join(work,'offline.mjs');
   writeFileSync(preload,"if(process.env.FIXTURE_OS)Object.defineProperty(process,'platform',{value:process.env.FIXTURE_OS});globalThis.fetch=async()=>{throw new Error('Unexpected network in offline package smoke')};");
-  function invoke(args,extra={}){return execFileSync(node,['--import',preload,entry,...args],{cwd:work,env:{...env,PATH:join(work,'empty-bin'),...extra},encoding:'utf8',timeout:15000});}
+  function invoke(args,extra={}){return execFileSync(node,['--import',pathToFileURL(preload).href,entry,...args],{cwd:work,env:{...env,PATH:join(work,'empty-bin'),...extra},encoding:'utf8',timeout:15000});}
   for(const args of [['dotfiles'],['dotfiles','env'],['dotfiles','config'],['dotfiles','notion'],['dotfiles','notion','validate','--json'],['dotfiles','env','doctor','--json']])invoke(args);
   // Simulated platform metadata exercises all published plans; it is not native OS acceptance.
   for(const [host,os] of [['windows-desktop','win32'],['darwin-macbook-pro','darwin'],['darwin-mac-mini','darwin'],['linux-wsl','linux'],['linux-ubuntu-server','linux']]){

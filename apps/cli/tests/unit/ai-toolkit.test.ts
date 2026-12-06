@@ -261,6 +261,7 @@ describe('Cthu AI Toolkit', () => {
 
   test('CLI preview is read only, and a retry affects only the failed target', async () => {
     const fixture = await portableFixture();
+    const release = await readToolkitRelease(fixture);
     const validator = await fixtureSkill(fixture, 'hermes-check', {
       targets: ['hermes'],
       resources: ['missing.md'],
@@ -270,6 +271,10 @@ describe('Cthu AI Toolkit', () => {
     const command = createAiToolkitCommand({
       source: () => fixture,
       paths: () => paths,
+      inspectCode: async () => ({
+        status: 'installed',
+        version: release.version,
+      }),
       async install(plan) {
         calls.push(plan.target);
         if (plan.target === 'claude-3p') return { status: 'pending_sync' };
@@ -379,6 +384,80 @@ describe('Cthu AI Toolkit', () => {
       expect(await readFile(installedChatGpt)).toEqual(previousChatGpt);
     } finally {
       output.mockRestore();
+      process.exitCode = oldExitCode;
+    }
+  });
+
+  test('Claude preview, distribution, and status expose both surfaces', async () => {
+    const fixture = await portableFixture();
+    const release = await readToolkitRelease(fixture);
+    const command = createAiToolkitCommand({
+      source: () => fixture,
+      paths: () => paths,
+      inspectCode: async () => ({
+        status: 'failed',
+        version: release.version,
+        detail: 'Claude Code CLI unavailable. Retry distribution.',
+      }),
+      async install(plan) {
+        return {
+          status: 'failed',
+          surfaces: {
+            desktop: {
+              status: 'pending_sync',
+              version: plan.version,
+              artifact: plan.artifact,
+              destination: plan.destination,
+            },
+            code: {
+              status: 'failed',
+              version: plan.version,
+              detail: 'Claude Code CLI unavailable. Retry distribution.',
+            },
+          },
+        };
+      },
+    });
+    const chunks: string[] = [];
+    const errors: string[] = [];
+    const output = spyOn(processOutput.stdout, 'write').mockImplementation(
+      (chunk) => chunks.push(chunk),
+    );
+    const errorOutput = spyOn(processOutput.stderr, 'write').mockImplementation(
+      (chunk) => errors.push(chunk),
+    );
+    const oldExitCode = process.exitCode;
+    try {
+      await runCommand(command, {
+        rawArgs: ['distribute', '--target', 'claude-3p', '--dry-run'],
+      });
+      const preview = chunks.pop() ?? '';
+      expect(preview).toContain('Desktop  ○ Planned');
+      expect(preview).toContain('Code  ○ Planned');
+      expect(preview).toContain('claude-code-marketplace');
+      await expect(access(paths.state)).rejects.toThrow();
+
+      await runCommand(command, {
+        rawArgs: ['distribute', '--target', 'claude-3p'],
+      });
+      const distribution = chunks.pop() ?? '';
+      expect(distribution).toContain('Desktop  ◐ Awaiting sync');
+      expect(distribution).toContain('Code  ! Failed');
+      expect(distribution).toContain('Claude Code CLI unavailable');
+      await runCommand(command, { rawArgs: ['status', '--json'] });
+      const status = JSON.parse(chunks.pop() ?? '').result.find(
+        (row: { target: string }) => row.target === 'claude-3p',
+      );
+      expect(status.status).toBe('failed');
+      expect(status.surfaces.desktop.status).toBe('pending_sync');
+      expect(status.surfaces.code.status).toBe('failed');
+      await runCommand(command, { rawArgs: ['status'] });
+      const humanStatus = chunks.pop() ?? '';
+      expect(humanStatus).toContain('Desktop  ◐ Awaiting sync');
+      expect(humanStatus).toContain('Code  ! Failed');
+    } finally {
+      output.mockRestore();
+      errorOutput.mockRestore();
       process.exitCode = oldExitCode;
     }
   });
@@ -1353,7 +1432,7 @@ describe('Cthu AI Toolkit', () => {
     ).rejects.toThrow();
   });
 
-  test('Claude copies only its plugin and reports pending sync', async () => {
+  test('Claude keeps the Desktop package while Code tooling fails', async () => {
     const fixture = await portableFixture();
     const release = await readToolkitRelease(fixture);
     const plan = await planToolkitTarget(release, 'claude-3p', paths);
@@ -1363,9 +1442,15 @@ describe('Cthu AI Toolkit', () => {
       'manifest.json',
     );
     await json(neighbor, { enabled: true });
-    expect((await installToolkitTarget(plan, fixture, paths)).status).toBe(
-      'pending_sync',
-    );
+    const unavailable = async () => ({
+      code: 1,
+      stdout: '',
+      stderr: 'Claude Code CLI unavailable',
+    });
+    const first = await installToolkitTarget(plan, fixture, paths, unavailable);
+    expect(first.status).toBe('failed');
+    expect(first.surfaces?.desktop.status).toBe('pending_sync');
+    expect(first.surfaces?.code.status).toBe('failed');
     expect(
       JSON.parse(
         await readFile(join(plan.destination, 'version.json'), 'utf8'),
@@ -1378,6 +1463,18 @@ describe('Cthu AI Toolkit', () => {
       ),
     );
     expect(manifest.installationPreference).toBe('auto_install');
+    const codeManifest = JSON.parse(
+      await readFile(
+        join(
+          dirname(plan.directory),
+          `${plan.pluginId}-code`,
+          '.claude-plugin',
+          'plugin.json',
+        ),
+        'utf8',
+      ),
+    );
+    expect(codeManifest.installationPreference).toBeUndefined();
     expect(JSON.parse(await readFile(neighbor, 'utf8'))).toEqual({
       enabled: true,
     });
@@ -1387,7 +1484,7 @@ describe('Cthu AI Toolkit', () => {
     const previousTime = new Date('2000-01-01T00:00:00Z');
     for (const path of markerFiles)
       await utimes(path, previousTime, previousTime);
-    await installToolkitTarget(plan, fixture, paths);
+    await installToolkitTarget(plan, fixture, paths, unavailable);
     for (const path of markerFiles)
       expect((await stat(path)).mtimeMs).toBe(previousTime.getTime());
   });

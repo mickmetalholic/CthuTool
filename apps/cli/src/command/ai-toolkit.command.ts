@@ -16,17 +16,27 @@ import {
   toolkitRecord,
   toolkitTargets,
 } from '../domain/ai-toolkit';
-import { removedChatgptSkillPaths } from '../domain/ai-toolkit-package';
+import {
+  claudeCodePluginDirectory,
+  removedChatgptSkillPaths,
+} from '../domain/ai-toolkit-package';
 import { getCliRuntimeRoot } from '../domain/self-update-manager';
+import {
+  type ClaudeCodeOutcome,
+  claudeCodeMarketplacePath,
+  inspectClaudeCodeToolkit,
+} from '../infra/ai-toolkit-claude-code';
 import {
   toolkitJson,
   toolkitMissing,
   writeToolkitFile,
 } from '../infra/ai-toolkit-files';
 import {
+  hostRunner,
   installToolkitTarget,
   isDshDesktopToolkitInstalled,
   type ToolkitOutcome,
+  type ToolkitSurfaceOutcome,
 } from '../infra/ai-toolkit-installers';
 import { cliContractArgs } from '../runtime/cli-context';
 import { createCliError } from '../runtime/cli-error';
@@ -143,7 +153,11 @@ async function chatgptUpdateFor(plan: ToolkitPlan, state: string) {
   }
 }
 
-async function statusFor(target: ToolkitTarget, paths: ToolkitPaths) {
+async function statusFor(
+  target: ToolkitTarget,
+  paths: ToolkitPaths,
+  inspectCode: (paths: ToolkitPaths) => Promise<ClaudeCodeOutcome>,
+) {
   let saved = await readOptionalRecord(resultPath(paths.state, target));
   const legacy = legacyToolkitTargets[target];
   if (!saved && legacy)
@@ -169,22 +183,50 @@ async function statusFor(target: ToolkitTarget, paths: ToolkitPaths) {
       };
     }
   }
-  if (target === 'claude-3p' && previous.status === 'pending_sync') {
+  if (target === 'claude-3p') {
+    const previousSurfaces = toolkitRecord(previous.surfaces);
+    let desktop: ToolkitSurfaceOutcome = (toolkitRecord(
+      previousSurfaces?.desktop,
+    ) as ToolkitSurfaceOutcome) ?? {
+      status: previous.status as ToolkitSurfaceOutcome['status'],
+      version: previous.version as string,
+      detail: previous.detail as string,
+      artifact: previous.artifact as string,
+      destination: previous.destination as string,
+    };
     const receipt = await readOptionalRecord(
       join(paths.state, 'claude-3p-sync.json'),
     );
     if (
+      desktop.status === 'pending_sync' &&
       receipt?.version === previous.version &&
       receipt?.pluginId === previous.pluginId &&
       typeof receipt?.marker === 'string' &&
       receipt.marker.trim()
     ) {
-      return {
-        ...previous,
+      desktop = {
+        ...desktop,
         status: 'installed',
         detail: `Verified in Claude Desktop: ${receipt.marker}`,
       };
     }
+    const code = await inspectCode(paths);
+    if (code.status === 'installed' && code.version !== previous.version) {
+      code.status = 'pending_install';
+      code.detail = `Claude Code has ${code.version}; run chc ai-toolkit distribute --target claude-3p for ${previous.version}.`;
+    }
+    const status =
+      desktop.status === 'failed' || code.status === 'failed'
+        ? 'failed'
+        : code.status !== 'installed'
+          ? 'pending_install'
+          : desktop.status;
+    return {
+      ...previous,
+      status,
+      detail: [desktop.detail, code.detail].filter(Boolean).join(' '),
+      surfaces: { desktop, code },
+    };
   }
   if (
     target === 'deepseek-harness' &&
@@ -213,7 +255,12 @@ function outputJson(subcommand: string, rows: Record<string, unknown>[]) {
 }
 
 export function createAiToolkitCommand(
-  deps = {
+  deps: {
+    source: () => string;
+    paths: (profile: string) => ToolkitPaths;
+    install: typeof installToolkitTarget;
+    inspectCode?: (paths: ToolkitPaths) => Promise<ClaudeCodeOutcome>;
+  } = {
     source: () => join(getCliRuntimeRoot(), 'ai-toolkit'),
     paths: pathsFor,
     install: installToolkitTarget,
@@ -286,7 +333,29 @@ export function createAiToolkitCommand(
                 report = {
                   ...publicPlan(plan),
                   ...(dryRun
-                    ? { status: 'planned', files: Object.keys(plan.files) }
+                    ? {
+                        status: 'planned',
+                        files: Object.keys(plan.files),
+                        ...(target === 'claude-3p'
+                          ? {
+                              surfaces: {
+                                desktop: {
+                                  status: 'planned' as const,
+                                  version: plan.version,
+                                  artifact: plan.artifact,
+                                  destination: plan.destination,
+                                },
+                                code: {
+                                  status: 'planned' as const,
+                                  version: plan.version,
+                                  artifact: claudeCodePluginDirectory(plan),
+                                  destination: `Claude Code user plugin ${plan.pluginId}@cthu-ai-toolkit`,
+                                  marketplace: claudeCodeMarketplacePath(paths),
+                                },
+                              },
+                            }
+                          : {}),
+                      }
                     : await deps.install(plan, release.root, paths)),
                 };
                 if (report.status === 'pending_publication') {
@@ -380,7 +449,16 @@ export function createAiToolkitCommand(
           const rows = await Promise.all(
             toolkitTargets.map(async (target) => {
               try {
-                return await statusFor(target, paths);
+                return await statusFor(
+                  target,
+                  paths,
+                  deps.inspectCode ??
+                    ((current) =>
+                      inspectClaudeCodeToolkit(
+                        current,
+                        hostRunner(current.home),
+                      )),
+                );
               } catch (error) {
                 return { target, status: 'failed', detail: message(error) };
               }

@@ -13,6 +13,10 @@ import {
 } from '../domain/ai-toolkit-package';
 import { installRepositoryCodexPlugins } from '../domain/codex-plugin-install-manager';
 import {
+  type ClaudeCodeOutcome,
+  installClaudeCodeToolkit,
+} from './ai-toolkit-claude-code';
+import {
   deployToolkitDirectory,
   replaceToolkitDirectory,
   toolkitMissing,
@@ -23,8 +27,9 @@ import { createCodexConfigPaths } from './codex-config-paths';
 import { configureCodexToolkitMcpPolicy } from './codex-toolkit-mcp-policy';
 import { type CommandResult, createDotfilesSystem } from './dotfiles/system';
 
-export type ToolkitOutcome = {
+export type ToolkitSurfaceOutcome = {
   status:
+    | 'planned'
     | 'installed'
     | 'pending_publication'
     | 'published'
@@ -33,20 +38,32 @@ export type ToolkitOutcome = {
     | 'failed';
   detail?: string;
   revision?: string;
+  version?: string;
+  artifact?: string;
+  destination?: string;
 };
 
-type Run = (
+export type ToolkitOutcome = ToolkitSurfaceOutcome & {
+  surfaces?: {
+    desktop: ToolkitSurfaceOutcome;
+    code: ClaudeCodeOutcome;
+  };
+};
+
+export type Run = (
   command: string,
   args: string[],
   cwd?: string,
 ) => Promise<CommandResult>;
 
-function hostRunner(home: string): Run {
+export function hostRunner(home: string, environment?: NodeJS.ProcessEnv): Run {
   const system = createDotfilesSystem(home);
   return async (command, args, cwd) => {
     if (
       process.platform === 'win32' &&
-      (command === 'dsh' || (isAbsolute(command) && command.endsWith('.cmd')))
+      (command === 'dsh' ||
+        command === 'claude' ||
+        (isAbsolute(command) && command.endsWith('.cmd')))
     ) {
       const script =
         "$ErrorActionPreference='Stop'; & " +
@@ -62,13 +79,13 @@ function hostRunner(home: string): Run {
           '-EncodedCommand',
           Buffer.from(script, 'utf16le').toString('base64'),
         ],
-        { cwd },
+        { cwd, env: environment },
       );
     }
     const executable =
       command === 'npm' ? command : await system.which(command);
     if (!executable) throw new Error(`Could not find ${command} on PATH`);
-    return system.run(executable, args, { cwd });
+    return system.run(executable, args, { cwd, env: environment });
   };
 }
 
@@ -493,24 +510,43 @@ export async function installToolkitTarget(
       return installAntigravity(plan, run);
     case 'hermes':
       return installHermes(plan, files, run);
-    case 'claude-3p':
+    case 'claude-3p': {
+      let desktop: ToolkitSurfaceOutcome;
       try {
         await deployToolkitDirectory(plan.directory, plan.destination);
+        desktop = {
+          status: 'pending_sync',
+          version: plan.version,
+          artifact: plan.artifact,
+          destination: plan.destination,
+          detail:
+            'Open Claude Desktop on 3P and confirm that the toolkit has synced.',
+        };
       } catch (error) {
         const code = (error as NodeJS.ErrnoException).code;
-        if (code === 'EACCES' || code === 'EPERM') {
-          throw new Error(
-            `Administrator access is required to deploy to ${plan.destination}`,
-            { cause: error },
-          );
-        }
-        throw error;
+        desktop = {
+          status: 'failed',
+          version: plan.version,
+          artifact: plan.artifact,
+          destination: plan.destination,
+          detail:
+            code === 'EACCES' || code === 'EPERM'
+              ? `Administrator access is required to deploy to ${plan.destination}`
+              : error instanceof Error
+                ? error.message
+                : String(error),
+        };
       }
+      const code = await installClaudeCodeToolkit(plan, paths, run);
       return {
-        status: 'pending_sync',
-        detail:
-          'Open Claude Desktop on 3P and confirm that the toolkit has synced.',
+        status:
+          desktop.status === 'failed' || code.status === 'failed'
+            ? 'failed'
+            : 'pending_sync',
+        detail: [desktop.detail, code.detail].filter(Boolean).join(' '),
+        surfaces: { desktop, code },
       };
+    }
     case 'deepseek-harness':
       return installDsh(plan, paths, run);
   }

@@ -21,7 +21,7 @@ export const toolkitTargetLabels: Record<ToolkitTarget, string> = {
   'chatgpt-web': 'ChatGPT Web',
   antigravity: 'Antigravity',
   hermes: 'Hermes',
-  'claude-3p': 'Claude Desktop (3P)',
+  'claude-3p': 'Claude (3P)',
   'deepseek-harness': 'DeepSeek Harness',
 };
 export const legacyToolkitTargets: Partial<Record<ToolkitTarget, string>> = {

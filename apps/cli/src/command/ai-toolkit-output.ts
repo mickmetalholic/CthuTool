@@ -95,6 +95,43 @@ function packageContents(skills: number, mcp: number, hooks: number) {
   ].join(' · ');
 }
 
+function claudeSurfaceFields(
+  result: Record<string, unknown>,
+  details: boolean,
+  preview: boolean,
+) {
+  const surfaces = toolkitRecord(result.surfaces);
+  if (!surfaces) return [];
+  const fields: string[] = [];
+  for (const [name, value] of [
+    ['Desktop', surfaces.desktop],
+    ['Code', surfaces.code],
+  ] as const) {
+    const surface = toolkitRecord(value);
+    if (!surface) continue;
+    const label = statusLabel(String(surface.status))[0];
+    const version =
+      typeof surface.version === 'string' ? ` · ${surface.version}` : '';
+    fields.push(`${name}  ${label}${version}`);
+    if (
+      typeof surface.detail === 'string' &&
+      (details ||
+        surface.status === 'failed' ||
+        String(surface.status).startsWith('pending_'))
+    )
+      fields.push(`  ${surface.detail}`);
+    if (details || preview) {
+      if (typeof surface.artifact === 'string')
+        fields.push(`  Artifact  ${surface.artifact}`);
+      if (typeof surface.destination === 'string')
+        fields.push(`  Destination  ${surface.destination}`);
+      if (typeof surface.marketplace === 'string')
+        fields.push(`  Marketplace  ${surface.marketplace}`);
+    }
+  }
+  return fields;
+}
+
 export function formatToolkitStatus(
   rows: readonly StatusRow[],
   source: StatusSource,
@@ -166,8 +203,16 @@ export function formatToolkitStatus(
       (!release || (contents.length > 0 && result.version === release.version));
     const actionable = pending || status === 'failed';
     const fields: string[] = [];
-    if ((actionable || options.details) && typeof result.detail === 'string')
+    if (
+      target !== 'claude-3p' &&
+      (actionable || options.details) &&
+      typeof result.detail === 'string'
+    )
       fields.push(result.detail);
+    if (target === 'claude-3p')
+      fields.push(
+        ...claudeSurfaceFields(result, Boolean(options.details), false),
+      );
     if (
       (options.details || (pending && status !== 'pending_sync')) &&
       typeof result.artifact === 'string'
@@ -235,10 +280,19 @@ export function formatToolkitDistribution(
     const pending = row.status.startsWith('pending_');
     const fields: string[] = [];
     if (
+      row.target !== 'claude-3p' &&
       (pending || row.status === 'installed') &&
       typeof row.detail === 'string'
     )
       fields.push(row.detail);
+    if (row.target === 'claude-3p')
+      fields.push(
+        ...claudeSurfaceFields(
+          row,
+          Boolean(options.details),
+          Boolean(options.dryRun),
+        ),
+      );
     if (row.status === 'planned' || options.details) {
       if (skills.length)
         fields.push(`Skills  ${skills.map(({ name }) => name).join(', ')}`);
@@ -247,9 +301,17 @@ export function formatToolkitDistribution(
     }
     const needsArtifact =
       row.status === 'pending_publication' || row.status === 'pending_install';
-    if ((options.details || needsArtifact) && typeof row.artifact === 'string')
+    if (
+      row.target !== 'claude-3p' &&
+      (options.details || needsArtifact) &&
+      typeof row.artifact === 'string'
+    )
       fields.push(`Artifact  ${row.artifact}`);
-    if (options.details && typeof row.destination === 'string')
+    if (
+      row.target !== 'claude-3p' &&
+      options.details &&
+      typeof row.destination === 'string'
+    )
       fields.push(`Destination  ${row.destination}`);
     if (options.details && Array.isArray(row.files) && row.files.length)
       fields.push(`Files  ${row.files.join(', ')}`);
