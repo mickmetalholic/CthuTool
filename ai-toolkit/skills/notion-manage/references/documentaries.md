@@ -39,6 +39,5 @@ Do not change schema, options, formulas, or views as a side effect.
   Topic additions/removals preserve other memberships unless replacement is requested.
 - Covers prefer matching TMDB artwork, then IMDb, using verified direct image URLs.
   For seasonal records, use the matching season poster rather than another season
-  or an episode still. If neither source is usable, download the matching Douban
-  image to `~/downloads` and return its local path for manual setting; do not use a
-  Douban direct link or automatically upload it. See [cover handling](covers.md).
+  or an episode still. If neither source is usable, use the matching Douban image
+  with the manual handoff in [cover handling](covers.md).

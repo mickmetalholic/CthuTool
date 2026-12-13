@@ -61,8 +61,13 @@ For new media entries and requested cover completion or replacement, the skill S
 
 #### Scenario: Connected upload unavailable
 - **WHEN** the connected tool cannot upload or assign the cover
-- **THEN** the skill SHALL retain the verified downloaded image under ~/downloads and return its absolute path and the Notion page link for manual setup without blocking successful record creation
+- **THEN** on a host that can save local downloads, the skill SHALL retain the verified downloaded image under ~/downloads and return its absolute path and the Notion page link for manual setup without blocking successful record creation
 - **AND** if image download failed, it SHALL report the failure without claiming a local file exists
+
+#### Scenario: Manual cover setup without local file access
+- **WHEN** the current session cannot save a local file and the cover requires manual setup
+- **THEN** the skill SHALL provide the Notion page link and the verified image link, or the matching source page if a direct image link is unavailable
+- **AND** it SHALL report the cover as still pending
 
 ### Requirement: Original names for entry titles
 When creating entries or setting their names, the skill SHALL use verified original-language names in their original script rather than translated or localized titles. Books SHALL instead use the selected edition's published title, including the Chinese title for a Chinese translation and the English title for an English edition. Translated names and aliases SHALL remain usable for search and identity matching. Official or self-used names SHALL apply to channels, apps, people, and organizations, subject to the person-specific script conventions below; personal notes and physical belongings SHALL retain user-supplied labels. This rule SHALL NOT authorize renaming records during unrelated updates or merging distinct editions or seasons.
@@ -89,7 +94,7 @@ The entry point SHALL own common CRUD, live-schema, naming, personal-field, note
 - **THEN** the skill SHALL not require loading template or cover mutation workflows
 
 ### Requirement: Connected cover assignment
-The skill SHALL assign verified covers through the host's connected Notion tool when supported, preserving existing covers unless replacement is requested. It SHALL verify assignment separately from upload success and return a local image for manual setup when the connected tool cannot complete the write. Image identity and source selection SHALL remain agent responsibilities.
+The skill SHALL assign verified covers through the host's connected Notion tool when supported, preserving existing covers unless replacement is requested. It SHALL verify assignment separately from upload success and return the available image or source for manual setup when the connected tool cannot complete the write. Image identity and source selection SHALL remain agent responsibilities.
 
 #### Scenario: Existing or concurrently changed cover
 - **WHEN** a cover exists without explicit replacement intent, or changes between initial read and assignment
@@ -97,7 +102,7 @@ The skill SHALL assign verified covers through the host's connected Notion tool 
 
 #### Scenario: Uncertain cover assignment
 - **WHEN** an update result is uncertain or refetch does not verify the assigned cover
-- **THEN** the skill SHALL inspect state before retrying, report unresolved uncertainty, and return the local image for manual setup
+- **THEN** the skill SHALL inspect state before retrying, report unresolved uncertainty, and provide the available image or source for manual setup
 
 ### Requirement: Shared in-app browser fallback
 For all libraries and related entities, when public metadata or image retrieval fails or returns incomplete content, the skill SHALL try opening the matching source page in the in-app browser before changing sources. It SHALL read rendered evidence and actual image URLs through supported browser tools, preserving source priorities and identity/edition scope. This read-only fallback SHALL NOT access unrelated tabs, history, cookies, storage, credentials, or profile files.

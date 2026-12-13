@@ -4,6 +4,9 @@
 and Discogs Master helper. Use it when metadata enrichment benefits from candidate
 ranking; it is not the CRUD interface and its output never authorizes a write.
 Resolve its path relative to this skill directory, including in installed plugins.
+In ChatGPT Web or another session without Node execution, use the host's web
+tools to verify the matching MusicBrainz Release Group or Discogs Master directly.
+Apply the same identity and source rules before any Notion write.
 
 Pass JSON through stdin, for example:
 

@@ -53,6 +53,11 @@ use a Notion connection already available in their host. The skills check for th
 time and do not read `NOTION_TOKEN`. The separate Dotfiles Notion CLI remains a
 token-based workflow.
 
+For ChatGPT Web, connect the official Notion plugin under **Settings → Plugins**
+and authorize the workspace containing your libraries. The Toolkit ZIP provides
+the skills. Notion access comes from the connection available in the conversation,
+which may expose only read operations. See [Notion app setup in ChatGPT](https://help.openai.com/en/articles/12532955-notion-app-and-setup-in-chatgpt).
+
 `notion-review` is a standalone presentation MCP. It is packaged for ChatGPT
 Desktop, Antigravity App, Claude 3P Desktop, and DeepSeek Harness, with a text fallback
 for hosts that do not render MCP Apps or accept `ui/message`. DSH asks for
