@@ -473,7 +473,7 @@ describe('Cthu AI Toolkit', () => {
     }
   });
 
-  test('Claude preview, distribution, and status expose both surfaces', async () => {
+  test('Claude preview, distribution, and status show Work and Code', async () => {
     const fixture = await portableFixture();
     const release = await readToolkitRelease(fixture);
     const command = createAiToolkitCommand({
@@ -517,7 +517,8 @@ describe('Cthu AI Toolkit', () => {
         rawArgs: ['distribute', '--target', 'claude-3p', '--dry-run'],
       });
       const preview = chunks.pop() ?? '';
-      expect(preview).toContain('Desktop  ○ Planned');
+      expect(preview).toContain('Claude Desktop (3P)');
+      expect(preview).toContain('Work  ○ Planned');
       expect(preview).toContain('Code  ○ Planned');
       expect(preview).toContain('claude-code-marketplace');
       await expect(access(paths.state)).rejects.toThrow();
@@ -526,7 +527,7 @@ describe('Cthu AI Toolkit', () => {
         rawArgs: ['distribute', '--target', 'claude-3p'],
       });
       const distribution = chunks.pop() ?? '';
-      expect(distribution).toContain('Desktop  ◐ Awaiting sync');
+      expect(distribution).toContain('Work  ◐ Awaiting sync');
       expect(distribution).toContain('Code  ! Failed');
       expect(distribution).toContain('Claude Code CLI unavailable');
       await runCommand(command, { rawArgs: ['status', '--json'] });
@@ -538,7 +539,7 @@ describe('Cthu AI Toolkit', () => {
       expect(status.surfaces.code.status).toBe('failed');
       await runCommand(command, { rawArgs: ['status'] });
       const humanStatus = chunks.pop() ?? '';
-      expect(humanStatus).toContain('Desktop  ◐ Awaiting sync');
+      expect(humanStatus).toContain('Work  ◐ Awaiting sync');
       expect(humanStatus).toContain('Code  ! Failed');
     } finally {
       output.mockRestore();

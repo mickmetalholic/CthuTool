@@ -209,7 +209,7 @@ async function statusFor(
       desktop = {
         ...desktop,
         status: 'installed',
-        detail: `Verified in Claude Desktop: ${receipt.marker}`,
+        detail: `Verified in Claude Work: ${receipt.marker}`,
       };
     }
     const code = await inspectCode(paths);

@@ -1,6 +1,6 @@
 ## Context
 
-The `claude-3p` builder currently emits one Claude plugin package, and its installer copies that package to `%ProgramFiles%\Claude\org-plugins\cthu-ai-toolkit`. Claude Desktop Chat/Cowork can load organization plugins. Local Code sessions use Claude Code's plugin installation state and do not load organization plugin skills. See [Claude Desktop organization plugin documentation](https://claude.com/docs/third-party/claude-desktop/extensions#organization-plugins) and [Claude Code plugin installation documentation](https://code.claude.com/docs/en/plugins/install).
+The original `claude-3p` installer copied one package to `%ProgramFiles%\Claude\org-plugins\cthu-ai-toolkit` for Work in Claude Desktop. Local Code sessions, including those opened in Claude Desktop, use Claude Code's plugin installation state and do not load skills from the organization plugin directory. See [Claude Desktop organization plugin documentation](https://claude.com/docs/third-party/claude-desktop/extensions#organization-plugins) and [Claude Code plugin installation documentation](https://code.claude.com/docs/en/plugins/install).
 
 The current Toolkit release and component selection come from `ai-toolkit/toolkit.yaml` and per-component `distribution.yaml` files. The current `claude-3p` status receipt records Desktop pending sync. The user runs a third-party provider without a Claude account. The installed `claude` CLI supports local marketplaces and plugin installation.
 
@@ -34,7 +34,7 @@ Direct edits to `~/.claude/settings.json` or plugin cache would depend on Claude
 
 ### Track and display each surface independently
 
-Extend the Claude distribution result with `desktop` and `code` outcomes, versions, and destination details while keeping the outer `claude-3p` target row. Desktop remains pending sync until client load is evidenced. Code is installed only after CLI inventory confirms the selected enabled version; that observation does not claim a skill invocation. If Code installation fails or `claude` is unavailable, preserve a successful Desktop deployment and show a specific retry action. Status reads the saved Desktop receipt and checks the current Code inventory where possible, so old receipts do not mask a removed or disabled Code plugin. Human output stays compact; `--details` and `--json` expose both surfaces.
+The `claude-3p` row shows Work and Code separately. JSON output and saved results use the `desktop` and `code` keys. Work remains pending sync until the app loads it. Code is installed when the CLI inventory confirms the selected version is enabled. Verifying a skill invocation requires a local session. If Code installation fails or `claude` is unavailable, retain the Work deployment result and show a specific retry action. Status reads the saved Work receipt and checks the current Code inventory where possible.
 
 A single aggregate `installed` state would hide partial success. Separate target keys would duplicate per-component declarations and conflict with the existing target model.
 

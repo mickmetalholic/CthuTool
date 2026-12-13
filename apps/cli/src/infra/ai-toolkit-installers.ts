@@ -557,7 +557,7 @@ export async function installToolkitTarget(
           artifact: plan.artifact,
           destination: plan.destination,
           detail:
-            'Open Claude Desktop on 3P and confirm that the toolkit has synced.',
+            'Open Work in Claude Desktop and confirm that the Toolkit has synced.',
         };
       } catch (error) {
         const code = (error as NodeJS.ErrnoException).code;

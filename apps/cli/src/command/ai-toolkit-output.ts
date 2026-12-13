@@ -132,7 +132,7 @@ function claudeSurfaceFields(
   if (!surfaces) return [];
   const fields: string[] = [];
   for (const [name, value] of [
-    ['Desktop', surfaces.desktop],
+    ['Work', surfaces.desktop],
     ['Code', surfaces.code],
   ] as const) {
     const surface = toolkitRecord(value);

@@ -18007,7 +18007,7 @@ var toolkitTargetLabels = {
   "chatgpt-web": "ChatGPT Web",
   antigravity: "Antigravity",
   hermes: "Hermes",
-  "claude-3p": "Claude (3P)",
+  "claude-3p": "Claude Desktop (3P)",
   "deepseek-harness": "DeepSeek Harness"
 };
 var legacyToolkitTargets = {
@@ -21290,7 +21290,7 @@ async function installToolkitTarget(plan, source, paths, run = hostRunner(paths.
           version: plan.version,
           artifact: plan.artifact,
           destination: plan.destination,
-          detail: "Open Claude Desktop on 3P and confirm that the toolkit has synced."
+          detail: "Open Work in Claude Desktop and confirm that the Toolkit has synced."
         };
       } catch (error) {
         const code2 = error.code;
@@ -21430,7 +21430,7 @@ function claudeSurfaceFields(result, details, preview) {
     return [];
   const fields = [];
   for (const [name, value] of [
-    ["Desktop", surfaces.desktop],
+    ["Work", surfaces.desktop],
     ["Code", surfaces.code]
   ]) {
     const surface = toolkitRecord(value);
@@ -21669,7 +21669,7 @@ async function statusFor(target, paths, inspectCode) {
       desktop = {
         ...desktop,
         status: "installed",
-        detail: `Verified in Claude Desktop: ${receipt.marker}`
+        detail: `Verified in Claude Work: ${receipt.marker}`
       };
     }
     const code = await inspectCode(paths);

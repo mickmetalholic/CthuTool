@@ -13,7 +13,7 @@ The Toolkit SHALL distribute `notion-review-notes` to all six targets. The skill
 - **THEN** the skill reports the missing connection without claiming that the review queue is empty
 
 ### Requirement: Panel follows host presentation capability
-The Toolkit SHALL package the standalone `notion-review` MCP with its HTML resource for ChatGPT Desktop, Antigravity, Claude 3P Desktop, and DeepSeek Harness. The review skill SHALL use numbered text selection when the panel is absent or cannot submit a message. The ChatGPT Web and Hermes packages SHALL omit the local stdio panel. The Claude Code surface SHALL omit the panel MCP binding and use the text flow.
+The Toolkit SHALL package the standalone `notion-review` MCP with its HTML resource for ChatGPT Desktop, Antigravity, Claude Work (3P), and DeepSeek Harness. The review skill SHALL use numbered text selection when the panel is absent or cannot submit a message. The ChatGPT Web and Hermes packages SHALL omit the local stdio panel. The Claude Code surface SHALL omit the panel MCP binding and use the text flow.
 
 #### Scenario: DeepSeek Harness panel submits a result
 - **WHEN** the DSH panel sends `ui/message`
