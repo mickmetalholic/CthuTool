@@ -3,7 +3,6 @@ import { mkdtemp, readFile, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createFakeSkillsNpxEnv } from '../fixtures/fake-skills-npx';
 
 const cliRoot = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const repoRoot = join(cliRoot, '../..');
@@ -84,25 +83,10 @@ describe('global bin', () => {
   });
 
   test('bin shim forwards arguments to the CLI', async () => {
-    const homeRoot = await mkdtemp(join(tmpdir(), 'cthutool-bin-home-'));
-    const repoRoot = await mkdtemp(join(tmpdir(), 'cthutool-bin-repo-'));
-    const fakeSkillsEnv = await createFakeSkillsNpxEnv(homeRoot);
-
     const proc = Bun.spawn(
-      [
-        'node',
-        'bin/chc.mjs',
-        'codex',
-        'skills',
-        '--repo-root',
-        repoRoot,
-        '--home',
-        homeRoot,
-        '--json',
-      ],
+      ['node', 'bin/chc.mjs', 'source', 'status', '--json'],
       {
         cwd: cliRoot,
-        env: { ...process.env, ...fakeSkillsEnv },
         stdout: 'pipe',
         stderr: 'pipe',
         stdin: 'ignore',
@@ -117,8 +101,23 @@ describe('global bin', () => {
     expect(err).toBe('');
     expect(JSON.parse(out)).toMatchObject({
       ok: true,
-      command: 'codex skills',
+      command: 'source status',
     });
+  });
+
+  test('rejects the retired Codex command group', async () => {
+    for (const args of [['codex'], ['codex', 'skills']]) {
+      const proc = Bun.spawn(['node', 'bin/chc.mjs', ...args], {
+        cwd: cliRoot,
+        stdout: 'pipe',
+        stderr: 'pipe',
+        stdin: 'ignore',
+      });
+      expect(await new Response(proc.stderr).text()).toContain(
+        'Unknown command',
+      );
+      expect(await proc.exited).not.toBe(0);
+    }
   });
 
   test('bin shim prints version and installation status', async () => {
@@ -243,9 +242,9 @@ describe('global bin', () => {
     expect(humanStatusCode).toBe(0);
     expect(humanStatusErr).toBe('');
     expect(humanStatusOut).toContain('◆ CthuTool');
-    expect(humanStatusOut).toContain('├─ Source');
-    expect(humanStatusOut).toContain('Message');
-    expect(humanStatusOut).toContain('└─ Installation');
+    expect(humanStatusOut).toContain('Active');
+    expect(humanStatusOut).toContain('Commit');
+    expect(humanStatusOut).toContain('Bundle');
     expect(humanStatusOut).not.toContain(ESC);
 
     const managedHome = await mkdtemp(join(tmpdir(), 'cthutool-status-home-'));
@@ -319,7 +318,6 @@ describe('global bin', () => {
     for (const [args, explicitHelpArgs] of [
       [[], ['--help']],
       [['agent'], ['agent', '--help']],
-      [['codex'], ['codex', '--help']],
       [['scripts'], ['scripts', '--help']],
       [['source'], ['source', '--help']],
       [['completion'], ['completion', '--help']],
@@ -353,9 +351,7 @@ describe('global bin', () => {
       const plain = stripAnsi(out);
       if (args.length === 0) {
         expect(out).toContain('COMMANDS');
-        expect(plain).toContain(
-          '\n  codex       Manage Codex skills and repository plugins.',
-        );
+        expect(plain).not.toContain('\n  codex ');
         expect(plain).toContain(
           '\n  scripts     Discover, list, and run bundled scripts under apps/cli/src/scripts/<id>/.',
         );
@@ -364,7 +360,7 @@ describe('global bin', () => {
         expect(plain).not.toContain('version');
         expect(plain).not.toContain('__complete');
         expect(plain).toContain(
-          '\n  source      Discover, inspect, switch, and update the source used by global chc.',
+          '\n  source      Inspect, switch, and update the source used by global chc.',
         );
         expect(plain).not.toContain('\n  status');
         expect(plain).not.toContain('\n    codex');
@@ -374,17 +370,6 @@ describe('global bin', () => {
         expect(plain).toContain('settings');
         expect(plain).toContain('autostart');
         expect(plain).toContain('uninstall');
-      } else if (args[0] === 'codex') {
-        expect(out).toContain('COMMANDS');
-        expect(plain).toContain(
-          '\n  skills   Reconcile manifest-tracked GitHub skills.',
-        );
-        expect(plain).toContain(
-          '\n  install  Install repository-owned Codex plugins locally.',
-        );
-        expect(plain).not.toContain('\n  status');
-        expect(plain).not.toContain('\n  export');
-        expect(plain).not.toContain('\n  apply');
       } else if (args[0] === 'scripts') {
         expect(plain).toContain('COMMANDS');
         expect(plain).toContain(
@@ -396,7 +381,7 @@ describe('global bin', () => {
         expect(plain).toContain('convert-to-cbz');
       } else if (args[0] === 'source') {
         expect(plain).toContain('COMMANDS');
-        expect(plain).toContain('list');
+        expect(plain).not.toContain('\n  list ');
         expect(plain).toContain('status');
         expect(plain).toContain('use');
         expect(plain).toContain('update');

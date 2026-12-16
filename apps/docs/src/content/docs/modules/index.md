@@ -11,6 +11,6 @@ description: User-facing module index for CthuTool product areas.
 | [Browser Auth](/modules/browser-auth/) | Profile ownership and headed login flow | Backend plus Agent |
 | [Browser Automation](/modules/browser-automation/) | Structured browser work routed to Agents | Backend plus Agent |
 | [Browser Client SDK](/modules/browser-client-sdk/) | Trusted third-party browser sessions through backend APIs | Third-party app plus backend plus Agent |
-| [Codex Plugin](/modules/codex-plugin/) | Repository-managed Codex assets | User/Codex environment |
+| [Cthu AI Toolkit](/modules/codex-plugin/) | Distributed agent workflows | User/Codex environment |
 | [Douban Movie Info](/modules/douban-movie-info/) | Backend Douban information and optional Agent browser execution | Backend plus Agent |
 | [Obsidian Enhancer](/modules/obsidian-enhancer/) | Obsidian plugin utilities | Obsidian client |

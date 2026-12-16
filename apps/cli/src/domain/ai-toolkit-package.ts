@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { strToU8, unzipSync, type Zippable, zipSync } from 'fflate';
 import { stringify as yaml } from 'yaml';
 import {
@@ -27,6 +28,17 @@ function localMcpServer(enabledTools: string[], args: string[]) {
     args,
     env: { CTHU_TOOLKIT_ANKI_TOOLS: JSON.stringify(enabledTools) },
   };
+}
+
+function embeddedStdioModule(source: Uint8Array): string[] {
+  const compressed = gzipSync(source).toString('base64');
+  return [
+    '--input-type=module',
+    '--eval',
+    "import { gunzipSync } from 'node:zlib'; " +
+      "await import('data:text/javascript;base64,' + " +
+      `gunzipSync(Buffer.from('${compressed}', 'base64')).toString('base64'));`,
+  ];
 }
 
 export function removedChatgptSkillPaths(
@@ -134,7 +146,7 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
       break;
     case 'hermes':
       add('plugin.json', { $schema: portableSchema, ...manifest });
-      if (mcp.length) {
+      if (mcp.length || stdio.length) {
         if (localMcp.length) files[toolkitMcpBridgeFile] = await readBridge();
         add('mcp.json', {
           $schema: portableMcpSchema,
@@ -151,6 +163,14 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
             ...oauthMcp.map(([name, binding]) => [
               name,
               { type: 'streamable-http', url: binding.url },
+            ]),
+            ...stdio.map(([name, { entry }]) => [
+              name,
+              {
+                type: 'stdio',
+                command: 'node',
+                args: [`\${PLUGIN_ROOT}/${entry}`],
+              },
             ]),
           ]),
         });
@@ -193,7 +213,7 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
               {
                 command: 'node',
                 args: [`\${PLUGIN_ROOT}/${entry}`],
-                tools: { [tool]: { eager: true } },
+                ...(tool ? { tools: { [tool]: { eager: true } } } : {}),
               },
             ]),
           ]),
@@ -250,7 +270,8 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
       }
       break;
     case 'deepseek-harness': {
-      const hasCard = stdio.length > 0;
+      const panels = stdio.filter(([, { tool }]) => tool);
+      const hasCard = panels.length > 0;
       const mcpAppsConfig = 'dsh-mcp-apps.yml';
       const hookEntries = plan.hooks.map((hook) => ({
         ...hook,
@@ -266,7 +287,7 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
               name: 'dsh-mcp-apps',
               config: {
                 servers: Object.fromEntries(
-                  stdio.map(([, { entry, serverName, appMessages }]) => [
+                  panels.map(([, { entry, serverName, appMessages }]) => [
                     serverName,
                     {
                       transport: 'stdio',
@@ -350,6 +371,18 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
                   ]),
                 },
               })),
+              ...stdio
+                .filter(([, { tool }]) => !tool)
+                .map(([name, { entry }]) => ({
+                  id: `${plan.pluginId}-mcp-${name}`,
+                  name: '@deepseek-ai/dsh-mcp-client',
+                  config: {
+                    transport: 'stdio',
+                    serverName: name,
+                    command: 'node',
+                    args: embeddedStdioModule(files[entry]),
+                  },
+                })),
             ],
           },
         ]),

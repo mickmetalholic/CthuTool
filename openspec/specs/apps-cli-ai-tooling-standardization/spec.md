@@ -24,7 +24,7 @@ The repository SHALL document and enforce separate ownership for OpenSpec workfl
 #### Scenario: The business plugin remains isolated
 
 - **WHEN** the AI tooling setup or documentation is changed
-- **THEN** `codex/plugins/cthu-codex` remains outside the project-level skill standardization scope
+- **THEN** `ai-toolkit/` remains outside the project-level skill standardization scope
 - **AND** its existing plugin installation and OpenCode synchronization behavior is unchanged
 
 ### Requirement: OpenSpec skills are available to the five project agents
@@ -75,12 +75,6 @@ Third-party skills SHALL be installed from an explicit source and skill selector
 - **THEN** the documented command identifies `nextlevelbuilder/ui-ux-pro-max-skill` as the source
 - **AND** it selects only `ui-ux-pro-max` rather than installing the entire repository skill collection
 - **AND** it names the target agents explicitly or uses a documented all-agent option
-
-#### Scenario: Codex skill management is not confused with project adapters
-
-- **WHEN** a developer runs `chc codex skills`
-- **THEN** the command continues to manage only its existing Codex user-scope, manifest-backed GitHub skill lifecycle
-- **AND** it does not import or remove OpenSpec-generated project adapters
 
 ### Requirement: Reasonix configuration matches the installed runtime
 
@@ -147,5 +141,5 @@ The repository SHALL document read-only checks that confirm OpenSpec health, che
 #### Scenario: Business plugin scope is checked
 
 - **WHEN** verification reports changed or generated AI files
-- **THEN** it confirms that `codex/plugins/cthu-codex` was not modified by OpenSpec regeneration
+- **THEN** it confirms that `ai-toolkit/` was not modified by OpenSpec regeneration
 - **AND** any difference in that plugin remains an explicit, separately scoped change

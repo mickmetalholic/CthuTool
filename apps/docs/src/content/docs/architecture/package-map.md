@@ -16,7 +16,6 @@ description: Repository package layout and ownership map.
 | `packages/browser-client` | TypeScript SDK for backend public browser sessions |
 | `packages/config` | shared configuration package |
 | `packages/obsidian-enhancer` | Obsidian plugin package |
-| `codex/plugins/cthu-codex` | repository-managed Codex plugin |
 | `gitops` | ownership pointer to the CthuOps repository (CthuTool keeps no cluster manifests) |
 | `openspec/specs` | authoritative capability requirements |
 

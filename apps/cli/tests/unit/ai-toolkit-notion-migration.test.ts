@@ -126,3 +126,67 @@ test('Notion skills and review panel follow host capabilities', async () => {
     }
   }
 });
+
+test('the five Anki hosts package both the local and remote connection', async () => {
+  home = await mkdtemp(join(tmpdir(), 'cthu-local-anki-toolkit-'));
+  await updateAnkiUrl(home, 'https://anki.example.invalid/mcp');
+  const paths: ToolkitPaths = {
+    home,
+    state: join(home, 'state'),
+    claudeRoot: join(home, 'Claude', 'org-plugins'),
+    dshProfile: 'desktop',
+  };
+  const release = await readToolkitRelease(source);
+  for (const target of toolkitTargets) {
+    const plan = await planToolkitTarget(release, target, paths);
+    if (target === 'chatgpt-web') {
+      expect(plan.bindings).not.toContain('anki-local');
+      continue;
+    }
+    expect(plan.bindings).toContain('anki');
+    expect(plan.bindings).toContain('anki-local');
+    await buildToolkitPackage(plan, source);
+    expect(
+      await readFile(join(plan.directory, 'mcp/anki-local/server.mjs'), 'utf8'),
+    ).toContain('collection.sync');
+    if (target === 'deepseek-harness') {
+      const patch = parseYaml(
+        await readFile(join(plan.directory, 'cordis.patch.yml'), 'utf8'),
+      );
+      const local = patch[0].insert.find(
+        (entry: { config?: { serverName?: string } }) =>
+          entry.config?.serverName === 'anki-local',
+      )?.config;
+      expect(local).toMatchObject({ transport: 'stdio', command: 'node' });
+      const mcp = Bun.spawnSync(['node', ...local.args], {
+        stdin: Buffer.from('{"jsonrpc":"2.0","id":1,"method":"tools/list"}\n'),
+      });
+      expect(mcp.exitCode).toBe(0);
+      expect(JSON.parse(mcp.stdout.toString()).result.tools).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ name: 'anki_local_begin' }),
+        ]),
+      );
+      continue;
+    }
+    const configPath =
+      target === 'antigravity'
+        ? 'mcp_config.json'
+        : target === 'hermes'
+          ? 'mcp.json'
+          : '.mcp.json';
+    const config = JSON.parse(
+      await readFile(join(plan.directory, configPath), 'utf8'),
+    );
+    expect(config.mcpServers['anki-local']).toMatchObject({ command: 'node' });
+    if (target === 'claude-3p') {
+      const code = JSON.parse(
+        await readFile(
+          join(claudeCodePluginDirectory(plan), '.mcp.json'),
+          'utf8',
+        ),
+      );
+      expect(code.mcpServers['anki-local']).toMatchObject({ command: 'node' });
+    }
+  }
+});

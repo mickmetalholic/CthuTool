@@ -113,6 +113,15 @@ async function fixtureSource() {
   ])
     await rm(join(fixture, 'skills', name), { recursive: true });
   await rm(join(fixture, 'mcp/notion-review'), { recursive: true });
+  await rm(join(fixture, 'mcp/anki-local'), { recursive: true });
+  const ankiDistribution = join(fixture, 'skills/anki/distribution.yaml');
+  await writeFile(
+    ankiDistribution,
+    (await readFile(ankiDistribution, 'utf8')).replace(
+      '[anki, anki-local]',
+      '[anki]',
+    ),
+  );
   return fixture;
 }
 

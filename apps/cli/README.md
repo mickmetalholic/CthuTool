@@ -398,7 +398,7 @@ and publications remain in place.
 - **ChatGPT Web** stages a separate ZIP for the private account plugin.
   Its manifest keeps the existing `cthu-ai-toolkit-chatgpt` ID so updates can
   target the existing account plugin. Read its current release ID before each
-  update. Follow the [package and update contract](../../.agents/skills/chatgpt-plugin-exporter/references/packaging-and-upload.md).
+  update. Apply the ZIP with Plugin Creator and use that release ID as the update guard.
   For an update, `--json` can report `chatgptUpdate.deletePaths` from the previous
   managed ZIP when its SHA-256 matches the publication receipt. Match the
   reported plugin ID and previous release ID against the current Toolkit release
@@ -472,79 +472,11 @@ quiet. Keep the old package and its saved feedback in
 `$DSH_HOME/english-coach/sessions.json` until acceptance is complete.
 Re-enable it and restore the previous Toolkit release for rollback.
 
-If a machine still has CthuCodex, disable its English hook during the cutover
-to avoid duplicate feedback. To pause coaching, disable the Toolkit hook
+To pause coaching, disable the Toolkit hook
 through the host controls or remove its `pre_llm_call` entry in Hermes.
 Redistributing a previous Toolkit release restores its package. When rolling
 back to an installer that predates Hermes hook registration, also remove the
 Toolkit hook entry in the Hermes profile.
-
-## Codex Skills and Plugins
-
-`chc codex` has two operations:
-
-```bash
-chc codex skills
-chc codex install
-```
-
-`chc codex skills` opens an interactive manager for third-party GitHub skills.
-Its inventory combines entries from `codex/skills.manifest.json` with locally
-installed skills whose pinned-backend metadata provides a supported GitHub
-repository and selector. Use Space to select state-valid actions, review the
-explicit plan, and confirm before anything changes.
-
-A GitHub skill that exists only locally appears as `local_only`; Track records
-its reviewed repository, selector, and branch or pinned ref in the version 2
-manifest without reinstalling the skill or copying its directory. Add accepts
-GitHub shorthand (`owner/repo`), full GitHub repository URLs, and direct
-GitHub tree URLs. Local paths, GitLab URLs, and arbitrary Git URLs are rejected;
-use `$codex-skill-promoter` for a locally authored or Hermes-absorbed skill.
-Self-authored, manually copied, well-known, plugin-provided, system,
-non-GitHub, and provenance-incomplete local skills remain ignored. `--json`
-emits the same eligible inventory without writing, and a non-interactive bare
-invocation fails instead of choosing actions automatically.
-
-Skill discovery and local operations use the pinned
-`npx --yes skills@1.5.19` backend at Codex user scope. Updates are offered only
-for branch-tracked entries; pinned refs remain fixed until the manifest changes.
-
-The project-owned `$codex-skill-promoter` Skill lives under
-`.agents/skills/codex-skill-promoter` and is discovered from a CthuTool
-checkout. It is not bundled with CthuCodex or installed by
-`chc codex install`. It scans eligible local Codex and Evolution-created
-Hermes Skills read-only, regardless of the caller's Git state. One candidate
-table shows source, provenance, files, compatibility, plugin target/collision
-choice, and exact original-removal paths; every row defaults to Skip.
-A confirmed selection creates an isolated task branch and scoped OpenSpec
-change, promotes selected Skills into `codex/plugins/cthu-codex/skills`,
-verifies both Codex and Hermes entry points, retires unchanged originals,
-archives the change, and opens a PR. If verification fails, originals remain
-active and archive/PR do not proceed. The workflow does not write
-`codex/skills.manifest.json` or mirror Hermes directories. Bundled, Hub-managed,
-protected, external, organization-managed, opted-out, and unprovenanced Hermes
-Skills are excluded.
-
-`chc codex install` is plugin-only. It installs enabled repository plugins from
-`codex/plugins.manifest.json` (and discovered repository plugin directories),
-registers them in the personal marketplace, enables them in Codex, normalizes
-plugin metadata, and synchronizes the personal plugin cache. It does not read or
-install skills and does not synchronize prompts or rules.
-
-Without a saved source, install automatically uses the repository containing the
-running `chc` command, even from a different working directory, without prompting
-or saving a fixed path. Use `chc codex install --change-source` to choose a
-default. After a successful install, the chosen path is saved in
-`~/.cthutool/codex/plugin-source.json` and takes priority on later runs. For a
-non-interactive change, use
-`chc codex install --change-source --repo-root <path>`. A plain
-`--repo-root <path>` overrides the source for one run without changing the
-saved default. If the current CLI repository has no plugin source, interactive
-install asks for a valid repository. In non-interactive or JSON mode, an
-unavailable source produces an actionable error. Human output shows the source, each plugin action,
-cache version, and marketplace/config paths; `--json` includes source metadata.
-If the plugin cache is busy, exit Codex completely and rerun the install
-command; `--json` reports `codex_plugin_cache_busy` with the locked path.
 
 ### Obsidian Skills and state
 
@@ -666,7 +598,7 @@ pnpm --filter @cthutool/cli dev
 Then run commands through the global executable:
 
 ```bash
-chc codex skills
+chc ai-toolkit status
 ```
 
 The `dev` script watches the TypeScript source and rebuilds

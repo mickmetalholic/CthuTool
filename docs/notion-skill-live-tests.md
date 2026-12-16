@@ -30,7 +30,7 @@
 
 ## 2026-10-10：加入 Detroit: Become Human
 
-- Skill：`codex/plugins/cthu-codex/skills/notion-manage`，读取 games、game-relations、templates、covers。
+- Skill：`ai-toolkit/skills/notion-manage`，读取 games、game-relations、templates、covers。
 - 输入：https://www.igdb.com/games/detroit-become-human--1
 - 创建结果：https://app.notion.com/p/3f5afceceb9081979182ec7beec1be07
 - IGDB presskit 核对原名、Quantic Dream、2018-05-25，描述明确为 adventure；使用现有 Adventure 选项。

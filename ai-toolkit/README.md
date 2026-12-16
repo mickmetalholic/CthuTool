@@ -40,11 +40,20 @@ It is packaged only when the hook selects it as `feedback` for a target and
 the MCP's own `distribution.yaml` enables that target. It is not distributed
 as a standalone MCP. Targets using `feedback: markdown` do not need it.
 
-The `anki-create-english-expression-card` and `anki-create-japanese-card`
-skills use the Toolkit's `anki` connection on its five local targets. The
-Japanese skill covers vocabulary and grammar sentence notes. Both display
-created fields, note IDs, and sync status in chat; they do not request a local
-Anki Browser window or use the old CthuCodex batch-validation tool.
+Anki workflows prefer the active local collection through `anki-local`. Start
+Anki Desktop with an add-on version that exposes AnkiConnect v1 on
+`127.0.0.1:8765`. Set `CTHU_ANKICONNECT_API_KEY` in the host process environment
+if the add-on requires a key. Use the same AnkiWeb collection for local and
+remote access. Configure the remote fallback with
+`chc config set mcp.anki.url <url>`.
+
+The five Anki targets ship both connections. An absent loopback listener or an
+unavailable local tool uses the Toolkit's remote `anki` MCP. A running add-on
+without v1 needs an update or an explicit choice to use remote. The local MCP
+waits for a verified collection sync before accessing notes and immediately
+after each write. A native sync prompt pauses the operation until resolved.
+The English and Japanese card skills report the note IDs, stored fields, and
+synchronization status in the conversation.
 
 Claude Desktop (3P) has two Toolkit installations under the `claude-3p`
 target. Work loads the organization plugin. Code uses the user plugin in local

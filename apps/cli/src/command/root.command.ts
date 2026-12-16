@@ -1,7 +1,6 @@
 import { defineCommand } from 'citty';
 import { agentCommand } from './agent.command';
 import { createAiToolkitCommand } from './ai-toolkit.command';
-import { codexCommand } from './codex.command';
 import {
   type AnyCommandDef,
   buildRegisteredSubCommands,
@@ -41,12 +40,6 @@ const rootCommandRegistrations: readonly CliCommandRegistration[] = [
   {
     name: 'agent',
     command: agentCommand,
-    visibility: 'public',
-    bareBehavior: 'help',
-  },
-  {
-    name: 'codex',
-    command: codexCommand,
     visibility: 'public',
     bareBehavior: 'help',
   },

@@ -30,9 +30,7 @@ OpenSpec currently treats each `openspec/specs/<capability>/spec.md` directory a
 
 - [apps-cli-agent-contract](apps-cli-agent-contract/spec.md): shared CLI runtime contract, interactivity, JSON output, quiet mode, and stable command errors.
 - [apps-cli-bundled-script-execution](apps-cli-bundled-script-execution/spec.md): bundled script discovery, invocation, interactive selection, and JSON-safe execution.
-- [apps-cli-codex-config](apps-cli-codex-config/spec.md): reproducible Codex configuration maintenance and repository-managed Codex state.
-- [apps-cli-codex-plugin-management](apps-cli-codex-plugin-management/spec.md): repository-owned Codex plugin discovery, install, cache sync, and language-coach hook behavior.
-- [apps-cli-codex-skill-management](apps-cli-codex-skill-management/spec.md): interactive manifest-managed third-party Codex skill discovery, review, installation, update, and removal.
+- [apps-cli-codex-plugin-management](apps-cli-codex-plugin-management/spec.md): Toolkit registration and personal Codex plugin cache synchronization.
 - [apps-cli-ai-toolkit-english-expression-skill](apps-cli-ai-toolkit-english-expression-skill/spec.md): Toolkit English expression Anki note skill.
 - [apps-cli-ai-toolkit-japanese-card-skill](apps-cli-ai-toolkit-japanese-card-skill/spec.md): Toolkit Japanese vocabulary and sentence Anki note skill.
 - [apps-cli-distribution-ci](apps-cli-distribution-ci/spec.md): CLI distribution CI behavior.
@@ -61,9 +59,6 @@ OpenSpec currently treats each `openspec/specs/<capability>/spec.md` directory a
 
 ## Codex Plugins
 
-- [codex-plugins-cthu-codex-anki-mcp](codex-plugins-cthu-codex-anki-mcp/spec.md): CthuCodex Anki MCP server integration and note creation workflows.
-- [codex-plugins-cthu-codex-language-coach](codex-plugins-cthu-codex-language-coach/spec.md): prompt-time English prose coaching hook behavior.
-- [codex-plugins-cthu-codex-notion-album-skill](codex-plugins-cthu-codex-notion-album-skill/spec.md): guarded personal Notion Album matching, metadata completion, source reconciliation, and verified writes.
 
 ## Deployment Ownership
 

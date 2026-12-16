@@ -11,11 +11,6 @@
 - Name `openspec/specs/<capability>` directories with a monorepo area prefix so ownership is visible from the directory name.
 - Use prefixes such as `apps-cli-*`, `apps-backend-*`, `apps-desktop-*`, `apps-web-*`, or `packages-<package>-*` instead of generic names when creating or syncing main specs.
 
-## Protected Business Plugin
-
-- `codex/plugins/cthu-codex` is a business plugin outside project-level AI tooling standardization.
-- Do not modify it when regenerating OpenSpec adapters.
-
 ## Worktree Policy
 
 - Prefer Codex App Worktree threads for isolated Codex tasks.

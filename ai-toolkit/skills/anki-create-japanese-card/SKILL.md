@@ -5,7 +5,7 @@ description: Create Japanese Vocabulary or Japanese Sentence Anki notes from a m
 
 # Japanese cards
 
-Use the Toolkit `anki` skill and its remote Anki MCP for connection, sync preflight, duplicate checks, writing, and post-write sync. Host tool prefixes may differ. This skill supplies the Japanese card formats; it does not call the old `cthu_anki_*` tools.
+Use the Toolkit `anki` skill to choose the local or remote connection, check duplicates, and verify synchronization. This skill supplies the Japanese card formats.
 
 Choose the card type from the user's target: a word or expression uses [Vocabulary](references/vocabulary.md); a grammar construction uses [Sentence](references/sentence.md). Read only that reference. If both are requested, make separate notes in their respective decks. If the target type is unclear, ask which card the user wants.
 
@@ -18,8 +18,8 @@ Choose the card type from the user's target: a word or expression uses [Vocabula
 
 ## Create and report
 
-Follow the `anki` skill's sync preflight. Confirm the reference's deck and model with `get_deck_names` and `get_model_names`, then confirm its exact field names with `get_model_field_names`. Check plausible duplicates with `find_notes` and `get_notes_info`. Prepare all candidates before writing. Do not use a separate batch-validation tool.
+Follow the `anki` skill's sync preflight and use the selected connection to verify the reference's deck, model, and exact field names. Check plausible duplicates and prepare all candidates before writing.
 
-For a preview request, show the candidates without writing. Otherwise call `add_note` for each candidate with the selected deck, model, fields, and optional tags. Follow the `anki` skill's immediate post-write sync after each confirmed write before the next write. If a write or sync is uncertain, follow its recovery rules and stop further writes until resolved.
+For a preview request, show the candidates without writing. Otherwise create each candidate with the selected connection and the deck, model, fields, and optional tags. Follow the `anki` skill's post-write sync and recovery rules before starting another write.
 
 After writing, show each card **in the chat** under a heading with its card type and note ID. Show the deck and every field with its Japanese field name as a Markdown label; preserve exact cloze syntax in inline code or a code block, and render longer explanations as readable text. Show tags and write/sync status separately. Do not attempt to open Anki Browser or rely on local Anki being open. If creation or sync failed, label the candidate or confirmed write accurately rather than presenting it as complete.

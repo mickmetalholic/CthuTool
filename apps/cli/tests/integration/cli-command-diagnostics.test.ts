@@ -1,9 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createFakeSkillsNpxEnv } from '../fixtures/fake-skills-npx';
 
 const cliRoot = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -72,40 +69,6 @@ describe('CLI command diagnostics coverage', () => {
     );
   });
 
-  test('keeps JSON stdout parseable while codex command diagnostics use stderr', async () => {
-    const repoRoot = await mkdtemp(join(tmpdir(), 'cthutool-repo-'));
-    const homeRoot = await mkdtemp(join(tmpdir(), 'cthutool-home-'));
-    const fakeSkillsEnv = await createFakeSkillsNpxEnv(homeRoot);
-
-    const result = await runCli(
-      [
-        'codex',
-        'skills',
-        '--repo-root',
-        repoRoot,
-        '--home',
-        homeRoot,
-        '--json',
-      ],
-      { ...fakeSkillsEnv, CHC_CLI_DIAGNOSTICS: '1' },
-    );
-
-    expect(result.code).toBe(0);
-    expect(JSON.parse(result.out).command).toBe('codex skills');
-    const diagnostics = parseDiagnostics(result.err);
-    expect(diagnostics.map((event) => event.event)).toEqual([
-      'cli.command_started',
-      'cli.command_completed',
-    ]);
-    expect(diagnostics[1]).toEqual(
-      expect.objectContaining({
-        command: 'codex',
-        subcommand: 'skills',
-        exitCode: 0,
-      }),
-    );
-  });
-
   test('identifies canonical and compatibility lifecycle routes independently', async () => {
     const canonical = await runCli(['source', 'status', '--json'], {
       CHC_CLI_DIAGNOSTICS: '1',
@@ -143,34 +106,7 @@ describe('CLI command diagnostics coverage', () => {
 
     expect(result.code).toBe(0);
     expect(result.err).toBe('');
-    expect(result.out).toContain('codex');
+    expect(result.out).not.toContain('codex');
     expect(result.out).toContain('completion');
-  });
-
-  test('emits failure diagnostics before rethrowing unexpected command failures', async () => {
-    const repoRoot = await mkdtemp(
-      join(tmpdir(), 'cthutool-invalid-manifest-'),
-    );
-    await mkdir(join(repoRoot, 'codex'), { recursive: true });
-    await writeFile(join(repoRoot, 'codex', 'skills.manifest.json'), '{');
-
-    const result = await runCli(
-      ['codex', 'skills', '--repo-root', repoRoot, '--json'],
-      { CHC_CLI_DIAGNOSTICS: '1' },
-    );
-
-    expect(result.code).not.toBe(0);
-    const diagnostics = parseDiagnostics(result.err);
-    expect(diagnostics.map((event) => event.event)).toContain(
-      'cli.command_failed',
-    );
-    expect(diagnostics.at(-1)).toEqual(
-      expect.objectContaining({
-        command: 'codex',
-        subcommand: 'skills',
-        errorCode: 'invalid_option',
-        exitCode: 1,
-      }),
-    );
   });
 });

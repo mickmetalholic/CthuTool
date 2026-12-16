@@ -10,11 +10,11 @@ import { getCompletionCandidates } from '../../src/domain/completion-candidates'
 describe('command discovery registry', () => {
   test('filters hidden usage choices from ANSI-styled help', () => {
     const line =
-      '\u001b[36mUSAGE chc codex|version|status|__complete|scripts\u001b[39m';
+      '\u001b[36mUSAGE chc config|version|status|__complete|scripts\u001b[39m';
 
     expect(
       filterUsageCommandChoices(line, new Set(['version', '__complete'])),
-    ).toBe('USAGE chc codex|status|scripts');
+    ).toBe('USAGE chc config|status|scripts');
   });
 
   test('filters hidden operations from nested usage choices', () => {
@@ -60,7 +60,6 @@ describe('command discovery registry', () => {
     expect(bareHelpNames).toEqual([
       'agent',
       'ai-toolkit',
-      'codex',
       'completion',
       'dotfiles',
       'obsidian',

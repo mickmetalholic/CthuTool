@@ -12,12 +12,10 @@ describe('root command', () => {
     expect(Object.keys(subCommands ?? {})).not.toContain('browser');
   });
 
-  test('keeps Codex command groups after OpenCode removal', async () => {
+  test('omits retired agent command groups', async () => {
     const subCommands = await rootCommand.subCommands;
 
-    expect(Object.keys(subCommands ?? {})).toEqual(
-      expect.arrayContaining(['codex']),
-    );
+    expect(Object.keys(subCommands ?? {})).not.toContain('codex');
     expect(Object.keys(subCommands ?? {})).not.toContain('opencode');
   });
 

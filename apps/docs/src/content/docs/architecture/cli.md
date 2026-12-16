@@ -18,5 +18,4 @@ The GitHub installer keeps a source checkout, verifies the committed CLI bundle,
 - CLI agent contract: `openspec/specs/apps-cli-agent-contract/spec.md`
 - Bundled script execution: `openspec/specs/apps-cli-bundled-script-execution/spec.md`
 - Shell completion: `openspec/specs/apps-cli-shell-completion/spec.md`
-- Codex config: `openspec/specs/apps-cli-codex-config/spec.md`
 - Plugin management: `openspec/specs/apps-cli-codex-plugin-management/spec.md`

@@ -13,6 +13,5 @@ Related OpenSpec areas:
 
 - `openspec/specs/apps-cli-agent-contract/`
 - `openspec/specs/apps-cli-bundled-script-execution/`
-- `openspec/specs/apps-cli-codex-config/`
 - `openspec/specs/apps-cli-codex-plugin-management/`
 - `openspec/specs/apps-cli-shell-completion/`

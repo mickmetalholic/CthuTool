@@ -1,143 +1,15 @@
 ---
-title: Codex Plugin
-description: Repository-managed CthuCodex plugin assets.
+title: Cthu AI Toolkit
+description: Toolkit distribution, Anki, English feedback, and Notion workflows.
 ---
 
-CthuCodex is the repository-managed Codex plugin for CthuTool workflows and reusable assistant utilities.
+Run `chc ai-toolkit distribute` to distribute the selected Toolkit workflows.
 
-## What It Includes
+## Anki connections
 
-- language coach hook
-- language-feedback MCP Apps server and compact correction card
-- Anki MCP server
+Toolkit prefers the active local Anki collection when AnkiConnect exposes its v1 API at `http://127.0.0.1:8765/api/v1`. Close Anki to use the configured remote MCP. Use the same AnkiWeb collection on both paths. AnkiConnect v1 reports when synchronization finishes or requires a decision in Anki. The Toolkit waits for completion before collection work and synchronizes immediately after each write.
 
-`notion-manage`, `notion-review-notes`, `english-story-retelling`, and the Anki
-card-creation skills have moved
-to Cthu AI Toolkit. Use `chc ai-toolkit distribute` for their supported targets;
-the Notion sections below describe those Toolkit workflows.
-
-The language coach uses deterministic local filtering before injecting coaching instructions. It ignores code blocks, inline code, command lines, and identifier-only snippets, and it does not translate Chinese prompts by default.
-
-## Runtime Location
-
-User Codex environment, with local dependencies such as Anki and AnkiConnect when Anki tools are used.
-
-## Install
-
-```bash
-chc codex install
-```
-
-Without a saved source, the CLI automatically uses the repository containing
-the running `chc` command from any directory. Run
-`chc codex install --change-source` to select and save a default after successful
-installation, or add
-`--repo-root <path>` for a one-run override. A saved default takes priority over
-the running CLI repository. If that repository has no plugin source, interactive
-install asks for a valid path.
-For scripts, `--change-source --repo-root <path>` sets a new default without a
-prompt. Install output identifies the selected source, installed or updated
-plugins, and synchronized cache versions.
-
-Restart Codex after install so plugin-provided tools are loaded.
-
-`$codex-skill-promoter` is a project maintenance Skill under
-`.agents/skills/codex-skill-promoter`, discovered from a CthuTool checkout.
-It is not bundled with CthuCodex or installed by `chc codex install`.
-Selected promoted Skills still target the plugin.
-
-`$codex-skill-promoter` scans eligible local Hermes and Codex Skills read-only
-without checking the caller's Git state. It shows a candidate table with names,
-sources, provenance, files, compatibility, targets, collisions, and exact
-original-removal paths; every row defaults to Skip. Hermes candidates require
-a dedicated Evolution marker. One confirmed selection starts an isolated task
-branch, proposes a scoped OpenSpec change, implements and validates the
-agent-neutral Skill with Codex and Hermes adapters, installs and verifies both
-agent entry points, retires unchanged originals, archives the change, and opens
-a PR. If either agent cannot load the replacement, the original stays active
-and the run stops. Bundled, Hub-managed, protected, external,
-organization-managed, opted-out, and unprovenanced Hermes Skills are excluded.
-
-## Language Feedback UI
-
-When the local language-coach detector recognizes English prose, it asks the
-active Codex model to generate structured feedback and call
-`cthu_language_feedback_present`. On hosts that render MCP Apps resources, the
-tool displays an inline "English feedback" card: "You wrote" shows the original
-message, "Suggested wording" emphasizes the rewrite, and brief notes explain
-meaningful edits. A keyboard-accessible control copies only the suggested
-wording. When there is no rewrite and no notes, the card shows just "Your message
-is grammatically correct and sounds natural." It omits the repeated message,
-copy button, and detailed sections. Unchanged wording with optional notes keeps
-the detailed view, labeled "No changes needed".
-
-The component reports content height through MCP Apps notifications and the
-available `window.openai.notifyIntrinsicHeight` compatibility API. The latter
-does not depend on an MCP Apps initialization response, so compatible hosts can
-resize the iframe for either a short confirmation or detailed feedback.
-The resource sets the Codex-specific `openai/widgetMinFrameHeight` hint to `0`
-so the host can honor measurements below its default 200px minimum. Reload
-the MCP server after updating this metadata; reopening a card only refreshes
-the HTML when the server process is still running its older code.
-
-The version `1` contract currently supports the `compact` variant:
-
-```json
-{
-  "version": 1,
-  "variant": "compact",
-  "original": "User prose",
-  "bestVersion": "Natural rewrite",
-  "notes": [
-    {
-      "category": "naturalness",
-      "message": "Concise explanation"
-    }
-  ]
-}
-```
-
-The model calls the presentation tool before other task-related tools and the
-main answer, then completes the user's task. It prefers the
-styled card whenever the tool is available. The tool advertises
-`ui://cthu-language-feedback/v1.html`. Compatible clients
-read that self-contained resource with the MCP Apps media type. Clients without
-component rendering still receive a complete text result containing the
-suggested wording and every note. If the presentation tool is missing or fails,
-the language-coach instruction places an English feedback section at the
-beginning of the final answer, followed by the actual reply. The host controls
-the exact placement of native tool cards.
-
-This surface is local and read-only: it performs no external network requests,
-persists no correction history or preferences, records no telemetry, and does
-not mutate Anki or other user data. The only user-triggered side effect is a
-local clipboard attempt from the card's copy control.
-
-## Anki MCP Server
-
-The Anki tools require Anki desktop with the AnkiConnect add-on running locally. By default, CthuCodex connects to:
-
-```text
-http://127.0.0.1:8765
-```
-
-Set `CTHU_ANKI_CONNECT_URL` or `ANKI_CONNECT_URL` to override the endpoint.
-
-Available tools:
-
-- `cthu_anki_status`
-- `cthu_anki_collection_schema`
-- `cthu_anki_find_notes`
-- `cthu_anki_get_notes`
-- `cthu_anki_validate_notes`
-- `cthu_anki_add_notes`
-- `cthu_anki_update_notes`
-- `cthu_anki_store_media`
-- `cthu_anki_open_notes`
-
-`cthu_anki_add_notes` validates before writing and limits batch size. When `openAfterCreate` is true, it opens created notes in Anki's Browser. Browser opening failures are reported as warnings and do not undo successful note creation.
-
-`cthu_anki_update_notes` updates existing note fields in batches of at most 20. It can compare expected field values before writing, rejects the entire batch when a preview is stale, reports per-note field outcomes, and can open successfully updated notes in Anki's Browser.
+Set the remote fallback with `chc config set mcp.anki.url <url>`. ChatGPT Web is outside Anki distribution.
 
 ## Japanese Sentence Cards
 
@@ -195,7 +67,7 @@ get past the maze of
 
 The `Sentence` field uses Anki cloze syntax with a short synonym or paraphrase hint. The `Explanation` field uses the existing English style with `Definition`, `Synonyms`, and `Other Examples` sections.
 
-The Toolkit skills use its remote Anki connection and show card contents in chat. They do not require the user's local Anki window to be open and do not use the legacy plugin's batch validation or Browser-opening actions.
+The Toolkit skills show the card fields, affected note IDs, and synchronization result in the conversation.
 
 ## English Speaking Skills
 
@@ -546,9 +418,9 @@ permission limits and unrelated cross-library memberships remain intact.
 
 ## Authoritative Sources
 
-- Plugin README: `codex/plugins/cthu-codex/README.md`
+- Plugin README: `ai-toolkit/README.md`
 - Book Library skill: `ai-toolkit/skills/notion-manage/references/books.md`
-- Requirements: `openspec/specs/codex-plugins-cthu-codex-anki-mcp/spec.md`, `openspec/specs/codex-plugins-cthu-codex-language-coach/spec.md`, `openspec/specs/apps-cli-ai-toolkit-english-expression-skill/spec.md`, `openspec/specs/apps-cli-ai-toolkit-japanese-card-skill/spec.md`, `openspec/specs/apps-cli-ai-toolkit-notion-channel-skill/spec.md`, `openspec/specs/apps-cli-ai-toolkit-notion-album-skill/spec.md`, `openspec/specs/apps-cli-ai-toolkit-notion-movie-library-skill/spec.md`
+- Requirements: `openspec/specs/apps-cli-ai-toolkit-anki/spec.md`, `openspec/specs/apps-cli-ai-toolkit-language-coach/spec.md`, `openspec/specs/apps-cli-ai-toolkit-english-expression-skill/spec.md`, `openspec/specs/apps-cli-ai-toolkit-japanese-card-skill/spec.md`, `openspec/specs/apps-cli-ai-toolkit-notion-channel-skill/spec.md`, `openspec/specs/apps-cli-ai-toolkit-notion-album-skill/spec.md`, `openspec/specs/apps-cli-ai-toolkit-notion-movie-library-skill/spec.md`
 
 ## Notion cover workflow
 

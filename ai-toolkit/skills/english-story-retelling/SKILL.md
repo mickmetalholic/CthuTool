@@ -10,8 +10,8 @@ Use this skill to create a practice note the user can retell aloud from Chinese 
 Use the host's connected Notion tools when saving. Hermes and Claude 3P Desktop
 receive the official Notion OAuth MCP with the Toolkit; Claude Code and other
 hosts need an existing Notion connection. If none is available, provide the requested draft
-in chat and identify saving as pending. Do not use `NOTION_TOKEN` or a legacy
-CthuCodex connector. Tool prefixes vary by host, so select by capability.
+in chat and identify saving as pending. Use credentials managed by the connected
+Notion service. Do not read `NOTION_TOKEN`. Tool prefixes vary by host, so select by capability.
 
 ## Prepare the exercise
 

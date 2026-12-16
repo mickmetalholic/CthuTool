@@ -93,27 +93,6 @@ help before execution, particularly on older installations.
 - Default `uninstall` preserves configuration, profiles, and logs.
   Add `--purge --yes --no-interactive` only for an explicitly authorized purge.
 
-## Codex skills and plugins
-
-- `chc codex skills --json` is a read-only eligible GitHub skill inventory.
-  The bare manager is interactive: it presents state-valid actions and a plan.
-  Do not invent unattended `add`, `update`, or `remove` subcommands.
-- The manager handles manifest-backed GitHub skills and eligible local GitHub
-  installations with proven source metadata. It does not absorb arbitrary
-  locally authored skills or manage plugin-provided/system skills.
-- `chc codex install` installs repository plugins, registers/enables them, and
-  synchronizes their cache. It does not install standalone skills.
-  Use `--repo-root <path>` for a one-run source override.
-  `--change-source --repo-root <path>` changes the remembered default.
-- JSON/non-interactive plugin installation requires an available configured
-  source or explicit repository path. Report missing source guidance instead
-  of choosing an unrelated checkout.
-- If installation reports `codex_plugin_cache_busy`, preserve the locked cache.
-  Explain that the user must exit Codex and rerun installation; do not terminate
-  the active host or delete its cache automatically. A successful source install
-  does not prove the current thread has loaded the new plugin; use a fresh thread
-  or restart to discover it.
-
 ## Obsidian vault links
 
 - Inspect all configured vaults with `chc obsidian agents status --json`, or

@@ -15,7 +15,7 @@ The AI Toolkit SHALL bundle the automatically discoverable `cthutool-cli` skill 
 - **AND** it does not require repository TypeScript source or a fixed checkout path
 
 ### Requirement: Goal-directed supported operations
-The skill SHALL route CLI requests across config, Dotfiles, AI Toolkit, source, Agent, Codex, Obsidian, scripts, and completion operations using live help as authority. It SHALL distinguish CLI updates from Agent updates and preserve explicit source, host, vault, input, and output targets.
+The skill SHALL route CLI requests across config, Dotfiles, AI Toolkit, source, Agent, Obsidian, scripts, and completion operations using live help as authority. It SHALL distinguish CLI updates from Agent updates and preserve explicit source, host, vault, input, and output targets.
 
 #### Scenario: Toolkit distribution is requested
 
@@ -46,7 +46,3 @@ The skill SHALL prefer supported JSON and non-interactive inputs for agent opera
 - **WHEN** the user has clearly authorized an operation and its targets
 - **THEN** the agent completes the operation and verification without adding a blanket approval step
 - **AND** it asks only for missing decisions or materially expanded scope
-
-#### Scenario: Interactive skills management cannot run unattended
-- **WHEN** a non-interactive agent inspects Codex skills
-- **THEN** it can use the JSON inventory and explains any interactive manager requirement without inventing unattended mutation flags

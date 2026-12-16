@@ -142,7 +142,6 @@ describe('shell completion command', () => {
     expect(lines((await runCli(['__complete', ''])).out)).toEqual([
       'agent',
       'ai-toolkit',
-      'codex',
       'completion',
       'config',
       'dotfiles',
@@ -151,17 +150,13 @@ describe('shell completion command', () => {
       'source',
     ]);
     expect(lines((await runCli(['__complete', 'co'])).out)).toEqual([
-      'codex',
       'completion',
       'config',
     ]);
     expect(lines((await runCli(['__complete', 'opencode', ''])).out)).toEqual(
       [],
     );
-    expect(lines((await runCli(['__complete', 'codex', ''])).out)).toEqual([
-      'install',
-      'skills',
-    ]);
+    expect(lines((await runCli(['__complete', 'codex', ''])).out)).toEqual([]);
     expect(lines((await runCli(['__complete', 'obsidian', ''])).out)).toEqual([
       'agents',
     ]);
@@ -173,14 +168,14 @@ describe('shell completion command', () => {
         (
           await runCli([
             '__complete',
-            'codex',
+            'completion',
             '__cthutool_empty_completion_word__',
           ])
         ).out,
       ),
-    ).toEqual(['install', 'skills']);
-    expect(lines((await runCli(['__complete', 'codex'])).out)).toEqual([
-      'codex',
+    ).toEqual(['disable', 'enable', 'powershell', 'status', 'zsh']);
+    expect(lines((await runCli(['__complete', 'completion'])).out)).toEqual([
+      'completion',
     ]);
     expect(lines((await runCli(['__complete', 'agent', ''])).out)).toEqual([
       'autostart',
@@ -196,7 +191,6 @@ describe('shell completion command', () => {
       'update',
     ]);
     expect(lines((await runCli(['__complete', 'source', ''])).out)).toEqual([
-      'list',
       'status',
       'update',
       'use',
@@ -217,14 +211,26 @@ describe('shell completion command', () => {
       lines((await runCli(['__complete', 'completion', 'status', ''])).out),
     ).toEqual(['powershell', 'zsh']);
     expect(
-      lines((await runCli(['__complete', 'codex', 'skills', '--'])).out),
+      lines(
+        (await runCli(['__complete', 'ai-toolkit', 'distribute', '--'])).out,
+      ),
     ).toContain('--json');
     expect(
-      lines((await runCli(['__complete', 'codex', 'skills', '--'])).out),
-    ).toContain('--repo-root');
+      lines(
+        (await runCli(['__complete', 'ai-toolkit', 'distribute', '--'])).out,
+      ),
+    ).toContain('--target');
     expect(
       lines(
-        (await runCli(['__complete', 'codex', 'skills', '--json', '--'])).out,
+        (
+          await runCli([
+            '__complete',
+            'ai-toolkit',
+            'distribute',
+            '--json',
+            '--',
+          ])
+        ).out,
       ),
     ).not.toContain('--json');
     const scriptList = await runCli(['scripts', 'list', '--json']);

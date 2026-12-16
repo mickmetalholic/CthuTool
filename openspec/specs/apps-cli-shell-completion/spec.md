@@ -57,12 +57,7 @@ Completion SHALL derive public static command, nested operation, and flag candid
 
 #### Scenario: Root command candidates
 - **WHEN** a shell adapter requests completion for the root command position
-- **THEN** candidates include `codex`, `scripts`, `update`, and `completion`
-
-#### Scenario: Codex subcommand candidates
-- **WHEN** a shell adapter requests completion after `chc codex`
-- **THEN** candidates include exactly `skills` and `install`
-- **AND** candidates do not include `status`, `export`, or `apply`
+- **THEN** candidates include `ai-toolkit`, `scripts`, `source`, and `completion`
 
 #### Scenario: Completion command candidates
 - **WHEN** a shell adapter requests completion after `chc completion`
@@ -78,17 +73,12 @@ Completion SHALL derive public static command, nested operation, and flag candid
 - **WHEN** a shell adapter requests flag completion for a command that accepts the shared CLI contract flags
 - **THEN** candidates include `--json`, `--no-interactive`, and `--quiet`
 
-#### Scenario: Skills flag candidates
-- **WHEN** a shell adapter requests flag completion for `chc codex skills --`
-- **THEN** candidates include the supported repository-root and read-only output flags
-- **AND** completion does not invent mutation actions that are available only through the interactive selector
-
-#### Scenario: Install flag candidates
-- **WHEN** a shell adapter requests flag completion for `chc codex install --`
-- **THEN** candidates include command-specific flags such as `--repo-root`, `--codex-home`, and `--plugins-root`
+#### Scenario: Toolkit flag candidates
+- **WHEN** a shell adapter requests flag completion for `chc ai-toolkit distribute --`
+- **THEN** candidates include `--target` and `--dry-run`
 
 #### Scenario: Already used flags are not repeated
-- **WHEN** a shell adapter requests flag completion after `chc codex skills --json --`
+- **WHEN** a shell adapter requests flag completion after `chc ai-toolkit distribute --json --`
 - **THEN** `--json` is not returned again
 
 ### Requirement: Bundled script id candidates
@@ -127,32 +117,32 @@ The CLI README SHALL document shell completion setup for PowerShell and zsh.
 The PowerShell completion adapter SHALL preserve command-position boundaries when completing command candidates.
 
 #### Scenario: Partial root command advances to next word
-- **WHEN** PowerShell completion is requested for `chc code`
-- **THEN** the candidate for `codex` completes the active word as `codex ` with a trailing space
-- **AND** a subsequent completion request is positioned after `codex` rather than replacing `codex`
+- **WHEN** PowerShell completion is requested for `chc comple`
+- **THEN** the candidate for `completion` completes the active word as `completion ` with a trailing space
+- **AND** a subsequent completion request is positioned after `completion` rather than replacing `completion`
 
 #### Scenario: Completed parent command does not get replaced by child command
-- **WHEN** PowerShell completion is requested for `chc codex`
-- **THEN** the candidate for `codex` completes the active word as `codex ` with a trailing space
-- **AND** it does not replace `codex` with `skills` or `install`
+- **WHEN** PowerShell completion is requested for `chc completion`
+- **THEN** the candidate for `completion` completes the active word as `completion ` with a trailing space
+- **AND** it does not replace `completion` with `enable` or `disable`
 
 #### Scenario: Nested subcommands are offered after parent command boundary
-- **WHEN** PowerShell completion is requested for `chc codex `
-- **THEN** candidates include `skills` and `install`
-- **AND** those candidates are inserted after `codex` rather than replacing `codex`
+- **WHEN** PowerShell completion is requested for `chc completion `
+- **THEN** candidates include `enable` and `disable`
+- **AND** those candidates are inserted after `completion` rather than replacing `completion`
 
 ### Requirement: PowerShell empty current-word transport
 The PowerShell completion adapter SHALL reliably communicate an empty current word to `chc __complete` even when the global `chc` command is reached through a Windows command shim.
 
 #### Scenario: Empty current word survives command shim invocation
-- **WHEN** PowerShell completion is requested after a trailing space such as `chc codex `
+- **WHEN** PowerShell completion is requested after a trailing space such as `chc completion `
 - **THEN** the adapter passes an internal empty-word marker to `chc __complete`
 - **AND** `chc __complete` interprets that marker as an empty current word before computing candidates
 
 #### Scenario: Direct current-word completion remains distinct
 - **WHEN** `chc __complete codex` is invoked without an empty current-word marker
-- **THEN** completion treats `codex` as the current word prefix
-- **AND** it does not return child commands for `codex`
+- **THEN** completion treats `completion` as the current word prefix
+- **AND** it does not return child commands for `completion`
 
 ### Requirement: PowerShell profile lifecycle commands
 The CLI SHALL provide explicit commands for managing persistent PowerShell completion setup.

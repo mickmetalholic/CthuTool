@@ -30,8 +30,7 @@ and reference reading paths.
   reference details.
 - `../apps/backend/README.md` documents backend package startup and simple
   health checks.
-- `../codex/plugins/cthu-codex/README.md` documents the repository-managed
-  CthuCodex plugin.
+- `../ai-toolkit/README.md` documents Cthu AI Toolkit distribution.
 - `../openspec/specs/` contains the current capability requirements.
 
 ## Reading Routes

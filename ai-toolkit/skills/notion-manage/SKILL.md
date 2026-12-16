@@ -13,8 +13,8 @@ vary; identify `fetch`, `search`, `query_data_sources`, `create_pages`, and
 `update_page` by their capabilities. Hermes and Claude 3P Desktop receive the
 official Notion OAuth MCP with the Toolkit; Claude Code and other hosts use an
 already connected Notion integration. If no Notion connection is available, report the missing
-dependency before accessing a private library. Do not read `NOTION_TOKEN` or
-use CthuCodex's legacy Notion tools for this workflow.
+dependency before accessing a private library. Use the connected service's
+credentials for all Notion operations. Do not read `NOTION_TOKEN`.
 
 In ChatGPT Web, use the official Notion connection in the current conversation.
 If it is missing, direct the user to **Settings → Plugins → Notion** to connect

@@ -84,6 +84,7 @@ const cardTargets = new Set<ToolkitTarget>([
 const standaloneStdioTargets = new Set<ToolkitTarget>([
   'chatgpt-desktop',
   'antigravity',
+  'hermes',
   'claude-3p',
   'deepseek-harness',
 ]);
@@ -114,7 +115,7 @@ export type ToolkitPlan = {
     string,
     {
       entry: string;
-      tool: string;
+      tool?: string;
       serverName: string;
       appMessages?: 'deny' | 'approve' | 'allow';
       claudeCode?: boolean;
@@ -286,8 +287,9 @@ export async function readToolkitRelease(
             ]);
             if (
               typeof mcp.entry !== 'string' ||
-              typeof mcp.tool !== 'string' ||
-              !/^[a-zA-Z0-9_-]+$/.test(mcp.tool) ||
+              (mcp.tool !== undefined &&
+                (typeof mcp.tool !== 'string' ||
+                  !/^[a-zA-Z0-9_-]+$/.test(mcp.tool))) ||
               !['deny', 'approve', 'allow'].includes(
                 String(mcp.appMessages ?? 'deny'),
               )
@@ -309,7 +311,7 @@ export async function readToolkitRelease(
               directory,
               targets,
               entry: mcp.entry,
-              tool: mcp.tool,
+              tool: mcp.tool as string | undefined,
               resources: strings(mcp.resources ?? [], 'resources'),
               appMessages: (mcp.appMessages ?? 'deny') as
                 | 'deny'
@@ -642,7 +644,7 @@ export async function planToolkitTarget(
     antigravityName,
   } of mcp) {
     if (!entry) continue;
-    if (!directory || !tool)
+    if (!directory)
       throw new Error(`${target} standalone MCP ${name} is incomplete`);
     const prefix = `mcp/${name}`;
     for (const resource of new Set([entry, ...(resources ?? [])])) {

@@ -5,7 +5,7 @@ description: Create English Expression Anki notes from marked expressions in a s
 
 # English Expression cards
 
-Use the Toolkit `anki` skill and its remote Anki MCP for connection, sync preflight, duplicate checks, writing, and post-write sync. Host tool prefixes may differ. This skill supplies the English card format; it does not call the old `cthu_anki_*` tools.
+Use the Toolkit `anki` skill to choose the local or remote connection, check duplicates, and verify synchronization. This skill supplies the English card format.
 
 ## Read the input
 
@@ -32,8 +32,8 @@ Explanation: Definition:<br>To move through a confusing set of information or ob
 
 ## Create and report
 
-Follow the `anki` skill's sync preflight. Confirm the deck and model exist with `get_deck_names` and `get_model_names`; confirm exact fields with `get_model_field_names`. Check plausible duplicates with `find_notes` and `get_notes_info`. Prepare all candidates before writing, and resolve unclear expressions, fields, or duplicates first. Do not use a separate batch-validation tool.
+Follow the `anki` skill's sync preflight and use the selected connection to verify the deck, model, and exact field names. Check plausible duplicates. Prepare all candidates before writing, and resolve unclear expressions, fields, or duplicates first.
 
-For a preview request, show the candidates without writing. Otherwise call `add_note` for each candidate with the deck, model, fields, and optional tags. Follow the `anki` skill's immediate post-write sync after each confirmed write before the next write. If a write or sync is uncertain, follow its recovery rules and stop further writes until resolved.
+For a preview request, show the candidates without writing. Otherwise create each candidate with the selected connection and the deck, model, fields, and optional tags. Follow the `anki` skill's post-write sync and recovery rules before starting another write.
 
 After writing, show each card **in the chat** under a heading with its expression and note ID. Show the deck, `Sentence` with exact cloze syntax in inline code or a code block, and the `Explanation` rendered as readable Definition, Synonyms, and Other Examples sections. Show tags and write/sync status separately. Do not attempt to open Anki Browser or rely on local Anki being open. If creation or sync failed, label the candidate or confirmed write accurately rather than presenting it as complete.

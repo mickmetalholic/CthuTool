@@ -52,12 +52,9 @@ The list between the markers is checked by `pnpm --filter @cthutool/docs check:o
 - `apps-cli-ai-toolkit-notion-people-reference`
 - `apps-cli-ai-toolkit-notion-review-panel`
 - `apps-cli-bundled-script-execution`
-- `apps-cli-codex-config`
 - `apps-cli-codex-plugin-management`
-- `apps-cli-codex-skill-management`
 - `apps-cli-comic-conversion`
 - `apps-cli-command-discovery`
-- `apps-cli-cross-agent-skill-absorption`
 - `apps-cli-distribution-ci`
 - `apps-cli-dotfiles-host-binding`
 - `apps-cli-dotfiles-notion-credentials`
@@ -80,9 +77,6 @@ The list between the markers is checked by `pnpm --filter @cthutool/docs check:o
 
 ## Codex Plugins
 
-- `codex-plugins-cthu-codex-anki-mcp`
-- `codex-plugins-cthu-codex-language-coach`
-- `codex-plugins-cthu-codex-skill-promoter`
 
 ## Packages
 

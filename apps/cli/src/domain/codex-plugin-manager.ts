@@ -68,7 +68,7 @@ export class CodexPluginCacheBusyError extends Error {
 
   constructor(cachePath: string, cause: unknown) {
     super(
-      `Codex plugin cache is busy: ${cachePath}. Exit Codex completely, then run 'chc codex install' again to finish syncing.`,
+      `Codex plugin cache is busy: ${cachePath}. Exit Codex completely, then rerun Toolkit distribution to finish syncing.`,
       { cause },
     );
     this.name = 'CodexPluginCacheBusyError';

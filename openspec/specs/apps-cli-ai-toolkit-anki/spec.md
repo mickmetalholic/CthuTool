@@ -2,9 +2,36 @@
 
 ## Purpose
 
-Connect users of Cthu AI Toolkit to the remote Anki collection and keep note operations coordinated with AnkiWeb synchronization.
+Connect users of Cthu AI Toolkit to Anki and keep collection operations coordinated with AnkiWeb synchronization.
 
 ## Requirements
+
+### Requirement: Prefer the local Anki collection
+
+The Toolkit SHALL package `anki-local` on the same five targets as the remote `anki` MCP. The skill SHALL prefer AnkiConnect v1 on loopback and choose the remote connection when the local listener is absent or local tooling is unavailable. An explicit remote request MAY select the remote connection at the beginning of the operation.
+
+#### Scenario: Anki is open on an intended local profile
+
+- **WHEN** the local MCP can identify the active AnkiConnect v1 collection
+- **THEN** it SHALL bind subsequent calls to that collection session and wait for confirmed collection synchronization before reads or writes
+- **AND** after a write it SHALL immediately start synchronization and report the mutation and sync outcomes
+
+#### Scenario: The local service is unreachable
+
+- **WHEN** the loopback listener is absent during the initial probe
+- **THEN** the skill SHALL use the remote MCP for the entire operation and apply its existing synchronization checks
+
+#### Scenario: Local synchronization requires intervention
+
+- **WHEN** Anki requires a native sync decision, the local API version is unsupported, or the local result cannot be verified
+- **THEN** the skill SHALL report the local state and preserve the selected connection
+- **AND** pending sync work SHALL be checked on its existing operation before another sync or write
+
+#### Scenario: Local write result is uncertain
+
+- **WHEN** the write request may have reached the local collection
+- **THEN** the skill SHALL reconcile through the selected collection before retrying or starting a new write
+- **AND** it SHALL never replay the write through the remote MCP
 
 ### Requirement: Local Toolkit targets package the Anki binding and skill
 
@@ -36,7 +63,7 @@ The Toolkit SHALL distribute the `anki` MCP and its companion skill to ChatGPT D
 
 ### Requirement: Anki operations establish a synchronized starting point
 
-The `anki` skill SHALL check synchronization status before each user-requested collection operation and wait for any required normal synchronization before starting the operation.
+For a remote operation, the `anki` skill SHALL check synchronization status before each user-requested collection operation and wait for required normal synchronization.
 
 #### Scenario: The collection is current or can merge normally
 
