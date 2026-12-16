@@ -13752,7 +13752,7 @@ async function runMain(cmd, opts = {}) {
 }
 
 // src/index.ts
-var import_picocolors14 = __toESM(require_picocolors(), 1);
+var import_picocolors15 = __toESM(require_picocolors(), 1);
 
 // src/command/command-discovery.ts
 function stripAnsi3(value) {
@@ -29778,7 +29778,7 @@ function createStatusCommand(route) {
   return defineCommand({
     meta: {
       name: "status",
-      description: "Show chc CLI installation status."
+      description: route.inventory ? "Show chc CLI installation and available sources." : "Show chc CLI installation status."
     },
     args: { ...cliContractArgs, ...selfUpdateSourceArgs },
     async run({ args }) {
@@ -29789,14 +29789,39 @@ function createStatusCommand(route) {
             ref: getStringArg3(args.ref),
             installDir: getStringArg3(args["install-dir"])
           });
+          const showInventory = route.inventory !== undefined && !getStringArg3(args.repo) && !getStringArg3(args.ref) && !getStringArg3(args["install-dir"]);
+          let inventory;
+          let inventoryWarning;
+          if (showInventory) {
+            try {
+              inventory = await route.inventory?.load();
+            } catch (error) {
+              inventoryWarning = error instanceof Error ? error.message : "Source discovery failed.";
+            }
+          }
           if (context.json) {
             writeJsonValue(processOutput, {
               ok: true,
               command: route.jsonCommand,
-              status
+              status,
+              ...showInventory ? {
+                active: inventory?.active,
+                candidates: inventory?.candidates ?? [],
+                warnings: [
+                  ...inventory?.warnings ?? [],
+                  ...inventoryWarning ? [inventoryWarning] : []
+                ]
+              } : {}
             });
           } else {
-            renderCliInstallationStatus(context, status);
+            if (route.inventory) {
+              route.inventory.render(context, status, inventory, !showInventory);
+            } else {
+              renderCliInstallationStatus(context, status);
+            }
+            if (inventoryWarning && !context.quiet) {
+              writeWarning(processOutput, inventoryWarning);
+            }
           }
           process.exitCode = 0;
         } catch (error) {
@@ -29816,17 +29841,13 @@ var updateCommand = createUpdateCommand({
   diagnostic: { command: "update" },
   jsonCommand: "update"
 });
-var sourceStatusCommand = createStatusCommand({
-  diagnostic: { command: "source", subcommand: "status" },
-  jsonCommand: "source status"
-});
 var sourceUpdateCommand = createUpdateCommand({
   diagnostic: { command: "source", subcommand: "update" },
   jsonCommand: "source update"
 });
 
 // src/command/source.command.ts
-var import_picocolors13 = __toESM(require_picocolors(), 1);
+var import_picocolors14 = __toESM(require_picocolors(), 1);
 
 // src/domain/cli-source-manager.ts
 import { spawn as spawn4 } from "node:child_process";
@@ -30134,7 +30155,7 @@ async function resolveCliSourceSelector(rawSelector, inventory, deps) {
   throw new CliSourceError({
     code: "source_unavailable",
     message: `Unknown source selector: ${selector}`,
-    hint: "Run `chc source list` to inspect available selectors."
+    hint: "Run `chc source status` to inspect available selectors."
   });
 }
 async function candidateFromExplicitPath(path, runtimeRoot, deps) {
@@ -30363,7 +30384,7 @@ function requiredCandidate(candidate, selector) {
   throw new CliSourceError({
     code: "source_unavailable",
     message: `Source selector is unavailable: ${selector}`,
-    hint: "Run `chc source list` or select a development checkout with `chc source use <path>`."
+    hint: "Run `chc source status` or select a development checkout with `chc source use <path>`."
   });
 }
 function assertAvailableSource(candidate) {
@@ -30572,6 +30593,81 @@ function abbreviateHomePath(path, home) {
   return `~${sep9}${relativePath}`;
 }
 
+// src/command/source-status-output.ts
+var import_picocolors13 = __toESM(require_picocolors(), 1);
+import { homedir as homedir13 } from "node:os";
+var defaultDeps6 = {
+  output: processOutput,
+  home: homedir13,
+  isOutputTty: () => process.stdout.isTTY === true,
+  isColorSupported: () => import_picocolors13.default.isColorSupported
+};
+function formatCommitTime2(value2) {
+  const match = value2.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})(Z|[+-]\d{2}:\d{2})$/);
+  return match ? `${match[1]} ${match[2]} ${match[3]}` : value2;
+}
+function boundMessage(value2) {
+  const characters = Array.from(value2.replaceAll(/\s+/g, " ").trim());
+  return characters.length <= 120 ? characters.join("") : `${characters.slice(0, 119).join("")}…`;
+}
+function renderSourceStatus(context, status, inventory, explicit, deps = defaultDeps6) {
+  if (context.json || context.quiet)
+    return;
+  const colors2 = import_picocolors13.default.createColors(deps.isOutputTty() && deps.isColorSupported());
+  const home = deps.home();
+  const mode = status.mode === "local" ? colors2.magenta("LOCAL") : colors2.blue("REMOTE");
+  const sourceKind = status.sourceKind.toUpperCase();
+  const sourceLabel = explicit ? "Selected" : "Active";
+  const checkout = status.dirty === undefined ? undefined : status.dirty ? "dirty" : "clean";
+  const ref = status.detached ? "detached" : status.ref;
+  const bundle = status.bundlePresent ? colors2.green("✓ present") : colors2.yellow("! missing");
+  const row = (label, value2) => `  ${colors2.dim(label.padEnd(11))}${value2}`;
+  const lines2 = [
+    `${colors2.bold(colors2.cyan("◆ CthuTool"))}  ${colors2.dim(`v${status.version}`)}  ${mode} ${colors2.dim("·")} ${sourceKind}`,
+    "",
+    `  ${colors2.green("●")} ${colors2.bold(sourceLabel)}  ${colors2.bold(status.sourceId)}`,
+    `    ${[ref, checkout].filter(Boolean).join(" · ")}`,
+    `    ${colors2.dim(abbreviateHomePath(status.installDir, home))}`,
+    "",
+    row("Commit", [
+      status.commit ? colors2.yellow(status.commit) : "unavailable",
+      status.commitTime ? colors2.dim(`· ${formatCommitTime2(status.commitTime)}`) : undefined
+    ].filter(Boolean).join(" "))
+  ];
+  if (status.commitMessage) {
+    lines2.push(`  ${" ".repeat(11)}${colors2.dim(boundMessage(status.commitMessage))}`);
+  }
+  lines2.push(row("Repository", status.repo), row("Bundle", bundle), `  ${" ".repeat(11)}${colors2.dim(abbreviateHomePath(status.bundlePath, home))}`);
+  if (inventory) {
+    const alternatives = inventory.candidates.filter((candidate) => !candidate.active && candidate.id !== status.sourceId);
+    lines2.push("", `  ${colors2.bold("Other sources")}`);
+    if (alternatives.length === 0) {
+      lines2.push(`  ${colors2.dim("No other sources found.")}`);
+    }
+    for (const candidate of alternatives) {
+      const presentation = presentCliSourceCandidate(candidate, home);
+      const marker = presentation.state === "unavailable" ? colors2.yellow("×") : presentation.state === "not installed" ? colors2.dim("◌") : colors2.cyan("○");
+      const state = presentation.state === "unavailable" ? colors2.yellow(presentation.state) : presentation.state === "ready" ? colors2.green(presentation.state) : colors2.dim(presentation.state);
+      const details = [
+        presentation.kind,
+        presentation.ref,
+        candidate.dirty === undefined ? undefined : candidate.dirty ? "dirty" : "clean",
+        state
+      ].filter(Boolean);
+      lines2.push(`  ${marker} ${colors2.bold(presentation.selector)}  ${details.join(" · ")}`, `    ${colors2.dim(presentation.displayPath)}`);
+      if (presentation.hint) {
+        lines2.push(`    ${colors2.yellow(presentation.hint)}`);
+      }
+    }
+    if (alternatives.length > 0) {
+      lines2.push("", `  ${colors2.dim("Switch: chc source use <selector>")}`);
+    }
+  }
+  deps.output.stdout.write(`${lines2.join(`
+`)}
+`);
+}
+
 // src/command/source.command.ts
 var defaultInteraction = {
   async chooseSource(candidates, home) {
@@ -30585,7 +30681,7 @@ var defaultInteraction = {
     return lD2(answer) ? undefined : answer;
   }
 };
-var defaultDeps6 = {
+var defaultDeps7 = {
   manager: createCliSourceManagerDeps(),
   interaction: defaultInteraction,
   isTty: () => process.stdin.isTTY === true,
@@ -30605,14 +30701,29 @@ function getStringArg4(value2) {
 }
 function writeSourceCandidate(candidate, home) {
   const presentation = presentCliSourceCandidate(candidate, home);
-  const marker = presentation.state === "active" ? import_picocolors13.default.green("●") : presentation.state === "ready" ? "○" : presentation.state === "not installed" ? "◌" : import_picocolors13.default.yellow("×");
+  const marker = presentation.state === "active" ? import_picocolors14.default.green("●") : presentation.state === "ready" ? "○" : presentation.state === "not installed" ? "◌" : import_picocolors14.default.yellow("×");
   processOutput.stdout.write(`${marker} ${presentation.selector.padEnd(23)} ${sourcePresentationDescription(presentation)}
 `);
   processOutput.stdout.write(`  ${presentation.displayPath}
 `);
   if (presentation.hint) {
-    processOutput.stdout.write(`  ${import_picocolors13.default.yellow(presentation.hint)}
+    processOutput.stdout.write(`  ${import_picocolors14.default.yellow(presentation.hint)}
 `);
+  }
+}
+function writeSourceInventory(context, inventory, home) {
+  if (context.quiet)
+    return;
+  writeHumanStatus(context, processOutput, import_picocolors14.default.cyan("CthuTool sources"));
+  processOutput.stdout.write(`
+`);
+  for (const candidate of inventory.candidates) {
+    writeSourceCandidate(candidate, home);
+    processOutput.stdout.write(`
+`);
+  }
+  for (const warning of inventory.warnings) {
+    writeWarning(processOutput, import_picocolors14.default.yellow(warning));
   }
 }
 function toCliSourceError(error) {
@@ -30648,20 +30759,8 @@ function createSourceListCommand(deps) {
               candidates: inventory.candidates,
               warnings: inventory.warnings
             });
-          } else if (!scope.context.quiet) {
-            writeHumanStatus(scope.context, processOutput, import_picocolors13.default.cyan("CthuTool sources"));
-            processOutput.stdout.write(`
-`);
-            for (const candidate of inventory.candidates) {
-              writeSourceCandidate(candidate, deps.manager.home());
-              processOutput.stdout.write(`
-`);
-            }
-          }
-          if (!scope.context.quiet) {
-            for (const warning of inventory.warnings) {
-              writeWarning(processOutput, import_picocolors13.default.yellow(warning));
-            }
+          } else {
+            writeSourceInventory(scope.context, inventory, deps.manager.home());
           }
           process.exitCode = 0;
         } catch (error) {
@@ -30719,10 +30818,10 @@ function createSourceUseCommand(deps) {
             });
           } else {
             const verb = result.status === "already_active" ? "Already using" : result.status === "bootstrapped" ? "Bootstrapped and switched to" : "Switched to";
-            writeHumanStatus(scope.context, processOutput, `${import_picocolors13.default.green("✓")} ${verb} ${result.selected.id}`);
+            writeHumanStatus(scope.context, processOutput, `${import_picocolors14.default.green("✓")} ${verb} ${result.selected.id}`);
             writeHumanStatus(scope.context, processOutput, `  ${result.selected.path}`);
             if (result.selected.kind === "worktree") {
-              writeHumanStatus(scope.context, processOutput, import_picocolors13.default.yellow("  Switch away before deleting this worktree; otherwise restore chc with the public remote installer."));
+              writeHumanStatus(scope.context, processOutput, import_picocolors14.default.yellow("  Switch away before deleting this worktree; otherwise restore chc with the public remote installer."));
             }
           }
           process.exitCode = 0;
@@ -30738,17 +30837,30 @@ function createSourceUseCommand(deps) {
   return registerPositionalCandidates(command, (context) => shouldOfferSourceSelectors(context) ? getCliSourceSelectorCandidates(deps.manager) : []);
 }
 function createSourceCommand(overrides = {}) {
-  const deps = { ...defaultDeps6, ...overrides };
+  const deps = { ...defaultDeps7, ...overrides };
+  const statusCommand2 = createStatusCommand({
+    diagnostic: { command: "source", subcommand: "status" },
+    jsonCommand: "source status",
+    inventory: {
+      load: () => deps.discoverSources(deps.manager),
+      render: (context, status, inventory, explicit) => renderSourceStatus(context, status, inventory, explicit, {
+        output: processOutput,
+        home: deps.manager.home,
+        isOutputTty: () => process.stdout.isTTY === true,
+        isColorSupported: () => import_picocolors14.default.isColorSupported
+      })
+    }
+  });
   const registrations2 = [
     {
       name: "list",
       command: createSourceListCommand(deps),
-      visibility: "public",
+      visibility: "compat",
       bareBehavior: "run"
     },
     {
       name: "status",
-      command: sourceStatusCommand,
+      command: statusCommand2,
       visibility: "public",
       bareBehavior: "run"
     },
@@ -30768,7 +30880,7 @@ function createSourceCommand(overrides = {}) {
   return registerCommandGroup(defineCommand({
     meta: {
       name: "source",
-      description: "Discover, inspect, switch, and update the source used by global chc."
+      description: "Inspect, switch, and update the source used by global chc."
     },
     subCommands: buildRegisteredSubCommands(registrations2)
   }), registrations2);
@@ -30887,7 +30999,7 @@ function normalizeCommandRows(value2, hiddenCommands) {
     }
     const width2 = Math.max(...visibleRows.map((row) => row.name.length));
     for (const row of visibleRows) {
-      normalized.push(`  ${import_picocolors14.default.bold(import_picocolors14.default.cyan(row.name.padEnd(width2 + 2)))}${row.description}`);
+      normalized.push(`  ${import_picocolors15.default.bold(import_picocolors15.default.cyan(row.name.padEnd(width2 + 2)))}${row.description}`);
     }
     pendingRows = [];
   };

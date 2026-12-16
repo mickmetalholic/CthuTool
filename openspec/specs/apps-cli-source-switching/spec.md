@@ -29,29 +29,39 @@ The CLI SHALL distinguish the active runtime source as `main`, `worktree`, or `m
 
 ### Requirement: Source command group
 
-The CLI SHALL expose a public `source` command group with `list`, `status`, `use`, and `update` operations that share one source discovery and selector-resolution model.
+The CLI SHALL expose a public `source` command group with `status`, `use`, and `update` operations that share one source discovery and selector-resolution model. The inventory-only `list` operation SHALL remain available as a hidden compatibility alias.
 
 #### Scenario: Bare source group is invoked
 
 - **WHEN** a user runs `chc source` or `chc source --help`
-- **THEN** the CLI renders help containing `list`, `status`, `use`, and `update`
+- **THEN** the CLI renders help containing `status`, `use`, and `update`, but not `list`
 - **AND** it exits without changing the global installation, Git state, or source registry
 
-#### Scenario: Available sources are listed
+#### Scenario: Available sources are shown with status
+
+- **WHEN** a user runs `chc source status`
+- **THEN** the CLI reports installation diagnostics and lists the active source, the default managed source, the registered main checkout, and every currently discoverable linked worktree
+- **AND** each candidate reports its stable selector, kind, path, availability, and bundle state
+
+#### Scenario: Inventory-only compatibility alias is used
 
 - **WHEN** a user runs `chc source list`
-- **THEN** the CLI lists the active source, the default managed source, the registered main checkout, and every currently discoverable linked worktree
-- **AND** each candidate reports its stable selector, kind, path, availability, and bundle state
+- **THEN** the CLI reports the candidate inventory without installation diagnostics
 
 #### Scenario: Current source is requested
 
 - **WHEN** a user runs `chc source status`
 - **THEN** the CLI reports the source that actually provides the running module rather than a separately persisted active value
 
+#### Scenario: Explicit installation override is diagnosed
+
+- **WHEN** a user runs `chc source status` with `--install-dir`, `--repo`, or `--ref`
+- **THEN** the CLI reports diagnostics for that installation without rendering the active source candidate inventory
+
 #### Scenario: Interactive source selection
 
 - **WHEN** an interactive TTY user runs `chc source use` without a selector
-- **THEN** the CLI prompts with candidates from the same discovery provider used by list and completion
+- **THEN** the CLI prompts with candidates from the same discovery provider used by status and completion
 - **AND** no source is changed until the user makes an explicit selection
 
 #### Scenario: Non-interactive selection is incomplete
@@ -228,6 +238,11 @@ Source commands SHALL follow the shared CLI interactivity, quiet, JSON stdout, d
 - **THEN** stdout contains exactly one success object with `command: "source list"`, the active source, and structured candidates
 - **AND** diagnostics and unavailable-source warnings remain off stdout
 
+#### Scenario: JSON source status succeeds
+
+- **WHEN** a user runs `chc source status --json` without a source override
+- **THEN** stdout contains exactly one success object with `command: "source status"`, installation status, the active source, structured candidates, and warnings
+
 #### Scenario: JSON source switch succeeds
 
 - **WHEN** a user runs `chc source use <selector> --json` and switching succeeds
@@ -257,7 +272,7 @@ The CLI SHALL expose source operations through help and shell completion and SHA
 #### Scenario: Source operation completion is requested
 
 - **WHEN** a user requests completion after `chc source`
-- **THEN** candidates include `list`, `status`, `use`, and `update`
+- **THEN** candidates include `status`, `use`, and `update`, but not `list`
 
 #### Scenario: Dynamic source completion is requested
 
@@ -279,12 +294,12 @@ The CLI SHALL expose source operations through help and shell completion and SHA
 
 ### Requirement: Consolidated source lifecycle command namespace
 
-The CLI SHALL expose installation diagnosis and managed update as public operations of the `source` command group while keeping source inventory and active-installation diagnosis as separate operations. The canonical public source operations SHALL be `list`, `status`, `use`, and `update`.
+The CLI SHALL expose source inventory, installation diagnosis, and managed update through the `source` command group. The canonical public source operations SHALL be `status`, `use`, and `update`; `list` SHALL remain a hidden inventory-only compatibility alias.
 
 #### Scenario: Bare source group is invoked
 
 - **WHEN** a user runs `chc source` or `chc source --help`
-- **THEN** help contains `list`, `status`, `use`, and `update`
+- **THEN** help contains `status`, `use`, and `update`, but not `list`
 - **AND** help does not contain the removed `current` operation
 - **AND** it exits without inspecting remote update state or changing the global installation, Git state, or source registry
 
@@ -297,20 +312,19 @@ The CLI SHALL expose installation diagnosis and managed update as public operati
 #### Scenario: Source operation completion is requested
 
 - **WHEN** a user requests shell completion after `chc source`
-- **THEN** candidates include `list`, `status`, `use`, and `update`
+- **THEN** candidates include `status`, `use`, and `update`, but not `list`
 - **AND** candidates do not include `current`
 
 #### Scenario: Source inventory is requested
 
-- **WHEN** a user runs `chc source list`
-- **THEN** the CLI reports all discovered source candidates and identifies the active source
-- **AND** it does not replace the inventory with detailed installation diagnostics for only the active source
+- **WHEN** a user runs `chc source status`
+- **THEN** the CLI reports all discovered source candidates and identifies the active source alongside detailed installation diagnostics
 
 #### Scenario: Active installation diagnosis is requested
 
 - **WHEN** a user runs `chc source status`
 - **THEN** the CLI reports detailed installation state for the actual active source or an explicitly requested install directory
-- **AND** it does not render the multi-candidate source inventory
+- **AND** an explicit source override omits the multi-candidate source inventory
 
 #### Scenario: Managed source update is requested
 

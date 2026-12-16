@@ -1,4 +1,6 @@
 import { defineCommand } from 'citty';
+import type { CliSourceInventory } from '../domain/cli-source-manager';
+import type { CliInstallationStatus } from '../domain/self-update-manager';
 import {
   assertSelfUpdatePlanReady,
   createSelfUpdateDeps,
@@ -17,6 +19,7 @@ import {
   processOutput,
   writeCommandError,
   writeJsonValue,
+  writeWarning,
 } from '../runtime/output';
 import { createSelfUpdateRenderer } from './self-update-output';
 import { renderCliInstallationStatus } from './self-update-status-output';
@@ -52,6 +55,15 @@ const selfUpdateArgs = {
 type LifecycleCommandRoute = {
   readonly diagnostic: CliDiagnosticBase;
   readonly jsonCommand: string;
+  readonly inventory?: {
+    readonly load: () => Promise<CliSourceInventory>;
+    readonly render: (
+      context: CliContext,
+      status: CliInstallationStatus,
+      inventory: CliSourceInventory | undefined,
+      explicit: boolean,
+    ) => void;
+  };
 };
 
 function getStringArg(value: unknown): string | undefined {
@@ -192,7 +204,9 @@ export function createStatusCommand(route: LifecycleCommandRoute) {
   return defineCommand({
     meta: {
       name: 'status',
-      description: 'Show chc CLI installation status.',
+      description: route.inventory
+        ? 'Show chc CLI installation and available sources.'
+        : 'Show chc CLI installation status.',
     },
     args: { ...cliContractArgs, ...selfUpdateSourceArgs },
     async run({ args }) {
@@ -206,14 +220,53 @@ export function createStatusCommand(route: LifecycleCommandRoute) {
               ref: getStringArg(args.ref),
               installDir: getStringArg(args['install-dir']),
             });
+            const showInventory =
+              route.inventory !== undefined &&
+              !getStringArg(args.repo) &&
+              !getStringArg(args.ref) &&
+              !getStringArg(args['install-dir']);
+            let inventory: CliSourceInventory | undefined;
+            let inventoryWarning: string | undefined;
+            if (showInventory) {
+              try {
+                inventory = await route.inventory?.load();
+              } catch (error) {
+                inventoryWarning =
+                  error instanceof Error
+                    ? error.message
+                    : 'Source discovery failed.';
+              }
+            }
             if (context.json) {
               writeJsonValue(processOutput, {
                 ok: true,
                 command: route.jsonCommand,
                 status,
+                ...(showInventory
+                  ? {
+                      active: inventory?.active,
+                      candidates: inventory?.candidates ?? [],
+                      warnings: [
+                        ...(inventory?.warnings ?? []),
+                        ...(inventoryWarning ? [inventoryWarning] : []),
+                      ],
+                    }
+                  : {}),
               });
             } else {
-              renderCliInstallationStatus(context, status);
+              if (route.inventory) {
+                route.inventory.render(
+                  context,
+                  status,
+                  inventory,
+                  !showInventory,
+                );
+              } else {
+                renderCliInstallationStatus(context, status);
+              }
+              if (inventoryWarning && !context.quiet) {
+                writeWarning(processOutput, inventoryWarning);
+              }
             }
             process.exitCode = 0;
           } catch (error) {
@@ -235,11 +288,6 @@ export const statusCommand = createStatusCommand({
 export const updateCommand = createUpdateCommand({
   diagnostic: { command: 'update' },
   jsonCommand: 'update',
-});
-
-export const sourceStatusCommand = createStatusCommand({
-  diagnostic: { command: 'source', subcommand: 'status' },
-  jsonCommand: 'source status',
 });
 
 export const sourceUpdateCommand = createUpdateCommand({

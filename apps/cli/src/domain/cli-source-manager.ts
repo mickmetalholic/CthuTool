@@ -512,7 +512,7 @@ async function resolveCliSourceSelector(
   throw new CliSourceError({
     code: 'source_unavailable',
     message: `Unknown source selector: ${selector}`,
-    hint: 'Run `chc source list` to inspect available selectors.',
+    hint: 'Run `chc source status` to inspect available selectors.',
   });
 }
 
@@ -818,7 +818,7 @@ function requiredCandidate(
   throw new CliSourceError({
     code: 'source_unavailable',
     message: `Source selector is unavailable: ${selector}`,
-    hint: 'Run `chc source list` or select a development checkout with `chc source use <path>`.',
+    hint: 'Run `chc source status` or select a development checkout with `chc source use <path>`.',
   });
 }
 

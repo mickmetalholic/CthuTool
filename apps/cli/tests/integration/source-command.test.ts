@@ -36,9 +36,10 @@ describe('source command', () => {
     expect(bare).toEqual(explicit);
     expect(bare.code).toBe(0);
     expect(bare.err).toBe('');
-    for (const operation of ['list', 'status', 'use', 'update']) {
+    for (const operation of ['status', 'use', 'update']) {
       expect(bare.out).toContain(operation);
     }
+    expect(bare.out).not.toContain('list');
     expect(bare.out).not.toContain('current');
     expect(bare.out).not.toContain('register');
   });
@@ -86,15 +87,9 @@ describe('source command', () => {
     expect(`${bootstrap.out}\n${bootstrap.err}`).toContain('bootstrap');
   });
 
-  test('keeps source inventory separate from canonical lifecycle status', async () => {
+  test('includes source inventory in the canonical status', async () => {
     const list = await runCli(['source', 'list', '--json']);
-    const result = await runCli([
-      'source',
-      'status',
-      '--install-dir',
-      repoRoot,
-      '--json',
-    ]);
+    const result = await runCli(['source', 'status', '--json']);
 
     expect(result.code).toBe(0);
     expect(result.err).toBe('');
@@ -103,29 +98,49 @@ describe('source command', () => {
         readonly sourceKind: string;
         readonly sourceId: string;
       };
+      readonly candidates: readonly unknown[];
     };
     expect(output).toMatchObject({
       ok: true,
       command: 'source status',
       status: {
         mode: 'local',
-        installDir: repoRoot,
       },
+      candidates: expect.arrayContaining([
+        expect.objectContaining({ id: 'local', kind: 'main' }),
+        expect.objectContaining({ id: 'remote', kind: 'managed' }),
+      ]),
     });
-    expect(output).not.toHaveProperty('candidates');
-    expect(JSON.parse(list.out)).toHaveProperty('candidates');
+    expect(output.candidates).toEqual(JSON.parse(list.out).candidates);
     expect(['main', 'worktree']).toContain(output.status.sourceKind);
     if (output.status.sourceKind === 'main') {
       expect(output.status.sourceId).toBe('local');
     } else {
       expect(output.status.sourceId).toMatch(/^worktree:/);
     }
+    const explicit = await runCli([
+      'source',
+      'status',
+      '--install-dir',
+      repoRoot,
+      '--json',
+    ]);
+    expect(JSON.parse(explicit.out)).toMatchObject({
+      status: { installDir: repoRoot },
+    });
+    expect(JSON.parse(explicit.out)).not.toHaveProperty('candidates');
   });
 
   test('preserves legacy status JSON and canonical human, quiet, and error behavior', async () => {
     const canonical = await runCli(['source', 'status', '--json']);
     const legacy = await runCli(['status', '--json']);
     const human = await runCli(['source', 'status']);
+    const selected = await runCli([
+      'source',
+      'status',
+      '--install-dir',
+      repoRoot,
+    ]);
     const quiet = await runCli(['source', 'status', '--quiet']);
     const failure = await runCli(
       ['source', 'status', '--install-dir', repoRoot, '--json'],
@@ -145,7 +160,13 @@ describe('source command', () => {
     });
     expect(human.code).toBe(0);
     expect(human.out).toContain('CthuTool');
+    expect(human.out).toContain('Other sources');
+    expect(human.out).toContain('Switch: chc source use <selector>');
     expect(human.out).not.toContain('CthuTool sources');
+    const sourceId = JSON.parse(canonical.out).status.sourceId as string;
+    expect(human.out.split(sourceId)).toHaveLength(2);
+    expect(selected.out).toContain('● Selected');
+    expect(selected.out).not.toContain('Other sources');
     expect(quiet).toMatchObject({ code: 0, out: '', err: '' });
     expect(failure.code).not.toBe(0);
     expect(JSON.parse(failure.out)).toMatchObject({

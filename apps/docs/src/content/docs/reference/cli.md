@@ -11,7 +11,6 @@ Install `chc` from [CLI Tool](/client/cli/) before using these commands.
 chc --help
 chc --version
 chc source status
-chc source list
 chc source update --check
 chc source update
 chc source update --ref v0.1.0
@@ -26,7 +25,6 @@ values while new usage moves under `chc source`.
 ## Source
 
 ```bash
-chc source list
 chc source status
 chc source use local
 chc source use .
@@ -36,20 +34,21 @@ chc source update
 chc source use /path/to/CthuTool
 ```
 
-`source list` marks the active runtime and reports `main`, `worktree`, and
-`managed` source kinds while retaining the compatible `local` and `remote`
-installation modes. The `local` selector means the registered main checkout;
+`source status` marks the active runtime, reports `main`, `worktree`, and
+`managed` source kinds, and includes installation diagnostics. The compatible
+installation modes remain `local` and `remote`. The `local` selector means the
+registered main checkout;
 `remote` means `~/.cthutool/source/CthuTool`; `.` selects the checkout containing
 the current directory; worktree ids come from the live Git worktree catalog.
-`source status` is intentionally separate: it provides detailed diagnostics for
-the active or explicitly selected installation instead of another candidate
-inventory.
+Explicit `--install-dir`, `--repo`, or `--ref` shows only the selected
+installation's diagnostics. `source list` remains a hidden inventory-only
+compatibility alias.
 
 `source use .`, `source use <path>`, and `source use worktree:<id>` automatically
 remember the owning main checkout after a successful selection, including when
 the selected source is already active. Switching to `remote` preserves that
 local anchor so `source use local` can return to it from any directory. Failed
-switches keep the previous record; `source list` and `source status` are read-only.
+switches keep the previous record; `source status` is read-only.
 No separate registration command is needed.
 
 Local/worktree switches only validate the CthuTool package and committed bundle

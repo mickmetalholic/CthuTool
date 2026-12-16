@@ -89,7 +89,6 @@ Remove-Item Env:CHC_INSTALL_MODE
 Inspect and switch the checkout that provides the global CLI bundle:
 
 ```bash
-chc source list
 chc source status
 chc source use local
 chc source use .
@@ -100,12 +99,12 @@ chc source use /path/to/CthuTool
 ```
 
 The existing installation `mode` remains `local` or `remote`. Source commands
-add `sourceKind: main`, `worktree`, or `managed`, and `source list` obtains live
+add `sourceKind: main`, `worktree`, or `managed`. `source status` includes live
 worktree selectors from Git. Successful `source use .`, `source use <path>`,
 or `source use worktree:<id>` automatically remembers the validated owning main
 checkout, including when already active; worktrees are rediscovered instead of
 persisted. Switching to `remote` keeps the local anchor for `source use local`.
-Failed switches preserve the previous record. `list` and `status` are read-only;
+Failed switches preserve the previous record. `status` is read-only;
 no separate registration step is needed.
 
 Switching a local or worktree source validates the CthuTool root and committed
@@ -122,8 +121,10 @@ selected Node 24 version changes.
 install flow when its path is absent. An existing valid checkout is only
 relinked and remains updateable through `chc source update`. An existing invalid
 path is not overwritten automatically; repair or move it before retrying.
-`source list` remains the candidate inventory, while `source status` diagnoses
-the active or explicitly selected installation. Switch away before deleting an
+`source status` combines the candidate inventory and active installation
+diagnostics. Explicit `--install-dir`, `--repo`, or `--ref` shows only the
+selected installation. `source list` remains an inventory-only compatibility
+alias. Switch away before deleting an
 active worktree. If its deletion already made `chc` unavailable, rerun the
 public Bash or PowerShell remote installer from the previous section.
 

@@ -51,8 +51,8 @@ help before execution, particularly on older installations.
 
 ## CLI source
 
-- Inspect `chc source status --json` and `chc source list --json` to identify
-  the active path and source kind (`main`, `worktree`, `managed`).
+- Inspect `chc source status --json` for the active path, source kind
+  (`main`, `worktree`, `managed`), and available selectors.
 - For an authorized CLI update, use `chc source update --check --json` first,
   then `chc source update --json --no-interactive` if an update is available.
   Verify the resulting source status. Preserve the existing repository/ref

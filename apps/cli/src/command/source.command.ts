@@ -12,6 +12,7 @@ import {
   getCliSourceSelectorCandidates,
   switchCliSource,
 } from '../domain/cli-source-manager';
+import type { CliContext } from '../runtime/cli-context';
 import { cliContractArgs } from '../runtime/cli-context';
 import {
   type CliError,
@@ -37,7 +38,7 @@ import {
   registerPositionalCandidates,
 } from './command-discovery';
 import {
-  sourceStatusCommand,
+  createStatusCommand,
   sourceUpdateCommand,
 } from './self-update.command';
 import {
@@ -46,6 +47,7 @@ import {
   sourceChoiceLabel,
   sourcePresentationDescription,
 } from './source-presentation';
+import { renderSourceStatus } from './source-status-output';
 
 export type SourceCommandInteraction = {
   readonly chooseSource: (
@@ -125,6 +127,23 @@ function writeSourceCandidate(
   }
 }
 
+function writeSourceInventory(
+  context: CliContext,
+  inventory: CliSourceInventory,
+  home: string,
+): void {
+  if (context.quiet) return;
+  writeHumanStatus(context, processOutput, pc.cyan('CthuTool sources'));
+  processOutput.stdout.write('\n');
+  for (const candidate of inventory.candidates) {
+    writeSourceCandidate(candidate, home);
+    processOutput.stdout.write('\n');
+  }
+  for (const warning of inventory.warnings) {
+    writeWarning(processOutput, pc.yellow(warning));
+  }
+}
+
 function toCliSourceError(error: unknown): CliError {
   if (isCliCommandError(error)) return error;
   if (error instanceof CliSourceError) {
@@ -169,22 +188,12 @@ function createSourceListCommand(deps: SourceCommandDeps) {
                 candidates: inventory.candidates,
                 warnings: inventory.warnings,
               });
-            } else if (!scope.context.quiet) {
-              writeHumanStatus(
+            } else {
+              writeSourceInventory(
                 scope.context,
-                processOutput,
-                pc.cyan('CthuTool sources'),
+                inventory,
+                deps.manager.home(),
               );
-              processOutput.stdout.write('\n');
-              for (const candidate of inventory.candidates) {
-                writeSourceCandidate(candidate, deps.manager.home());
-                processOutput.stdout.write('\n');
-              }
-            }
-            if (!scope.context.quiet) {
-              for (const warning of inventory.warnings) {
-                writeWarning(processOutput, pc.yellow(warning));
-              }
             }
             process.exitCode = 0;
           } catch (error) {
@@ -328,16 +337,30 @@ export function createSourceCommand(
   overrides: Partial<SourceCommandDeps> = {},
 ) {
   const deps = { ...defaultDeps, ...overrides };
+  const statusCommand = createStatusCommand({
+    diagnostic: { command: 'source', subcommand: 'status' },
+    jsonCommand: 'source status',
+    inventory: {
+      load: () => deps.discoverSources(deps.manager),
+      render: (context, status, inventory, explicit) =>
+        renderSourceStatus(context, status, inventory, explicit, {
+          output: processOutput,
+          home: deps.manager.home,
+          isOutputTty: () => process.stdout.isTTY === true,
+          isColorSupported: () => pc.isColorSupported,
+        }),
+    },
+  });
   const registrations: readonly CliCommandRegistration[] = [
     {
       name: 'list',
       command: createSourceListCommand(deps),
-      visibility: 'public',
+      visibility: 'compat',
       bareBehavior: 'run',
     },
     {
       name: 'status',
-      command: sourceStatusCommand,
+      command: statusCommand,
       visibility: 'public',
       bareBehavior: 'run',
     },
@@ -359,7 +382,7 @@ export function createSourceCommand(
       meta: {
         name: 'source',
         description:
-          'Discover, inspect, switch, and update the source used by global chc.',
+          'Inspect, switch, and update the source used by global chc.',
       },
       subCommands: buildRegisteredSubCommands(registrations),
     }),

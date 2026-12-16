@@ -107,11 +107,11 @@ describe('command discovery registry', () => {
         rootCommand,
         words: ['source', ''],
       }),
-    ).resolves.toEqual(['list', 'status', 'update', 'use']);
+    ).resolves.toEqual(['status', 'update', 'use']);
     expect(
       getCommandRegistrations(source?.command ?? rootCommand)
         ?.filter((registration) => registration.visibility === 'public')
         .map((registration) => registration.name),
-    ).toEqual(['list', 'status', 'use', 'update']);
+    ).toEqual(['status', 'use', 'update']);
   });
 });

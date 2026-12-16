@@ -166,7 +166,6 @@ Switch between an existing local checkout, its Git worktrees, and the managed
 remote checkout without updating Git state:
 
 ```bash
-chc source list
 chc source status
 chc source use local
 chc source use .
@@ -175,14 +174,15 @@ chc source use remote
 chc source update
 ```
 
-`source list` reports every candidate and marks the active source; `source
-status` gives detailed diagnostics for the active or explicitly selected
-installation. Source switching validates the committed CLI bundle and relinks
+`source status` reports every candidate, marks the active source, and gives
+detailed installation diagnostics. An explicit source override shows only that
+installation's diagnostics. `source list` remains a hidden inventory-only
+compatibility alias. Source switching validates the committed CLI bundle and relinks
 the global npm package, but it does not build, fetch, check out, or require a
 clean development worktree. Successful `chc source use .`, `use <path>`, or
 `use worktree:<id>` automatically remembers the owning main checkout, including
 when already active. Selecting `remote` keeps that anchor for `use local`;
-failed switches preserve the previous record. `list` and `status` are read-only.
+failed switches preserve the previous record. `status` is read-only.
 If the managed checkout is absent, selecting `remote` creates it through the
 safe managed install flow. An
 existing valid remote is only relinked; update it separately with `chc source

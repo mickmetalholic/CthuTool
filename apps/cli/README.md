@@ -130,7 +130,6 @@ CLI does not install a periodic or shell-startup background checker.
 List and switch the checkout that supplies the global `chc` runtime bundle:
 
 ```bash
-chc source list
 chc source status
 chc source use local
 chc source use .
@@ -141,16 +140,17 @@ chc source use /path/to/CthuTool
 ```
 
 `mode` remains `local` or `remote` for compatibility. Source output additionally
-reports `sourceKind: main`, `worktree`, or `managed`; `source list` supplies the
-current `worktree:<id>` selectors from `git worktree list --porcelain`.
-`source status` instead reports detailed diagnostics for the active or
-explicitly selected installation.
+reports `sourceKind: main`, `worktree`, or `managed`; `source status` combines
+installation diagnostics with available source selectors from
+`git worktree list --porcelain`. An explicit `--install-dir`, `--repo`, or `--ref`
+shows only that installation's diagnostics. `source list` remains a hidden
+compatibility alias for inventory-only output.
 
 `source use .`, `source use <path>`, and `source use worktree:<id>` automatically
 remember the owning main checkout after a successful selection, including when
 the selected source is already active. Switching to `remote` preserves that
 local anchor so `source use local` can return to it from any directory. Failed
-switches keep the previous record; `source list` and `source status` are read-only.
+switches keep the previous record; `source status` is read-only.
 No separate registration command is needed.
 
 Switching to a main checkout or worktree validates `package.json` and
