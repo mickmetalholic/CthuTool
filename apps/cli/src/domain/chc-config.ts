@@ -1,4 +1,8 @@
 import { homedir, hostname } from 'node:os';
+import {
+  obsidianLocalSettings,
+  readObsidianCredential,
+} from '../../../../ai-toolkit/mcp/obsidian/bridge.mjs';
 import { resolveAgentPaths } from '../infra/agent-paths';
 import { getAutostartStatus } from '../infra/agent-platform';
 import {
@@ -13,7 +17,12 @@ import {
   ankiUrlKey,
   ankiUrlSetup,
   chcConfigPath,
+  obsidianApiKey,
+  obsidianCaKey,
+  obsidianUrlKey,
+  obsidianVaultKey,
   readAnkiUrl,
+  readConfig,
 } from './chc-config-store';
 import { readObsidianAgentsConfig } from './obsidian-agents-config';
 
@@ -24,12 +33,16 @@ export const configHints = {
   'dotfiles.source': dotfilesBind,
   'dotfiles.host': dotfilesBind,
   'obsidian.vaults': 'chc config obsidian setup --vault <path>',
+  [obsidianVaultKey]: `chc config set ${obsidianVaultKey} <path>`,
   'agent.deployment-origin': agentSettings,
   'agent.device-name': agentSettings,
   'agent.connection-enabled': agentSettings,
   'agent.browser-executable-path': agentSettings,
   'agent.autostart': 'chc config set agent.autostart <true|false>',
   [ankiUrlKey]: ankiUrlSetup,
+  [obsidianUrlKey]: `chc config set ${obsidianUrlKey} <url>`,
+  [obsidianCaKey]: `chc config set ${obsidianCaKey} <path>`,
+  [obsidianApiKey]: 'chc config obsidian auth local',
 } as const;
 export type ConfigKey = keyof typeof configHints;
 export const configKeys = Object.keys(configHints) as ConfigKey[];
@@ -95,6 +108,23 @@ type Provider = {
     | Promise<Partial<Record<ConfigKey, ConfigState>>>;
 };
 
+export async function readEffectiveObsidianSettings(home: string) {
+  const location = chcConfigPath(home);
+  const settings = obsidianLocalSettings(await readConfig(location));
+  if (settings.vault)
+    return { ...settings, vaultSource: 'Saved' as const, location };
+  const paths = createObsidianAgentsDataPaths({ homeRoot: home });
+  const state = await readObsidianAgentsConfig(paths);
+  const vault =
+    state?.vaults.length === 1 ? state.vaults[0]?.vaultPath : undefined;
+  return {
+    ...settings,
+    vault,
+    vaultSource: 'Default' as const,
+    location: paths.configPath,
+  };
+}
+
 export async function readChcConfig(
   keys: readonly ConfigKey[],
 ): Promise<ConfigEntry[]> {
@@ -155,6 +185,41 @@ export async function readChcConfig(
       async read() {
         return {
           [ankiUrlKey]: saved(await readAnkiUrl(home), chcConfigPath(home)),
+        };
+      },
+    },
+    {
+      keys: [obsidianVaultKey],
+      async read() {
+        const settings = await readEffectiveObsidianSettings(home);
+        return {
+          [obsidianVaultKey]: {
+            ...saved(settings.vault, settings.location),
+            source: settings.vault ? settings.vaultSource : 'Unset',
+          },
+        };
+      },
+    },
+    {
+      keys: [obsidianUrlKey, obsidianCaKey, obsidianApiKey],
+      async read() {
+        const location = chcConfigPath(home);
+        const settings = obsidianLocalSettings(await readConfig(location));
+        const credential = keys.includes(obsidianApiKey)
+          ? await readObsidianCredential(home, settings, true)
+              .then((configured) =>
+                saved(configured ? 'Configured' : undefined),
+              )
+              .catch(() =>
+                unavailable('Could not access the system credential store'),
+              )
+          : saved(undefined);
+        return {
+          [obsidianUrlKey]: settings.configuredUrl
+            ? saved(settings.url, location)
+            : { source: 'Default', value: settings.url },
+          [obsidianCaKey]: saved(settings.caFile, location),
+          [obsidianApiKey]: credential,
         };
       },
     },

@@ -1,17 +1,34 @@
+import { realpath, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
+import { isAbsolute } from 'node:path';
+import { isCancel, password } from '@clack/prompts';
 import { type ArgsDef, defineCommand } from 'citty';
+import {
+  checkObsidianConnection,
+  storeObsidianCredential,
+  validateObsidianApiKey,
+} from '../../../../ai-toolkit/mcp/obsidian/bridge.mjs';
 import {
   type ConfigKey,
   configHints,
   configKeys,
   readChcConfig,
+  readEffectiveObsidianSettings,
 } from '../domain/chc-config';
-import { ankiUrlKey, updateAnkiUrl } from '../domain/chc-config-store';
+import {
+  ankiUrlKey,
+  obsidianCaKey,
+  obsidianUrlKey,
+  obsidianVaultKey,
+  saveDefaultObsidianVault,
+  updateAnkiUrl,
+  updateObsidianSetting,
+} from '../domain/chc-config-store';
 import { saveBinding } from '../domain/dotfiles/configuration';
 import { FileSystemAgentLifecycleService } from '../infra/agent-lifecycle-service';
 import { loadSnapshot, resolveSource } from '../infra/dotfiles/source';
 import { createDotfilesSystem } from '../infra/dotfiles/system';
-import { cliContractArgs } from '../runtime/cli-context';
+import { cliContractArgs, createCliContext } from '../runtime/cli-context';
 import { createCliError, isCliCommandError } from '../runtime/cli-error';
 import { runObservedCliCommand } from '../runtime/command-diagnostics';
 import {
@@ -31,6 +48,97 @@ import {
 } from './command-discovery';
 import { formatConfigTable } from './config-output';
 import { obsidianAgentsSetupCommand } from './obsidian.command';
+
+async function existingObsidianPath(
+  value: string,
+  key: typeof obsidianVaultKey | typeof obsidianCaKey,
+) {
+  const path = isAbsolute(value)
+    ? await realpath(value).catch(() => undefined)
+    : undefined;
+  const info = path ? await stat(path).catch(() => undefined) : undefined;
+  if (
+    !path ||
+    !(key === obsidianVaultKey ? info?.isDirectory() : info?.isFile())
+  )
+    throw new Error(
+      `${key} requires the absolute path to an existing ${key === obsidianVaultKey ? 'directory' : 'CA certificate file'}.`,
+    );
+  return path;
+}
+
+const obsidianAuthCommand = registerPositionalCandidates(
+  defineCommand({
+    meta: {
+      name: 'auth',
+      description: 'Validate and save an Obsidian MCP credential',
+    },
+    args: {
+      ...cliContractArgs,
+      connection: {
+        type: 'positional',
+        required: true,
+        description: 'Connection to configure (local)',
+      },
+      stdin: {
+        type: 'boolean',
+        description: 'Read the API key from standard input without echoing it',
+      },
+    },
+    run: ({ args }) =>
+      configResult(args, 'obsidian auth', async () => {
+        if (args.connection !== 'local')
+          throw new Error('Choose the local Obsidian MCP connection.');
+        const home = homedir();
+        const settings = await readEffectiveObsidianSettings(home);
+        if (!settings.vault)
+          throw new Error(
+            `Select the Vault with ${configHints[obsidianVaultKey]}.`,
+          );
+        const vault = await existingObsidianPath(
+          settings.vault,
+          obsidianVaultKey,
+        );
+        let key: string;
+        if (args.stdin) {
+          key = '';
+          for await (const chunk of process.stdin) {
+            key += chunk.toString();
+            if (key.length > 1026)
+              throw new Error('Enter the API key from Obsidian settings.');
+          }
+        } else {
+          const context = createCliContext({
+            json: args.json,
+            noInteractive: args.noInteractive,
+          });
+          if (!context.interactive || context.json)
+            throw new Error(
+              'Run chc config obsidian auth local in a terminal or use --stdin.',
+            );
+          const input = await password({
+            message: 'Obsidian Local REST API key',
+          });
+          if (isCancel(input))
+            return {
+              result: { saved: false },
+              human: 'Obsidian authentication cancelled.',
+            };
+          key = input;
+        }
+        key = validateObsidianApiKey(key.trim());
+        await checkObsidianConnection(settings, key);
+        await storeObsidianCredential(home, { ...settings, vault }, key);
+        if (settings.vaultSource === 'Default')
+          await saveDefaultObsidianVault(home, vault);
+        return {
+          result: { saved: true },
+          human: 'Local Obsidian MCP authenticated.',
+        };
+      }),
+  }),
+  () => ['local'],
+);
 
 function configResult(
   args: Record<string, unknown>,
@@ -241,6 +349,18 @@ const registrations = [
               if (typeof args.value !== 'string')
                 throw new Error(`Use ${configHints[key]}.`);
               await updateAnkiUrl(homedir(), args.value);
+            } else if (
+              key === obsidianVaultKey ||
+              key === obsidianUrlKey ||
+              key === obsidianCaKey
+            ) {
+              if (typeof args.value !== 'string')
+                throw new Error(`Use ${configHints[key]}.`);
+              const value =
+                key === obsidianUrlKey
+                  ? args.value
+                  : await existingObsidianPath(args.value, key);
+              await updateObsidianSetting(homedir(), key, value);
             } else if (key === 'agent.autostart') {
               if (args.value !== 'true' && args.value !== 'false')
                 throw new Error('Use true or false for agent.autostart.');
@@ -259,7 +379,13 @@ const registrations = [
             return { result: { key, updated: true }, human: `Updated ${key}.` };
           }),
       }),
-      () => [ankiUrlKey, 'agent.autostart'],
+      () => [
+        ankiUrlKey,
+        obsidianVaultKey,
+        obsidianUrlKey,
+        obsidianCaKey,
+        'agent.autostart',
+      ],
     ),
   ),
   publicCommand(
@@ -271,13 +397,18 @@ const registrations = [
         run: ({ args }) =>
           configResult(args, 'unset', async () => {
             const key = configKey(args.key);
-            if (key !== ankiUrlKey)
-              throw new Error(`To manage ${key}, use ${configHints[key]}.`);
-            await updateAnkiUrl(homedir());
+            if (key === ankiUrlKey) await updateAnkiUrl(homedir());
+            else if (
+              key === obsidianVaultKey ||
+              key === obsidianUrlKey ||
+              key === obsidianCaKey
+            )
+              await updateObsidianSetting(homedir(), key);
+            else throw new Error(`To manage ${key}, use ${configHints[key]}.`);
             return { result: { key, updated: true }, human: `Cleared ${key}.` };
           }),
       }),
-      () => [ankiUrlKey],
+      () => [ankiUrlKey, obsidianVaultKey, obsidianUrlKey, obsidianCaKey],
     ),
   ),
   publicCommand(
@@ -291,6 +422,7 @@ const registrations = [
     'obsidian',
     group('obsidian', 'Manage vault profiles', [
       publicCommand('setup', obsidianAgentsSetupCommand),
+      publicCommand('auth', obsidianAuthCommand),
     ]),
     'help',
   ),

@@ -9,9 +9,14 @@ import {
 } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { normalizeObsidianUrl } from '../../../../ai-toolkit/mcp/obsidian/bridge.mjs';
 
 export const ankiUrlKey = 'mcp.anki.url';
 export const ankiUrlSetup = `chc config set ${ankiUrlKey} <url>`;
+export const obsidianVaultKey = 'obsidian.vault';
+export const obsidianUrlKey = 'mcp.obsidian.local.url';
+export const obsidianCaKey = 'mcp.obsidian.local.caFile';
+export const obsidianApiKey = 'mcp.obsidian.local.apiKey';
 
 export function chcConfigPath(home: string) {
   return join(home, '.cthutool', 'config.json');
@@ -23,7 +28,7 @@ function asRecord(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-async function readConfig(
+export async function readConfig(
   path: string,
 ): Promise<Record<string, unknown> | undefined> {
   try {
@@ -76,6 +81,68 @@ export async function updateAnkiUrl(
   value?: string,
 ): Promise<void> {
   const url = value === undefined ? undefined : validateAnkiUrl(value);
+  await updateConfig(home, (current) => {
+    const mcp = mcpEntries(current);
+    const anki = { ...ankiEntries(mcp) };
+    if (url === undefined && !Object.hasOwn(anki, 'url')) return;
+    return { ...current, mcp: { ...mcp, anki: updated(anki, 'url', url) } };
+  });
+}
+
+function subsection(parent: Record<string, unknown>, key: string) {
+  return parent[key] === undefined ? {} : asRecord(parent[key]);
+}
+
+function updated(record: Record<string, unknown>, key: string, value?: string) {
+  const next = { ...record };
+  if (value === undefined) delete next[key];
+  else next[key] = value;
+  return next;
+}
+
+export async function updateObsidianSetting(
+  home: string,
+  key: typeof obsidianVaultKey | typeof obsidianUrlKey | typeof obsidianCaKey,
+  value?: string,
+) {
+  await updateConfig(home, (current) => {
+    if (key === obsidianVaultKey)
+      return {
+        ...current,
+        obsidian: updated(subsection(current, 'obsidian'), 'vault', value),
+      };
+    const mcp = mcpEntries(current);
+    const obsidian = subsection(mcp, 'obsidian');
+    const local = subsection(obsidian, 'local');
+    const next =
+      key === obsidianUrlKey
+        ? updated(
+            local,
+            'url',
+            value === undefined ? undefined : normalizeObsidianUrl(value),
+          )
+        : updated(local, 'caFile', value);
+    return {
+      ...current,
+      mcp: { ...mcp, obsidian: { ...obsidian, local: next } },
+    };
+  });
+}
+
+export async function saveDefaultObsidianVault(home: string, vault: string) {
+  await updateConfig(home, (current) => {
+    const obsidian = subsection(current, 'obsidian');
+    if (obsidian.vault !== undefined) return;
+    return { ...current, obsidian: { ...obsidian, vault } };
+  });
+}
+
+async function updateConfig(
+  home: string,
+  update: (
+    current: Record<string, unknown>,
+  ) => Record<string, unknown> | undefined,
+) {
   const path = chcConfigPath(home);
   const lock = `${path}.lock`;
   await mkdir(dirname(path), { recursive: true, mode: 0o700 });
@@ -96,15 +163,8 @@ export async function updateAnkiUrl(
 
   try {
     const current = (await readConfig(path)) ?? {};
-    const mcp = mcpEntries(current);
-    const anki = { ...ankiEntries(mcp) };
-    if (url === undefined) {
-      if (!Object.hasOwn(anki, 'url')) return;
-      delete anki.url;
-    } else {
-      anki.url = url;
-    }
-    const next = { ...current, mcp: { ...mcp, anki } };
+    const next = update(current);
+    if (!next) return;
     const temporary = `${path}.${randomUUID()}.tmp`;
     try {
       await writeFile(temporary, `${JSON.stringify(next, null, 2)}\n`, {

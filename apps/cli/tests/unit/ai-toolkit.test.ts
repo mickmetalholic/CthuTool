@@ -114,6 +114,7 @@ async function fixtureSource() {
     await rm(join(fixture, 'skills', name), { recursive: true });
   await rm(join(fixture, 'mcp/notion-review'), { recursive: true });
   await rm(join(fixture, 'mcp/anki-local'), { recursive: true });
+  await rm(join(fixture, 'mcp/obsidian'), { recursive: true });
   const ankiDistribution = join(fixture, 'skills/anki/distribution.yaml');
   await writeFile(
     ankiDistribution,
@@ -159,6 +160,44 @@ async function portableFixture() {
 }
 
 describe('Cthu AI Toolkit', () => {
+  test('packages the local Obsidian adapter on five targets without including Vault files or credentials', async () => {
+    const vault = join(home, 'Local Vault');
+    const marker = 'PRIVATE_OBSIDIAN_STATE_FIXTURE';
+    await mkdir(join(vault, 'state', 'coach'), { recursive: true });
+    await writeFile(join(vault, 'state', 'coach', 'progress.md'), marker);
+    await json(chcConfigPath(home), {
+      obsidian: { vault },
+      mcp: { anki: { url: fixtureAnkiUrl } },
+    });
+    const release = await readToolkitRelease(source);
+    for (const target of toolkitTargets) {
+      const plan = await planToolkitTarget(release, target, paths);
+      expect(plan.bindings.includes('obsidian')).toBe(target !== 'chatgpt-web');
+      expect(
+        Object.keys(plan.files).some((file) => file.startsWith('state/')),
+      ).toBe(false);
+      if (target === 'chatgpt-web') continue;
+      expect(plan.stdioBindings.obsidian?.entry).toBe(
+        'mcp/obsidian/bridge.mjs',
+      );
+      await buildToolkitPackage(plan, source);
+      const entry = await readFile(
+        join(plan.directory, 'mcp/obsidian/bridge.mjs'),
+        'utf8',
+      );
+      expect(entry).not.toContain(vault);
+      expect(entry).not.toContain(marker);
+      if (target === 'claude-3p') {
+        const code = JSON.parse(
+          await readFile(
+            join(claudeCodePluginDirectory(plan), '.mcp.json'),
+            'utf8',
+          ),
+        );
+        expect(code.mcpServers.obsidian.command).toBe('node');
+      }
+    }
+  });
   test('distribution summarizes skipped targets and keeps paths and errors available', async () => {
     const fixture = await desktopFixture();
     const release = await readToolkitRelease(fixture);

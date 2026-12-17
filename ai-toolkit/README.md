@@ -55,6 +55,30 @@ after each write. A native sync prompt pauses the operation until resolved.
 The English and Japanese card skills report the note IDs, stored fields, and
 synchronization status in the conversation.
 
+The Obsidian MCP adapter is packaged for the five local targets, including
+Claude Work and Code. Enable an up-to-date **Local REST API with MCP** plugin in
+the Vault and keep it open in Obsidian. CHC connects to that plugin over HTTPS
+through its local stdio adapter.
+
+```shell
+chc config set obsidian.vault "<absolute Vault path>"
+chc config obsidian auth local
+chc ai-toolkit distribute
+```
+
+With only one existing Vault profile, `auth local` can use it directly. The
+endpoint defaults to `https://127.0.0.1:27124/mcp/` and can be changed with
+`chc config set mcp.obsidian.local.url <url>`. To trust Obsidian's own HTTPS CA,
+save its certificate locally and configure its absolute path with
+`chc config set mcp.obsidian.local.caFile <path>`. Enter the key from Obsidian's
+plugin settings. CHC verifies the connection and stores the key locally, scoped
+to the selected Vault and URL. To rotate it, rerun `auth local` and reload the
+MCP connection in the host. `chc config list mcp` reports credential status.
+
+The MCP can search and read notes. It can write Markdown only under
+`<Vault>/state/<skill>/`, which Obsidian Sync treats as ordinary Vault files.
+Existing Vault skills and their files remain managed in Obsidian.
+
 Claude Desktop (3P) has two Toolkit installations under the `claude-3p`
 target. Work loads the organization plugin. Code uses the user plugin in local
 sessions, including those opened inside Claude Desktop.

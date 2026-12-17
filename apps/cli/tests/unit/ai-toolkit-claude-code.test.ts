@@ -107,9 +107,18 @@ describe('Claude Code Toolkit installer', () => {
     expect(await readFile(join(codeDir, 'skills', 'anki', 'SKILL.md'))).toEqual(
       await readFile(join(firstPlan.directory, 'skills', 'anki', 'SKILL.md')),
     );
-    expect(await readFile(join(codeDir, '.mcp.json'))).toEqual(
-      await readFile(join(firstPlan.directory, '.mcp.json')),
-    );
+    const workMcp = JSON.parse(
+      await readFile(join(firstPlan.directory, '.mcp.json'), 'utf8'),
+    ).mcpServers;
+    const codeMcp = JSON.parse(
+      await readFile(join(codeDir, '.mcp.json'), 'utf8'),
+    ).mcpServers;
+    for (const name of ['anki', 'anki-local', 'obsidian']) {
+      expect(codeMcp[name]).toBeDefined();
+      expect(codeMcp[name]).toEqual(workMcp[name]);
+    }
+    expect(codeMcp.notion).toBeUndefined();
+    expect(codeMcp['notion-review']).toBeUndefined();
     const desktopManifest = JSON.parse(
       await readFile(
         join(firstPlan.directory, '.claude-plugin', 'plugin.json'),

@@ -146,9 +146,16 @@ test('default config lists values, sources, separate vault rows, and unavailable
     out: expect.stringContaining('Unknown configuration key'),
   });
   expect((await run('__complete', 'source', 'use')).out.trim()).toBe('use');
-  expect((await run('__complete', 'config', 'get', 'mcp.')).out.trim()).toBe(
+  expect(
+    (await run('__complete', 'config', 'get', 'mcp.')).out
+      .trim()
+      .split(/\r?\n/),
+  ).toEqual([
     'mcp.anki.url',
-  );
+    'mcp.obsidian.local.apiKey',
+    'mcp.obsidian.local.caFile',
+    'mcp.obsidian.local.url',
+  ]);
   await expect(access(join(home, '.cthutool'))).rejects.toThrow();
 });
 
@@ -168,9 +175,15 @@ test('config validates and persists the Anki address without editing an installe
   const result = JSON.parse(
     (await run('config', 'list', 'mcp', '--json')).out,
   ).result;
-  expect(result).toMatchObject([
-    { key: 'mcp.anki.url', source: 'Saved', value: url },
-  ]);
+  expect(result).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        key: 'mcp.anki.url',
+        source: 'Saved',
+        value: url,
+      }),
+    ]),
+  );
   const table = (await run('config', 'get', 'mcp.anki.url')).out;
   expect(table).toContain('mcp.anki.url');
   expect(table).toContain('● Saved');
@@ -203,4 +216,73 @@ test('config validates and persists the Anki address without editing an installe
     mcp: { other: { port: 123 }, anki: {} },
   });
   expect(await readFile(installed, 'utf8')).toBe('# existing Codex config\n');
+});
+
+test('selects a Vault and keeps its skill and state files outside the configuration workflow', async () => {
+  const vault = join(home, 'Existing Vault');
+  const skill = join(vault, 'Agents', 'skills', 'coach', 'SKILL.md');
+  await mkdir(dirname(skill), { recursive: true });
+  await writeFile(skill, 'Existing skill.');
+  const config = join(home, '.cthutool', 'config.json');
+  const profiles = join(home, 'obsidian', 'obsidian-agents.json');
+  await json(profiles, {
+    version: 3,
+    vaults: [{ vaultPath: vault, sourcePath: join(vault, 'Agents') }],
+  });
+
+  async function setting(key: string) {
+    return JSON.parse((await run('config', 'get', key, '--json')).out).result;
+  }
+
+  expect(await setting('obsidian.vault')).toMatchObject({
+    source: 'Default',
+    value: vault,
+  });
+  expect(await setting('mcp.obsidian.local.url')).toMatchObject({
+    source: 'Default',
+    value: 'https://127.0.0.1:27124/mcp/',
+  });
+  expect(await setting('mcp.obsidian.local.apiKey')).toMatchObject({
+    source: 'Unset',
+    value: null,
+  });
+  expect((await run('config', 'set', 'obsidian.vault', vault)).code).toBe(0);
+  expect(
+    (
+      await run(
+        'config',
+        'set',
+        'mcp.obsidian.local.url',
+        'https://localhost:27125/mcp',
+      )
+    ).code,
+  ).toBe(0);
+  expect(
+    (
+      await run(
+        'config',
+        'set',
+        'mcp.obsidian.local.url',
+        'https://example.invalid/mcp',
+      )
+    ).code,
+  ).toBe(1);
+  expect(
+    (await run('config', 'set', 'mcp.obsidian.local.apiKey', 'not-a-real-key'))
+      .err,
+  ).toContain('chc config obsidian auth local');
+  expect(
+    (await run('config', 'obsidian', 'auth', 'local', '--no-interactive')).code,
+  ).toBe(1);
+  expect(await setting('obsidian.vault')).toMatchObject({
+    source: 'Saved',
+    value: vault,
+  });
+  expect(await setting('mcp.obsidian.local.url')).toMatchObject({
+    source: 'Saved',
+    value: 'https://127.0.0.1:27125/mcp/',
+  });
+  expect(await readFile(config, 'utf8')).not.toContain('not-a-real-key');
+  expect(await readFile(skill, 'utf8')).toBe('Existing skill.');
+  await expect(access(join(vault, 'state'))).rejects.toThrow();
 });
