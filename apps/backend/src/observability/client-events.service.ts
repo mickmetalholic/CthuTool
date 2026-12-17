@@ -8,10 +8,7 @@ import {
   isValidObservabilityId,
 } from './request-context';
 
-export type ClientObservabilitySource =
-  | 'cthutool.cli'
-  | 'cthutool.desktop'
-  | 'cthutool.web';
+export type ClientObservabilitySource = 'cthutool.cli' | 'cthutool.web';
 
 export type ClientObservabilityLevel = 'debug' | 'info' | 'warn' | 'error';
 
@@ -40,7 +37,6 @@ export type ClientEventAcceptedResponse = {
 
 const CLIENT_SOURCES = new Set<ClientObservabilitySource>([
   'cthutool.cli',
-  'cthutool.desktop',
   'cthutool.web',
 ]);
 const CLIENT_LEVELS = new Set<ClientObservabilityLevel>([

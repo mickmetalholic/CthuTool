@@ -1,4 +1,4 @@
-# apps-cli-agent-contract Specification
+# apps-cli-command-contract Specification
 
 ## Purpose
 Define the apps/cli shared runtime contract for interactivity, JSON output, quiet output, prompt suppression, and stable command errors.
@@ -90,23 +90,12 @@ The CLI SHALL render native help for a top-level command when the user invokes t
 - **THEN** the CLI prints root help and exits successfully
 
 #### Scenario: Command group omitted
-- **WHEN** the user runs a top-level command such as `chc agent`, `chc scripts`, or `chc completion` without a subcommand or required argument
+- **WHEN** the user runs a top-level command such as `chc scripts` or `chc completion` without a subcommand or required argument
 - **THEN** the CLI prints that command's native help and exits successfully
 
 #### Scenario: Complete command still runs
 - **WHEN** the user runs a complete command such as `chc source status`, `chc scripts hello-world`, or `chc update --json`
 - **THEN** the CLI executes that command instead of printing help
-
-### Requirement: CLI agent correlation metadata
-CLI-facing agent contracts SHALL treat protocol observability metadata as structured correlation context rather than human output.
-
-#### Scenario: CLI JSON output excludes protocol metadata by default
-- **WHEN** a CLI workflow surfaces an agent protocol result in JSON mode
-- **THEN** observability metadata is omitted unless the command contract explicitly includes diagnostic metadata fields
-
-#### Scenario: CLI diagnostics can reference command correlation
-- **WHEN** a CLI workflow reports an agent command failure
-- **THEN** diagnostics may include bounded command id or request id fields without printing raw protocol payloads
 
 ### Requirement: CLI diagnostics output contract
 The shared CLI context SHALL expose enough mode information for commands to emit diagnostics without violating interactivity, quiet mode, or JSON stdout contracts.

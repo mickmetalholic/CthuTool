@@ -25,7 +25,6 @@ coverage
 .vercel
 
 # Build Outputs
-/target/
 .astro/
 .next/
 out/
@@ -33,9 +32,6 @@ build
 dist
 !apps/cli/dist/
 !apps/cli/dist/index.js
-!apps/desktop/build/
-!apps/desktop/build/icon.svg
-!apps/desktop/build/icon.png
 
 # Runtime data
 data/browser/

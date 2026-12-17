@@ -8,7 +8,7 @@ Let local CHC users discover supported settings, inspect the value and source cu
 
 ### Requirement: Global configuration lists effective settings
 
-The CLI SHALL expose `chc config` and `chc config list [namespace]` as read-only configuration views. The default human view SHALL present a table with the configuration key, effective value, and source, including registered keys with unset values. The inventory SHALL cover the Dotfiles source and host, configured Obsidian vaults and source paths, the local Agent deployment Origin, device name, connection preference, browser executable override and autostart, and the Anki MCP URL. The CLI SHALL provide `chc config get <key>` and support the shared single-result JSON contract for reads. The active CLI source, Shell completion profile state, Notion credentials, legacy Codex plugin sources, and Toolkit install receipts SHALL stay outside this inventory.
+The CLI SHALL expose `chc config` and `chc config list [namespace]` as read-only configuration views. The default human view SHALL present a table with the configuration key, effective value, and source, including registered keys with unset values. The inventory SHALL cover the Dotfiles source and host, configured Obsidian vaults and source paths, the selected Obsidian vault, the Anki MCP URL, and Obsidian local MCP settings and credential status. The CLI SHALL provide `chc config get <key>` and support the shared single-result JSON contract for reads. The active CLI source, Shell completion profile state, Notion credentials, legacy Codex plugin sources, and Toolkit install receipts SHALL stay outside this inventory.
 
 #### Scenario: Viewing settings with mixed sources
 
@@ -29,7 +29,7 @@ The CLI SHALL expose `chc config` and `chc config list [namespace]` as read-only
 
 ### Requirement: Global configuration reuses existing update workflows
 
-The CLI SHALL expose Dotfiles binding, Obsidian setup, Agent settings, and Agent autostart through the `chc config` command. The `chc source` command group SHALL continue to own CLI source selection and inspection. Existing settings SHALL continue to use their current authoritative storage, validation, and update workflows. The generic `set` and `unset` commands SHALL accept only supported keys and validated values. Operations requiring subsystem workflows SHALL identify the appropriate command.
+The CLI SHALL expose Dotfiles binding, Obsidian setup, and Obsidian MCP authentication through the `chc config` command. The `chc source` command group SHALL continue to own CLI source selection and inspection. Existing settings SHALL continue to use their current authoritative storage, validation, and update workflows. The generic `set` and `unset` commands SHALL accept only supported keys and validated values. Operations requiring subsystem workflows SHALL identify the appropriate command.
 
 #### Scenario: Updating an existing subsystem setting
 

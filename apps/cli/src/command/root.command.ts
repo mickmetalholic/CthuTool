@@ -1,5 +1,4 @@
 import { defineCommand } from 'citty';
-import { agentCommand } from './agent.command';
 import { createAiToolkitCommand } from './ai-toolkit.command';
 import {
   type AnyCommandDef,
@@ -34,12 +33,6 @@ const rootCommandRegistrations: readonly CliCommandRegistration[] = [
   {
     name: 'dotfiles',
     command: dotfilesCommand,
-    visibility: 'public',
-    bareBehavior: 'help',
-  },
-  {
-    name: 'agent',
-    command: agentCommand,
     visibility: 'public',
     bareBehavior: 'help',
   },

@@ -25,7 +25,6 @@ import {
   updateObsidianSetting,
 } from '../domain/chc-config-store';
 import { saveBinding } from '../domain/dotfiles/configuration';
-import { FileSystemAgentLifecycleService } from '../infra/agent-lifecycle-service';
 import { loadSnapshot, resolveSource } from '../infra/dotfiles/source';
 import { createDotfilesSystem } from '../infra/dotfiles/system';
 import { cliContractArgs, createCliContext } from '../runtime/cli-context';
@@ -37,12 +36,10 @@ import {
   writeHumanStatus,
   writeJsonValue,
 } from '../runtime/output';
-import { agentCommand } from './agent.command';
 import {
   type AnyCommandDef,
   buildRegisteredSubCommands,
   type CliCommandRegistration,
-  getCommandRegistration,
   registerCommandGroup,
   registerPositionalCandidates,
 } from './command-discovery';
@@ -251,15 +248,6 @@ function group(
   );
 }
 
-function existingRoute(
-  command: AnyCommandDef,
-  name: string,
-): CliCommandRegistration {
-  const registration = getCommandRegistration(command, name);
-  if (!registration) throw new Error(`Missing CHC route: ${name}`);
-  return registration;
-}
-
 const bind = defineCommand({
   meta: {
     name: 'bind',
@@ -361,31 +349,13 @@ const registrations = [
                   ? args.value
                   : await existingObsidianPath(args.value, key);
               await updateObsidianSetting(homedir(), key, value);
-            } else if (key === 'agent.autostart') {
-              if (args.value !== 'true' && args.value !== 'false')
-                throw new Error('Use true or false for agent.autostart.');
-              const result =
-                await new FileSystemAgentLifecycleService().autostart(
-                  args.value === 'true' ? 'enable' : 'disable',
-                );
-              if (!result.supported)
-                throw createCliError(
-                  'agent_autostart_unsupported',
-                  'Agent autostart is unsupported on this platform.',
-                );
             } else {
               throw new Error(`To change ${key}, use ${configHints[key]}.`);
             }
             return { result: { key, updated: true }, human: `Updated ${key}.` };
           }),
       }),
-      () => [
-        ankiUrlKey,
-        obsidianVaultKey,
-        obsidianUrlKey,
-        obsidianCaKey,
-        'agent.autostart',
-      ],
+      () => [ankiUrlKey, obsidianVaultKey, obsidianUrlKey, obsidianCaKey],
     ),
   ),
   publicCommand(
@@ -423,13 +393,6 @@ const registrations = [
     group('obsidian', 'Manage vault profiles', [
       publicCommand('setup', obsidianAgentsSetupCommand),
       publicCommand('auth', obsidianAuthCommand),
-    ]),
-    'help',
-  ),
-  publicCommand(
-    'agent',
-    group('agent', 'Open local Agent settings', [
-      existingRoute(agentCommand, 'settings'),
     ]),
     'help',
   ),

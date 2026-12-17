@@ -1,4 +1,4 @@
-import { readdir, readFile } from 'node:fs/promises';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 
@@ -11,10 +11,19 @@ const indexPath = path.join(
 );
 
 const entries = await readdir(specsRoot, { withFileTypes: true });
-const expected = entries
-  .filter((entry) => entry.isDirectory())
-  .map((entry) => entry.name)
-  .sort();
+const candidates = entries.filter((entry) => entry.isDirectory());
+const specs = await Promise.all(
+  candidates.map(async ({ name }) => {
+    try {
+      return (await stat(path.join(specsRoot, name, 'spec.md'))).isFile()
+        ? name
+        : undefined;
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+  }),
+);
+const expected = specs.filter(Boolean).sort();
 
 const indexMarkdown = await readFile(indexPath, 'utf8');
 const start = '<!-- openspec-index:start -->';

@@ -45,45 +45,8 @@ importers:
         specifier: ^2.7.0
         version: 2.8.3
 
-  apps/agent:
-    dependencies:
-      '@cthutool/agent-data-migration':
-        specifier: workspace:*
-        version: link:../../packages/agent-data-migration
-      '@cthutool/agent-runtime':
-        specifier: workspace:*
-        version: link:../../packages/agent-runtime
-      ws:
-        specifier: ^8.18.0
-        version: 8.21.0
-    devDependencies:
-      '@types/node':
-        specifier: ^22.13.10
-        version: 22.19.15
-      '@types/ws':
-        specifier: ^8.5.13
-        version: 8.18.1
-      '@vitest/coverage-v8':
-        specifier: ^2.1.9
-        version: 2.1.9(vitest@2.1.9(@types/node@22.19.15)(jsdom@25.0.1)(lightningcss@1.32.0)(terser@5.46.1))
-      typescript:
-        specifier: 5.9.2
-        version: 5.9.2
-      vitest:
-        specifier: ^2.1.9
-        version: 2.1.9(@types/node@22.19.15)(jsdom@25.0.1)(lightningcss@1.32.0)(terser@5.46.1)
-
   apps/backend:
     dependencies:
-      '@cthutool/agent-protocol':
-        specifier: workspace:*
-        version: link:../../packages/agent-protocol
-      '@cthutool/browser-runtime-protocol':
-        specifier: workspace:*
-        version: link:../../packages/browser-runtime-protocol
-      '@cthutool/config':
-        specifier: workspace:*
-        version: link:../../packages/config
       '@nestjs/common':
         specifier: ^11.0.0
         version: 11.1.17(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -132,9 +95,6 @@ importers:
       valibot:
         specifier: ^1.0.0
         version: 1.3.1(typescript@5.9.2)
-      ws:
-        specifier: ^8.18.0
-        version: 8.21.0
     devDependencies:
       '@nestjs/cli':
         specifier: ^11.0.0
@@ -151,9 +111,6 @@ importers:
       '@types/supertest':
         specifier: ^6.0.2
         version: 6.0.3
-      '@types/ws':
-        specifier: ^8.5.13
-        version: 8.18.1
       '@vitest/coverage-v8':
         specifier: ^2.1.9
         version: 2.1.9(vitest@2.1.9(@types/node@24.13.2)(jsdom@25.0.1)(lightningcss@1.32.0)(terser@5.46.1))
@@ -172,12 +129,6 @@ importers:
       '@clack/prompts':
         specifier: ^0.8.2
         version: 0.8.2
-      '@cthutool/agent-data-migration':
-        specifier: workspace:*
-        version: link:../../packages/agent-data-migration
-      '@cthutool/agent-release':
-        specifier: workspace:*
-        version: link:../../packages/agent-release
       archiver:
         specifier: ^7.0.1
         version: 7.0.1
@@ -248,9 +199,6 @@ importers:
 
   apps/web:
     dependencies:
-      '@cthutool/agent-bridge-protocol':
-        specifier: workspace:*
-        version: link:../../packages/agent-bridge-protocol
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
@@ -300,143 +248,6 @@ importers:
       vitest:
         specifier: ^2.1.9
         version: 2.1.9(@types/node@20.19.43)(jsdom@25.0.1)(lightningcss@1.32.0)(terser@5.46.1)
-
-  packages/agent-bridge-protocol:
-    dependencies:
-      valibot:
-        specifier: ^1.0.0
-        version: 1.3.1(typescript@5.9.2)
-    devDependencies:
-      '@types/node':
-        specifier: ^22.13.10
-        version: 22.19.15
-      '@vitest/coverage-v8':
-        specifier: ^2.1.9
-        version: 2.1.9(vitest@2.1.9(@types/node@22.19.15)(jsdom@25.0.1)(lightningcss@1.32.0)(terser@5.46.1))
-      typescript:
-        specifier: 5.9.2
-        version: 5.9.2
-      vitest:
-        specifier: ^2.1.9
-        version: 2.1.9(@types/node@22.19.15)(jsdom@25.0.1)(lightningcss@1.32.0)(terser@5.46.1)
-
-  packages/agent-data-migration:
-    devDependencies:
-      '@types/node':
-        specifier: ^22.13.10
-        version: 22.19.15
-      '@vitest/coverage-v8':
-        specifier: ^2.1.9
-        version: 2.1.9(vitest@2.1.9(@types/node@22.19.15)(jsdom@25.0.1)(lightningcss@1.32.0)(terser@5.46.1))
-      typescript:
-        specifier: 5.9.2
-        version: 5.9.2
-      vitest:
-        specifier: ^2.1.9
-        version: 2.1.9(@types/node@22.19.15)(jsdom@25.0.1)(lightningcss@1.32.0)(terser@5.46.1)
-
-  packages/agent-protocol:
-    dependencies:
-      valibot:
-        specifier: ^1.0.0
-        version: 1.3.1(typescript@5.9.2)
-    devDependencies:
-      '@types/node':
-        specifier: ^22.13.10
-        version: 22.19.15
-      '@vitest/coverage-v8':
-        specifier: ^2.1.9
-        version: 2.1.9(vitest@2.1.9(@types/node@22.19.15)(jsdom@25.0.1)(lightningcss@1.32.0)(terser@5.46.1))
-      typescript:
-        specifier: 5.9.2
-        version: 5.9.2
-      vitest:
-        specifier: ^2.1.9
-        version: 2.1.9(@types/node@22.19.15)(jsdom@25.0.1)(lightningcss@1.32.0)(terser@5.46.1)
-
-  packages/agent-release:
-    dependencies:
-      fflate:
-        specifier: ^0.8.2
-        version: 0.8.2
-    devDependencies:
-      '@types/node':
-        specifier: ^22.13.10
-        version: 22.19.15
-      '@vitest/coverage-v8':
-        specifier: ^2.1.9
-        version: 2.1.9(vitest@2.1.9(@types/node@22.19.15)(jsdom@25.0.1)(lightningcss@1.32.0)(terser@5.46.1))
-      typescript:
-        specifier: 5.9.2
-        version: 5.9.2
-      vitest:
-        specifier: ^2.1.9
-        version: 2.1.9(@types/node@22.19.15)(jsdom@25.0.1)(lightningcss@1.32.0)(terser@5.46.1)
-
-  packages/agent-runtime:
-    dependencies:
-      '@cthutool/agent-bridge-protocol':
-        specifier: workspace:*
-        version: link:../agent-bridge-protocol
-      '@cthutool/agent-protocol':
-        specifier: workspace:*
-        version: link:../agent-protocol
-      '@cthutool/browser-runtime-protocol':
-        specifier: workspace:*
-        version: link:../browser-runtime-protocol
-      playwright:
-        specifier: ^1.60.0
-        version: 1.60.0
-    devDependencies:
-      '@types/node':
-        specifier: ^22.13.10
-        version: 22.19.15
-      '@vitest/coverage-v8':
-        specifier: ^2.1.9
-        version: 2.1.9(vitest@2.1.9(@types/node@22.19.15)(jsdom@25.0.1)(lightningcss@1.32.0)(terser@5.46.1))
-      typescript:
-        specifier: 5.9.2
-        version: 5.9.2
-      vitest:
-        specifier: ^2.1.9
-        version: 2.1.9(@types/node@22.19.15)(jsdom@25.0.1)(lightningcss@1.32.0)(terser@5.46.1)
-
-  packages/browser-client:
-    devDependencies:
-      '@types/node':
-        specifier: ^22.13.10
-        version: 22.19.15
-      '@vitest/coverage-v8':
-        specifier: ^2.1.9
-        version: 2.1.9(vitest@2.1.9(@types/node@22.19.15)(jsdom@25.0.1)(lightningcss@1.32.0)(terser@5.46.1))
-      typescript:
-        specifier: 5.9.2
-        version: 5.9.2
-      vitest:
-        specifier: ^2.1.9
-        version: 2.1.9(@types/node@22.19.15)(jsdom@25.0.1)(lightningcss@1.32.0)(terser@5.46.1)
-
-  packages/browser-runtime-protocol:
-    dependencies:
-      '@cthutool/agent-protocol':
-        specifier: workspace:*
-        version: link:../agent-protocol
-      valibot:
-        specifier: ^1.0.0
-        version: 1.3.1(typescript@5.9.2)
-    devDependencies:
-      '@types/node':
-        specifier: ^22.13.10
-        version: 22.19.15
-      '@vitest/coverage-v8':
-        specifier: ^2.1.9
-        version: 2.1.9(vitest@2.1.9(@types/node@22.19.15)(jsdom@25.0.1)(lightningcss@1.32.0)(terser@5.46.1))
-      typescript:
-        specifier: 5.9.2
-        version: 5.9.2
-      vitest:
-        specifier: ^2.1.9
-        version: 2.1.9(@types/node@22.19.15)(jsdom@25.0.1)(lightningcss@1.32.0)(terser@5.46.1)
 
   packages/config:
     devDependencies:
@@ -2509,7 +2320,6 @@ packages:
     resolution: {integrity: sha512-LdpWGL8X209B2SIvWjqlc8VZgM6PKfontSerGepuldQmHYrAOtnMCXeJkxXGbC+PPZVOuu5czJo7fNV6aeW8rQ==}
     cpu: [loong64]
     os: [linux]
-    libc: [musl]
 
   '@rollup/rollup-linux-ppc64-gnu@4.61.1':
     resolution: {integrity: sha512-EC5kTtNaNGOmbMGqar8dvJy6y/hg99GAwjfBz++pxZhQATXGcRjd6c5en5wcbru0vkRmiMGsQKdMJOOf6sza4g==}
@@ -2981,9 +2791,6 @@ packages:
 
   '@types/unist@3.0.3':
     resolution: {integrity: sha512-ko/gIFJRv177XgZsZcBwnqJN5x/Gien8qNOn0D5bQU/zAzVf9Zt3BlcUiLqhV9y4ARk0GbT3tnUiPNgnTXzc/Q==}
-
-  '@types/ws@8.18.1':
-    resolution: {integrity: sha512-ThVF6DCVhA8kUGy+aazFQ4kXQ7E1Ty7A3ypFOe0IcJV8O/M511G99AW24irKrW56Wt44yG9+ij8FaqoBGkuBXg==}
 
   '@typescript-eslint/eslint-plugin@8.61.0':
     resolution: {integrity: sha512-bFNvl9ZczlVb+wR2Akszf3gHfKVj/8WanXaGJ3UstTA7brNKg0cNdk6X1Psu5V7MZ2oQtzZKOEzIUehaoxbDGw==}
@@ -10200,10 +10007,6 @@ snapshots:
 
   '@types/unist@3.0.3': {}
 
-  '@types/ws@8.18.1':
-    dependencies:
-      '@types/node': 22.19.15
-
   '@typescript-eslint/eslint-plugin@8.61.0(@typescript-eslint/parser@8.61.0(eslint@9.39.4(jiti@2.7.0))(typescript@5.9.2))(eslint@9.39.4(jiti@2.7.0))(typescript@5.9.2)':
     dependencies:
       '@eslint-community/regexpp': 4.12.2
@@ -15990,7 +15793,8 @@ snapshots:
 
   wrappy@1.0.2: {}
 
-  ws@8.21.0: {}
+  ws@8.21.0:
+    optional: true
 
   xml-name-validator@5.0.0:
     optional: true

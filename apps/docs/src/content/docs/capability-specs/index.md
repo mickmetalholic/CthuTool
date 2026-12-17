@@ -10,32 +10,14 @@ The list between the markers is checked by `pnpm --filter @cthutool/docs check:o
 ## Applications
 
 <!-- openspec-index:start -->
-- `apps-agent-environment-routing`
-- `apps-agent-local-bridge`
-- `apps-agent-native-bootstrap-ui`
-- `apps-agent-release-artifacts`
-- `apps-agent-runtime`
-- `apps-agent-tray`
-- `apps-backend-agent-command-gateway`
-- `apps-backend-agent-registry`
-- `apps-backend-browser-auth`
-- `apps-backend-browser-content`
-- `apps-backend-browser-public-api`
-- `apps-backend-browser-service`
-- `apps-backend-desktop-browser-runtime`
-- `apps-backend-douban-movie-info`
 - `apps-backend-image-ci`
 - `apps-backend-observability`
-- `apps-backend-single-user-agent-access`
-- `apps-backend-sites-config`
-- `apps-cli-agent-contract`
-- `apps-cli-agent-lifecycle`
 - `apps-cli-ai-tooling-standardization`
 - `apps-cli-ai-toolkit-anki`
-- `apps-cli-ai-toolkit-english-expression-skill`
-- `apps-cli-ai-toolkit-japanese-card-skill`
 - `apps-cli-ai-toolkit-cli-skill`
 - `apps-cli-ai-toolkit-distribution`
+- `apps-cli-ai-toolkit-english-expression-skill`
+- `apps-cli-ai-toolkit-japanese-card-skill`
 - `apps-cli-ai-toolkit-language-coach`
 - `apps-cli-ai-toolkit-notion-album-skill`
 - `apps-cli-ai-toolkit-notion-animation-library-skill`
@@ -54,6 +36,7 @@ The list between the markers is checked by `pnpm --filter @cthutool/docs check:o
 - `apps-cli-bundled-script-execution`
 - `apps-cli-codex-plugin-management`
 - `apps-cli-comic-conversion`
+- `apps-cli-command-contract`
 - `apps-cli-command-discovery`
 - `apps-cli-distribution-ci`
 - `apps-cli-dotfiles-host-binding`
@@ -72,17 +55,9 @@ The list between the markers is checked by `pnpm --filter @cthutool/docs check:o
 - `apps-root-engineering-config`
 - `apps-runtime-structured-logs`
 - `apps-web-observability`
-- `apps-web-agent-console`
 - `apps-web-project-shell`
-
-## Codex Plugins
-
 
 ## Packages
 
-- `packages-agent-protocol`
-- `packages-browser-client-sdk`
-- `packages-browser-runtime-protocol`
-- `packages-config-browser-sites`
 - `packages-config-observability`
 <!-- openspec-index:end -->

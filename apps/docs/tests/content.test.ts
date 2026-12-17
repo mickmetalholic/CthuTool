@@ -91,7 +91,9 @@ describe('docs content', () => {
 
   it('does not inspect generated output directories as docs content', () => {
     const files = markdownFiles(docsRoot);
-    const relativeFiles = files.map((file) => relative(appRoot, file));
+    const relativeFiles = files.map((file) =>
+      relative(appRoot, file).split(sep).join('/'),
+    );
 
     expect(relativeFiles).not.toContain('coverage/index.html');
     expect(relativeFiles).not.toContain('dist/index.html');

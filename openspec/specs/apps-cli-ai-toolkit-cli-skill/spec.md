@@ -15,7 +15,7 @@ The AI Toolkit SHALL bundle the automatically discoverable `cthutool-cli` skill 
 - **AND** it does not require repository TypeScript source or a fixed checkout path
 
 ### Requirement: Goal-directed supported operations
-The skill SHALL route CLI requests across config, Dotfiles, AI Toolkit, source, Agent, Obsidian, scripts, and completion operations using live help as authority. It SHALL distinguish CLI updates from Agent updates and preserve explicit source, host, vault, input, and output targets.
+The skill SHALL route CLI requests across config, Dotfiles, AI Toolkit, source, Obsidian, scripts, and completion operations using live help as authority. It SHALL preserve explicit source, host, vault, input, and output targets.
 
 #### Scenario: Toolkit distribution is requested
 
@@ -26,10 +26,6 @@ The skill SHALL route CLI requests across config, Dotfiles, AI Toolkit, source, 
 
 - **WHEN** the user asks to compare or publish the Dotfiles Notion plan
 - **THEN** the skill selects `chc dotfiles notion` rather than assuming the Toolkit OAuth Notion MCP replaces its `NOTION_TOKEN`
-
-#### Scenario: Agent update is requested
-- **WHEN** a user requests an Agent runtime update
-- **THEN** the guidance selects `chc agent update` and verifies Agent state rather than updating the CLI source
 
 #### Scenario: Conversion is requested
 - **WHEN** the user requests PDF or fixed-layout EPUB conversion to CBZ

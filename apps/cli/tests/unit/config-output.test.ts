@@ -29,12 +29,6 @@ const entries: ConfigEntry[] = [
     configure: 'chc config obsidian setup --vault <path>',
   },
   {
-    key: 'agent.connection-enabled',
-    value: false,
-    source: 'Default',
-    configure: 'chc config agent settings',
-  },
-  {
     key: 'mcp.anki.url',
     value: null,
     source: 'Unavailable',
@@ -47,18 +41,17 @@ const entries: ConfigEntry[] = [
 test('config table groups settings and preserves long Unicode values across rows', () => {
   expect(displayWidth('工作👩‍💻e\u0301')).toBe(7);
   const table = formatConfigTable(entries, { columns: 92, color: false });
-  expect(table).toContain('5 settings  ·  1 unset  ·  1 unavailable');
+  expect(table).toContain('4 settings  ·  1 unset  ·  1 unavailable');
   expect(table).toContain('Effective value');
   expect(table).toContain('C:\\工作笔记\\Agents');
   expect(table).toContain('C:\\Second vault');
-  expect(table).toContain('Disabled');
   expect(table).toContain('! Unavailable');
   expect(table).toBe(stripVTControlCharacters(table));
 
   const rows = table.split('\n');
   const start = rows.findIndex((line) => line.includes('dotfiles.source'));
   const end = rows.findIndex((line) => line.includes('dotfiles.host'));
-  const valueStart = '│ '.length + 'agent.connection-enabled'.length + 2;
+  const valueStart = '│ '.length + 'obsidian.vaults'.length + 2;
   const reconstructedPath = rows
     .slice(start, end)
     .map((row) => row.slice(valueStart).replace(/(?:\s+● Saved)?\s+│$/, ''))
@@ -81,7 +74,7 @@ test('config table stacks values in narrow terminals and keeps details readable'
     true,
   );
 
-  const detail = formatConfigTable([entries[4]], {
+  const detail = formatConfigTable([entries[3]], {
     columns: 60,
     color: false,
     detail: true,

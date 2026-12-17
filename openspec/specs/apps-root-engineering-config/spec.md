@@ -169,7 +169,7 @@ Root-managed runtime coverage quality gates SHALL be configured per package so m
 
 #### Scenario: Initial gated packages are explicit
 - **WHEN** root engineering contract tests inspect coverage quality gate configuration
-- **THEN** `@cthutool/backend`, `@cthutool/config`, `@cthutool/agent-protocol`, and `@cthutool/obsidian-enhancer` are listed as threshold-gated packages
+- **THEN** `@cthutool/backend`, `@cthutool/config`, and `@cthutool/obsidian-enhancer` are listed as threshold-gated packages
 - **AND** each listed package has explicit threshold values for the coverage metrics enforced by its test runner
 
 #### Scenario: Visibility-only packages stay non-blocking
@@ -545,7 +545,6 @@ Repository GitHub Actions workflow files SHALL use short area names while their 
 - **THEN** root validation behavior is defined in `.github/workflows/ci.yml`
 - **AND** CLI distribution behavior is defined in `.github/workflows/cli.yml`
 - **AND** backend behavior is defined in `.github/workflows/backend.yml`
-- **AND** Agent release behavior is defined in `.github/workflows/agent-release.yml`
 - **AND** workflow display names remain descriptive enough to identify the purpose in GitHub checks
 
 ### Requirement: Web package behavior is covered beyond utility smoke tests

@@ -20,10 +20,10 @@ describe('command discovery registry', () => {
   test('filters hidden operations from nested usage choices', () => {
     expect(
       filterUsageCommandChoices(
-        'USAGE chc agent install|settings|env',
-        new Set(['env']),
+        'USAGE chc source status|use|internal',
+        new Set(['internal']),
       ),
-    ).toBe('USAGE chc agent install|settings');
+    ).toBe('USAGE chc source status|use');
   });
 
   test('root completion candidates match public registrations', async () => {
@@ -58,7 +58,6 @@ describe('command discovery registry', () => {
       .sort();
 
     expect(bareHelpNames).toEqual([
-      'agent',
       'ai-toolkit',
       'completion',
       'dotfiles',

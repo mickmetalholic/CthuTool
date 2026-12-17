@@ -68,26 +68,6 @@ chc source update --check
 chc source update
 ```
 
-## 5. Install the Local Agent
-
-The tray-owned Agent runs on client computers, not in the cluster. Install a
-signed release and select one catalog environment. The Agent connects with the
-environment id over the private network; Cloudflare Access/Tunnel is used only
-for external Web or operator Backend HTTP access. No static Agent secret is
-configured:
-
-```bash
-chc agent install
-chc agent env list
-chc agent env set production
-chc agent autostart enable
-chc agent start
-chc agent settings
-```
-
-`settings` opens the deployed Web application; the Agent does not serve or
-embed a local UI.
-
-## 6. Choose a Module
+## 5. Choose a Module
 
 Start from [Modules](/modules/) after the cluster service and client tools are in place.

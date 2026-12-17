@@ -14,7 +14,6 @@ describe('parseServiceConfiguration', () => {
         port: 3000,
         nodeEnv: 'test',
         logLevel: 'debug',
-        environmentId: 'local',
       });
     }
   });
@@ -58,7 +57,6 @@ describe('parseServiceConfiguration', () => {
     const result = parseServiceConfiguration({
       PORT: '3000',
       NODE_ENV: 'production',
-      CTHUTOOL_ENVIRONMENT_ID: 'prod',
     });
 
     expect(result.isOk()).toBe(true);
@@ -67,12 +65,11 @@ describe('parseServiceConfiguration', () => {
         port: 3000,
         nodeEnv: 'production',
         logLevel: 'info',
-        environmentId: 'prod',
       });
     }
   });
 
-  it('ignores removed access and Agent-secret environment variables', () => {
+  it('ignores legacy environment variables', () => {
     const result = parseServiceConfiguration({
       PORT: '3000',
       NODE_ENV: 'production',
@@ -90,7 +87,6 @@ describe('parseServiceConfiguration', () => {
         port: 3000,
         nodeEnv: 'production',
         logLevel: 'info',
-        environmentId: 'prod',
       });
     }
   });

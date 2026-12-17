@@ -201,41 +201,6 @@ either completion adapter. Bare `chc completion` prints the registered
 `powershell`, `zsh`, `enable`, `disable`, and `status` child commands without
 changing a shell profile.
 
-## Local Agent Lifecycle
-
-`chc agent` installs and controls the tray-owned local Agent. This is separate
-from `chc source update`: the latter updates this CLI checkout, while
-`chc agent update` verifies and activates an Agent runtime release.
-
-```bash
-chc agent install
-chc agent settings
-chc agent autostart enable
-chc agent start
-chc agent status --json
-chc agent logs --follow
-chc agent stop
-```
-
-`settings` starts the tray when necessary and opens the native first-run or
-settings window. Configure the deployment's exact HTTPS Origin there. Open Web
-Console in native settings creates a fresh one-time bridge launch to the deployed
-Web `/agent` page; the CLI never prints or stores the launch ticket.
-
-Installation and updates resolve the single latest self-use release from
-`agent-latest/manifest.json`. HTTPS transport, SHA-256 integrity, compatibility,
-safe extraction, and bundle layout are checked before activation. This self-use
-flow does not require release signatures, channel pointers, a pinned public key,
-or platform signing. `--channel` and remote `--version` selection are rejected.
-The deprecated `agent env` entry is hidden from help and completion and reports
-guidance to use native settings. Failed update readiness restores the prior
-installed version.
-
-Default `chc agent uninstall` stops the tray, removes managed autostart and
-binaries, and preserves deployment Origin, browser profiles, and logs.
-`--purge` removes those categories too and requires an interactive confirmation
-or `--yes` for non-interactive use.
-
 ## Bundled Scripts
 
 Use the discoverable catalog and canonical `run` operation:
@@ -303,7 +268,7 @@ or organization concerns outside this command.
 Run `chc config` for a table of supported settings, their effective values, and
 where those values come from. The table includes unset settings and shows how
 to configure them. It reads the Dotfiles binding, Obsidian vault profiles,
-Agent settings, and Anki MCP address from their respective owners.
+and MCP settings for Anki and Obsidian from their respective owners.
 
 ```text
 chc config
@@ -314,9 +279,7 @@ chc config list --json
 
 For settings managed by an existing workflow, use
 `chc config dotfiles bind --source <checkout> --host <id>`,
-`chc config obsidian setup --vault <path>`, or `chc config agent settings`.
-Use `chc config set agent.autostart true` to enable Agent autostart on supported
-systems. The original commands still work with the same settings. Use
+and `chc config obsidian setup --vault <path>`. Use
 `chc source status` and `chc source use <selector>` to manage the CLI source.
 
 ## Cthu AI Toolkit

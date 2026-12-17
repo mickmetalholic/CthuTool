@@ -1,15 +1,8 @@
-import { homedir, hostname } from 'node:os';
+import { homedir } from 'node:os';
 import {
   obsidianLocalSettings,
   readObsidianCredential,
 } from '../../../../ai-toolkit/mcp/obsidian/bridge.mjs';
-import { resolveAgentPaths } from '../infra/agent-paths';
-import { getAutostartStatus } from '../infra/agent-platform';
-import {
-  readNativeAgentSettings,
-  resolveSelfUseConfigPath,
-  validateExactOrigin,
-} from '../infra/agent-self-use';
 import { installedSource, readBinding } from '../infra/dotfiles/source';
 import { createDotfilesSystem } from '../infra/dotfiles/system';
 import { createObsidianAgentsDataPaths } from '../infra/obsidian-agents-paths';
@@ -26,7 +19,6 @@ import {
 } from './chc-config-store';
 import { readObsidianAgentsConfig } from './obsidian-agents-config';
 
-const agentSettings = 'chc config agent settings';
 const dotfilesBind = 'chc config dotfiles bind --source <checkout> --host <id>';
 
 export const configHints = {
@@ -34,11 +26,6 @@ export const configHints = {
   'dotfiles.host': dotfilesBind,
   'obsidian.vaults': 'chc config obsidian setup --vault <path>',
   [obsidianVaultKey]: `chc config set ${obsidianVaultKey} <path>`,
-  'agent.deployment-origin': agentSettings,
-  'agent.device-name': agentSettings,
-  'agent.connection-enabled': agentSettings,
-  'agent.browser-executable-path': agentSettings,
-  'agent.autostart': 'chc config set agent.autostart <true|false>',
   [ankiUrlKey]: ankiUrlSetup,
   [obsidianUrlKey]: `chc config set ${obsidianUrlKey} <url>`,
   [obsidianCaKey]: `chc config set ${obsidianCaKey} <path>`,
@@ -68,36 +55,6 @@ function saved(value: ConfigValue | undefined, location?: string): ConfigState {
     source: value === undefined ? 'Unset' : 'Saved',
     value: value ?? null,
     location,
-  };
-}
-
-function readAgentConfig() {
-  const paths = resolveAgentPaths();
-  const location = resolveSelfUseConfigPath(paths);
-  const settings = readNativeAgentSettings(paths);
-  const origin = settings?.deploymentOrigin;
-  let deployment = saved(origin, location);
-  if (origin) {
-    try {
-      deployment.value = validateExactOrigin(origin);
-    } catch {
-      deployment = { ...unavailable('Invalid deployment Origin'), location };
-    }
-  }
-  return {
-    'agent.deployment-origin': deployment,
-    'agent.device-name':
-      settings?.deviceName === undefined
-        ? { value: hostname(), source: 'Default' as const }
-        : saved(settings.deviceName, location),
-    'agent.connection-enabled':
-      settings?.connectionEnabled === undefined
-        ? { value: true, source: 'Default' as const }
-        : saved(settings.connectionEnabled, location),
-    'agent.browser-executable-path': saved(
-      settings?.browserExecutablePath,
-      location,
-    ),
   };
 }
 
@@ -157,26 +114,6 @@ export async function readChcConfig(
               : undefined,
             paths.configPath,
           ),
-        };
-      },
-    },
-    {
-      keys: [
-        'agent.deployment-origin',
-        'agent.device-name',
-        'agent.connection-enabled',
-        'agent.browser-executable-path',
-      ],
-      read: readAgentConfig,
-    },
-    {
-      keys: ['agent.autostart'],
-      async read() {
-        const result = await getAutostartStatus(resolveAgentPaths());
-        return {
-          'agent.autostart': result.supported
-            ? { value: result.enabled, source: 'System' }
-            : unavailable('Unsupported on this platform'),
         };
       },
     },

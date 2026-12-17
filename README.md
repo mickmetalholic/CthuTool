@@ -4,9 +4,8 @@
   <img src="docs/assets/cthutool-logo.png" alt="CthuTool logo" width="560" />
 </p>
 
-CthuTool is a homelab-oriented Turborepo monorepo with backend/Web services, a
-tray-owned local Agent, CLI tooling, browser automation support, and Codex-facing
-assets.
+CthuTool is a homelab-oriented Turborepo monorepo with backend and Web services,
+CLI tooling, and Cthu AI Toolkit for AI hosts.
 
 For user-facing deployment, installation, module usage, operations, and architecture docs, start with the docs site in `apps/docs/`:
 

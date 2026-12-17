@@ -14,14 +14,12 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const expectedRoot = join(repoRoot, 'apps', 'cli', 'dist');
 const buildScript = join(repoRoot, 'scripts', 'build-cli-dist.mjs');
 const actualRoot = await mkdtemp(join(tmpdir(), 'cthutool-cli-dist-'));
-const pnpmCommand = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';
 
 const runCommand = async (command, args, failureLabel) => {
   await new Promise((resolvePromise, reject) => {
     const child = spawn(command, args, {
       cwd: repoRoot,
       stdio: 'inherit',
-      shell: process.platform === 'win32' && command === pnpmCommand,
     });
     child.on('error', reject);
     child.on('close', (code) => {
@@ -54,11 +52,6 @@ try {
   if (!(await stat(join(expectedRoot, 'index.js'))).isFile()) {
     throw new Error(`Missing committed CLI bundle: ${expectedRoot}`);
   }
-  await runCommand(
-    pnpmCommand,
-    ['--filter', '@cthutool/cli', 'run', 'build:deps'],
-    'CLI dependency build',
-  );
   await runCommand(
     process.execPath,
     [buildScript, actualRoot],

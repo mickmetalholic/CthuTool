@@ -31,7 +31,6 @@ beforeEach(async () => {
     XDG_CONFIG_HOME: join(home, 'config'),
     XDG_DATA_HOME: join(home, 'data'),
     CTHUTOOL_CHC_DATA_DIR: join(home, 'obsidian'),
-    CTHUTOOL_AGENT_DATA_DIR: join(home, 'agent'),
   };
   for (const key of Object.keys(environment)) {
     if (key.toUpperCase() === 'PATH') delete environment[key];
@@ -74,11 +73,6 @@ test('default config lists values, sources, separate vault rows, and unavailable
   });
   const profiles = join(home, 'obsidian', 'obsidian-agents.json');
   await json(profiles, { version: 3, vaults });
-  await json(join(home, 'agent', 'config.json'), {
-    deploymentOrigin: 'https://agent.example.invalid',
-    deviceName: 'Fixture computer',
-    connectionEnabled: false,
-  });
 
   const listing = await run('config');
   expect(listing).toMatchObject({ code: 0, err: '' });
@@ -92,7 +86,6 @@ test('default config lists values, sources, separate vault rows, and unavailable
     'obsidian.vaults',
     'First vault',
     'Second vault',
-    'Fixture computer',
     'mcp.anki.url',
     'Not set',
     'chc config set mcp.anki.url',
@@ -100,6 +93,7 @@ test('default config lists values, sources, separate vault rows, and unavailable
     expect(listing.out).toContain(term);
   expect(listing.out).not.toContain('USAGE');
   expect(listing.out).not.toContain('cli.source');
+  expect(listing.out).not.toContain('agent.deployment-origin');
   expect((await run('config', 'list')).out).toBe(listing.out);
   const vaultResult = await run('config', 'get', 'obsidian.vaults', '--json');
   expect(vaultResult.out.trim().split('\n')).toHaveLength(1);
@@ -107,22 +101,6 @@ test('default config lists values, sources, separate vault rows, and unavailable
     value: vaults,
     source: 'Saved',
   });
-  const agentResult = JSON.parse(
-    (await run('config', 'list', 'agent', '--json')).out,
-  ).result;
-  expect(
-    agentResult.find(
-      (row: { key: string }) => row.key === 'agent.connection-enabled',
-    ),
-  ).toMatchObject({ value: false, source: 'Saved' });
-  expect(
-    agentResult.find(
-      (row: { key: string }) => row.key === 'agent.browser-executable-path',
-    ),
-  ).toMatchObject({ value: null, source: 'Unset' });
-
-  const emptyAgent = join(home, 'agent', 'config.json');
-  await rm(emptyAgent);
   await writeFile(profiles, '{');
   const rows = JSON.parse((await run('config', '--json')).out).result;
   expect(rows.some((row: { key: string }) => row.key === 'cli.source')).toBe(
@@ -131,9 +109,6 @@ test('default config lists values, sources, separate vault rows, and unavailable
   expect(
     rows.find((row: { key: string }) => row.key === 'obsidian.vaults'),
   ).toMatchObject({ value: null, source: 'Unavailable' });
-  expect(
-    rows.find((row: { key: string }) => row.key === 'agent.device-name'),
-  ).toMatchObject({ source: 'Default' });
   expect(
     rows.find((row: { key: string }) => row.key === 'dotfiles.host'),
   ).toMatchObject({ value: 'windows-desktop' });

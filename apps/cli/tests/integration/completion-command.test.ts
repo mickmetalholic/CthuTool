@@ -140,7 +140,6 @@ describe('shell completion command', () => {
     });
 
     expect(lines((await runCli(['__complete', ''])).out)).toEqual([
-      'agent',
       'ai-toolkit',
       'completion',
       'config',
@@ -177,19 +176,7 @@ describe('shell completion command', () => {
     expect(lines((await runCli(['__complete', 'completion'])).out)).toEqual([
       'completion',
     ]);
-    expect(lines((await runCli(['__complete', 'agent', ''])).out)).toEqual([
-      'autostart',
-      'doctor',
-      'install',
-      'logs',
-      'restart',
-      'settings',
-      'start',
-      'status',
-      'stop',
-      'uninstall',
-      'update',
-    ]);
+    expect(lines((await runCli(['__complete', 'agent', ''])).out)).toEqual([]);
     expect(lines((await runCli(['__complete', 'source', ''])).out)).toEqual([
       'status',
       'update',

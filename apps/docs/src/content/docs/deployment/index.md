@@ -13,7 +13,6 @@ Local repository commands are useful for development and debugging, but they are
 | --- | --- | --- |
 | Backend service | Kubernetes namespace `cthutool` | [CthuOps](https://github.com/mickmetalholic/CthuOps) (`apps/cthutool/`) |
 | Backend image | GHCR | `.github/workflows/backend.yml` (CthuTool) |
-| Local Agent | Client computers | Signed `chc agent install` bundle and native tray |
 | `chc` CLI | Client computers | `scripts/install-chc.sh`, `scripts/install-chc.ps1`, and CLI update commands |
 | Web console | Browser/client surface | `apps/web` project shell; deployment is not yet the primary path |
 

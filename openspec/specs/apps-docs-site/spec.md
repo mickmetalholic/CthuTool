@@ -26,7 +26,7 @@ The docs application SHALL render CthuTool documentation from Markdown or MDX co
 
 #### Scenario: Docs site provides documentation navigation
 - **WHEN** a reader opens the docs site
-- **THEN** the site presents sidebar or equivalent navigation for repository overview, applications, Codex plugin docs, browser/auth docs, and capability specs
+- **THEN** the site presents sidebar or equivalent navigation for repository overview, applications, Toolkit and Obsidian docs, and capability specs
 
 #### Scenario: Docs site supports search
 - **WHEN** the docs site is built with the selected documentation generator
@@ -36,7 +36,7 @@ The docs application SHALL render CthuTool documentation from Markdown or MDX co
 The docs site SHALL distinguish canonical source documentation from curated docs-site pages.
 
 #### Scenario: Runtime source boundaries are visible
-- **WHEN** architecture or repository map docs mention observability, browser SDK, or GitOps resources
+- **WHEN** architecture or repository map docs mention observability or GitOps resources
 - **THEN** they identify the source directories and package README files that own implementation details
 
 ### Requirement: OpenSpec capability browsing
@@ -84,29 +84,18 @@ machine.
 - **THEN** the documentation identifies CthuOps as the owner of Kubernetes,
   Argo CD, image digest promotion, service, ingress, TLS, and rollout state
 
-#### Scenario: Reader configures Backend access
-- **WHEN** a reader reviews Backend deployment configuration
-- **THEN** the documentation states that no operator access mode, trusted proxy
-  IP, gateway identity header, private-development flag, or Agent Secret is
-  configured in CthuTool
-- **AND** it identifies `CTHUTOOL_ENVIRONMENT_ID` as environment-routing
-  metadata rather than a credential
-
 #### Scenario: Reader reviews external access
 - **WHEN** a reader needs to access the Web or Backend from outside the
   homelab
 - **THEN** the documentation requires Cloudflare Access/Tunnel to protect the
   external Web and Backend HTTP routes
-- **AND** it states that the Agent `/ws/agents` path remains private-network
-  only and must be reachable privately from Agent hosts
 - **AND** it warns that a direct public Backend port or unprotected ingress
   bypass is unsupported
 
 #### Scenario: Reader reviews retained runtime diagnostics
 - **WHEN** a reader follows deployment or operations documentation
 - **THEN** the documentation identifies retained health, metrics, and
-  structured stdout/stderr diagnostics without requiring removed authentication
-  configuration
+  structured stdout/stderr diagnostics
 
 ### Requirement: Client installation documentation
 The docs site SHALL document how users install, inspect, safely update, switch, and remove CthuTool client tools on client computers using the canonical CLI lifecycle interface.
@@ -153,11 +142,11 @@ The docs site SHALL explain the implementation architecture while preserving Ope
 
 #### Scenario: Reader reviews system architecture
 - **WHEN** a reader opens the architecture overview or topology pages
-- **THEN** the documentation explains the Kubernetes backend, GitOps rollout flow, observability stack, public browser API, browser client SDK, desktop client, CLI tool, browser runtime, and shared packages at a high level
+- **THEN** the documentation explains the Kubernetes backend, GitOps rollout flow, observability, Web shell, CLI, Toolkit, and shared packages at a high level
 
 #### Scenario: Reader reviews runtime placement
 - **WHEN** a reader opens runtime placement documentation
-- **THEN** the documentation distinguishes Kubernetes services, GitOps desired state, observability stack components, client computer runtimes, third-party browser SDK consumers, and repository development source
+- **THEN** the documentation distinguishes Kubernetes services, GitOps desired state, observability stack components, client tools and repository development source
 
 #### Scenario: Reader needs normative requirements
 - **WHEN** an architecture or module page discusses capability requirements
@@ -217,27 +206,7 @@ The docs site SHALL document the operator-facing observability path for Kubernet
 
 #### Scenario: Operator reviews observability safety
 - **WHEN** observability docs describe metrics, logs, or traces
-- **THEN** the docs state that sensitive browser state and high-cardinality values must not become metric labels or log labels
-
-### Requirement: Browser public API reference documentation
-The docs site SHALL document the trusted public browser session API and its safety boundaries.
-
-#### Scenario: Reader finds session endpoints
-- **WHEN** a reader opens backend API reference documentation
-- **THEN** the docs list session create, run-actions, and close endpoints
-- **AND** they explain that the backend stores only routing metadata while desktop owns browser state
-
-#### Scenario: Reader understands browser API limitations
-- **WHEN** public browser API docs describe supported actions
-- **THEN** they state that the API supports a bounded Playwright-like action DSL and not arbitrary Playwright script execution
-- **AND** they state that sensitive browser state is not returned
-
-### Requirement: Browser client SDK documentation
-The docs site SHALL document `@cthutool/browser-client` for third-party applications using the backend public browser API.
-
-#### Scenario: Reader uses the SDK
-- **WHEN** a reader opens browser client SDK docs
-- **THEN** the docs include install/build context, a minimal `CthuBrowserClient` example, session lifecycle, supported page methods, and limitations
+- **THEN** the docs state that sensitive data and high-cardinality values must not become metric labels or log labels
 
 ### Requirement: CLI installer mode documentation
 The docs site SHALL document CLI installer mode selection and its relationship to subsequent status and update behavior.

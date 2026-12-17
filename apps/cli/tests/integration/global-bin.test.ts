@@ -66,7 +66,7 @@ describe('global bin', () => {
     expect(cliPackage.scripts.prepare).toBeUndefined();
     expect(cliPackage.scripts.prepack).toBeUndefined();
     expect(cliPackage.scripts.build).toBe(
-      'pnpm run build:deps && node ../../scripts/build-cli-dist.mjs',
+      'node ../../scripts/build-cli-dist.mjs',
     );
     expect(cliPackage.scripts.dev).toBe(
       'bun build src/index.ts --outdir dist --target node --watch',
@@ -317,7 +317,6 @@ describe('global bin', () => {
   test('omitted command groups print native help without an error', async () => {
     for (const [args, explicitHelpArgs] of [
       [[], ['--help']],
-      [['agent'], ['agent', '--help']],
       [['scripts'], ['scripts', '--help']],
       [['source'], ['source', '--help']],
       [['completion'], ['completion', '--help']],
@@ -352,6 +351,7 @@ describe('global bin', () => {
       if (args.length === 0) {
         expect(out).toContain('COMMANDS');
         expect(plain).not.toContain('\n  codex ');
+        expect(plain).not.toContain('\n  agent ');
         expect(plain).toContain(
           '\n  scripts     Discover, list, and run bundled scripts under apps/cli/src/scripts/<id>/.',
         );
@@ -364,12 +364,6 @@ describe('global bin', () => {
         );
         expect(plain).not.toContain('\n  status');
         expect(plain).not.toContain('\n    codex');
-      } else if (args[0] === 'agent') {
-        expect(out).toContain('COMMANDS');
-        expect(plain).toContain('install');
-        expect(plain).toContain('settings');
-        expect(plain).toContain('autostart');
-        expect(plain).toContain('uninstall');
       } else if (args[0] === 'scripts') {
         expect(plain).toContain('COMMANDS');
         expect(plain).toContain(

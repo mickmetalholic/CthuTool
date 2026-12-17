@@ -14,9 +14,7 @@ the current package `test:cov` commands.
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `@cthutool/backend` | 83.38 | 79.79 | 85.89 | 83.38 | 75 | 70 | 80 | 75 |
 | `@cthutool/config` | 81.88 | 69.90 | 100.00 | 81.88 | 75 | 60 | 90 | 75 |
-| `@cthutool/agent-protocol` | 94.35 | 97.43 | 90.47 | 94.35 | 90 | 90 | 85 | 90 |
 | `@cthutool/obsidian-enhancer` | 81.91 | 73.13 | 94.44 | 81.91 | 75 | 65 | 85 | 75 |
-| `@cthutool/browser-client` | 74.49 | 67.39 | 88.09 | 74.49 | 70 | 65 | 85 | 70 |
 
 Thresholds are configured in each package's Vitest coverage configuration, not
 in hidden CI shell logic. The root coverage command fails when a threshold-gated
@@ -49,13 +47,6 @@ Bun does not provide the same package-local threshold configuration surface used
 by the Vitest packages, and the next useful improvements are broader behavioral
 tests around command entrypoints, completion candidates, update flows, and
 bundled script execution.
-
-`@cthutool/browser-client` is threshold-gated after adding browser API client
-request and response handling tests for session creation, action execution,
-session closing, validation failures, and HTTP error mapping. Its thresholds
-start below the recorded package baseline so the new SDK keeps package-local
-coverage visibility without requiring unrelated test expansion in the initial
-browser API change.
 
 `@cthutool/web` remains visibility-only after expanding utility, metadata, root
 layout, and page shell tests. The recorded `pnpm --filter @cthutool/web

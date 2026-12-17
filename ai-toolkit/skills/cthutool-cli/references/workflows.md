@@ -11,7 +11,7 @@ help before execution, particularly on older installations.
 - `chc config set <key> <value>` and `chc config unset <key>` change saved
   settings. Run them only for an authorized key and value, then verify with
   `get`. Do not echo credential values into reports.
-- `chc config dotfiles`, `chc config obsidian`, and `chc config agent` have
+- `chc config dotfiles` and `chc config obsidian` have
   separate subcommands; read their live help before using them.
 
 ## Dotfiles
@@ -71,27 +71,6 @@ help before execution, particularly on older installations.
   Do not stash, reset, clean, or rebase as an automatic update workaround.
 - A checkout must have its built runtime bundle. Switch away before removing
   an active worktree. Do not silently select a different source if it is missing.
-
-## Local Agent
-
-- Read `chc agent status --json` and, for diagnosis,
-  `chc agent doctor --json`. Inspect per-check status; command success alone
-  does not prove the Agent/backend/browser is healthy.
-- Authorized lifecycle operations are `install`, `update`, `start`, `stop`,
-  and `restart`. Use `chc agent update` for the runtime, not `source update`.
-  Verify version, tray state, setup, and relevant connectivity after changes.
-  Report rollback explicitly if a new release fails readiness.
-- Agent install/update uses one latest self-use release. Do not supply removed
-  `--channel` or remote `--version` selectors, or use `agent env`.
-- `chc agent settings` opens native configuration and starts the tray when
-  needed. The user enters the exact HTTPS deployment Origin there. Do not
-  invent CLI Origin/Secret flags. The deployed Web console is a separate action
-  in native settings; do not print or persist a launch ticket.
-- `chc agent logs --lines 200 --json` reads recent redacted logs.
-  `--follow` is a human stream without JSON. Autostart is managed through
-  `chc agent autostart enable|disable|status`.
-- Default `uninstall` preserves configuration, profiles, and logs.
-  Add `--purge --yes --no-interactive` only for an explicitly authorized purge.
 
 ## Obsidian vault links
 

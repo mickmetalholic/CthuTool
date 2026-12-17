@@ -9,7 +9,6 @@ import {
 const groupTitles: Readonly<Record<string, string>> = {
   dotfiles: 'Dotfiles',
   obsidian: 'Obsidian',
-  agent: 'Agent',
   mcp: 'MCP',
 };
 
