@@ -1,41 +1,32 @@
-import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, realpath, rename, writeFile } from 'node:fs/promises';
+import { readFile, realpath } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import type { ObsidianAgentsDataPaths } from '../infra/obsidian-agents-paths';
 
-export const OBSIDIAN_AGENTS_CONFIG_VERSION = 3 as const;
+const OBSIDIAN_AGENTS_CONFIG_VERSION = 3 as const;
 
-export type ObsidianAgentsProfile = {
+type ObsidianAgentsProfile = {
   readonly vaultPath: string;
   readonly sourcePath: string;
-  readonly agentsPath: string;
 };
 
-export type ObsidianAgentsConfig = {
+type ObsidianAgentsConfig = {
   readonly version: typeof OBSIDIAN_AGENTS_CONFIG_VERSION;
   readonly vaults: readonly ObsidianAgentsProfile[];
 };
 
-export type ObsidianAgentsProfileInput = {
+type ObsidianAgentsProfileInput = {
   readonly vaultPath: string;
   readonly sourcePath?: string;
 };
 
-export class ObsidianAgentsConfigError extends Error {
+class ObsidianAgentsConfigError extends Error {
   constructor(message: string, options?: ErrorOptions) {
     super(message, options);
     this.name = 'ObsidianAgentsConfigError';
   }
 }
 
-export function createEmptyObsidianAgentsConfig(): ObsidianAgentsConfig {
-  return {
-    version: OBSIDIAN_AGENTS_CONFIG_VERSION,
-    vaults: [],
-  };
-}
-
-export function normalizeObsidianAgentsProfile(
+function normalizeObsidianAgentsProfile(
   input: ObsidianAgentsProfileInput,
 ): ObsidianAgentsProfile {
   const vaultPath = normalizeAbsolutePath(input.vaultPath, 'vault path');
@@ -43,7 +34,6 @@ export function normalizeObsidianAgentsProfile(
     input.sourcePath?.trim() || join(vaultPath, 'Agents'),
     'visible source path',
   );
-  const agentsPath = join(vaultPath, '.agents');
   const sourceRelative = relative(vaultPath, sourcePath);
   if (
     sourceRelative.length === 0 ||
@@ -60,13 +50,8 @@ export function normalizeObsidianAgentsProfile(
       'The visible source path must not contain hidden dot-prefixed directories.',
     );
   }
-  if (sourcePath === agentsPath) {
-    throw new ObsidianAgentsConfigError(
-      'The visible source path must be different from the vault .agents compatibility path.',
-    );
-  }
 
-  return { vaultPath, sourcePath, agentsPath };
+  return { vaultPath, sourcePath };
 }
 
 export async function readObsidianAgentsConfig(
@@ -99,29 +84,7 @@ export async function readObsidianAgentsConfig(
   }
 }
 
-export async function writeObsidianAgentsConfig(
-  paths: ObsidianAgentsDataPaths,
-  config: ObsidianAgentsConfig,
-): Promise<void> {
-  const normalized = await parseObsidianAgentsConfig(config);
-  const persisted = {
-    version: normalized.version,
-    vaults: normalized.vaults.map(({ vaultPath, sourcePath }) => ({
-      vaultPath,
-      sourcePath,
-    })),
-  };
-  await mkdir(paths.dataRoot, { recursive: true });
-  const temporaryPath = `${paths.configPath}.tmp-${randomUUID()}`;
-  await writeFile(
-    temporaryPath,
-    `${JSON.stringify(persisted, null, 2)}\n`,
-    'utf8',
-  );
-  await rename(temporaryPath, paths.configPath);
-}
-
-export async function canonicalVaultPath(value: string): Promise<string> {
+async function canonicalVaultPath(value: string): Promise<string> {
   const path = normalizeAbsolutePath(value, 'vault path');
   try {
     return await realpath(path);
@@ -131,7 +94,7 @@ export async function canonicalVaultPath(value: string): Promise<string> {
   }
 }
 
-export async function canonicalizeObsidianAgentsProfile(
+async function canonicalizeObsidianAgentsProfile(
   input: ObsidianAgentsProfileInput,
 ): Promise<ObsidianAgentsProfile> {
   const originalPath = normalizeAbsolutePath(input.vaultPath, 'vault path');
@@ -154,12 +117,12 @@ export async function canonicalizeObsidianAgentsProfile(
   });
 }
 
-export async function parseObsidianAgentsConfig(
+async function parseObsidianAgentsConfig(
   value: unknown,
 ): Promise<ObsidianAgentsConfig> {
   if (!isRecord(value) || (value.version !== 2 && value.version !== 3)) {
     throw new ObsidianAgentsConfigError(
-      'Unsupported Obsidian agents configuration. Back up and move the local configuration file aside, then rerun chc obsidian agents setup --vault <path>. Supported versions: 2 and 3.',
+      'Unsupported Obsidian agents configuration. Select the Vault with chc config set obsidian.vault <path>. Supported versions: 2 and 3.',
     );
   }
   let entries: unknown[];
@@ -187,7 +150,7 @@ export async function parseObsidianAgentsConfig(
     if (existing) {
       if (pathKey(existing.sourcePath) !== pathKey(profile.sourcePath)) {
         throw new ObsidianAgentsConfigError(
-          `Conflicting sources for ${profile.vaultPath}: ${existing.sourcePath} and ${profile.sourcePath}. Reconcile the local configuration entries before retrying.`,
+          `Conflicting sources for ${profile.vaultPath}: ${existing.sourcePath} and ${profile.sourcePath}. Select the Vault with chc config set obsidian.vault <path>.`,
         );
       }
     } else {
@@ -204,28 +167,13 @@ export async function parseObsidianAgentsConfig(
   return { version: OBSIDIAN_AGENTS_CONFIG_VERSION, vaults };
 }
 
-export function selectObsidianAgentsProfile(
+function selectObsidianAgentsProfile(
   config: ObsidianAgentsConfig,
   vaultPath: string,
 ): ObsidianAgentsProfile | undefined {
   return config.vaults.find(
     (entry) => pathKey(entry.vaultPath) === pathKey(vaultPath),
   );
-}
-
-export function upsertObsidianAgentsProfile(
-  config: ObsidianAgentsConfig,
-  profile: ObsidianAgentsProfile,
-): ObsidianAgentsConfig {
-  return {
-    version: OBSIDIAN_AGENTS_CONFIG_VERSION,
-    vaults: [
-      ...config.vaults.filter(
-        (entry) => pathKey(entry.vaultPath) !== pathKey(profile.vaultPath),
-      ),
-      profile,
-    ],
-  };
 }
 
 function pathKey(path: string): string {

@@ -267,7 +267,7 @@ or organization concerns outside this command.
 
 Run `chc config` for a table of supported settings, their effective values, and
 where those values come from. The table includes unset settings and shows how
-to configure them. It reads the Dotfiles binding, Obsidian vault profiles,
+to configure them. It reads the Dotfiles binding, the selected Obsidian Vault,
 and MCP settings for Anki and Obsidian from their respective owners.
 
 ```text
@@ -277,10 +277,9 @@ chc config get mcp.anki.url
 chc config list --json
 ```
 
-For settings managed by an existing workflow, use
-`chc config dotfiles bind --source <checkout> --host <id>`,
-and `chc config obsidian setup --vault <path>`. Use
-`chc source status` and `chc source use <selector>` to manage the CLI source.
+Use `chc config dotfiles bind --source <checkout> --host <id>` to bind
+Dotfiles and `chc config obsidian auth local` to authenticate the local MCP.
+Use `chc source status` and `chc source use <selector>` to manage the CLI source.
 
 ## Cthu AI Toolkit
 
@@ -441,107 +440,18 @@ Redistributing a previous Toolkit release restores its package. When rolling
 back to an installer that predates Hermes hook registration, also remove the
 Toolkit hook entry in the Hermes profile.
 
-### Obsidian Skills and state
+### Obsidian MCP
 
-Run setup on each machine that has the Obsidian vault:
+Select the Vault and authenticate to Local REST API with MCP:
 
-```bash
-chc obsidian agents setup
-# Non-interactive setup needs an explicit vault and confirmation:
-chc obsidian agents setup --vault "/path/to/My Notes" --yes --no-interactive
+```shell
+chc config set obsidian.vault "<absolute Vault path>"
+chc config obsidian auth local
 ```
 
-Setup asks for the vault path and a visible source (default: `<vault>/Agents`).
-The vault's real path identifies its local configuration, so path aliases reuse
-one configuration and different vaults stay independent. There is no profile ID
-or implicit default. Repeat setup for a vault to keep or change its source.
-
-The source contains `skills/` and `state/`. Setup creates two local links using
-Windows directory junctions or macOS/Linux symlinks:
-
-- `<vault>/.agents` → the visible source (default: `<vault>/Agents`).
-- `<vault>/.claude/skills` → the source's `skills/`, shared with Claude Code
-  local sessions, including the desktop Code tab.
-
-Setup preserves other files in `.claude/`. It does not upload skills to Claude
-Chat or Cowork. Setup also creates `<vault>/.codex/config.toml` when it is absent:
-
-```toml
-[features]
-hooks = false
-```
-
-This disables all Codex hooks for chats whose working directory is the vault,
-so language practice Skills control their own feedback. Codex Skills and MCP
-servers remain available. Existing `config.toml` files are preserved byte for
-byte, including any explicit hook settings. Setup previews config creation and
-requires the usual confirmation; repeating setup leaves the file unchanged.
-Status checks that a regular config file exists, not whether its hook setting
-is disabled. Occupied or redirected `.codex` paths require manual reconciliation.
-
-Obsidian Sync excludes hidden directories such as `.codex`. Run setup on each
-machine to create this local default; the config does not need to be synced.
-In a non-Git vault, start chats from the vault root because chats started
-directly in a subdirectory may not inherit the root's Codex configuration.
-
-Obsidian Sync transports the visible source. Setup creates the links and local
-Codex config on each machine. CthuTool
-stores paths in the local `chc` data directory and performs no synchronization
-operations itself.
-
-Status shows a summary and a separate section for each vault, with health,
-full paths, both links and their targets/types/status, content checks, and repair
-guidance when needed:
-
-```bash
-chc obsidian agents status                         # All configured vaults
-chc obsidian agents status --vault "/path/to/My Notes"
-chc obsidian agents status --json
-```
-
-Human output uses restrained colors on supported terminals and remains readable
-with `NO_COLOR`, redirected output, long paths, and narrow terminals. Use
-`--quiet` to suppress human status. Repair commands on Windows use PowerShell
-argument quoting.
-
-JSON status always has one summary and a `vaults` array, including for zero or
-one vault. Each entry includes `vaultPath`, `sourcePath`, `agentsPath`,
-`claudeSkillsPath`, `codexConfigPath`, `configured`, `healthy`, `paths`, `source`, `link`,
-`claudeLink`, and actual local `issues`:
-
-```json
-{
-  "ok": true,
-  "command": "obsidian agents status",
-  "result": {
-    "summary": { "total": 0, "healthy": 0, "needsAttention": 0 },
-    "vaults": []
-  }
-}
-```
-
-A filtered unconfigured vault appears as one entry with `configured: false` and
-setup guidance. Exit code 0 means inspection completed; inspect `healthy` or
-`summary.needsAttention` to determine local health. Status never repairs links,
-writes configuration, or contacts Obsidian. It does not measure remote sync
-completion.
-
-Setup does not move, merge, or remove a real `.agents/` directory, even an empty
-one. The same protection applies to an occupied `.claude/skills` path. The
-`.claude` parent must be absent or a real directory, not a link or file. Relocate
-conflicting paths manually, then rerun setup. Existing vaults configured by older
-versions need setup once more to add missing Claude skills links and the local
-Codex config. Link
-repair previews the existing and expected target and changes only the link after
-confirmation, preserving the old target.
-
-The local configuration now uses version 3 with vault/source entries. Current
-version-2 link configurations remain readable without rewriting them; the next
-successful setup saves version 3. Git-era version-1 configuration is unsupported:
-back up and move the reported local configuration file aside, then rerun setup
-for each vault. Source content is never migrated by this operation. The removed
-`--profile` selector reports guidance to use `--vault` instead. Update JSON
-consumers to read `result.vaults` and `issues` rather than the old single result.
+CHC can infer the Vault from a single legacy profile. See the
+[Cthu AI Toolkit setup guide](../../ai-toolkit/README.md) for distribution,
+connection settings, and the Vault's `state/` directory.
 
 ## Local Development
 

@@ -9245,7 +9245,7 @@ async function runMain(cmd, opts = {}) {
 }
 
 // src/index.ts
-var import_picocolors14 = __toESM(require_picocolors(), 1);
+var import_picocolors12 = __toESM(require_picocolors(), 1);
 
 // src/command/command-discovery.ts
 function stripAnsi3(value) {
@@ -16020,9 +16020,9 @@ function createInternalCompleteCommand(resolveRootCommand) {
 }
 
 // src/command/config.command.ts
-import { realpath as realpath9, stat as stat7 } from "node:fs/promises";
+import { realpath as realpath8, stat as stat6 } from "node:fs/promises";
 import { homedir as homedir9 } from "node:os";
-import { isAbsolute as isAbsolute9 } from "node:path";
+import { isAbsolute as isAbsolute8 } from "node:path";
 
 // ../../node_modules/.pnpm/@clack+core@0.3.5/node_modules/@clack/core/dist/index.mjs
 var import_sisteransi = __toESM(require_src(), 1);
@@ -16337,24 +16337,6 @@ class x3 {
     }
   }
 }
-
-class BD extends x3 {
-  get cursor() {
-    return this.value ? 0 : 1;
-  }
-  get _value() {
-    return this.cursor === 0;
-  }
-  constructor(u3) {
-    super(u3, false), this.value = !!u3.initialValue, this.on("value", () => {
-      this.value = this._value;
-    }), this.on("confirm", (F3) => {
-      this.output.write(import_sisteransi.cursor.move(0, -1)), this.value = F3, this.state = "submit", this.close();
-    }), this.on("cursor", () => {
-      this.value = !this.value;
-    });
-  }
-}
 var fD2 = Object.defineProperty;
 var gD = (e2, u3, F3) => (u3 in e2) ? fD2(e2, u3, { enumerable: true, configurable: true, writable: true, value: F3 }) : e2[u3] = F3;
 var K = (e2, u3, F3) => (gD(e2, typeof u3 != "symbol" ? u3 + "" : u3, F3), F3);
@@ -16440,27 +16422,6 @@ var $D2 = class extends x3 {
     this.value = this._value.value;
   }
 };
-var TD = Object.defineProperty;
-var jD2 = (e2, u3, F3) => (u3 in e2) ? TD(e2, u3, { enumerable: true, configurable: true, writable: true, value: F3 }) : e2[u3] = F3;
-var MD = (e2, u3, F3) => (jD2(e2, typeof u3 != "symbol" ? u3 + "" : u3, F3), F3);
-
-class PD2 extends x3 {
-  constructor(u3) {
-    super(u3), MD(this, "valueWithCursor", ""), this.on("finalize", () => {
-      this.value || (this.value = u3.defaultValue), this.valueWithCursor = this.value;
-    }), this.on("value", () => {
-      if (this.cursor >= this.value.length)
-        this.valueWithCursor = `${this.value}${import_picocolors2.default.inverse(import_picocolors2.default.hidden("_"))}`;
-      else {
-        const F3 = this.value.slice(0, this.cursor), t2 = this.value.slice(this.cursor);
-        this.valueWithCursor = `${F3}${import_picocolors2.default.inverse(t2[0])}${t2.slice(1)}`;
-      }
-    });
-  }
-  get cursor() {
-    return this._cursor;
-  }
-}
 var WD = globalThis.process.platform.startsWith("win");
 function OD({ input: e2 = $, output: u3 = k2, overwrite: F3 = true, hideCursor: t2 = true } = {}) {
   const s2 = f3.createInterface({ input: e2, output: u3, prompt: "", tabSize: 1 });
@@ -16537,27 +16498,6 @@ var E = (s2) => {
     return g4 || m3 ? import_picocolors3.default.dim("...") : i3(S4, f4 + l3 === n2);
   });
 };
-var ae = (s2) => new PD2({ validate: s2.validate, placeholder: s2.placeholder, defaultValue: s2.defaultValue, initialValue: s2.initialValue, render() {
-  const n2 = `${import_picocolors3.default.gray(a3)}
-${y4(this.state)}  ${s2.message}
-`, t2 = s2.placeholder ? import_picocolors3.default.inverse(s2.placeholder[0]) + import_picocolors3.default.dim(s2.placeholder.slice(1)) : import_picocolors3.default.inverse(import_picocolors3.default.hidden("_")), i3 = this.value ? this.valueWithCursor : t2;
-  switch (this.state) {
-    case "error":
-      return `${n2.trim()}
-${import_picocolors3.default.yellow(a3)}  ${i3}
-${import_picocolors3.default.yellow($2)}  ${import_picocolors3.default.yellow(this.error)}
-`;
-    case "submit":
-      return `${n2}${import_picocolors3.default.gray(a3)}  ${import_picocolors3.default.dim(this.value || s2.placeholder)}`;
-    case "cancel":
-      return `${n2}${import_picocolors3.default.gray(a3)}  ${import_picocolors3.default.strikethrough(import_picocolors3.default.dim(this.value ?? ""))}${this.value?.trim() ? `
-` + import_picocolors3.default.gray(a3) : ""}`;
-    default:
-      return `${n2}${import_picocolors3.default.cyan(a3)}  ${i3}
-${import_picocolors3.default.cyan($2)}
-`;
-  }
-} }).prompt();
 var oe = (s2) => new bD2({ validate: s2.validate, mask: s2.mask ?? X3, render() {
   const n2 = `${import_picocolors3.default.gray(a3)}
 ${y4(this.state)}  ${s2.message}
@@ -16579,25 +16519,6 @@ ${import_picocolors3.default.cyan($2)}
 `;
   }
 } }).prompt();
-var ce2 = (s2) => {
-  const n2 = s2.active ?? "Yes", t2 = s2.inactive ?? "No";
-  return new BD({ active: n2, inactive: t2, initialValue: s2.initialValue ?? true, render() {
-    const i3 = `${import_picocolors3.default.gray(a3)}
-${y4(this.state)}  ${s2.message}
-`, r4 = this.value ? n2 : t2;
-    switch (this.state) {
-      case "submit":
-        return `${i3}${import_picocolors3.default.gray(a3)}  ${import_picocolors3.default.dim(r4)}`;
-      case "cancel":
-        return `${i3}${import_picocolors3.default.gray(a3)}  ${import_picocolors3.default.strikethrough(import_picocolors3.default.dim(r4))}
-${import_picocolors3.default.gray(a3)}`;
-      default:
-        return `${i3}${import_picocolors3.default.cyan(a3)}  ${this.value ? `${import_picocolors3.default.green(I4)} ${n2}` : `${import_picocolors3.default.dim(T4)} ${import_picocolors3.default.dim(n2)}`} ${import_picocolors3.default.dim("/")} ${this.value ? `${import_picocolors3.default.dim(T4)} ${import_picocolors3.default.dim(t2)}` : `${import_picocolors3.default.green(I4)} ${t2}`}
-${import_picocolors3.default.cyan($2)}
-`;
-    }
-  } }).prompt();
-};
 var le2 = (s2) => {
   const n2 = (t2, i3) => {
     const r4 = t2.label ?? String(t2.value);
@@ -17934,8 +17855,7 @@ function createObsidianAgentsDataPaths(options = {}) {
 }
 
 // src/domain/obsidian-agents-config.ts
-import { randomUUID as randomUUID4 } from "node:crypto";
-import { mkdir as mkdir9, readFile as readFile17, realpath as realpath6, rename as rename4, writeFile as writeFile7 } from "node:fs/promises";
+import { readFile as readFile17, realpath as realpath6 } from "node:fs/promises";
 import { isAbsolute as isAbsolute6, join as join19, relative as relative4, resolve as resolve10, sep as sep4 } from "node:path";
 var OBSIDIAN_AGENTS_CONFIG_VERSION = 3;
 
@@ -17945,16 +17865,9 @@ class ObsidianAgentsConfigError extends Error {
     this.name = "ObsidianAgentsConfigError";
   }
 }
-function createEmptyObsidianAgentsConfig() {
-  return {
-    version: OBSIDIAN_AGENTS_CONFIG_VERSION,
-    vaults: []
-  };
-}
 function normalizeObsidianAgentsProfile(input) {
   const vaultPath = normalizeAbsolutePath(input.vaultPath, "vault path");
   const sourcePath = normalizeAbsolutePath(input.sourcePath?.trim() || join19(vaultPath, "Agents"), "visible source path");
-  const agentsPath = join19(vaultPath, ".agents");
   const sourceRelative = relative4(vaultPath, sourcePath);
   if (sourceRelative.length === 0 || sourceRelative === ".." || sourceRelative.startsWith(`..${sep4}`) || isAbsolute6(sourceRelative)) {
     throw new ObsidianAgentsConfigError("The visible source path must be a directory inside the Obsidian vault.");
@@ -17962,10 +17875,7 @@ function normalizeObsidianAgentsProfile(input) {
   if (sourceRelative.split(/[\\/]/u).some((part) => part.startsWith("."))) {
     throw new ObsidianAgentsConfigError("The visible source path must not contain hidden dot-prefixed directories.");
   }
-  if (sourcePath === agentsPath) {
-    throw new ObsidianAgentsConfigError("The visible source path must be different from the vault .agents compatibility path.");
-  }
-  return { vaultPath, sourcePath, agentsPath };
+  return { vaultPath, sourcePath };
 }
 async function readObsidianAgentsConfig(paths) {
   let raw;
@@ -17984,21 +17894,6 @@ async function readObsidianAgentsConfig(paths) {
     }
     throw new ObsidianAgentsConfigError(`Invalid Obsidian agents configuration: ${paths.configPath}`, { cause: error });
   }
-}
-async function writeObsidianAgentsConfig(paths, config) {
-  const normalized = await parseObsidianAgentsConfig(config);
-  const persisted = {
-    version: normalized.version,
-    vaults: normalized.vaults.map(({ vaultPath, sourcePath }) => ({
-      vaultPath,
-      sourcePath
-    }))
-  };
-  await mkdir9(paths.dataRoot, { recursive: true });
-  const temporaryPath = `${paths.configPath}.tmp-${randomUUID4()}`;
-  await writeFile7(temporaryPath, `${JSON.stringify(persisted, null, 2)}
-`, "utf8");
-  await rename4(temporaryPath, paths.configPath);
 }
 async function canonicalVaultPath(value) {
   const path = normalizeAbsolutePath(value, "vault path");
@@ -18023,7 +17918,7 @@ async function canonicalizeObsidianAgentsProfile(input) {
 }
 async function parseObsidianAgentsConfig(value) {
   if (!isRecord2(value) || value.version !== 2 && value.version !== 3) {
-    throw new ObsidianAgentsConfigError("Unsupported Obsidian agents configuration. Back up and move the local configuration file aside, then rerun chc obsidian agents setup --vault <path>. Supported versions: 2 and 3.");
+    throw new ObsidianAgentsConfigError("Unsupported Obsidian agents configuration. Select the Vault with chc config set obsidian.vault <path>. Supported versions: 2 and 3.");
   }
   let entries;
   if (value.version === 2 && isRecord2(value.profiles)) {
@@ -18044,7 +17939,7 @@ async function parseObsidianAgentsConfig(value) {
     const existing = selectObsidianAgentsProfile({ version: 3, vaults }, profile.vaultPath);
     if (existing) {
       if (pathKey(existing.sourcePath) !== pathKey(profile.sourcePath)) {
-        throw new ObsidianAgentsConfigError(`Conflicting sources for ${profile.vaultPath}: ${existing.sourcePath} and ${profile.sourcePath}. Reconcile the local configuration entries before retrying.`);
+        throw new ObsidianAgentsConfigError(`Conflicting sources for ${profile.vaultPath}: ${existing.sourcePath} and ${profile.sourcePath}. Select the Vault with chc config set obsidian.vault <path>.`);
       }
     } else {
       vaults.push(profile);
@@ -18055,15 +17950,6 @@ async function parseObsidianAgentsConfig(value) {
 }
 function selectObsidianAgentsProfile(config, vaultPath) {
   return config.vaults.find((entry) => pathKey(entry.vaultPath) === pathKey(vaultPath));
-}
-function upsertObsidianAgentsProfile(config, profile) {
-  return {
-    version: OBSIDIAN_AGENTS_CONFIG_VERSION,
-    vaults: [
-      ...config.vaults.filter((entry) => pathKey(entry.vaultPath) !== pathKey(profile.vaultPath)),
-      profile
-    ]
-  };
 }
 function pathKey(path) {
   return process.platform === "win32" ? path.toLowerCase() : path;
@@ -18093,7 +17979,6 @@ var dotfilesBind = "chc config dotfiles bind --source <checkout> --host <id>";
 var configHints = {
   "dotfiles.source": dotfilesBind,
   "dotfiles.host": dotfilesBind,
-  "obsidian.vaults": "chc config obsidian setup --vault <path>",
   [obsidianVaultKey]: `chc config set ${obsidianVaultKey} <path>`,
   [ankiUrlKey]: ankiUrlSetup,
   [obsidianUrlKey]: `chc config set ${obsidianUrlKey} <url>`,
@@ -18138,19 +18023,6 @@ async function readChcConfig(keys) {
         return {
           "dotfiles.source": binding.source ? saved(binding.source, binding.configFile) : { value: installedSource(), source: "Default" },
           "dotfiles.host": saved(binding.host, binding.configFile)
-        };
-      }
-    },
-    {
-      keys: ["obsidian.vaults"],
-      async read() {
-        const paths = createObsidianAgentsDataPaths({ homeRoot: home });
-        const state = await readObsidianAgentsConfig(paths);
-        return {
-          "obsidian.vaults": saved(state?.vaults.length ? state.vaults.map(({ vaultPath, sourcePath }) => ({
-            vaultPath,
-            sourcePath
-          })) : undefined, paths.configPath)
         };
       }
     },
@@ -18215,11 +18087,11 @@ import { constants as constants3 } from "node:fs";
 import {
   copyFile,
   lstat as lstat5,
-  mkdir as mkdir11,
+  mkdir as mkdir10,
   readFile as readFile18,
   readlink,
   realpath as realpath7,
-  rename as rename6,
+  rename as rename5,
   rm as rm5
 } from "node:fs/promises";
 import {
@@ -18233,8 +18105,8 @@ import {
 } from "node:path";
 
 // src/infra/dotfiles/private-store.ts
-import { randomUUID as randomUUID5 } from "node:crypto";
-import { chmod, lstat as lstat4, mkdir as mkdir10, open, rename as rename5, rm as rm4 } from "node:fs/promises";
+import { randomUUID as randomUUID4 } from "node:crypto";
+import { chmod, lstat as lstat4, mkdir as mkdir9, open, rename as rename4, rm as rm4 } from "node:fs/promises";
 import { dirname as dirname15, join as join20, relative as relative5, resolve as resolve11, sep as sep5 } from "node:path";
 async function assertNoLinks(path, root) {
   const rel = relative5(resolve11(root), resolve11(path));
@@ -18280,7 +18152,7 @@ async function protect(path, system, directory) {
 }
 async function privateDirectory(path, system) {
   await assertNoLinks(path, system.home);
-  await mkdir10(path, { recursive: true, mode: 448 });
+  await mkdir9(path, { recursive: true, mode: 448 });
   let current = path;
   while (current !== system.home && relative5(system.home, current) !== "..") {
     await protect(current, system, true);
@@ -18289,10 +18161,10 @@ async function privateDirectory(path, system) {
     current = dirname15(current);
   }
 }
-async function privateWrite(path, value, system, replace = rename5) {
+async function privateWrite(path, value, system, replace = rename4) {
   await privateDirectory(dirname15(path), system);
   await assertNoLinks(path, system.home);
-  const temp = `${path}.tmp-${randomUUID5()}`;
+  const temp = `${path}.tmp-${randomUUID4()}`;
   try {
     const handle = await open(temp, "wx", 384);
     try {
@@ -18384,11 +18256,11 @@ async function saveBinding(system, input) {
     if (r4.code !== 0)
       throw new Error("New chezmoi configuration did not validate");
     await assertNoLinks(configFile, system.home);
-    await mkdir11(dirname16(configFile), { recursive: true, mode: 448 });
+    await mkdir10(dirname16(configFile), { recursive: true, mode: 448 });
     const temp = `${configFile}.chc-tmp`;
     await copyFile(candidate, temp, constants3.COPYFILE_EXCL);
     try {
-      await rename6(temp, configFile);
+      await rename5(temp, configFile);
     } finally {
       await rm5(temp, { force: true });
     }
@@ -18535,13 +18407,7 @@ function valueLines(entry) {
     return [entry.issue ?? "Not set"];
   if (typeof entry.value === "boolean")
     return [entry.value ? "Enabled" : "Disabled"];
-  if (typeof entry.value === "string")
-    return [terminalText(entry.value)];
-  return entry.value.flatMap(({ vaultPath, sourcePath }, index) => [
-    ...index === 0 ? [] : [""],
-    `Vault   ${terminalText(vaultPath)}`,
-    `Agents  ${terminalText(sourcePath)}`
-  ]);
+  return [terminalText(entry.value)];
 }
 function groupEntries(entries) {
   const groups = new Map;
@@ -18643,850 +18509,12 @@ function formatConfigTable(entries, options = {}) {
 `);
 }
 
-// src/command/obsidian.command.ts
-import { join as join23 } from "node:path";
-var import_picocolors6 = __toESM(require_picocolors(), 1);
-
-// src/domain/obsidian-agents-service.ts
-import {
-  lstat as lstat6,
-  mkdir as mkdir12,
-  readlink as readlink2,
-  realpath as realpath8,
-  stat as stat6,
-  symlink,
-  unlink as unlink2,
-  writeFile as writeFile8
-} from "node:fs/promises";
-import {
-  basename as basename5,
-  dirname as dirname17,
-  isAbsolute as isAbsolute8,
-  join as join22,
-  normalize,
-  relative as relative7,
-  resolve as resolve13,
-  sep as sep7
-} from "node:path";
-class ObsidianAgentsServiceError extends Error {
-  code;
-  exitCode = 1;
-  constructor(code, message2, options) {
-    super(message2, options);
-    this.name = "ObsidianAgentsServiceError";
-    this.code = code;
-  }
-}
-async function createObsidianAgentsSetupPlan(_paths, input, options = {}) {
-  const profile = await canonicalizeObsidianAgentsProfile(input);
-  const platform3 = options.platform ?? process.platform;
-  if (!await isDirectory(profile.vaultPath)) {
-    throw new ObsidianAgentsServiceError("invalid_configuration", `Obsidian vault does not exist or is not a directory: ${profile.vaultPath}`);
-  }
-  if (!await isCanonicalSourceInsideVault(profile)) {
-    throw new ObsidianAgentsServiceError("invalid_configuration", `The visible source must resolve to a directory inside the Obsidian vault: ${profile.sourcePath}`);
-  }
-  const topology = await inspectObsidianAgentsTopology(profile, { platform: platform3 });
-  if (topology.source.kind !== "absent" && topology.source.kind !== "directory") {
-    throw new ObsidianAgentsServiceError("invalid_configuration", `The visible source path must be a real directory, not ${topology.source.kind}: ${profile.sourcePath}`);
-  }
-  await assertContentDirectory(profile.sourcePath, "skills");
-  await assertContentDirectory(profile.sourcePath, "state");
-  let transition;
-  const actions = [];
-  switch (topology.agents.kind) {
-    case "absent":
-      transition = topology.source.kind === "absent" ? "create" : "link_existing_source";
-      actions.push(topology.source.kind === "absent" ? `create visible source ${profile.sourcePath}` : `preserve visible source ${profile.sourcePath}`, `ensure ${join22(profile.sourcePath, "skills")} and ${join22(profile.sourcePath, "state")}`, `create ${getObsidianAgentsLinkType(platform3)} ${profile.agentsPath} -> ${profile.sourcePath}`);
-      break;
-    case "directory":
-      throw new ObsidianAgentsServiceError("conflict", `A real directory occupies ${profile.agentsPath}. Relocate it manually before rerunning setup; automatic directory migration is not supported.`);
-    case "link":
-      if (topology.linkStatus === "correct") {
-        transition = "reuse";
-        actions.push(`validate existing link ${profile.agentsPath}`);
-        if ((await inspectObsidianAgentsPath(join22(profile.sourcePath, "skills"))).kind !== "directory") {
-          actions.push(`create ${join22(profile.sourcePath, "skills")}`);
-        }
-        if ((await inspectObsidianAgentsPath(join22(profile.sourcePath, "state"))).kind !== "directory") {
-          actions.push(`create ${join22(profile.sourcePath, "state")}`);
-        }
-      } else {
-        transition = "repair_link";
-        actions.push(`replace only link ${profile.agentsPath} (current target: ${topology.agents.resolvedTarget ?? topology.agents.target ?? "unavailable"})`, `preserve the old link target`, `ensure ${profile.sourcePath} with skills/ and state/`, `create ${getObsidianAgentsLinkType(platform3)} ${profile.agentsPath} -> ${profile.sourcePath}`);
-      }
-      break;
-    case "broken_link":
-      transition = "repair_link";
-      actions.push(`replace broken link ${profile.agentsPath}`, `ensure ${profile.sourcePath} with skills/ and state/`, `create ${getObsidianAgentsLinkType(platform3)} ${profile.agentsPath} -> ${profile.sourcePath}`);
-      break;
-    case "file":
-    case "other":
-      throw new ObsidianAgentsServiceError("invalid_configuration", `The compatibility path is an unsupported ${topology.agents.kind}: ${profile.agentsPath}`);
-  }
-  if (topology.claudeParent.kind !== "absent" && topology.claudeParent.kind !== "directory") {
-    throw new ObsidianAgentsServiceError("conflict", `The Claude parent path must be a real directory: ${topology.claudeParent.path}. Relocate it manually before rerunning setup.`);
-  }
-  const claudePath = topology.claudeSkills.path;
-  const claudeTarget = join22(profile.sourcePath, "skills");
-  if (topology.claudeLinkStatus === "not_link" || topology.claudeLinkStatus === "unsupported") {
-    throw new ObsidianAgentsServiceError("conflict", `An occupied ${topology.claudeSkills.kind} exists at ${claudePath}. Relocate it manually before rerunning setup; automatic directory migration is not supported.`);
-  }
-  if (topology.claudeLinkStatus === "correct") {
-    actions.push(`validate existing link ${claudePath}`);
-  } else {
-    if (topology.claudeSkills.kind !== "absent") {
-      actions.push(`replace only link ${claudePath} (current target: ${topology.claudeSkills.resolvedTarget ?? topology.claudeSkills.target ?? "unavailable"})`, "preserve the old link target");
-      if (transition === "reuse")
-        transition = "repair_link";
-    }
-    actions.push(`create ${getObsidianAgentsLinkType(platform3)} ${claudePath} -> ${claudeTarget}`);
-  }
-  if (topology.codexParent.kind !== "absent" && topology.codexParent.kind !== "directory") {
-    throw new ObsidianAgentsServiceError("conflict", `The Codex parent path must be a real directory: ${topology.codexParent.path}. Relocate it manually before rerunning setup.`);
-  }
-  if (topology.codexConfig.kind !== "absent" && topology.codexConfig.kind !== "file") {
-    throw new ObsidianAgentsServiceError("conflict", `The Codex config path must be a regular file: ${topology.codexConfig.path}. Relocate it manually before rerunning setup.`);
-  }
-  actions.push(topology.codexConfig.kind === "absent" ? `create local Codex config ${topology.codexConfig.path} with features.hooks = false` : `preserve existing Codex config ${topology.codexConfig.path}`);
-  const requiresConfirmation = transition !== "reuse" || actions.some((action) => action.startsWith("create "));
-  return {
-    vault: profile,
-    platform: platform3,
-    transition,
-    topology,
-    actions,
-    requiresConfirmation
-  };
-}
-async function applyObsidianAgentsSetup(paths, plan) {
-  const current = await createObsidianAgentsSetupPlan(paths, plan.vault, {
-    platform: plan.platform
-  });
-  if (current.transition !== plan.transition || !sameSetupTopology(current.topology, plan.topology)) {
-    throw new ObsidianAgentsServiceError("conflict", `Obsidian agents topology changed after preview. Run setup again before modifying ${plan.vault.vaultPath}.`);
-  }
-  try {
-    switch (plan.transition) {
-      case "create":
-      case "link_existing_source":
-        await ensureSourceDirectories(plan.vault.sourcePath);
-        await createObsidianAgentsDirectoryLink(plan.vault.agentsPath, plan.vault.sourcePath, { platform: plan.platform });
-        break;
-      case "repair_link":
-        await ensureSourceDirectories(plan.vault.sourcePath);
-        if (plan.topology.linkStatus === "correct")
-          break;
-        await unlink2(plan.vault.agentsPath);
-        await createObsidianAgentsDirectoryLink(plan.vault.agentsPath, plan.vault.sourcePath, { platform: plan.platform });
-        break;
-      case "reuse":
-        await ensureSourceDirectories(plan.vault.sourcePath);
-        break;
-    }
-    if (plan.topology.claudeLinkStatus !== "correct") {
-      await mkdir12(plan.topology.claudeParent.path, { recursive: true });
-      if (plan.topology.claudeSkills.kind !== "absent") {
-        await unlink2(plan.topology.claudeSkills.path);
-      }
-      await createObsidianAgentsDirectoryLink(plan.topology.claudeSkills.path, join22(plan.vault.sourcePath, "skills"), { platform: plan.platform });
-    }
-    const codexConfigCreated = plan.topology.codexConfig.kind === "absent";
-    if (codexConfigCreated) {
-      await mkdir12(plan.topology.codexParent.path, { recursive: true });
-      await writeFile8(plan.topology.codexConfig.path, `# Language practice skills control feedback in this vault.
-[features]
-hooks = false
-`, { encoding: "utf8", flag: "wx" });
-    }
-    const topology = await inspectObsidianAgentsTopology(plan.vault, {
-      platform: plan.platform
-    });
-    if (topology.linkStatus !== "correct" || topology.claudeLinkStatus !== "correct" || topology.codexConfig.kind !== "file") {
-      throw new Error(`Vault setup did not produce valid skill links and a regular Codex config in ${plan.vault.vaultPath}.`);
-    }
-    const existing = await readObsidianAgentsConfig(paths) ?? createEmptyObsidianAgentsConfig();
-    await writeObsidianAgentsConfig(paths, upsertObsidianAgentsProfile(existing, plan.vault));
-    return {
-      vault: plan.vault,
-      transition: plan.transition,
-      actions: plan.actions,
-      claudeLink: claudeLinkDetails(topology, plan.vault),
-      codexConfig: {
-        path: topology.codexConfig.path,
-        created: codexConfigCreated
-      },
-      link: {
-        status: topology.linkStatus,
-        type: topology.agents.linkType,
-        target: topology.agents.target,
-        resolvedTarget: topology.agents.resolvedTarget
-      }
-    };
-  } catch (error) {
-    if (error instanceof ObsidianAgentsServiceError)
-      throw error;
-    const state = await describeCurrentState(plan.vault, plan.platform);
-    throw new ObsidianAgentsServiceError("filesystem_failed", `Unable to apply Obsidian agents topology. ${state}`, { cause: error });
-  }
-}
-async function inspectObsidianAgentsStatus(options) {
-  const config = await readObsidianAgentsConfig(options.paths);
-  const selectedPath = options.vaultPath ? await canonicalVaultPath(options.vaultPath) : undefined;
-  const selected = selectedPath && config ? selectObsidianAgentsProfile(config, selectedPath) : undefined;
-  const vaults = selectedPath ? [
-    selected ? await inspectVaultStatus(selected, options.platform) : createMissingStatus(selectedPath)
-  ] : await Promise.all((config?.vaults ?? []).map((vault) => inspectVaultStatus(vault, options.platform)));
-  const healthy = vaults.filter((vault) => vault.healthy).length;
-  return {
-    summary: {
-      total: vaults.length,
-      healthy,
-      needsAttention: vaults.length - healthy
-    },
-    vaults
-  };
-}
-async function inspectVaultStatus(profile, platform3 = process.platform) {
-  const topology = await inspectObsidianAgentsTopology(profile, { platform: platform3 });
-  const vaultExists = await isDirectory(profile.vaultPath);
-  const sourceInsideVault = vaultExists && await isCanonicalSourceInsideVault(profile);
-  const sourceExists = topology.source.kind === "directory";
-  const skillsExists = sourceExists ? (await inspectObsidianAgentsPath(join22(profile.sourcePath, "skills"))).kind === "directory" : false;
-  const stateExists = sourceExists ? (await inspectObsidianAgentsPath(join22(profile.sourcePath, "state"))).kind === "directory" : false;
-  const issues = [];
-  if (!vaultExists)
-    issues.push(`Vault directory is missing: ${profile.vaultPath}. Restore it or set up its new location.`);
-  if (!sourceExists)
-    issues.push(`Visible source is missing or is not a real directory: ${profile.sourcePath}.`);
-  if (vaultExists && !sourceInsideVault)
-    issues.push(`Visible source resolves outside the vault: ${profile.sourcePath}. Choose a source inside the vault.`);
-  if (topology.linkStatus === "not_link") {
-    issues.push(`A real directory occupies ${profile.agentsPath}. Relocate it manually before rerunning setup.`);
-  } else if (topology.linkStatus === "unsupported") {
-    issues.push(`An unsupported ${topology.agents.kind} occupies ${profile.agentsPath}. Relocate it manually before rerunning setup.`);
-  } else if (topology.linkStatus === "mismatched") {
-    issues.push(`Link target mismatch: ${topology.agents.resolvedTarget ?? topology.agents.target ?? "unavailable"}; expected ${profile.sourcePath}.`);
-  } else if (topology.linkStatus !== "correct") {
-    issues.push(`The .agents link is ${topology.linkStatus}.`);
-  }
-  if (topology.claudeParent.kind !== "absent" && topology.claudeParent.kind !== "directory") {
-    issues.push(`The Claude parent path must be a real directory: ${topology.claudeParent.path}. Relocate it manually before rerunning setup.`);
-  }
-  if (topology.claudeLinkStatus !== "correct") {
-    issues.push(`The .claude/skills link is ${topology.claudeLinkStatus}: ${topology.claudeSkills.path}; current target ${topology.claudeSkills.resolvedTarget ?? topology.claudeSkills.target ?? "unavailable"}; expected ${join22(profile.sourcePath, "skills")}.${topology.claudeLinkStatus === "not_link" || topology.claudeLinkStatus === "unsupported" ? " Relocate it manually before rerunning setup." : ""}`);
-  }
-  if (!skillsExists)
-    issues.push("The visible source is missing a real skills/ directory.");
-  if (!stateExists)
-    issues.push("The visible source is missing a real state/ directory.");
-  const codexConfigExists = topology.codexConfig.kind === "file";
-  if (topology.codexParent.kind !== "absent" && topology.codexParent.kind !== "directory") {
-    issues.push(`The Codex parent path must be a real directory: ${topology.codexParent.path}. Relocate it manually before rerunning setup.`);
-  } else if (!codexConfigExists) {
-    issues.push(topology.codexConfig.kind === "absent" ? `Local Codex config is missing: ${topology.codexConfig.path}. Rerun setup to create it with hooks disabled.` : `The Codex config path must be a regular file: ${topology.codexConfig.path}. Relocate it manually before rerunning setup.`);
-  }
-  return {
-    configured: true,
-    healthy: vaultExists && sourceExists && sourceInsideVault && topology.linkStatus === "correct" && topology.claudeLinkStatus === "correct" && topology.claudeParent.kind === "directory" && codexConfigExists && skillsExists && stateExists,
-    ...profile,
-    claudeSkillsPath: topology.claudeSkills.path,
-    codexConfigPath: topology.codexConfig.path,
-    claudeLink: claudeLinkDetails(topology, profile),
-    paths: {
-      vaultExists,
-      sourceExists,
-      sourceInsideVault,
-      agentsExists: topology.agents.kind !== "absent",
-      skillsExists,
-      stateExists,
-      codexConfigExists
-    },
-    source: topology.source,
-    link: {
-      status: topology.linkStatus,
-      kind: topology.agents.kind,
-      type: topology.agents.linkType,
-      target: topology.agents.target,
-      resolvedTarget: topology.agents.resolvedTarget,
-      expectedTarget: topology.expectedTarget
-    },
-    issues
-  };
-}
-async function inspectObsidianAgentsTopology(profile, options = {}) {
-  const platform3 = options.platform ?? process.platform;
-  const [claudeParent, codexParent] = await Promise.all([
-    inspectObsidianAgentsPath(join22(profile.vaultPath, ".claude"), platform3),
-    inspectObsidianAgentsPath(join22(profile.vaultPath, ".codex"), platform3)
-  ]);
-  const claudeSkillsPath = join22(profile.vaultPath, ".claude", "skills");
-  const codexConfigPath = join22(profile.vaultPath, ".codex", "config.toml");
-  const [source, agents, claudeSkills, codexConfig] = await Promise.all([
-    inspectObsidianAgentsPath(profile.sourcePath, platform3),
-    inspectObsidianAgentsPath(profile.agentsPath, platform3),
-    claudeParent.kind === "directory" ? inspectObsidianAgentsPath(claudeSkillsPath, platform3) : Promise.resolve({
-      path: claudeSkillsPath,
-      kind: "absent"
-    }),
-    codexParent.kind === "directory" ? inspectObsidianAgentsPath(codexConfigPath, platform3) : Promise.resolve({
-      path: codexConfigPath,
-      kind: "absent"
-    })
-  ]);
-  return {
-    source,
-    agents,
-    claudeParent,
-    claudeSkills,
-    codexParent,
-    codexConfig,
-    linkStatus: await inspectLinkStatus(agents, profile.sourcePath, platform3),
-    claudeLinkStatus: await inspectLinkStatus(claudeSkills, join22(profile.sourcePath, "skills"), platform3),
-    expectedTarget: profile.sourcePath
-  };
-}
-async function inspectLinkStatus(link, target, platform3) {
-  if (link.kind === "absent")
-    return "missing";
-  if (link.kind === "broken_link")
-    return "broken";
-  if (link.kind === "directory")
-    return "not_link";
-  if (link.kind !== "link")
-    return "unsupported";
-  return link.resolvedTarget && (await inspectObsidianAgentsPath(target, platform3)).kind === "directory" && await sameCanonicalPath(link.resolvedTarget, target, platform3) ? "correct" : "mismatched";
-}
-function claudeLinkDetails(topology, profile) {
-  return {
-    status: topology.claudeLinkStatus,
-    kind: topology.claudeSkills.kind,
-    type: topology.claudeSkills.linkType,
-    target: topology.claudeSkills.target,
-    resolvedTarget: topology.claudeSkills.resolvedTarget,
-    expectedTarget: join22(profile.sourcePath, "skills")
-  };
-}
-async function inspectObsidianAgentsPath(path, platform3 = process.platform) {
-  let details;
-  try {
-    details = await lstat6(path);
-  } catch (error) {
-    if (isMissingFileError3(error))
-      return { path, kind: "absent" };
-    throw error;
-  }
-  if (details.isSymbolicLink()) {
-    const rawTarget = await readlink2(path);
-    const target = resolve13(dirname17(path), rawTarget);
-    try {
-      const resolvedTarget = await realpath8(path);
-      return {
-        path,
-        kind: "link",
-        linkType: getObsidianAgentsLinkType(platform3),
-        target,
-        resolvedTarget
-      };
-    } catch (error) {
-      if (isMissingFileError3(error)) {
-        return {
-          path,
-          kind: "broken_link",
-          linkType: getObsidianAgentsLinkType(platform3),
-          target
-        };
-      }
-      throw error;
-    }
-  }
-  if (details.isDirectory()) {
-    return {
-      path,
-      kind: "directory"
-    };
-  }
-  if (details.isFile())
-    return { path, kind: "file" };
-  return { path, kind: "other" };
-}
-function getObsidianAgentsLinkType(platform3 = process.platform) {
-  return platform3 === "win32" ? "junction" : "symbolic_link";
-}
-async function createObsidianAgentsDirectoryLink(linkPath, sourcePath, options = {}) {
-  const platform3 = options.platform ?? process.platform;
-  if (!await isDirectory(sourcePath)) {
-    throw new ObsidianAgentsServiceError("invalid_configuration", `Cannot create the directory link because its source is not a directory: ${sourcePath}`);
-  }
-  await symlink(sourcePath, linkPath, platform3 === "win32" ? "junction" : "dir");
-  const state = await inspectObsidianAgentsPath(linkPath, platform3);
-  if (state.kind !== "link" || !state.resolvedTarget || !await sameCanonicalPath(state.resolvedTarget, sourcePath, platform3)) {
-    throw new ObsidianAgentsServiceError("filesystem_failed", `The directory link does not resolve to its configured source: ${linkPath}`);
-  }
-}
-async function sameCanonicalPath(left, right, platform3 = process.platform) {
-  const [leftCanonical, rightCanonical] = await Promise.all([
-    canonicalPath(left),
-    canonicalPath(right)
-  ]);
-  return normalizeComparablePath(leftCanonical, platform3) === normalizeComparablePath(rightCanonical, platform3);
-}
-function createMissingStatus(vaultPath) {
-  const vault = normalizeObsidianAgentsProfile({ vaultPath });
-  return {
-    ...vault,
-    claudeSkillsPath: join22(vaultPath, ".claude", "skills"),
-    codexConfigPath: join22(vaultPath, ".codex", "config.toml"),
-    claudeLink: { status: "missing", kind: "absent" },
-    configured: false,
-    healthy: false,
-    paths: {
-      vaultExists: false,
-      sourceExists: false,
-      sourceInsideVault: false,
-      agentsExists: false,
-      skillsExists: false,
-      stateExists: false,
-      codexConfigExists: false
-    },
-    source: { path: vault.sourcePath, kind: "absent" },
-    link: { status: "missing", kind: "absent" },
-    issues: ["This vault is not configured. Run setup for this vault."]
-  };
-}
-async function ensureSourceDirectories(sourcePath) {
-  await mkdir12(join22(sourcePath, "skills"), { recursive: true });
-  await mkdir12(join22(sourcePath, "state"), { recursive: true });
-}
-async function assertContentDirectory(sourcePath, name) {
-  const state = await inspectObsidianAgentsPath(join22(sourcePath, name));
-  if (state.kind !== "absent" && state.kind !== "directory") {
-    throw new ObsidianAgentsServiceError("invalid_configuration", `The visible source ${name}/ path is not a real directory: ${state.path}`);
-  }
-}
-async function describeCurrentState(profile, platform3) {
-  try {
-    const topology = await inspectObsidianAgentsTopology(profile, { platform: platform3 });
-    return `Current state: source=${topology.source.kind} at ${profile.sourcePath}; .agents=${topology.agents.kind} at ${profile.agentsPath}; .claude/skills=${topology.claudeSkills.kind} at ${topology.claudeSkills.path}; .codex/config.toml=${topology.codexConfig.kind} at ${topology.codexConfig.path}.`;
-  } catch {
-    return `Inspect ${profile.sourcePath} and ${profile.agentsPath} before retrying setup.`;
-  }
-}
-async function canonicalPath(path) {
-  try {
-    return await realpath8(path);
-  } catch (error) {
-    if (isMissingFileError3(error))
-      return resolve13(path);
-    throw error;
-  }
-}
-async function canonicalDestinationPath(path) {
-  const missingSegments = [];
-  let current = resolve13(path);
-  while (true) {
-    try {
-      const existing = await realpath8(current);
-      return resolve13(existing, ...missingSegments.reverse());
-    } catch (error) {
-      if (!isMissingFileError3(error))
-        throw error;
-      const parent = dirname17(current);
-      if (parent === current)
-        return resolve13(path);
-      missingSegments.push(basename5(current));
-      current = parent;
-    }
-  }
-}
-async function isCanonicalSourceInsideVault(profile) {
-  const [vaultCanonical, sourceCanonical] = await Promise.all([
-    canonicalPath(profile.vaultPath),
-    canonicalDestinationPath(profile.sourcePath)
-  ]);
-  const sourceRelative = relative7(vaultCanonical, sourceCanonical);
-  return sourceRelative.length > 0 && sourceRelative !== ".." && !sourceRelative.startsWith(`..${sep7}`) && !isAbsolute8(sourceRelative);
-}
-function sameSetupTopology(left, right) {
-  return left.linkStatus === right.linkStatus && samePathState(left.source, right.source) && samePathState(left.agents, right.agents) && left.claudeLinkStatus === right.claudeLinkStatus && samePathState(left.claudeParent, right.claudeParent) && samePathState(left.claudeSkills, right.claudeSkills) && samePathState(left.codexParent, right.codexParent) && samePathState(left.codexConfig, right.codexConfig);
-}
-function samePathState(left, right) {
-  return left.path === right.path && left.kind === right.kind && left.linkType === right.linkType && left.target === right.target && left.resolvedTarget === right.resolvedTarget;
-}
-function normalizeComparablePath(value, platform3) {
-  let comparable = value;
-  if (platform3 === "win32") {
-    if (comparable.startsWith("\\\\?\\UNC\\")) {
-      comparable = `\\\\${comparable.slice(8)}`;
-    } else if (comparable.startsWith("\\\\?\\")) {
-      comparable = comparable.slice(4);
-    }
-  }
-  comparable = normalize(comparable).replace(/[\\/]+$/u, "");
-  return platform3 === "win32" ? comparable.toLowerCase() : comparable;
-}
-async function isDirectory(path) {
-  try {
-    return (await stat6(path)).isDirectory();
-  } catch (error) {
-    if (isMissingFileError3(error))
-      return false;
-    throw error;
-  }
-}
-function isMissingFileError3(error) {
-  return error instanceof Error && "code" in error && error.code === "ENOENT";
-}
-
-// src/command/obsidian-status.ts
-var import_picocolors5 = __toESM(require_picocolors(), 1);
-import { basename as basename6 } from "node:path";
-function quoteVaultPath(path, platform3 = process.platform) {
-  return platform3 === "win32" ? `'${path.replaceAll("'", "''")}'` : `'${path.replaceAll("'", "'\\''")}'`;
-}
-function formatObsidianAgentsStatus(report, options = {}) {
-  const colors2 = import_picocolors5.default.createColors(options.color ?? false);
-  const width = Math.max(20, Math.min(options.columns ?? 80, 96));
-  const lines = [colors2.bold(colors2.cyan("Obsidian Agents"))];
-  const { total, healthy, needsAttention } = report.summary;
-  if (total === 0) {
-    lines.push("", "No vaults configured.", "Run: chc obsidian agents setup");
-    return lines.flatMap((line) => options.color ? [line] : wrapTerminalText(line, width));
-  }
-  const summary = `${total} ${total === 1 ? "vault" : "vaults"}  /  ${healthy} ready  /  ${needsAttention} needs attention`;
-  lines.push(...wrapTerminalText(summary, width).map(colors2.dim));
-  function detail(label, value) {
-    const prefix = `  ${label.padEnd(9)}`;
-    const continuation = " ".repeat(prefix.length);
-    wrapTerminalText(value, width - prefix.length).forEach((line, index) => {
-      lines.push((index === 0 ? colors2.dim(prefix) : continuation) + line);
-    });
-  }
-  for (const vault of report.vaults) {
-    lines.push("");
-    const title = basename6(vault.vaultPath) || vault.vaultPath;
-    const badge = vault.healthy ? "READY" : "NEEDS ATTENTION";
-    const styledBadge = vault.healthy ? colors2.green(badge) : colors2.yellow(badge);
-    if (width >= 48 && displayWidth(title) + badge.length + 3 <= width) {
-      lines.push(colors2.bold(title) + " ".repeat(width - displayWidth(title) - badge.length) + styledBadge);
-    } else {
-      lines.push(...wrapTerminalText(title, width).map(colors2.bold), styledBadge);
-    }
-    lines.push(colors2.dim("-".repeat(width)));
-    detail("Vault", vault.vaultPath);
-    if (vault.configured) {
-      detail("Source", vault.sourcePath);
-      detail("Link", vault.agentsPath);
-      if (vault.link.resolvedTarget || vault.link.target) {
-        detail("", `-> ${vault.link.resolvedTarget ?? vault.link.target}`);
-      }
-      if (vault.link.status !== "correct")
-        detail("Status", vault.link.status.replaceAll("_", " "));
-      detail("Type", vault.link.type === "junction" ? "Directory junction" : vault.link.type === "symbolic_link" ? "Symbolic link" : "No link");
-      detail("Claude", vault.claudeSkillsPath);
-      detail("", `-> ${vault.claudeLink.resolvedTarget ?? vault.claudeLink.target ?? vault.claudeLink.expectedTarget ?? "unavailable"}`);
-      detail("Status", vault.claudeLink.status.replaceAll("_", " "));
-      detail("Type", vault.claudeLink.type === "junction" ? "Directory junction" : vault.claudeLink.type === "symbolic_link" ? "Symbolic link" : "No link");
-      detail("Codex", `${vault.codexConfigPath} (${vault.paths.codexConfigExists ? "present" : "missing or invalid"})`);
-      detail("Contents", `Skills ${vault.paths.skillsExists ? "OK" : "MISSING"}  /  State ${vault.paths.stateExists ? "OK" : "MISSING"}`);
-    }
-    if (!vault.healthy) {
-      lines.push("");
-      vault.issues.forEach((issue, index) => {
-        detail(index === 0 ? "Issue" : "", issue);
-      });
-      detail("Action", actionForVault(vault));
-      detail("", `chc obsidian agents setup --vault ${quoteVaultPath(vault.vaultPath, options.platform)}`);
-    }
-  }
-  return lines;
-}
-function actionForVault(vault) {
-  if (!vault.configured)
-    return "Configure this vault:";
-  if (!vault.paths.vaultExists)
-    return "Restore the vault at this path, then rerun setup:";
-  if (vault.link.status === "not_link" || vault.link.status === "unsupported") {
-    return "Relocate the occupied .agents path manually, then rerun setup:";
-  }
-  if (vault.issues.some((issue) => issue.startsWith("The Claude parent path must be a real directory:")))
-    return "Relocate the occupied .claude path manually, then rerun setup:";
-  if (vault.claudeLink.status === "not_link" || vault.claudeLink.status === "unsupported")
-    return "Relocate the occupied .claude/skills path manually, then rerun setup:";
-  if (vault.issues.some((issue) => issue.startsWith("The Codex parent path must be a real directory:") || issue.startsWith("The Codex config path must be a regular file:")))
-    return "Relocate the occupied Codex config path manually, then rerun setup:";
-  if (!vault.paths.sourceInsideVault)
-    return "Choose a visible source inside the vault during setup:";
-  if (vault.source.kind !== "absent" && vault.source.kind !== "directory") {
-    return "Relocate the occupied source path manually, then rerun setup:";
-  }
-  return "Create or repair the local directories and link:";
-}
-
-// src/command/obsidian.command.ts
-var commonArgs = {
-  ...cliContractArgs,
-  vault: {
-    type: "string",
-    description: "Obsidian vault path"
-  },
-  sourcePath: {
-    type: "string",
-    description: "Visible Agents source directory inside the vault"
-  },
-  dataRoot: {
-    type: "string",
-    description: "Override the local CthuTool chc data directory"
-  },
-  home: {
-    type: "string",
-    description: "Override the user home directory"
-  },
-  yes: {
-    type: "boolean",
-    description: "Confirm setup mutations without prompting"
-  }
-};
-function getStringArg(value) {
-  return typeof value === "string" && value.trim().length > 0 ? value.trim() : undefined;
-}
-function createDataPaths(args) {
-  return createObsidianAgentsDataPaths({
-    dataRoot: getStringArg(args.dataRoot),
-    homeRoot: getStringArg(args.home)
-  });
-}
-async function runObservedObsidianSubcommand(subcommand, args, run) {
-  await runObservedCliCommand(args, { command: "obsidian agents", subcommand }, async (scope) => {
-    try {
-      if (args.profile !== undefined)
-        throw createCliError("invalid_option", "--profile has been removed. Select a vault with --vault <path>.");
-      await run(scope);
-    } catch (error) {
-      const cliError = toObsidianCliError(error);
-      scope.fail(cliError);
-      if (scope.context.json) {
-        writeJsonValue(processOutput, {
-          ok: false,
-          command: `obsidian agents ${subcommand}`,
-          error: { code: cliError.code, message: cliError.message }
-        });
-      } else {
-        writeCommandError(scope.context, processOutput, cliError);
-      }
-      process.exitCode = cliError.exitCode;
-      throw cliError;
-    }
-  });
-}
-async function runSetup(args, scope) {
-  const paths = createDataPaths(args);
-  const config = await readObsidianAgentsConfig(paths);
-  const interactive = scope.context.interactive && !scope.context.json;
-  const input = await collectSetupInput(args, config, interactive);
-  if (!input) {
-    writeSetupResult(scope.context, { status: "cancelled" });
-    process.exitCode = 0;
-    return;
-  }
-  const plan = await createObsidianAgentsSetupPlan(paths, input);
-  if (!scope.context.json && !scope.context.quiet) {
-    writeHumanStatus(scope.context, processOutput, import_picocolors6.default.cyan("Obsidian agents setup"));
-    writeHumanStatus(scope.context, processOutput, `vault: ${plan.vault.vaultPath}`);
-    writeHumanStatus(scope.context, processOutput, `source: ${plan.vault.sourcePath}`);
-    writeHumanStatus(scope.context, processOutput, `.agents: ${plan.vault.agentsPath}`);
-    writeHumanStatus(scope.context, processOutput, "scope: vault-local");
-    writeHumanStatus(scope.context, processOutput, `.claude/skills: ${plan.topology.claudeSkills.path}`);
-    for (const action of plan.actions) {
-      writeHumanStatus(scope.context, processOutput, `- ${action}`);
-    }
-  }
-  if (plan.requiresConfirmation && args.yes !== true) {
-    if (!interactive) {
-      throw createCliError("invalid_option", "Setup would change vault links or local Codex configuration. Use --yes in non-interactive mode.");
-    }
-    const answer = await ce2({
-      message: "Apply this Obsidian agents setup?",
-      initialValue: false
-    });
-    if (lD2(answer) || answer !== true) {
-      writeSetupResult(scope.context, { status: "cancelled" });
-      process.exitCode = 0;
-      return;
-    }
-  }
-  const result = await applyObsidianAgentsSetup(paths, plan);
-  writeSetupResult(scope.context, { status: "configured", ...result });
-  process.exitCode = 0;
-}
-async function runStatus(args, scope) {
-  const result = await inspectObsidianAgentsStatus({
-    paths: createDataPaths(args),
-    vaultPath: getStringArg(args.vault)
-  });
-  if (scope.context.json) {
-    writeJsonValue(processOutput, {
-      ok: true,
-      command: "obsidian agents status",
-      result
-    });
-  } else {
-    const color = process.stdout.isTTY === true && process.env.NO_COLOR === undefined && import_picocolors6.default.isColorSupported;
-    for (const line of formatObsidianAgentsStatus(result, {
-      columns: process.stdout.columns,
-      color
-    })) {
-      writeHumanStatus(scope.context, processOutput, line);
-    }
-  }
-  process.exitCode = 0;
-}
-async function collectSetupInput(args, config, interactive) {
-  const suppliedVault = getStringArg(args.vault);
-  const suppliedSource = getStringArg(args.sourcePath);
-  if (!interactive && !suppliedVault) {
-    throw createCliError("missing_required_argument", "Setup requires --vault in non-interactive mode.");
-  }
-  const chosenVault = suppliedVault ?? await promptString("Obsidian vault path", undefined, (value) => value.trim() ? undefined : "A vault path is required.");
-  if (!chosenVault)
-    return;
-  const vaultPath = await canonicalVaultPath(chosenVault);
-  const current = config ? selectObsidianAgentsProfile(config, vaultPath) : undefined;
-  if (current && interactive && !suppliedSource) {
-    writeHumanStatus({
-      json: false,
-      quiet: args.quiet === true,
-      isTty: true,
-      interactive: true
-    }, processOutput, `Vault: ${current.vaultPath}
-Source: ${current.sourcePath}
-Link: ${current.agentsPath}`);
-    const choice = await le2({
-      message: "This vault is already configured.",
-      options: [
-        { value: "keep", label: "Keep current configuration" },
-        { value: "edit", label: "Change visible source" }
-      ],
-      initialValue: "keep"
-    });
-    if (lD2(choice))
-      return;
-    if (choice === "keep")
-      return current;
-  }
-  const sourcePath = suppliedSource ?? (interactive ? await promptString("Visible Agents source path", current?.sourcePath ?? join23(vaultPath, "Agents"), (value) => value.trim() ? undefined : "A source path is required.") : current?.sourcePath ?? join23(vaultPath, "Agents"));
-  if (!sourcePath)
-    return;
-  return canonicalizeObsidianAgentsProfile({
-    vaultPath: chosenVault,
-    sourcePath
-  });
-}
-async function promptString(message2, initialValue, validate2) {
-  const answer = await ae({ message: message2, initialValue, validate: validate2 });
-  return lD2(answer) ? undefined : answer.trim();
-}
-function writeSetupResult(context, result) {
-  if (context.json) {
-    writeJsonValue(processOutput, {
-      ok: true,
-      command: "obsidian agents setup",
-      result
-    });
-    return;
-  }
-  if (result.status === "cancelled") {
-    writeHumanStatus(context, processOutput, "Setup cancelled.");
-    return;
-  }
-  writeHumanStatus(context, processOutput, import_picocolors6.default.green("Obsidian agents configured."));
-  const profile = result.vault;
-  if (profile) {
-    writeHumanStatus(context, processOutput, `source: ${profile.sourcePath}`);
-    writeHumanStatus(context, processOutput, `.agents: ${profile.agentsPath}`);
-    writeHumanStatus(context, processOutput, `.claude/skills: ${join23(profile.vaultPath, ".claude", "skills")}`);
-    const codexConfig = result.codexConfig;
-    if (codexConfig) {
-      writeHumanStatus(context, processOutput, `Codex config: ${codexConfig.path} (${codexConfig.created ? "created with hooks disabled" : "existing file preserved"})`);
-    }
-  }
-}
-function toObsidianCliError(error) {
-  if (error instanceof ObsidianAgentsServiceError) {
-    return createCliError(mapServiceError(error.code), error.message, error.exitCode);
-  }
-  if (error instanceof ObsidianAgentsConfigError) {
-    return createCliError("obsidian_agents_invalid_configuration", error.message);
-  }
-  if (error instanceof Error && "code" in error && "exitCode" in error) {
-    return error;
-  }
-  return createCliError("obsidian_agents_link_failed", error instanceof Error ? error.message : String(error));
-}
-function mapServiceError(code) {
-  switch (code) {
-    case "not_configured":
-      return "obsidian_agents_not_configured";
-    case "invalid_configuration":
-      return "obsidian_agents_invalid_configuration";
-    case "setup_required":
-      return "obsidian_agents_setup_required";
-    case "conflict":
-      return "obsidian_agents_conflict";
-    case "filesystem_failed":
-      return "obsidian_agents_link_failed";
-  }
-}
-var obsidianAgentsSetupCommand = defineCommand({
-  meta: {
-    name: "setup",
-    description: "Configure vault-local skill links and create missing Codex config with hooks disabled."
-  },
-  args: commonArgs,
-  async run({ args }) {
-    const typedArgs = args;
-    await runObservedObsidianSubcommand("setup", typedArgs, async (scope) => {
-      await runSetup(typedArgs, scope);
-    });
-  }
-});
-var obsidianCommand = defineCommand({
-  meta: {
-    name: "obsidian",
-    description: "Manage Obsidian-synchronized vault Skills and state."
-  },
-  subCommands: {
-    agents: defineCommand({
-      meta: {
-        name: "agents",
-        description: "Manage the vault Agents source and agent skill links."
-      },
-      subCommands: {
-        setup: obsidianAgentsSetupCommand,
-        status: defineCommand({
-          meta: {
-            name: "status",
-            description: "Show local Agents source, skill links, and Codex config health."
-          },
-          args: commonArgs,
-          async run({ args }) {
-            const typedArgs = args;
-            await runObservedObsidianSubcommand("status", typedArgs, async (scope) => {
-              await runStatus(typedArgs, scope);
-            });
-          }
-        })
-      }
-    })
-  }
-});
-
 // src/command/config.command.ts
 async function existingObsidianPath(value, key2) {
-  const path = isAbsolute9(value) ? await realpath9(value).catch(() => {
+  const path = isAbsolute8(value) ? await realpath8(value).catch(() => {
     return;
   }) : undefined;
-  const info = path ? await stat7(path).catch(() => {
+  const info = path ? await stat6(path).catch(() => {
     return;
   }) : undefined;
   if (!path || !(key2 === obsidianVaultKey ? info?.isDirectory() : info?.isFile()))
@@ -19715,8 +18743,7 @@ var registrations = [
   publicCommand("dotfiles", group("dotfiles", "Manage the local Dotfiles binding", [
     publicCommand("bind", bind)
   ]), "help"),
-  publicCommand("obsidian", group("obsidian", "Manage vault profiles", [
-    publicCommand("setup", obsidianAgentsSetupCommand),
+  publicCommand("obsidian", group("obsidian", "Manage local Obsidian MCP authentication", [
     publicCommand("auth", obsidianAuthCommand)
   ]), "help")
 ];
@@ -19731,8 +18758,8 @@ var configCommand = registerCommandGroup(defineCommand({
 }), registrations);
 
 // src/command/dotfiles.command.ts
-import { lstat as lstat9 } from "node:fs/promises";
-import { join as join27 } from "node:path";
+import { lstat as lstat8 } from "node:fs/promises";
+import { join as join25 } from "node:path";
 
 // src/infra/dotfiles/notion-http.ts
 class NotionError extends Error {
@@ -19881,17 +18908,17 @@ async function verifyNotionAccess(system, source, token) {
 // src/domain/dotfiles/environment.ts
 import {
   access as access4,
-  lstat as lstat7,
-  mkdir as mkdir13,
+  lstat as lstat6,
+  mkdir as mkdir11,
   mkdtemp as mkdtemp2,
   readFile as readFile19,
-  readlink as readlink3,
+  readlink as readlink2,
   rm as rm6,
-  symlink as symlink2,
-  writeFile as writeFile9
+  symlink,
+  writeFile as writeFile7
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname as dirname18, join as join24, resolve as resolve14 } from "node:path";
+import { dirname as dirname17, join as join22, resolve as resolve13 } from "node:path";
 var matchesVersion = (output, desired) => (output.match(/v?\d+\.\d+\.\d+(?:[+-][\w.-]+)?/g) ?? []).some((v3) => v3.replace(/^v/, "") === desired.replace(/^v/, ""));
 var expand = (path, s2) => path.replace(/^~(?=\/|\\|$)/, s2.home).replace(/^\$HOME(?=\/|\\|$)/, s2.home);
 async function healthChecks(health, system, aliases = []) {
@@ -19946,7 +18973,7 @@ async function healthChecks(health, system, aliases = []) {
         case "kubeconfig": {
           detail = check3.path;
           const path = expand(check3.path, system);
-          const st = await (system.files?.stat ?? lstat7)(path);
+          const st = await (system.files?.stat ?? lstat6)(path);
           const uid = Number((await checkedRun(system, "id", ["-u", check3.owner])).trim());
           const gid = Number((await checkedRun(system, "getent", ["group", check3.group])).split(":")[2]);
           const membership = (await checkedRun(system, "id", ["-Gn"])).trim().split(/\s+/);
@@ -20038,13 +19065,13 @@ async function available(e3, s2) {
   return false;
 }
 async function trustedInstaller(s2, url2, args, env2) {
-  const temp = await mkdtemp2(join24(tmpdir(), "chc-installer-"));
+  const temp = await mkdtemp2(join22(tmpdir(), "chc-installer-"));
   try {
     const response = await s2.fetch(url2, { signal: AbortSignal.timeout(60000) });
     if (!response.ok)
       throw new Error("Official installer download failed");
-    const path = join24(temp, "install.sh");
-    await writeFile9(path, new Uint8Array(await response.arrayBuffer()), {
+    const path = join22(temp, "install.sh");
+    await writeFile7(path, new Uint8Array(await response.arrayBuffer()), {
       mode: 384
     });
     await checkedRun(s2, args[0], args.slice(1).concat(path), {
@@ -20065,18 +19092,18 @@ async function ensureCommandAlias(e3, s2) {
     const binary = await s2.which(alias);
     if (!binary)
       continue;
-    const target = join24(s2.home, ".local/bin", primary.command);
+    const target = join22(s2.home, ".local/bin", primary.command);
     try {
-      const info = await lstat7(target);
-      if (info.isSymbolicLink() && resolve14(dirname18(target), await readlink3(target)) === resolve14(binary))
+      const info = await lstat6(target);
+      if (info.isSymbolicLink() && resolve13(dirname17(target), await readlink2(target)) === resolve13(binary))
         return;
       throw new Error(`Compatibility target already exists; preserve and review ${target}`);
     } catch (error) {
       if (error.code !== "ENOENT")
         throw error;
     }
-    await mkdir13(dirname18(target), { recursive: true });
-    await symlink2(resolve14(binary), target);
+    await mkdir11(dirname17(target), { recursive: true });
+    await symlink(resolve13(binary), target);
     return;
   }
 }
@@ -20180,7 +19207,7 @@ async function installRelease(e3, s2, present) {
   const artifact2 = release3.artifacts[arch];
   if (!artifact2)
     throw new Error(`No release for ${arch}`);
-  const temp = await mkdtemp2(join24(tmpdir(), "chc-release-"));
+  const temp = await mkdtemp2(join22(tmpdir(), "chc-release-"));
   try {
     const response = await s2.fetch(artifact2.url, {
       signal: AbortSignal.timeout(60000)
@@ -20190,8 +19217,8 @@ async function installRelease(e3, s2, present) {
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (digest(bytes) !== artifact2.sha256.toLowerCase())
       throw new Error(`Release checksum mismatch: ${e3.id}/${arch}`);
-    const archive = join24(temp, "release.tar.gz");
-    await writeFile9(archive, bytes);
+    const archive = join22(temp, "release.tar.gz");
+    await writeFile7(archive, bytes);
     if (!/^[\w.-]+$/.test(command.command))
       throw new Error("Unsafe release executable name");
     await checkedRun(s2, "tar", [
@@ -20202,8 +19229,8 @@ async function installRelease(e3, s2, present) {
       "--",
       command.command
     ]);
-    const binary = join24(temp, command.command);
-    if (!(await lstat7(binary)).isFile())
+    const binary = join22(temp, command.command);
+    if (!(await lstat6(binary)).isFile())
       throw new Error("Release executable is not a regular file");
     await checkedRun(s2, "sudo", [
       "install",
@@ -20233,7 +19260,7 @@ async function installK3s(e3, s2, present) {
   }
   for (const path of ["/var/lib/rancher/k3s", service2.config_path, kube.path]) {
     try {
-      await (s2.files?.stat ?? lstat7)(path);
+      await (s2.files?.stat ?? lstat6)(path);
       throw new Error(`Existing cluster material at ${path}; refusing fresh install`);
     } catch (error) {
       if (error.code !== "ENOENT")
@@ -20243,11 +19270,11 @@ async function installK3s(e3, s2, present) {
   const distro = s2.files ? await s2.files.readText("/etc/os-release") : await readFile19("/etc/os-release", "utf8");
   if (!/^ID=(?:"?)(ubuntu|debian)(?:"?)$/m.test(distro))
     throw new Error("Automatic k3s fresh install supports Debian/Ubuntu only");
-  const temp = await mkdtemp2(join24(tmpdir(), "chc-k3s-"));
+  const temp = await mkdtemp2(join22(tmpdir(), "chc-k3s-"));
   try {
     await checkedRun(s2, "sudo", ["groupadd", "--force", kube.group]);
-    const config = join24(temp, "config.yaml");
-    await writeFile9(config, $stringify({
+    const config = join22(temp, "config.yaml");
+    await writeFile7(config, $stringify({
       "write-kubeconfig": kube.path,
       "write-kubeconfig-mode": kube.mode,
       "write-kubeconfig-group": kube.group,
@@ -20624,12 +19651,12 @@ function candidateSnapshot(normalized, previous, existing) {
 }
 
 // src/infra/dotfiles/tooling.ts
-import { mkdir as mkdir14, mkdtemp as mkdtemp3, rm as rm7, writeFile as writeFile10 } from "node:fs/promises";
+import { mkdir as mkdir12, mkdtemp as mkdtemp3, rm as rm7, writeFile as writeFile8 } from "node:fs/promises";
 import { tmpdir as tmpdir2 } from "node:os";
-import { delimiter as delimiter2, join as join25 } from "node:path";
+import { delimiter as delimiter2, join as join23 } from "node:path";
 async function ensureDotfilesTools(system, report = () => {}) {
-  const bin = join25(system.home, ".local/bin");
-  await mkdir14(bin, { recursive: true });
+  const bin = join23(system.home, ".local/bin");
+  await mkdir12(bin, { recursive: true });
   process.env.PATH = `${bin}${delimiter2}${process.env.PATH ?? ""}`;
   const tools = [];
   for (const tool of ["chezmoi", "mise"]) {
@@ -20654,20 +19681,20 @@ async function ensureDotfilesTools(system, report = () => {}) {
       } else if (installer === "Homebrew")
         await checkedRun(system, "brew", ["install", tool]);
       else {
-        const temp = await mkdtemp3(join25(tmpdir2(), "chc-tooling-"));
+        const temp = await mkdtemp3(join23(tmpdir2(), "chc-tooling-"));
         try {
           const response = await system.fetch(tool === "chezmoi" ? "https://get.chezmoi.io" : "https://mise.run", { signal: AbortSignal.timeout(60000) });
           if (!response.ok)
             throw new Error(`Cannot download official ${tool} installer`);
-          const script = join25(temp, "install.sh");
-          await writeFile10(script, new Uint8Array(await response.arrayBuffer()), {
+          const script = join23(temp, "install.sh");
+          await writeFile8(script, new Uint8Array(await response.arrayBuffer()), {
             mode: 384
           });
           await checkedRun(system, "sh", [script, ...tool === "chezmoi" ? ["-b", bin] : []], {
             env: {
               ...process.env,
               HOME: system.home,
-              MISE_INSTALL_PATH: join25(bin, "mise")
+              MISE_INSTALL_PATH: join23(bin, "mise")
             }
           });
         } finally {
@@ -20698,9 +19725,9 @@ async function ensureDotfilesTools(system, report = () => {}) {
 }
 
 // src/infra/dotfiles/transaction.ts
-import { randomUUID as randomUUID6 } from "node:crypto";
-import { lstat as lstat8, mkdir as mkdir15, open as open2, readFile as readFile20, rename as rename7, rm as rm8 } from "node:fs/promises";
-import { join as join26 } from "node:path";
+import { randomUUID as randomUUID5 } from "node:crypto";
+import { lstat as lstat7, mkdir as mkdir13, open as open2, readFile as readFile20, rename as rename6, rm as rm8 } from "node:fs/promises";
+import { join as join24 } from "node:path";
 var allowed = [...GENERATED_FILES, MANIFEST];
 async function durableWrite(path, text2) {
   const f4 = await open2(path, "wx", 384);
@@ -20712,17 +19739,17 @@ async function durableWrite(path, text2) {
   }
 }
 async function withSourceLock(source, fn) {
-  const path = join26(source, "dotfiles/notion/.sync-lock");
-  const owner2 = JSON.stringify({ pid: process.pid, nonce: randomUUID6() });
+  const path = join24(source, "dotfiles/notion/.sync-lock");
+  const owner2 = JSON.stringify({ pid: process.pid, nonce: randomUUID5() });
   try {
-    await mkdir15(path);
+    await mkdir13(path);
   } catch (e3) {
     if (e3.code !== "EEXIST")
       throw e3;
-    const info = await lstat8(path);
+    const info = await lstat7(path);
     if (!info.isDirectory() || info.isSymbolicLink())
       throw new Error(`Unsafe source lock: ${path}`);
-    const oldOwner = await readFile20(join26(path, "owner.json"), "utf8");
+    const oldOwner = await readFile20(join24(path, "owner.json"), "utf8");
     const old = JSON.parse(oldOwner);
     let alive = true;
     try {
@@ -20733,39 +19760,39 @@ async function withSourceLock(source, fn) {
     }
     if (alive)
       throw new Error(`Notion source is busy (PID ${old.pid}). Do not remove an active writer's lock.`);
-    const claim = join26(path, "takeover");
+    const claim = join24(path, "takeover");
     try {
-      await mkdir15(claim);
+      await mkdir13(claim);
     } catch {
       throw new Error("Another process is checking a stale source lock; retry later.");
     }
-    if (await readFile20(join26(path, "owner.json"), "utf8") !== oldOwner) {
+    if (await readFile20(join24(path, "owner.json"), "utf8") !== oldOwner) {
       await rm8(claim, { recursive: true });
       throw new Error("Source lock changed during stale-lock recovery; retry later.");
     }
-    const stale = `${path}.stale-${randomUUID6()}`;
-    await rename7(path, stale);
+    const stale = `${path}.stale-${randomUUID5()}`;
+    await rename6(path, stale);
     try {
-      await mkdir15(path);
+      await mkdir13(path);
     } catch (error) {
       await rm8(stale, { recursive: true, force: true });
       throw error;
     }
     await rm8(stale, { recursive: true });
   }
-  await durableWrite(join26(path, "owner.json"), owner2);
+  await durableWrite(join24(path, "owner.json"), owner2);
   try {
     return await fn();
   } finally {
-    if (await readOptional(join26(path, "owner.json")) === owner2)
+    if (await readOptional(join24(path, "owner.json")) === owner2)
       await rm8(path, { recursive: true });
   }
 }
 async function recoverTransaction(source) {
-  const dir = join26(source, TRANSACTION);
+  const dir = join24(source, TRANSACTION);
   let info;
   try {
-    info = await lstat8(dir);
+    info = await lstat7(dir);
   } catch (e3) {
     if (e3.code === "ENOENT")
       return false;
@@ -20773,16 +19800,16 @@ async function recoverTransaction(source) {
   }
   if (!info.isDirectory() || info.isSymbolicLink())
     throw new Error(`Unsafe transaction directory: ${dir}`);
-  const j3 = JSON.parse(await readFile20(join26(dir, "journal.json"), "utf8"));
+  const j3 = JSON.parse(await readFile20(join24(dir, "journal.json"), "utf8"));
   if (j3.version !== 1 || j3.items.length !== allowed.length || j3.items.some((it, i3) => it.path !== allowed[i3] || !/^[a-f0-9]{64}$/.test(it.before) || !/^[a-f0-9]{64}$/.test(it.after)))
     throw new Error(`Invalid recovery material; inspect ${dir}`);
   const backups = {};
   for (const [i3, item] of j3.items.entries()) {
-    const old = await readFile20(join26(dir, `${i3}.before`), "utf8");
+    const old = await readFile20(join24(dir, `${i3}.before`), "utf8");
     if (digest(old) !== item.before)
       throw new Error(`Backup digest mismatch; preserve ${dir}`);
     backups[item.path] = old;
-    const current = await readOptional(join26(source, item.path));
+    const current = await readOptional(join24(source, item.path));
     if (current === undefined || ![item.before, item.after].includes(digest(current)))
       throw new Error(`Recovery conflicts with local edits to ${item.path}; preserve and inspect ${dir}`);
   }
@@ -20793,13 +19820,13 @@ async function recoverTransaction(source) {
     if (m3.files[f4] !== digest(backups[f4]))
       throw new Error(`Previous generation is invalid; inspect ${dir}`);
   for (const [i3, item] of j3.items.entries()) {
-    if ((await lstat8(join26(source, item.path))).isSymbolicLink())
+    if ((await lstat7(join24(source, item.path))).isSymbolicLink())
       throw new Error(`Recovery target is linked: ${item.path}`);
-    const target = join26(source, item.path);
-    const temp = `${target}.restore-${randomUUID6()}`;
+    const target = join24(source, item.path);
+    const temp = `${target}.restore-${randomUUID5()}`;
     await durableWrite(temp, backups[item.path]);
     try {
-      await rename7(temp, target);
+      await rename6(temp, target);
     } finally {
       await rm8(temp, { force: true });
     }
@@ -20810,32 +19837,32 @@ async function recoverTransaction(source) {
 async function publishSnapshot(source, files, baseline, fault) {
   if (Object.keys(files).sort().join() !== [...allowed].sort().join())
     throw new Error("Publication outside generated-file allowlist");
-  const dir = join26(source, TRANSACTION);
-  await mkdir15(dir, { mode: 448 });
+  const dir = join24(source, TRANSACTION);
+  await mkdir13(dir, { mode: 448 });
   const journal = { version: 1, items: [] };
   let ready = false;
   try {
     for (const [i3, path] of allowed.entries()) {
-      const before = await readFile20(join26(source, path), "utf8");
+      const before = await readFile20(join24(source, path), "utf8");
       if (before !== baseline[path])
         throw new Error(`Source changed since review: ${path}`);
-      if ((await lstat8(join26(source, path))).isSymbolicLink())
+      if ((await lstat7(join24(source, path))).isSymbolicLink())
         throw new Error(`Linked generated target: ${path}`);
-      await durableWrite(join26(dir, `${i3}.before`), before);
-      await durableWrite(join26(dir, `${i3}.after`), files[path]);
+      await durableWrite(join24(dir, `${i3}.before`), before);
+      await durableWrite(join24(dir, `${i3}.after`), files[path]);
       journal.items.push({
         path,
         before: digest(before),
         after: digest(files[path])
       });
     }
-    await durableWrite(join26(dir, "journal.json"), JSON.stringify(journal));
+    await durableWrite(join24(dir, "journal.json"), JSON.stringify(journal));
     ready = true;
     for (const [i3, path] of allowed.entries()) {
-      if (await readFile20(join26(source, path), "utf8") !== baseline[path])
+      if (await readFile20(join24(source, path), "utf8") !== baseline[path])
         throw new Error(`Concurrent source edit: ${path}`);
       fault?.(i3);
-      await rename7(join26(dir, `${i3}.after`), join26(source, path));
+      await rename6(join24(dir, `${i3}.after`), join24(source, path));
     }
     await rm8(dir, { recursive: true });
   } catch (error) {
@@ -20852,12 +19879,12 @@ async function publishSnapshot(source, files, baseline, fault) {
 }
 
 // src/command/dotfiles-output.ts
-var import_picocolors7 = __toESM(require_picocolors(), 1);
+var import_picocolors5 = __toESM(require_picocolors(), 1);
 import { stripVTControlCharacters } from "node:util";
 var defaultDeps = {
   output: processOutput,
   isOutputTty: () => process.stdout.isTTY === true,
-  isColorSupported: () => import_picocolors7.default.isColorSupported,
+  isColorSupported: () => import_picocolors5.default.isColorSupported,
   columns: () => process.stdout.columns ?? 100
 };
 var text2 = (value2) => stripVTControlCharacters(value2).replaceAll(/\p{Cc}/gu, (character) => character === `
@@ -20891,7 +19918,7 @@ function wrap(value2, columns) {
 }
 function createDotfilesRenderer(context, command, deps = defaultDeps) {
   const human = !context.json && !context.quiet;
-  const c4 = import_picocolors7.default.createColors(deps.isOutputTty() && deps.isColorSupported());
+  const c4 = import_picocolors5.default.createColors(deps.isOutputTty() && deps.isColorSupported());
   const columns = Math.max(40, Math.min(100, deps.columns?.() ?? 100));
   let started = false;
   const tone = (value2, style) => ({ success: c4.green, warning: c4.yellow, error: c4.red, muted: c4.dim })[style](value2);
@@ -21291,10 +20318,10 @@ function createDotfilesCommand(overrides = {}) {
       const targets = await managedTargets(deps.system, source, result.host);
       const existing = [];
       for (const path of targets) {
-        if (path === join27(deps.system.home, ".ssh/config"))
+        if (path === join25(deps.system.home, ".ssh/config"))
           continue;
         try {
-          await lstat9(path);
+          await lstat8(path);
           existing.push(path);
         } catch (e3) {
           if (e3.code !== "ENOENT")
@@ -21519,7 +20546,7 @@ function createDotfilesCommand(overrides = {}) {
 var dotfilesCommand = createDotfilesCommand();
 
 // src/command/run-scripts.command.ts
-var import_picocolors9 = __toESM(require_picocolors(), 1);
+var import_picocolors7 = __toESM(require_picocolors(), 1);
 
 // ../../node_modules/.pnpm/neverthrow@8.2.0/node_modules/neverthrow/dist/index.cjs.js
 var defaultErrorConfig = {
@@ -21536,11 +20563,11 @@ var createNeverThrowError = (message2, result, config = defaultErrorConfig) => {
 };
 function __awaiter(thisArg, _arguments, P5, generator) {
   function adopt(value2) {
-    return value2 instanceof P5 ? value2 : new P5(function(resolve15) {
-      resolve15(value2);
+    return value2 instanceof P5 ? value2 : new P5(function(resolve14) {
+      resolve14(value2);
     });
   }
-  return new (P5 || (P5 = Promise))(function(resolve15, reject) {
+  return new (P5 || (P5 = Promise))(function(resolve14, reject) {
     function fulfilled(value2) {
       try {
         step(generator.next(value2));
@@ -21556,7 +20583,7 @@ function __awaiter(thisArg, _arguments, P5, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve15(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve14(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -21644,14 +20671,14 @@ function __asyncValues(o3) {
   }, i3);
   function verb(n2) {
     i3[n2] = o3[n2] && function(v3) {
-      return new Promise(function(resolve15, reject) {
-        v3 = o3[n2](v3), settle(resolve15, reject, v3.done, v3.value);
+      return new Promise(function(resolve14, reject) {
+        v3 = o3[n2](v3), settle(resolve14, reject, v3.done, v3.value);
       });
     };
   }
-  function settle(resolve15, reject, d3, v3) {
+  function settle(resolve14, reject, d3, v3) {
     Promise.resolve(v3).then(function(v4) {
-      resolve15({ value: v4, done: d3 });
+      resolve14({ value: v4, done: d3 });
     }, reject);
   }
 }
@@ -21998,10 +21025,10 @@ var resolvePackage = (catalog, id) => {
 };
 
 // src/flow/run-bundled-script.ts
-import { join as join28 } from "node:path";
+import { join as join26 } from "node:path";
 import { pathToFileURL as pathToFileURL3 } from "node:url";
 function runBundledScript(pkg, args, context) {
-  const entryPath = join28(pkg.rootPath, pkg.entryRelative);
+  const entryPath = join26(pkg.rootPath, pkg.entryRelative);
   const href = pathToFileURL3(entryPath).href;
   const startedAt = Date.now();
   const diagnostics = context.diagnostics?.child({ scriptId: pkg.id });
@@ -22078,25 +21105,25 @@ function runBundledScript(pkg, args, context) {
 }
 
 // src/infra/bundled-script-catalog.ts
-var import_picocolors8 = __toESM(require_picocolors(), 1);
+var import_picocolors6 = __toESM(require_picocolors(), 1);
 
 // src/infra/bundled-scripts-root.ts
 import { existsSync as existsSync5 } from "node:fs";
-import { dirname as dirname19, join as join29 } from "node:path";
+import { dirname as dirname18, join as join27 } from "node:path";
 import { fileURLToPath as fileURLToPath3 } from "node:url";
 function getBundledScriptsRoot() {
-  const moduleDir = dirname19(fileURLToPath3(import.meta.url));
+  const moduleDir = dirname18(fileURLToPath3(import.meta.url));
   const candidates = [
-    join29(moduleDir, "scripts"),
-    join29(moduleDir, "../scripts"),
-    join29(moduleDir, "../src/scripts")
+    join27(moduleDir, "scripts"),
+    join27(moduleDir, "../scripts"),
+    join27(moduleDir, "../src/scripts")
   ];
   return candidates.find((candidate) => existsSync5(candidate)) ?? candidates[0];
 }
 
 // src/infra/discover-scripts.ts
-import { readdir as readdir4, readFile as readFile21, stat as stat8 } from "node:fs/promises";
-import { join as join30 } from "node:path";
+import { readdir as readdir4, readFile as readFile21, stat as stat7 } from "node:fs/promises";
+import { join as join28 } from "node:path";
 
 // src/domain/script-id.ts
 var KEBAB_CASE_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -22161,18 +21188,18 @@ async function scanScriptsRoot(scriptsRoot) {
   }
   const names = entries.filter((e3) => e3.isDirectory()).map((e3) => e3.name).sort((a4, b6) => a4.localeCompare(b6));
   for (const name of names) {
-    const dirPath = join30(scriptsRoot, name);
+    const dirPath = join28(scriptsRoot, name);
     const dirIdResult = validateScriptId(name);
     if (dirIdResult.isErr()) {
       pushWarning(warnings, dirPath, `skip non-kebab-case script folder: ${dirIdResult.error.message}`);
       continue;
     }
-    const manifestPath = join30(dirPath, MANIFEST_FILE);
+    const manifestPath = join28(dirPath, MANIFEST_FILE);
     let entryRelative;
     let entryStat;
     for (const candidate of ENTRY_FILES) {
       try {
-        const candidateStat = await stat8(join30(dirPath, candidate));
+        const candidateStat = await stat7(join28(dirPath, candidate));
         if (candidateStat.isFile()) {
           entryRelative = candidate;
           entryStat = candidateStat;
@@ -22182,7 +21209,7 @@ async function scanScriptsRoot(scriptsRoot) {
     }
     let manifestStat;
     try {
-      manifestStat = await stat8(manifestPath);
+      manifestStat = await stat7(manifestPath);
     } catch {
       pushWarning(warnings, dirPath, `missing ${MANIFEST_FILE} or ${ENTRY_FILES.join("/")} under script package`);
       continue;
@@ -22267,7 +21294,7 @@ function formatBundledScriptCatalog(catalog, heading = "AVAILABLE SCRIPTS") {
   } else {
     for (const row of rows2) {
       const detail = row.description ? `${row.title} — ${row.description}` : row.title;
-      lines2.push(`  ${import_picocolors8.default.cyan(row.id.padEnd(width2 + 2))}${detail}`);
+      lines2.push(`  ${import_picocolors6.default.cyan(row.id.padEnd(width2 + 2))}${detail}`);
     }
   }
   if (catalog.warnings.length > 0) {
@@ -22300,7 +21327,7 @@ async function renderBundledScriptHelpAppendix() {
 var defaultDeps2 = {
   isInteractive: () => process.stdin.isTTY === true,
   pickScriptId: async (rows2) => {
-    pe(import_picocolors9.default.cyan("▶ Script Selection"));
+    pe(import_picocolors7.default.cyan("▶ Script Selection"));
     const choice = await le2({
       message: "Choose a bundled script to run",
       options: rows2.map((o3) => ({
@@ -22396,7 +21423,7 @@ async function executeBundledScript(args, deps) {
     }
   });
   for (const warning of catalog.warnings) {
-    writeWarning(processOutput, import_picocolors9.default.yellow(`${warning.path}: ${warning.message}`));
+    writeWarning(processOutput, import_picocolors7.default.yellow(`${warning.path}: ${warning.message}`));
     diagnostics.emit({
       level: "warn",
       event: "cli.script_discovery_warning",
@@ -22597,7 +21624,7 @@ var createScriptsCommand = (deps = defaultDeps2) => {
 var scriptsCommand = createScriptsCommand();
 
 // src/command/self-update-output.ts
-var import_picocolors10 = __toESM(require_picocolors(), 1);
+var import_picocolors8 = __toESM(require_picocolors(), 1);
 var defaultDeps3 = {
   output: processOutput,
   isOutputTty: () => process.stdout.isTTY === true,
@@ -22618,7 +21645,7 @@ function identity2(value2) {
 function createSelfUpdateRenderer(context, options, deps = defaultDeps3) {
   const human = !context.json && !context.quiet;
   const interactiveOutput = human && context.isTty && deps.isOutputTty();
-  const colors2 = import_picocolors10.default.createColors(interactiveOutput);
+  const colors2 = import_picocolors8.default.createColors(interactiveOutput);
   let activeSpinner;
   let activePhase;
   let headerWritten = false;
@@ -22760,11 +21787,11 @@ function createSelfUpdateRenderer(context, options, deps = defaultDeps3) {
 }
 
 // src/command/self-update-status-output.ts
-var import_picocolors11 = __toESM(require_picocolors(), 1);
+var import_picocolors9 = __toESM(require_picocolors(), 1);
 var defaultDeps4 = {
   output: processOutput,
   isOutputTty: () => process.stdout.isTTY === true,
-  isColorSupported: () => import_picocolors11.default.isColorSupported
+  isColorSupported: () => import_picocolors9.default.isColorSupported
 };
 var statusMessageLength = 120;
 function formatCommitTime(value2) {
@@ -22779,7 +21806,7 @@ function boundStatusMessage(value2) {
 function renderCliInstallationStatus(context, status, deps = defaultDeps4) {
   if (context.json || context.quiet)
     return;
-  const colors2 = import_picocolors11.default.createColors(deps.isOutputTty() && deps.isColorSupported());
+  const colors2 = import_picocolors9.default.createColors(deps.isOutputTty() && deps.isColorSupported());
   const mode = status.mode === "local" ? colors2.magenta("● LOCAL") : colors2.blue("● REMOTE");
   const commit = colors2.yellow(status.commit ?? "unavailable");
   const commitIdentity = status.commitTime ? `${commit} ${colors2.dim(`· ${formatCommitTime(status.commitTime)}`)}` : commit;
@@ -22835,7 +21862,7 @@ var selfUpdateArgs = {
     description: "Show bounded Git and npm command details"
   }
 };
-function getStringArg2(value2) {
+function getStringArg(value2) {
   return typeof value2 === "string" && value2.trim().length > 0 ? value2.trim() : undefined;
 }
 function toUpdateCliError(error) {
@@ -22867,9 +21894,9 @@ function createUpdateCommand(route) {
     args: selfUpdateArgs,
     async run({ args }) {
       await runObservedCliCommand(args, route.diagnostic, async ({ context, fail }) => {
-        const repo = getStringArg2(args.repo);
-        const ref = getStringArg2(args.ref);
-        const installDir = getStringArg2(args["install-dir"]);
+        const repo = getStringArg(args.repo);
+        const ref = getStringArg(args.ref);
+        const installDir = getStringArg(args["install-dir"]);
         const renderer = createSelfUpdateRenderer(context, {
           verbose: args.verbose === true
         });
@@ -22952,11 +21979,11 @@ function createStatusCommand(route) {
       await runObservedCliCommand(args, route.diagnostic, async ({ context, fail }) => {
         try {
           const status = await getCliInstallationStatus({
-            repo: getStringArg2(args.repo),
-            ref: getStringArg2(args.ref),
-            installDir: getStringArg2(args["install-dir"])
+            repo: getStringArg(args.repo),
+            ref: getStringArg(args.ref),
+            installDir: getStringArg(args["install-dir"])
           });
-          const showInventory = route.inventory !== undefined && !getStringArg2(args.repo) && !getStringArg2(args.ref) && !getStringArg2(args["install-dir"]);
+          const showInventory = route.inventory !== undefined && !getStringArg(args.repo) && !getStringArg(args.ref) && !getStringArg(args["install-dir"]);
           let inventory;
           let inventoryWarning;
           if (showInventory) {
@@ -23014,22 +22041,22 @@ var sourceUpdateCommand = createUpdateCommand({
 });
 
 // src/command/source.command.ts
-var import_picocolors13 = __toESM(require_picocolors(), 1);
+var import_picocolors11 = __toESM(require_picocolors(), 1);
 
 // src/domain/cli-source-manager.ts
 import { spawn as spawn3 } from "node:child_process";
-import { randomUUID as randomUUID7 } from "node:crypto";
+import { randomUUID as randomUUID6 } from "node:crypto";
 import { existsSync as existsSync6, readFileSync as readFileSync3 } from "node:fs";
 import {
-  mkdir as mkdir16,
+  mkdir as mkdir14,
   readFile as readFile22,
-  realpath as realpath10,
-  rename as rename8,
+  realpath as realpath9,
+  rename as rename7,
   rm as rm9,
-  writeFile as writeFile11
+  writeFile as writeFile9
 } from "node:fs/promises";
 import { homedir as homedir10 } from "node:os";
-import { dirname as dirname20, isAbsolute as isAbsolute10, join as join31, resolve as resolve15 } from "node:path";
+import { dirname as dirname19, isAbsolute as isAbsolute9, join as join29, resolve as resolve14 } from "node:path";
 var sourceRegistryVersion = 1;
 var sourceSwitchWaitMs = 2000;
 var sourceSwitchPollMs = 50;
@@ -23084,11 +22111,11 @@ var defaultDeps5 = {
     if (result.code !== 0 || result.stdout.trim().length === 0) {
       return;
     }
-    const packagePath = join31(result.stdout.trim(), "cthutool");
+    const packagePath = join29(result.stdout.trim(), "cthutool");
     if (!existsSync6(packagePath)) {
       return;
     }
-    return realpath10(packagePath);
+    return realpath9(packagePath);
   },
   async bootstrapManaged(target) {
     await runSelfUpdate({ installDir: target });
@@ -23098,10 +22125,10 @@ function createCliSourceManagerDeps(overrides = {}) {
   return { ...defaultDeps5, ...overrides };
 }
 function getCliSourceRegistryPath(home = homedir10()) {
-  return join31(home, ".cthutool", "cli", "source-registry.json");
+  return join29(home, ".cthutool", "cli", "source-registry.json");
 }
 function getCliSourceSwitchLockPath(home = homedir10()) {
-  return join31(home, ".cthutool", "locks", "cli-source-switch.lock");
+  return join29(home, ".cthutool", "locks", "cli-source-switch.lock");
 }
 function parseGitWorktreeList(value2) {
   const records = [];
@@ -23155,7 +22182,7 @@ function parseGitWorktreeList(value2) {
 }
 async function discoverCliSources(deps = createCliSourceManagerDeps()) {
   const runtimeRoot = await canonicalExistingPath(deps.runtimeRoot());
-  const managedRoot = await canonicalPath2(getDefaultSelfUpdateInstallDir(deps.home()));
+  const managedRoot = await canonicalPath(getDefaultSelfUpdateInstallDir(deps.home()));
   const warnings = [];
   const candidates = [];
   const registryResult = await readSourceRegistry(deps.home());
@@ -23215,7 +22242,7 @@ async function discoverCliSources(deps = createCliSourceManagerDeps()) {
 }
 async function registerCliSource(path, deps = createCliSourceManagerDeps()) {
   const checkout = await resolveDevelopmentCheckout(path, deps);
-  const managedRoot = await canonicalPath2(getDefaultSelfUpdateInstallDir(deps.home()));
+  const managedRoot = await canonicalPath(getDefaultSelfUpdateInstallDir(deps.home()));
   if (sameSourcePath(checkout.mainRoot, managedRoot)) {
     throw new CliSourceError({
       code: "source_invalid",
@@ -23315,8 +22342,8 @@ async function resolveCliSourceSelector(rawSelector, inventory, deps) {
   const discovered = inventory.candidates.find((candidate) => candidate.id === selector);
   if (discovered)
     return discovered;
-  const explicitPath = resolve15(deps.cwd(), selector);
-  if (existsSync6(explicitPath) || isAbsolute10(selector)) {
+  const explicitPath = resolve14(deps.cwd(), selector);
+  if (existsSync6(explicitPath) || isAbsolute9(selector)) {
     return candidateFromExplicitPath(explicitPath, inventory.active.path, deps);
   }
   throw new CliSourceError({
@@ -23326,7 +22353,7 @@ async function resolveCliSourceSelector(rawSelector, inventory, deps) {
   });
 }
 async function candidateFromExplicitPath(path, runtimeRoot, deps) {
-  const managedRoot = await canonicalPath2(getDefaultSelfUpdateInstallDir(deps.home()));
+  const managedRoot = await canonicalPath(getDefaultSelfUpdateInstallDir(deps.home()));
   const checkout = await resolveDevelopmentCheckout(path, deps);
   const record2 = checkout.worktrees.find((item) => sameSourcePath(item.path, checkout.root));
   if (!record2) {
@@ -23341,7 +22368,7 @@ async function candidateFromExplicitPath(path, runtimeRoot, deps) {
   return inspectWorktreeCandidate(record2, sameSourcePath(checkout.root, checkout.mainRoot) ? "main" : "worktree", checkout.mainRoot, runtimeRoot, deps);
 }
 async function resolveDevelopmentCheckout(path, deps) {
-  const requested = resolve15(path);
+  const requested = resolve14(path);
   const rootResult = await deps.runGit(requested, [
     "rev-parse",
     "--show-toplevel"
@@ -23367,7 +22394,7 @@ async function resolveDevelopmentCheckout(path, deps) {
     });
   }
   const rawCommonDir = commonResult.stdout.trim();
-  const commonDir = await canonicalExistingPath(isAbsolute10(rawCommonDir) ? rawCommonDir : resolve15(root, rawCommonDir));
+  const commonDir = await canonicalExistingPath(isAbsolute9(rawCommonDir) ? rawCommonDir : resolve14(root, rawCommonDir));
   const listResult = await deps.runGit(root, [
     "worktree",
     "list",
@@ -23389,7 +22416,7 @@ async function resolveDevelopmentCheckout(path, deps) {
   }
   const worktrees = await Promise.all(parsed.map(async (record2) => ({
     ...record2,
-    path: existsSync6(record2.path) ? await canonicalExistingPath(record2.path) : resolve15(record2.path)
+    path: existsSync6(record2.path) ? await canonicalExistingPath(record2.path) : resolve14(record2.path)
   })));
   const mainRoot = worktrees[0]?.path;
   if (!mainRoot) {
@@ -23410,7 +22437,7 @@ async function tryResolveDevelopmentCheckout(path, deps) {
 async function inspectWorktreeCandidate(record2, kind2, mainRoot, runtimeRoot, deps) {
   const path = record2.path;
   const active = sameSourcePath(path, runtimeRoot);
-  const bundlePresent = existsSync6(join31(path, committedCliBundlePath));
+  const bundlePresent = existsSync6(join29(path, committedCliBundlePath));
   const packageValid = isCthuToolPackage(path);
   const exists = existsSync6(path);
   const available2 = exists && packageValid && bundlePresent && !record2.prunable;
@@ -23449,7 +22476,7 @@ async function inspectWorktreeCandidate(record2, kind2, mainRoot, runtimeRoot, d
 }
 async function inspectManagedCandidate(path, runtimeRoot, deps) {
   const active = sameSourcePath(path, runtimeRoot);
-  const bundlePresent = existsSync6(join31(path, committedCliBundlePath));
+  const bundlePresent = existsSync6(join29(path, committedCliBundlePath));
   if (!existsSync6(path)) {
     return unavailableCandidate({
       id: "remote",
@@ -23496,11 +22523,11 @@ async function inspectManagedCandidate(path, runtimeRoot, deps) {
     locked: record2?.locked,
     prunable: record2?.prunable,
     [cliManagedSourceState]: bundlePresent ? "ready" : "invalid",
-    reason: bundlePresent ? undefined : `Missing committed CLI bundle: ${join31(path, committedCliBundlePath)}`
+    reason: bundlePresent ? undefined : `Missing committed CLI bundle: ${join29(path, committedCliBundlePath)}`
   };
 }
 async function inspectFallbackRuntimeCandidate(path, deps) {
-  const bundlePresent = existsSync6(join31(path, committedCliBundlePath));
+  const bundlePresent = existsSync6(join29(path, committedCliBundlePath));
   const status = await deps.runGit(path, [
     "status",
     "--porcelain",
@@ -23515,7 +22542,7 @@ async function inspectFallbackRuntimeCandidate(path, deps) {
     available: isCthuToolPackage(path) && bundlePresent,
     bundlePresent,
     dirty: status.code === 0 ? status.stdout.trim().length > 0 : undefined,
-    reason: bundlePresent ? "The running source is not part of a discoverable Git worktree topology." : `Missing committed CLI bundle: ${join31(path, committedCliBundlePath)}`
+    reason: bundlePresent ? "The running source is not part of a discoverable Git worktree topology." : `Missing committed CLI bundle: ${join29(path, committedCliBundlePath)}`
   };
 }
 function unavailableCandidate(input) {
@@ -23583,11 +22610,11 @@ async function assertGlobalTarget(target, deps) {
 }
 async function withSourceSwitchLock(deps, run) {
   const lockPath = getCliSourceSwitchLockPath(deps.home());
-  await mkdir16(dirname20(lockPath), { mode: 448, recursive: true });
+  await mkdir14(dirname19(lockPath), { mode: 448, recursive: true });
   const deadline = deps.now() + sourceSwitchWaitMs;
   while (true) {
     try {
-      await mkdir16(lockPath, { mode: 448 });
+      await mkdir14(lockPath, { mode: 448 });
       break;
     } catch (error) {
       if (!isNodeError(error, "EEXIST"))
@@ -23614,7 +22641,7 @@ async function readSourceRegistry(home) {
     return {};
   try {
     const value2 = JSON.parse(await readFile22(path, "utf8"));
-    if (value2.version !== sourceRegistryVersion || typeof value2.mainRoot !== "string" || !isAbsolute10(value2.mainRoot) || typeof value2.commonDir !== "string" || !isAbsolute10(value2.commonDir)) {
+    if (value2.version !== sourceRegistryVersion || typeof value2.mainRoot !== "string" || !isAbsolute9(value2.mainRoot) || typeof value2.commonDir !== "string" || !isAbsolute9(value2.commonDir)) {
       throw new Error("unsupported or invalid registry fields");
     }
     return {
@@ -23632,14 +22659,14 @@ async function readSourceRegistry(home) {
 }
 async function writeSourceRegistry(registry, home) {
   const path = getCliSourceRegistryPath(home);
-  const temporary = `${path}.${process.pid}.${randomUUID7()}.tmp`;
-  await mkdir16(dirname20(path), { mode: 448, recursive: true });
+  const temporary = `${path}.${process.pid}.${randomUUID6()}.tmp`;
+  await mkdir14(dirname19(path), { mode: 448, recursive: true });
   try {
-    await writeFile11(temporary, `${JSON.stringify(registry, null, 2)}
+    await writeFile9(temporary, `${JSON.stringify(registry, null, 2)}
 `, {
       mode: 384
     });
-    await rename8(temporary, path);
+    await rename7(temporary, path);
   } finally {
     await rm9(temporary, { force: true });
   }
@@ -23654,17 +22681,17 @@ function assertCthuToolPackage(path) {
 }
 function isCthuToolPackage(path) {
   try {
-    const pkg = JSON.parse(readFileSync3(join31(path, "package.json"), "utf8"));
+    const pkg = JSON.parse(readFileSync3(join29(path, "package.json"), "utf8"));
     return pkg.name === "cthutool";
   } catch {
     return false;
   }
 }
 async function canonicalExistingPath(path) {
-  return realpath10(resolve15(path));
+  return realpath9(resolve14(path));
 }
-async function canonicalPath2(path) {
-  return existsSync6(path) ? canonicalExistingPath(path) : resolve15(path);
+async function canonicalPath(path) {
+  return existsSync6(path) ? canonicalExistingPath(path) : resolve14(path);
 }
 function deduplicateCandidates(candidates) {
   const seen = new Set;
@@ -23720,7 +22747,7 @@ function runProcess(command, args) {
 }
 
 // src/command/source-presentation.ts
-import { isAbsolute as isAbsolute11, relative as relative8, resolve as resolve16, sep as sep8 } from "node:path";
+import { isAbsolute as isAbsolute10, relative as relative7, resolve as resolve15, sep as sep7 } from "node:path";
 function presentCliSourceCandidate(candidate, home) {
   const managedState = getCliManagedSourceState(candidate);
   const state = candidate.active ? "active" : managedState === "absent" ? "not installed" : candidate.available ? "ready" : "unavailable";
@@ -23748,26 +22775,26 @@ function actionableCliSourceCandidates(candidates, home) {
   return candidates.filter((candidate) => presentCliSourceCandidate(candidate, home).actionable);
 }
 function abbreviateHomePath(path, home) {
-  const resolvedHome = resolve16(home);
-  const resolvedPath = resolve16(path);
-  const relativePath = relative8(resolvedHome, resolvedPath);
+  const resolvedHome = resolve15(home);
+  const resolvedPath = resolve15(path);
+  const relativePath = relative7(resolvedHome, resolvedPath);
   if (relativePath === "")
     return "~";
-  if (relativePath.startsWith(`..${sep8}`) || relativePath === "..")
+  if (relativePath.startsWith(`..${sep7}`) || relativePath === "..")
     return path;
-  if (isAbsolute11(relativePath))
+  if (isAbsolute10(relativePath))
     return path;
-  return `~${sep8}${relativePath}`;
+  return `~${sep7}${relativePath}`;
 }
 
 // src/command/source-status-output.ts
-var import_picocolors12 = __toESM(require_picocolors(), 1);
+var import_picocolors10 = __toESM(require_picocolors(), 1);
 import { homedir as homedir11 } from "node:os";
 var defaultDeps6 = {
   output: processOutput,
   home: homedir11,
   isOutputTty: () => process.stdout.isTTY === true,
-  isColorSupported: () => import_picocolors12.default.isColorSupported
+  isColorSupported: () => import_picocolors10.default.isColorSupported
 };
 function formatCommitTime2(value2) {
   const match = value2.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})(Z|[+-]\d{2}:\d{2})$/);
@@ -23780,7 +22807,7 @@ function boundMessage(value2) {
 function renderSourceStatus(context, status, inventory, explicit, deps = defaultDeps6) {
   if (context.json || context.quiet)
     return;
-  const colors2 = import_picocolors12.default.createColors(deps.isOutputTty() && deps.isColorSupported());
+  const colors2 = import_picocolors10.default.createColors(deps.isOutputTty() && deps.isColorSupported());
   const home = deps.home();
   const mode = status.mode === "local" ? colors2.magenta("LOCAL") : colors2.blue("REMOTE");
   const sourceKind = status.sourceKind.toUpperCase();
@@ -23863,25 +22890,25 @@ var useArgs = {
     required: false
   }
 };
-function getStringArg3(value2) {
+function getStringArg2(value2) {
   return typeof value2 === "string" && value2.trim().length > 0 ? value2.trim() : undefined;
 }
 function writeSourceCandidate(candidate, home) {
   const presentation = presentCliSourceCandidate(candidate, home);
-  const marker = presentation.state === "active" ? import_picocolors13.default.green("●") : presentation.state === "ready" ? "○" : presentation.state === "not installed" ? "◌" : import_picocolors13.default.yellow("×");
+  const marker = presentation.state === "active" ? import_picocolors11.default.green("●") : presentation.state === "ready" ? "○" : presentation.state === "not installed" ? "◌" : import_picocolors11.default.yellow("×");
   processOutput.stdout.write(`${marker} ${presentation.selector.padEnd(23)} ${sourcePresentationDescription(presentation)}
 `);
   processOutput.stdout.write(`  ${presentation.displayPath}
 `);
   if (presentation.hint) {
-    processOutput.stdout.write(`  ${import_picocolors13.default.yellow(presentation.hint)}
+    processOutput.stdout.write(`  ${import_picocolors11.default.yellow(presentation.hint)}
 `);
   }
 }
 function writeSourceInventory(context, inventory, home) {
   if (context.quiet)
     return;
-  writeHumanStatus(context, processOutput, import_picocolors13.default.cyan("CthuTool sources"));
+  writeHumanStatus(context, processOutput, import_picocolors11.default.cyan("CthuTool sources"));
   processOutput.stdout.write(`
 `);
   for (const candidate of inventory.candidates) {
@@ -23890,7 +22917,7 @@ function writeSourceInventory(context, inventory, home) {
 `);
   }
   for (const warning of inventory.warnings) {
-    writeWarning(processOutput, import_picocolors13.default.yellow(warning));
+    writeWarning(processOutput, import_picocolors11.default.yellow(warning));
   }
 }
 function toCliSourceError(error) {
@@ -23957,7 +22984,7 @@ function createSourceUseCommand(deps) {
           failSourceCommand(scope, createCliError("invalid_option", "Unknown option: --bootstrap. Select remote directly; use `chc source update` to update an existing managed checkout."), { phase: "validation" });
           return;
         }
-        let selector = getStringArg3(args.selector);
+        let selector = getStringArg2(args.selector);
         if (!selector) {
           if (!scope.context.interactive || scope.context.json) {
             failSourceCommand(scope, createCliError("missing_required_argument", "source selector is required in non-interactive mode (use: chc source use <selector>)"), { phase: "selection" });
@@ -23985,10 +23012,10 @@ function createSourceUseCommand(deps) {
             });
           } else {
             const verb = result.status === "already_active" ? "Already using" : result.status === "bootstrapped" ? "Bootstrapped and switched to" : "Switched to";
-            writeHumanStatus(scope.context, processOutput, `${import_picocolors13.default.green("✓")} ${verb} ${result.selected.id}`);
+            writeHumanStatus(scope.context, processOutput, `${import_picocolors11.default.green("✓")} ${verb} ${result.selected.id}`);
             writeHumanStatus(scope.context, processOutput, `  ${result.selected.path}`);
             if (result.selected.kind === "worktree") {
-              writeHumanStatus(scope.context, processOutput, import_picocolors13.default.yellow("  Switch away before deleting this worktree; otherwise restore chc with the public remote installer."));
+              writeHumanStatus(scope.context, processOutput, import_picocolors11.default.yellow("  Switch away before deleting this worktree; otherwise restore chc with the public remote installer."));
             }
           }
           process.exitCode = 0;
@@ -24014,7 +23041,7 @@ function createSourceCommand(overrides = {}) {
         output: processOutput,
         home: deps.manager.home,
         isOutputTty: () => process.stdout.isTTY === true,
-        isColorSupported: () => import_picocolors13.default.isColorSupported
+        isColorSupported: () => import_picocolors11.default.isColorSupported
       })
     }
   });
@@ -24072,12 +23099,6 @@ var rootCommandRegistrations = [
   {
     name: "ai-toolkit",
     command: createAiToolkitCommand(),
-    visibility: "public",
-    bareBehavior: "help"
-  },
-  {
-    name: "obsidian",
-    command: obsidianCommand,
     visibility: "public",
     bareBehavior: "help"
   },
@@ -24154,7 +23175,7 @@ function normalizeCommandRows(value2, hiddenCommands) {
     }
     const width2 = Math.max(...visibleRows.map((row) => row.name.length));
     for (const row of visibleRows) {
-      normalized.push(`  ${import_picocolors14.default.bold(import_picocolors14.default.cyan(row.name.padEnd(width2 + 2)))}${row.description}`);
+      normalized.push(`  ${import_picocolors12.default.bold(import_picocolors12.default.cyan(row.name.padEnd(width2 + 2)))}${row.description}`);
     }
     pendingRows = [];
   };

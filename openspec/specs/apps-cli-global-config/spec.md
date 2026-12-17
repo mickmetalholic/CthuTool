@@ -8,13 +8,13 @@ Let local CHC users discover supported settings, inspect the value and source cu
 
 ### Requirement: Global configuration lists effective settings
 
-The CLI SHALL expose `chc config` and `chc config list [namespace]` as read-only configuration views. The default human view SHALL present a table with the configuration key, effective value, and source, including registered keys with unset values. The inventory SHALL cover the Dotfiles source and host, configured Obsidian vaults and source paths, the selected Obsidian vault, the Anki MCP URL, and Obsidian local MCP settings and credential status. The CLI SHALL provide `chc config get <key>` and support the shared single-result JSON contract for reads. The active CLI source, Shell completion profile state, Notion credentials, legacy Codex plugin sources, and Toolkit install receipts SHALL stay outside this inventory.
+The CLI SHALL expose `chc config` and `chc config list [namespace]` as read-only configuration views. The default human view SHALL present a table with the configuration key, effective value, and source, including registered keys with unset values. The inventory SHALL cover the Dotfiles source and host, the selected Obsidian Vault, the Anki MCP URL, and Obsidian local MCP settings and credential status. The CLI SHALL provide `chc config get <key>` and support the shared single-result JSON contract for reads. The active CLI source, Shell completion profile state, Notion credentials, legacy Codex plugin sources, and Toolkit install receipts SHALL stay outside this inventory.
 
 #### Scenario: Viewing settings with mixed sources
 
 - **WHEN** a user runs `chc config` from any working directory
 - **THEN** CHC shows all registered keys with the effective value and source, identifies unset or unavailable entries, and offers the update command when a value needs setup
-- **AND** long values and multiple Obsidian vault bindings are readable without losing any values
+- **AND** long values are readable without losing any content
 - **AND** the command does not install tools, contact a remote service, or modify configuration
 
 #### Scenario: Reading a namespace or key
@@ -29,13 +29,19 @@ The CLI SHALL expose `chc config` and `chc config list [namespace]` as read-only
 
 ### Requirement: Global configuration reuses existing update workflows
 
-The CLI SHALL expose Dotfiles binding, Obsidian setup, and Obsidian MCP authentication through the `chc config` command. The `chc source` command group SHALL continue to own CLI source selection and inspection. Existing settings SHALL continue to use their current authoritative storage, validation, and update workflows. The generic `set` and `unset` commands SHALL accept only supported keys and validated values. Operations requiring subsystem workflows SHALL identify the appropriate command.
+The CLI SHALL expose Dotfiles binding, Obsidian Vault selection, and Obsidian MCP authentication through the `chc config` command. The `chc source` command group SHALL continue to own CLI source selection and inspection. Existing settings SHALL continue to use their current authoritative storage, validation, and update workflows. The generic `set` and `unset` commands SHALL accept only supported keys and validated values. Operations requiring subsystem workflows SHALL identify the appropriate command.
 
 #### Scenario: Updating an existing subsystem setting
 
 - **WHEN** a user changes a supported setting through `chc config` or its existing subsystem command
 - **THEN** the corresponding subsystem and the configuration table observe the same value
 - **AND** the change is applied through the existing persistence and validation rules, without a second copy of the setting
+
+#### Scenario: Selecting a Vault from legacy configuration
+
+- **WHEN** no explicit `obsidian.vault` is saved and a legacy version 2 or 3 profile file contains exactly one distinct Vault
+- **THEN** CHC uses that Vault as the default and leaves the profile file intact
+- **AND** the user can select an explicit Vault with `chc config set obsidian.vault <path>`
 
 #### Scenario: Attempting an unsupported scalar update
 

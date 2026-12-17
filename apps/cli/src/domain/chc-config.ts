@@ -24,7 +24,6 @@ const dotfilesBind = 'chc config dotfiles bind --source <checkout> --host <id>';
 export const configHints = {
   'dotfiles.source': dotfilesBind,
   'dotfiles.host': dotfilesBind,
-  'obsidian.vaults': 'chc config obsidian setup --vault <path>',
   [obsidianVaultKey]: `chc config set ${obsidianVaultKey} <path>`,
   [ankiUrlKey]: ankiUrlSetup,
   [obsidianUrlKey]: `chc config set ${obsidianUrlKey} <url>`,
@@ -34,8 +33,7 @@ export const configHints = {
 export type ConfigKey = keyof typeof configHints;
 export const configKeys = Object.keys(configHints) as ConfigKey[];
 
-type VaultConfig = { vaultPath: string; sourcePath: string };
-type ConfigValue = string | boolean | readonly VaultConfig[];
+type ConfigValue = string | boolean;
 type ConfigState = {
   value: ConfigValue | null;
   source: 'Saved' | 'Default' | 'System' | 'Unset' | 'Unavailable';
@@ -96,24 +94,6 @@ export async function readChcConfig(
             ? saved(binding.source, binding.configFile)
             : { value: installedSource(), source: 'Default' },
           'dotfiles.host': saved(binding.host, binding.configFile),
-        };
-      },
-    },
-    {
-      keys: ['obsidian.vaults'],
-      async read() {
-        const paths = createObsidianAgentsDataPaths({ homeRoot: home });
-        const state = await readObsidianAgentsConfig(paths);
-        return {
-          'obsidian.vaults': saved(
-            state?.vaults.length
-              ? state.vaults.map(({ vaultPath, sourcePath }) => ({
-                  vaultPath,
-                  sourcePath,
-                }))
-              : undefined,
-            paths.configPath,
-          ),
         };
       },
     },

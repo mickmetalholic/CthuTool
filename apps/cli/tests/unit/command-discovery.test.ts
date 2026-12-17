@@ -61,7 +61,6 @@ describe('command discovery registry', () => {
       'ai-toolkit',
       'completion',
       'dotfiles',
-      'obsidian',
       'scripts',
       'source',
     ]);

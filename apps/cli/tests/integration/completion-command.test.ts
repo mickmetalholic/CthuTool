@@ -144,7 +144,6 @@ describe('shell completion command', () => {
       'completion',
       'config',
       'dotfiles',
-      'obsidian',
       'scripts',
       'source',
     ]);
@@ -156,12 +155,12 @@ describe('shell completion command', () => {
       [],
     );
     expect(lines((await runCli(['__complete', 'codex', ''])).out)).toEqual([]);
-    expect(lines((await runCli(['__complete', 'obsidian', ''])).out)).toEqual([
-      'agents',
-    ]);
+    expect(lines((await runCli(['__complete', 'obsidian', ''])).out)).toEqual(
+      [],
+    );
     expect(
-      lines((await runCli(['__complete', 'obsidian', 'agents', ''])).out),
-    ).toEqual(['setup', 'status']);
+      lines((await runCli(['__complete', 'config', 'obsidian', ''])).out),
+    ).toEqual(['auth']);
     expect(
       lines(
         (

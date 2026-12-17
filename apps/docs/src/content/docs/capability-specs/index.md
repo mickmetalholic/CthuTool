@@ -46,7 +46,6 @@ The list between the markers is checked by `pnpm --filter @cthutool/docs check:o
 - `apps-cli-global-config`
 - `apps-cli-machine-bootstrap`
 - `apps-cli-observability`
-- `apps-cli-obsidian-agents-link`
 - `apps-cli-self-installation`
 - `apps-cli-shell-completion`
 - `apps-cli-source-switching`

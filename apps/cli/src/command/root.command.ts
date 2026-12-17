@@ -12,7 +12,6 @@ import {
 } from './completion.command';
 import { configCommand } from './config.command';
 import { dotfilesCommand } from './dotfiles.command';
-import { obsidianCommand } from './obsidian.command';
 import { normalizeScriptsArgs, scriptsCommand } from './run-scripts.command';
 import {
   statusCommand,
@@ -39,12 +38,6 @@ const rootCommandRegistrations: readonly CliCommandRegistration[] = [
   {
     name: 'ai-toolkit',
     command: createAiToolkitCommand(),
-    visibility: 'public',
-    bareBehavior: 'help',
-  },
-  {
-    name: 'obsidian',
-    command: obsidianCommand,
     visibility: 'public',
     bareBehavior: 'help',
   },

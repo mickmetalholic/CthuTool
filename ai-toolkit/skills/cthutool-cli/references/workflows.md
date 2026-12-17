@@ -72,20 +72,13 @@ help before execution, particularly on older installations.
 - A checkout must have its built runtime bundle. Switch away before removing
   an active worktree. Do not silently select a different source if it is missing.
 
-## Obsidian vault links
+## Obsidian MCP
 
-- Inspect all configured vaults with `chc obsidian agents status --json`, or
-  select one with `--vault "<path>"`. Read `result.summary`, `result.vaults`,
-  each vault's `healthy`, and `issues`. An unconfigured vault can be reported
-  successfully with `configured: false`.
-- For authorized setup, specify `--vault "<path>" --yes --no-interactive`.
-  The visible source defaults to `<vault>/Agents`; use the live `--sourcePath`
-  option only when another visible source was chosen.
-- Setup links `<vault>/.agents` to the visible source and
-  `<vault>/.claude/skills` to its `skills` directory. Verify both with status.
-  Obsidian Sync transports source content; CLI status does not prove remote sync.
-- Occupied real directories are conflicts. Report exact paths and a relocation
-  decision; do not merge, move, or remove their contents as a link repair shortcut.
+- Inspect the selected Vault with `chc config get obsidian.vault`. To select
+  an existing Vault, use `chc config set obsidian.vault "<absolute path>"`.
+- Run `chc config obsidian auth local` in a terminal to enter the Local REST API
+  key. Use `chc config list mcp` to check the connection settings and credential
+  status.
 
 ## Bundled scripts and CBZ conversion
 

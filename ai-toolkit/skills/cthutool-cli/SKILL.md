@@ -1,6 +1,6 @@
 ---
 name: cthutool-cli
-description: Operate and troubleshoot the CthuTool chc CLI for settings, Dotfiles, AI Toolkit distribution, source, Obsidian, scripts, and completion. Use when the user wants CLI operation, not changes to the CLI implementation.
+description: Operate and troubleshoot the CthuTool chc CLI for settings (including local Obsidian MCP), Dotfiles, AI Toolkit distribution, source, scripts, and completion. Use when the user wants CLI operation, not changes to the CLI implementation.
 ---
 
 # CthuTool CLI
@@ -23,7 +23,7 @@ installation. Install or switch sources only when that repair is authorized.
 | Bind a host, check software, manage home files, or publish a Notion plan snapshot | `chc dotfiles` |
 | Preview, distribute, or inspect Cthu AI Toolkit releases | `chc ai-toolkit` |
 | Inspect, switch, or update the CLI source | `chc source` |
-| Configure/check a vault's agent skill links | `chc obsidian agents` |
+| Select a Vault or authenticate to local Obsidian MCP | `chc config` |
 | Discover/run a bundled script or convert comics | `chc scripts` |
 | Generate or manage PowerShell/zsh completion | `chc completion` |
 

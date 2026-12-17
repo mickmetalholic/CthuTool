@@ -44,7 +44,6 @@ import {
   registerPositionalCandidates,
 } from './command-discovery';
 import { formatConfigTable } from './config-output';
-import { obsidianAgentsSetupCommand } from './obsidian.command';
 
 async function existingObsidianPath(
   value: string,
@@ -390,8 +389,7 @@ const registrations = [
   ),
   publicCommand(
     'obsidian',
-    group('obsidian', 'Manage vault profiles', [
-      publicCommand('setup', obsidianAgentsSetupCommand),
+    group('obsidian', 'Manage local Obsidian MCP authentication', [
       publicCommand('auth', obsidianAuthCommand),
     ]),
     'help',

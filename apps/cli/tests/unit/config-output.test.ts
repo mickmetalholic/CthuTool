@@ -20,13 +20,10 @@ const entries: ConfigEntry[] = [
     configure: bindingHint,
   },
   {
-    key: 'obsidian.vaults',
-    value: [
-      { vaultPath: 'C:\\工作笔记', sourcePath: 'C:\\工作笔记\\Agents' },
-      { vaultPath: 'C:\\Second vault', sourcePath: 'C:\\Second vault\\Agents' },
-    ],
+    key: 'obsidian.vault',
+    value: 'C:\\Second vault',
     source: 'Saved',
-    configure: 'chc config obsidian setup --vault <path>',
+    configure: 'chc config set obsidian.vault <path>',
   },
   {
     key: 'mcp.anki.url',
@@ -43,7 +40,6 @@ test('config table groups settings and preserves long Unicode values across rows
   const table = formatConfigTable(entries, { columns: 92, color: false });
   expect(table).toContain('4 settings  ·  1 unset  ·  1 unavailable');
   expect(table).toContain('Effective value');
-  expect(table).toContain('C:\\工作笔记\\Agents');
   expect(table).toContain('C:\\Second vault');
   expect(table).toContain('! Unavailable');
   expect(table).toBe(stripVTControlCharacters(table));
@@ -51,7 +47,7 @@ test('config table groups settings and preserves long Unicode values across rows
   const rows = table.split('\n');
   const start = rows.findIndex((line) => line.includes('dotfiles.source'));
   const end = rows.findIndex((line) => line.includes('dotfiles.host'));
-  const valueStart = '│ '.length + 'obsidian.vaults'.length + 2;
+  const valueStart = '│ '.length + 'dotfiles.source'.length + 2;
   const reconstructedPath = rows
     .slice(start, end)
     .map((row) => row.slice(valueStart).replace(/(?:\s+● Saved)?\s+│$/, ''))

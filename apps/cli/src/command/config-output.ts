@@ -24,12 +24,7 @@ function valueLines(entry: ConfigEntry): string[] {
   if (entry.value === null) return [entry.issue ?? 'Not set'];
   if (typeof entry.value === 'boolean')
     return [entry.value ? 'Enabled' : 'Disabled'];
-  if (typeof entry.value === 'string') return [terminalText(entry.value)];
-  return entry.value.flatMap(({ vaultPath, sourcePath }, index) => [
-    ...(index === 0 ? [] : ['']),
-    `Vault   ${terminalText(vaultPath)}`,
-    `Agents  ${terminalText(sourcePath)}`,
-  ]);
+  return [terminalText(entry.value)];
 }
 
 function groupEntries(entries: readonly ConfigEntry[]) {

@@ -61,7 +61,7 @@ async function json(path: string, value: unknown) {
   await writeFile(path, JSON.stringify(value));
 }
 
-test('default config lists values, sources, separate vault rows, and unavailable settings', async () => {
+test('default config lists values, sources, and unavailable settings', async () => {
   const config = join(home, 'config', 'chezmoi', 'chezmoi.json');
   await json(config, {
     sourceDir: root,
@@ -83,9 +83,7 @@ test('default config lists values, sources, separate vault rows, and unavailable
     'Dotfiles',
     'dotfiles.host',
     'windows-desktop',
-    'obsidian.vaults',
-    'First vault',
-    'Second vault',
+    'obsidian.vault',
     'mcp.anki.url',
     'Not set',
     'chc config set mcp.anki.url',
@@ -93,13 +91,16 @@ test('default config lists values, sources, separate vault rows, and unavailable
     expect(listing.out).toContain(term);
   expect(listing.out).not.toContain('USAGE');
   expect(listing.out).not.toContain('cli.source');
+  expect(listing.out).not.toContain('obsidian.vaults');
+  expect(listing.out).not.toContain('First vault');
+  expect(listing.out).not.toContain('Second vault');
   expect(listing.out).not.toContain('agent.deployment-origin');
   expect((await run('config', 'list')).out).toBe(listing.out);
-  const vaultResult = await run('config', 'get', 'obsidian.vaults', '--json');
+  const vaultResult = await run('config', 'get', 'obsidian.vault', '--json');
   expect(vaultResult.out.trim().split('\n')).toHaveLength(1);
   expect(JSON.parse(vaultResult.out).result).toMatchObject({
-    value: vaults,
-    source: 'Saved',
+    value: null,
+    source: 'Unset',
   });
   await writeFile(profiles, '{');
   const rows = JSON.parse((await run('config', '--json')).out).result;
@@ -107,7 +108,7 @@ test('default config lists values, sources, separate vault rows, and unavailable
     false,
   );
   expect(
-    rows.find((row: { key: string }) => row.key === 'obsidian.vaults'),
+    rows.find((row: { key: string }) => row.key === 'obsidian.vault'),
   ).toMatchObject({ value: null, source: 'Unavailable' });
   expect(
     rows.find((row: { key: string }) => row.key === 'dotfiles.host'),
@@ -183,7 +184,7 @@ test('config validates and persists the Anki address without editing an installe
   }
   expect(
     (await run('config', 'set', 'obsidian.vaults', 'wrong')).err,
-  ).toContain('chc config obsidian setup');
+  ).toContain('Unknown configuration key');
   expect(await readFile(config, 'utf8')).toBe(before);
   expect((await run('config', 'unset', 'mcp.anki.url')).code).toBe(0);
   expect(JSON.parse(await readFile(config, 'utf8'))).toEqual({
@@ -204,6 +205,8 @@ test('selects a Vault and keeps its skill and state files outside the configurat
     version: 3,
     vaults: [{ vaultPath: vault, sourcePath: join(vault, 'Agents') }],
   });
+
+  const legacyConfig = await readFile(profiles, 'utf8');
 
   async function setting(key: string) {
     return JSON.parse((await run('config', 'get', key, '--json')).out).result;
@@ -258,6 +261,10 @@ test('selects a Vault and keeps its skill and state files outside the configurat
     value: 'https://127.0.0.1:27125/mcp/',
   });
   expect(await readFile(config, 'utf8')).not.toContain('not-a-real-key');
+  expect((await run('obsidian', 'agents', 'status')).code).toBe(1);
+  expect((await run('config', 'obsidian', 'setup')).code).toBe(1);
+  expect((await run('config', 'obsidian', '--help')).out).toContain('auth');
+  expect(await readFile(profiles, 'utf8')).toBe(legacyConfig);
   expect(await readFile(skill, 'utf8')).toBe('Existing skill.');
   await expect(access(join(vault, 'state'))).rejects.toThrow();
 });
