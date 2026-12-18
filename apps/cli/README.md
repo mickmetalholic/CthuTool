@@ -74,13 +74,13 @@ Update an installed CLI in place:
 
 ```bash
 chc --version
-chc source status
-chc source update --check
-chc source update
-chc source update --ref v0.1.0
+chc config source status
+chc config source update --check
+chc config source update
+chc config source update --ref v0.1.0
 ```
 
-Use `chc --version` for the lightweight version-only check. `chc source status`
+Use `chc --version` for the lightweight version-only check. `chc config source status`
 includes that version, automatically detects whether the running command is
 linked to a local checkout or the default remote managed checkout, and reports
 that source as `mode: local` or `mode: remote`. Human output groups source and
@@ -89,7 +89,7 @@ also shows the checked-out commit's absolute committer time and bounded subject;
 `--json` exposes them as optional `commitTime` and `commitMessage` fields. Use
 `--install-dir` only to inspect a different checkout explicitly.
 
-`chc source update --check` resolves the selected remote ref and reports
+`chc config source update --check` resolves the selected remote ref and reports
 `install_required`, `update_available`, or `up_to_date` without changing
 checkout files or the global installation. For the running managed or local
 source, the repository and ref default to the checkout's existing origin and symbolic
@@ -114,10 +114,10 @@ automatically stashes, resets, cleans, or rebases local work. Use output modes
 as needed:
 
 ```bash
-chc source update --quiet
-chc source update --verbose
-chc source update --json
-chc source update --check --json
+chc config source update --quiet
+chc config source update --verbose
+chc config source update --json
+chc config source update --check --json
 ```
 
 `--verbose` writes bounded Git and npm diagnostics to stderr. JSON mode keeps
@@ -130,13 +130,13 @@ CLI does not install a periodic or shell-startup background checker.
 List and switch the checkout that supplies the global `chc` runtime bundle:
 
 ```bash
-chc source status
-chc source use local
-chc source use .
-chc source use worktree:<id>
-chc source use remote
-chc source update
-chc source use /path/to/CthuTool
+chc config source status
+chc config source use local
+chc config source use .
+chc config source use worktree:<id>
+chc config source use remote
+chc config source update
+chc config source use /path/to/CthuTool
 ```
 
 `mode` remains `local` or `remote` for compatibility. Source output additionally
@@ -159,17 +159,17 @@ selected path. It deliberately does not fetch, pull, checkout, stash, reset, or
 build, and an explicitly selected dirty worktree is allowed. Refresh the bundle
 with `pnpm --filter @cthutool/cli dev` before testing source changes.
 
-`chc source use remote` automatically installs the managed checkout through the
+`chc config source use remote` automatically installs the managed checkout through the
 safe managed flow when its path is absent. An existing valid checkout is only
-relinked and is updated separately with `chc source update`; an existing invalid
+relinked and is updated separately with `chc config source update`; an existing invalid
 path is not overwritten, so repair or move it before retrying. Switch to `local`
 or `remote` before deleting an active worktree. If the worktree is already gone
 and `chc` cannot start, recover with the public Bash or PowerShell remote
 installer from the Installation Contract section.
 
-The older `chc status` and `chc update` forms remain accepted as undiscoverable
+The older `chc source`, `chc completion`, `chc status` and `chc update` forms remain accepted as undiscoverable
 compatibility aliases during migration. They preserve their existing flags and
-JSON `command` values; new usage should prefer `chc source status` and `chc
+JSON `command` values; new usage should prefer `chc config source status` and `chc config
 source update`.
 
 ## Shell Completion
@@ -182,22 +182,23 @@ completion automatically. Skip automatic setup by setting
 Manage completion explicitly when needed:
 
 ```bash
-chc completion
-chc completion enable zsh
-chc completion status zsh
-chc completion disable zsh
-source <(chc completion zsh)
+chc config completion
+chc config completion enable zsh
+chc config completion status zsh
+chc config completion disable zsh
+source <(chc config completion zsh)
 ```
 
 ```powershell
-chc completion enable powershell
-chc completion status powershell
-chc completion disable powershell
-chc completion powershell | Out-String | Invoke-Expression
+chc config completion enable powershell
+chc config completion status powershell
+chc config completion disable powershell
+chc config completion powershell | Out-String | Invoke-Expression
 ```
 
 The global or locally linked `chc` command must be available before loading
-either completion adapter. Bare `chc completion` prints the registered
+either completion adapter. Managed profile blocks retain the compatible
+`chc completion <shell>` loader so they work with older checkouts. Bare `chc config completion` prints the registered
 `powershell`, `zsh`, `enable`, `disable`, and `status` child commands without
 changing a shell profile.
 
@@ -267,19 +268,38 @@ or organization concerns outside this command.
 
 Run `chc config` for a table of supported settings, their effective values, and
 where those values come from. The table includes unset settings and shows how
-to configure them. It reads the Dotfiles binding, the selected Obsidian Vault,
-and MCP settings for Anki and Obsidian from their respective owners.
+to configure them. It reads the Dotfiles binding and MCP settings for Anki and Obsidian from their respective owners.
 
 ```text
 chc config
 chc config list mcp
 chc config get mcp.anki.url
 chc config list --json
+chc config menu
 ```
 
-Use `chc config dotfiles bind --source <checkout> --host <id>` to bind
-Dotfiles and `chc config obsidian auth local` to authenticate the local MCP.
-Use `chc source status` and `chc source use <selector>` to manage the CLI source.
+Open `chc config menu` in an interactive terminal to select settings, inspect
+CLI sources, and manage shell completion. Changes use the same commands and
+validation as direct invocations. A successful CLI source switch or update
+closes the menu so the next invocation runs the active CLI.
+
+Use `chc config set <key> [value]` for every configurable setting. Omit the
+value in a terminal to be prompted. For example:
+
+```shell
+chc config set dotfiles.source "<checkout>" --host <id>
+chc config set dotfiles.host <id>
+chc config set mcp.anki.url <url>
+chc config set mcp.obsidian.local.apiKey
+```
+
+Dotfiles source changes reuse the saved compatible host, or prompt for a host
+when needed. Explicit source migrations keep the existing `--migrate-from`
+option, and the interactive workflow asks before changing an existing source.
+Enter the Obsidian API key using the masked prompt or pass it through
+`--stdin`. Existing config bind and auth invocations remain available for
+older scripts.
+Use `chc config source status` and `chc config source use <selector>` to manage the CLI source.
 
 ## Cthu AI Toolkit
 
@@ -442,16 +462,18 @@ Toolkit hook entry in the Hermes profile.
 
 ### Obsidian MCP
 
-Select the Vault and authenticate to Local REST API with MCP:
+Enable the HTTP server in Local REST API with MCP. CHC defaults to
+`http://127.0.0.1:27123/mcp/`.
 
 ```shell
-chc config set obsidian.vault "<absolute Vault path>"
-chc config obsidian auth local
+chc config set mcp.obsidian.local.apiKey
+chc ai-toolkit distribute
 ```
 
-CHC can infer the Vault from a single legacy profile. See the
-[Cthu AI Toolkit setup guide](../../ai-toolkit/README.md) for distribution,
-connection settings, and the Vault's `state/` directory.
+Authentication is scoped to the MCP URL. Distribution injects the endpoint
+and bearer authentication into local Toolkit plugins so each host connects
+directly to Obsidian. See the [Cthu AI Toolkit setup guide](../../ai-toolkit/README.md)
+for connection settings and the Vault's `state/` directory.
 
 ## Local Development
 

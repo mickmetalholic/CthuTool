@@ -363,6 +363,8 @@ export function createCompletionCommand() {
   );
 }
 
+export const completionCommand = createCompletionCommand();
+
 export function createInternalCompleteCommand(
   resolveRootCommand: RootCommandResolver,
 ) {

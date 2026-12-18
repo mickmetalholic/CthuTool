@@ -139,8 +139,16 @@ export async function updateToolkitFiles(
   paths.add(manifest);
   const apply = async (file: string, data: Buffer | undefined) => {
     const path = join(destination, file);
-    if (data) await writeToolkitFile(path, data);
-    else await rm(path, { force: true });
+    if (data) {
+      // Native MCP manifests can contain local credentials. Replacing them
+      // must retain private file permissions during updates and rollbacks.
+      const privateConfig = [
+        '.mcp.json',
+        'mcp_config.json',
+        'cordis.patch.yml',
+      ].includes(file);
+      await writeToolkitFile(path, data, privateConfig ? 0o600 : undefined);
+    } else await rm(path, { force: true });
   };
   try {
     for (const file of paths) {

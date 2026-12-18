@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parse as parseYaml } from 'yaml';
 import {
-  planToolkitTarget,
+  planToolkitTarget as planTarget,
   readToolkitRelease,
   type ToolkitPaths,
   toolkitTargets,
@@ -15,6 +15,13 @@ import {
   claudeCodePluginDirectory,
 } from '../../src/domain/ai-toolkit-package';
 import { updateAnkiUrl } from '../../src/domain/chc-config-store';
+
+const planToolkitTarget: typeof planTarget = (
+  release,
+  target,
+  paths,
+  readKey = async () => 'fixture-obsidian-key',
+) => planTarget(release, target, paths, readKey);
 
 const source = join(import.meta.dir, '../../../../ai-toolkit');
 const notionSkills = [

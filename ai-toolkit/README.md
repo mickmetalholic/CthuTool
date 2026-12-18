@@ -55,29 +55,34 @@ after each write. A native sync prompt pauses the operation until resolved.
 The English and Japanese card skills report the note IDs, stored fields, and
 synchronization status in the conversation.
 
-The Obsidian MCP adapter is packaged for the five local targets, including
-Claude Work and Code. Enable an up-to-date **Local REST API with MCP** plugin in
-the Vault and keep it open in Obsidian. CHC connects to that plugin over HTTPS
-through its local stdio adapter.
+Obsidian uses the native Streamable HTTP MCP endpoint for the five local
+Toolkit targets, including Claude Work and Code. Enable **Local REST API with
+MCP** in the open Vault and enable its HTTP server on the loopback interface.
 
 ```shell
-chc config set obsidian.vault "<absolute Vault path>"
-chc config obsidian auth local
+chc config set mcp.obsidian.local.apiKey
 chc ai-toolkit distribute
 ```
 
-With only one existing Vault profile, `auth local` can use it directly. The
-endpoint defaults to `https://127.0.0.1:27124/mcp/` and can be changed with
-`chc config set mcp.obsidian.local.url <url>`. To trust Obsidian's own HTTPS CA,
-save its certificate locally and configure its absolute path with
-`chc config set mcp.obsidian.local.caFile <path>`. Enter the key from Obsidian's
-plugin settings. CHC verifies the connection and stores the key locally, scoped
-to the selected Vault and URL. To rotate it, rerun `auth local` and reload the
-MCP connection in the host. `chc config list mcp` reports credential status.
+The endpoint defaults to `http://127.0.0.1:27123/mcp/`. Use
+`chc config set mcp.obsidian.local.url <url>` to select a different loopback
+endpoint. CHC normalizes root URLs to `/mcp/`, verifies the MCP connection when
+saving the API key, and stores credentials by endpoint in the local credential
+store. Distribution injects the endpoint and bearer authentication into the
+host's native MCP configuration. Hermes uses a profile environment variable
+for the key, keeping it out of the local Git staging history. Other local
+installation artifacts contain the authorization header and are private to the
+machine. ChatGPT Web receives no Obsidian MCP configuration or API key.
 
-The MCP can search and read notes. It can write Markdown only under
-`<Vault>/state/<skill>/`, which Obsidian Sync treats as ordinary Vault files.
-Existing Vault skills and their files remain managed in Obsidian.
+If the URL or API key changes, configure the new value and run
+`chc ai-toolkit distribute` again, then reload the host connection. Use
+`chc config list mcp` to check credential status. For HTTPS loopback URLs, the
+certificate must be trusted by the host.
+
+Skill state belongs under `<Vault>/state/<skill>/`, as directed by the skill.
+Obsidian Sync treats state as ordinary Vault files. The native MCP exposes the
+Vault selected in Obsidian and uses the host's tool permissions. Existing Vault
+skills and files remain managed in Obsidian.
 
 Claude Desktop (3P) has two Toolkit installations under the `claude-3p`
 target. Work loads the organization plugin. Code uses the user plugin in local

@@ -11,8 +11,13 @@ help before execution, particularly on older installations.
 - `chc config set <key> <value>` and `chc config unset <key>` change saved
   settings. Run them only for an authorized key and value, then verify with
   `get`. Do not echo credential values into reports.
-- `chc config dotfiles` and `chc config obsidian` have
-  separate subcommands; read their live help before using them.
+- All settings use `chc config set <key> [value]`. Omit the value for a
+  human-operated prompt; use explicit values for automation. Dotfiles binding
+  supports `set dotfiles.source <checkout> --host <id>` and
+  `set dotfiles.host <id>`. Obsidian API keys use a masked prompt or `--stdin`.
+
+Use `chc config menu` for interactive human configuration in a terminal. For
+automation, call the direct subcommands.
 
 ## Dotfiles
 
@@ -51,13 +56,13 @@ help before execution, particularly on older installations.
 
 ## CLI source
 
-- Inspect `chc source status --json` for the active path, source kind
+- Inspect `chc config source status --json` for the active path, source kind
   (`main`, `worktree`, `managed`), and available selectors.
-- For an authorized CLI update, use `chc source update --check --json` first,
-  then `chc source update --json --no-interactive` if an update is available.
+- For an authorized CLI update, use `chc config source update --check --json` first,
+  then `chc config source update --json --no-interactive` if an update is available.
   Verify the resulting source status. Preserve the existing repository/ref
   unless the user selected another one.
-- For authorized switching, use `chc source use <selector> --json --no-interactive`.
+- For authorized switching, use `chc config source use <selector> --json --no-interactive`.
   `local` selects the registered main checkout, `remote` the managed checkout,
   `.` the current checkout, and `worktree:<id>` a live listed worktree.
   An explicit checkout path is also accepted. Successful selection of `.`, a
@@ -74,11 +79,13 @@ help before execution, particularly on older installations.
 
 ## Obsidian MCP
 
-- Inspect the selected Vault with `chc config get obsidian.vault`. To select
-  an existing Vault, use `chc config set obsidian.vault "<absolute path>"`.
-- Run `chc config obsidian auth local` in a terminal to enter the Local REST API
-  key. Use `chc config list mcp` to check the connection settings and credential
-  status.
+- Use `chc config set mcp.obsidian.local.apiKey` in a terminal to enter the Local REST API
+  key. The local plugin HTTP server must be enabled. The default endpoint is
+  `http://127.0.0.1:27123/mcp/`; the credential belongs to the configured URL.
+  Use `chc config list mcp` to check settings and credential status.
+- After changing the URL or API key, run `chc ai-toolkit distribute` and reload
+  the host connection. Each local Toolkit connects directly to Obsidian.
+  Follow the skill's Vault-relative `state/<skill>/` path for state files.
 
 ## Bundled scripts and CBZ conversion
 
@@ -109,8 +116,8 @@ help before execution, particularly on older installations.
 
 ## Shell completion
 
-- `chc completion powershell` or `chc completion zsh` prints an adapter.
-- `chc completion status <shell>` inspects persistent configuration.
+- `chc config completion powershell` or `chc config completion zsh` prints an adapter.
+- `chc config completion status <shell>` inspects persistent configuration.
 - Authorized `enable <shell>` / `disable <shell>` changes shell configuration.
   Verify with status. Do not evaluate generated adapters or edit profiles during
   an inspection request. Other shells have no managed adapter in this CLI.

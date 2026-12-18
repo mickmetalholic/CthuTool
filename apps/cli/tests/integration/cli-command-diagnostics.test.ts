@@ -107,6 +107,6 @@ describe('CLI command diagnostics coverage', () => {
     expect(result.code).toBe(0);
     expect(result.err).toBe('');
     expect(result.out).not.toContain('codex');
-    expect(result.out).toContain('completion');
+    expect(result.out.trim()).toBe('config');
   });
 });

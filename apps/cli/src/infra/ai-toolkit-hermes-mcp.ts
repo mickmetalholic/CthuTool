@@ -2,7 +2,36 @@ import { readFile, realpath, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { isMap, parseDocument } from 'yaml';
 import type { ToolkitPlan } from '../domain/ai-toolkit';
+import { hermesObsidianKeyEnv } from '../domain/ai-toolkit-package';
 import { toolkitMissing, writeToolkitFile } from './ai-toolkit-files';
+
+export async function configureHermesToolkitCredential(plan: ToolkitPlan) {
+  const apiKey = Object.values(plan.mcpBindings).find(
+    ({ auth }) => auth === 'bearer',
+  )?.apiKey;
+  if (!apiKey) return;
+
+  const expectedPath = join(dirname(dirname(plan.destination)), '.env');
+  let path = expectedPath;
+  let original = '';
+  try {
+    path = await realpath(expectedPath);
+    original = await readFile(path, 'utf8');
+  } catch (error) {
+    if (!toolkitMissing(error)) throw error;
+  }
+  const eol = original.includes('\r\n') ? '\r\n' : '\n';
+  const assignment = `${hermesObsidianKeyEnv}=${apiKey}`;
+  const setting = new RegExp(
+    `^\\s*(?:export\\s+)?${hermesObsidianKeyEnv}\\s*=`,
+  );
+  const lines = original.split(/\r?\n/);
+  const matches = lines.filter((line) => setting.test(line));
+  if (matches.length === 1 && matches[0] === assignment) return;
+  const retained = lines.filter((line) => !setting.test(line));
+  if (retained.at(-1) === '') retained.pop();
+  await writeToolkitFile(path, [...retained, assignment, ''].join(eol), 0o600);
+}
 
 export async function configureHermesToolkitMcp(
   plan: ToolkitPlan,

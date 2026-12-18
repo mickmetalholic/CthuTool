@@ -310,7 +310,7 @@ export async function discoverCliSources(
         }),
       );
       warnings.push(
-        'Registered development checkout is unavailable; run `chc source use <path>` to select a valid CthuTool checkout.',
+        'Registered development checkout is unavailable; run `chc config source use <path>` to select a valid CthuTool checkout.',
       );
     }
   }
@@ -367,7 +367,7 @@ export async function registerCliSource(
       code: 'source_invalid',
       message:
         'The managed checkout cannot be registered as the local development source.',
-      hint: 'Select a separate development clone or one of its linked worktrees with `chc source use <path>`.',
+      hint: 'Select a separate development clone or one of its linked worktrees with `chc config source use <path>`.',
     });
   }
   const registry = {
@@ -512,7 +512,7 @@ async function resolveCliSourceSelector(
   throw new CliSourceError({
     code: 'source_unavailable',
     message: `Unknown source selector: ${selector}`,
-    hint: 'Run `chc source status` to inspect available selectors.',
+    hint: 'Run `chc config source status` to inspect available selectors.',
   });
 }
 
@@ -818,7 +818,7 @@ function requiredCandidate(
   throw new CliSourceError({
     code: 'source_unavailable',
     message: `Source selector is unavailable: ${selector}`,
-    hint: 'Run `chc source status` or select a development checkout with `chc source use <path>`.',
+    hint: 'Run `chc config source status` or select a development checkout with `chc config source use <path>`.',
   });
 }
 
@@ -826,7 +826,7 @@ function assertAvailableSource(candidate: CliSourceCandidate): void {
   if (candidate.available) return;
   const hint =
     candidate.kind === 'managed'
-      ? 'Repair or move the existing managed path, then retry; use `chc source update` only for a valid checkout.'
+      ? 'Repair or move the existing managed path, then retry; use `chc config source update` only for a valid checkout.'
       : 'Refresh apps/cli/dist/index.js or select another checkout.';
   throw new CliSourceError({
     code: 'source_unavailable',

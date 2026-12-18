@@ -103,6 +103,18 @@ function message(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }
 
+function redactMcpDetails(detail: string, plan?: ToolkitPlan) {
+  return Object.values(plan?.mcpBindings ?? {}).reduce(
+    (description, { url, apiKey }) => {
+      const redacted = description.replaceAll(url, '[configured MCP URL]');
+      return apiKey
+        ? redacted.replaceAll(apiKey, '[configured MCP API key]')
+        : redacted;
+    },
+    detail,
+  );
+}
+
 function resultPath(state: string, target: string) {
   return join(state, 'results', `${target}.json`);
 }
@@ -382,6 +394,14 @@ export function createAiToolkitCommand(
                           ),
                       )),
                 };
+                if ('detail' in report && report.detail)
+                  report.detail = redactMcpDetails(report.detail, plan);
+                if ('surfaces' in report && report.surfaces) {
+                  for (const surface of Object.values(report.surfaces)) {
+                    if (surface.detail)
+                      surface.detail = redactMcpDetails(surface.detail, plan);
+                  }
+                }
                 if (report.status === 'pending_publication') {
                   report.archiveSha256 = createHash('sha256')
                     .update(await readFile(plan.artifact))
@@ -395,11 +415,7 @@ export function createAiToolkitCommand(
                       ' For updates, verify the previous managed inventory before publishing.';
                 }
               } catch (error) {
-                const detail = Object.values(plan?.mcpBindings ?? {}).reduce(
-                  (description, { url }) =>
-                    description.replaceAll(url, '[configured MCP URL]'),
-                  message(error),
-                );
+                const detail = redactMcpDetails(message(error), plan);
                 const result = {
                   ...(plan
                     ? publicPlan(plan)

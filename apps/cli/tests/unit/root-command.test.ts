@@ -19,15 +19,27 @@ describe('root command', () => {
     expect(Object.keys(subCommands ?? {})).not.toContain('opencode');
   });
 
-  test('exposes the CLI source command group', async () => {
-    const subCommands = await rootCommand.subCommands;
-
-    expect(Object.keys(subCommands ?? {})).toContain('source');
+  test('exposes source and completion under config', () => {
+    const config = getCommandRegistration(rootCommand, 'config');
+    for (const name of ['source', 'completion']) {
+      const nested = getCommandRegistration(
+        config?.command ?? rootCommand,
+        name,
+      );
+      const alias = getCommandRegistration(rootCommand, name);
+      expect(nested?.visibility).toBe('public');
+      expect(alias?.visibility).toBe('compat');
+      expect(nested?.command).toBe(alias?.command);
+    }
   });
 
   test('keeps lifecycle aliases executable but discovers them under source', async () => {
     const rootRegistrations = getCommandRegistrations(rootCommand) ?? [];
-    const source = getCommandRegistration(rootCommand, 'source');
+    const config = getCommandRegistration(rootCommand, 'config');
+    const source = getCommandRegistration(
+      config?.command ?? rootCommand,
+      'source',
+    );
     const sourceRegistrations = getCommandRegistrations(
       source?.command ?? rootCommand,
     );
@@ -45,6 +57,6 @@ describe('root command', () => {
       sourceRegistrations
         ?.filter((registration) => registration.visibility === 'public')
         .map((registration) => registration.name),
-    ).toEqual(['list', 'status', 'use', 'update']);
+    ).toEqual(['status', 'use', 'update']);
   });
 });

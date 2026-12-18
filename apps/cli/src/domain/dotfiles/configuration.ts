@@ -131,7 +131,7 @@ export async function saveBinding(
       (await realpath(input.migrateFrom)) !== (await realpath(old.source))
     )
       throw new Error(
-        `Existing chezmoi source ${old.source}. Use init --source ${source} --migrate-from ${old.source} --host ${host}.`,
+        `Existing chezmoi source ${old.source}. Supply --migrate-from with the exact previous source path to change it.`,
       );
   }
   const format = extname(configFile).toLowerCase();

@@ -27,6 +27,7 @@ export async function configureCodexToolkitMcpPolicy(
   const eol = original.includes('\r\n') ? '\r\n' : '\n';
   let next = original;
   for (const [server, { enabledTools }] of Object.entries(bindings)) {
+    if (!enabledTools.length) continue;
     const heading = `[plugins.${JSON.stringify(pluginId)}.mcp_servers.${JSON.stringify(server)}]`;
     const current = serverPolicy(next, pluginId, server);
     const existing = current?.enabled_tools;

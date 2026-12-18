@@ -7,7 +7,7 @@ import {
   registerCommandGroup,
 } from './command-discovery';
 import {
-  createCompletionCommand,
+  completionCommand,
   createInternalCompleteCommand,
 } from './completion.command';
 import { configCommand } from './config.command';
@@ -62,13 +62,13 @@ const rootCommandRegistrations: readonly CliCommandRegistration[] = [
   {
     name: 'source',
     command: sourceCommand,
-    visibility: 'public',
+    visibility: 'compat',
     bareBehavior: 'help',
   },
   {
     name: 'completion',
-    command: createCompletionCommand(),
-    visibility: 'public',
+    command: completionCommand,
+    visibility: 'compat',
     bareBehavior: 'help',
   },
   {

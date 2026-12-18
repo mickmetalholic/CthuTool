@@ -10,28 +10,44 @@ Install `chc` from [CLI Tool](/client/cli/) before using these commands.
 ```bash
 chc --help
 chc --version
-chc source status
-chc source update --check
-chc source update
-chc source update --ref v0.1.0
+chc config source status
+chc config source update --check
+chc config source update
+chc config source update --ref v0.1.0
 ```
 
-Use `chc --version` for the lightweight version-only check. `chc source status` includes that version, reports the detected `local` or `remote` installation mode, and presents source and installation details in a grouped, TTY-aware summary. Local mode includes the checked-out commit's absolute committer time and bounded subject. In `--json` mode these are optional `commitTime` and `commitMessage` fields. `chc source status --install-dir <path>` overrides automatic source detection.
+Use `chc --version` for the lightweight version-only check. `chc config source status` includes that version, reports the detected `local` or `remote` installation mode, and presents source and installation details in a grouped, TTY-aware summary. Local mode includes the checked-out commit's absolute committer time and bounded subject. In `--json` mode these are optional `commitTime` and `commitMessage` fields. `chc config source status --install-dir <path>` overrides automatic source detection.
 
-The older `chc status` and `chc update` forms remain undiscoverable
+The older `chc source`, `chc completion`, `chc status` and `chc update` forms remain undiscoverable
 compatibility aliases. They preserve their existing flags and JSON `command`
-values while new usage moves under `chc source`.
+values while new usage moves under `chc config source`.
+
+## Configuration
+
+```bash
+chc config
+chc config menu
+chc config list mcp
+chc config get mcp.anki.url
+chc config set mcp.anki.url <url>
+chc config set dotfiles.host <id>
+chc config set mcp.obsidian.local.apiKey
+```
+
+The configuration table shows effective values and their sources. In a terminal,
+the menu lets you change settings, inspect and switch CLI sources, or manage
+shell completion. Direct subcommands are available for scripting.
 
 ## Source
 
 ```bash
-chc source status
-chc source use local
-chc source use .
-chc source use worktree:<id>
-chc source use remote
-chc source update
-chc source use /path/to/CthuTool
+chc config source status
+chc config source use local
+chc config source use .
+chc config source use worktree:<id>
+chc config source use remote
+chc config source update
+chc config source use /path/to/CthuTool
 ```
 
 `source status` marks the active runtime, reports `main`, `worktree`, and
@@ -56,7 +72,7 @@ before relinking global npm state. They allow dirty worktrees and never mutate
 Git or build the bundle. Selecting `remote` automatically creates the managed
 checkout through the safe managed install flow when its path is absent. An
 existing valid checkout is only relinked and remains updateable through
-`chc source update`. An existing invalid path is not overwritten automatically;
+`chc config source update`. An existing invalid path is not overwritten automatically;
 repair or move it before selecting `remote` again.
 
 Switch away before deleting the active worktree. If the linked worktree is
@@ -66,12 +82,12 @@ PowerShell remote installer documented in [CLI Tool](/client/cli/).
 ## Update
 
 ```bash
-chc source update --check
-chc source update
-chc source update --quiet
-chc source update --verbose
-chc source update --json
-chc source update --check --json
+chc config source update --check
+chc config source update
+chc config source update --quiet
+chc config source update --verbose
+chc config source update --json
+chc config source update --check --json
 ```
 
 `--check` reports `install_required`, `update_available`, or `up_to_date`
@@ -101,21 +117,21 @@ In JSON mode, stdout is reserved for the JSON response. Human warnings and diagn
 
 ## Shell Completion
 
-Run `chc completion` to show the registered `powershell`, `zsh`, `enable`,
+Run `chc config completion` to show the registered `powershell`, `zsh`, `enable`,
 `disable`, and `status` operations without changing a profile.
 
 ```powershell
-chc completion powershell
-chc completion enable powershell
-chc completion status powershell
-chc completion disable powershell
+chc config completion powershell
+chc config completion enable powershell
+chc config completion status powershell
+chc config completion disable powershell
 ```
 
 ```zsh
-chc completion enable zsh
-chc completion status zsh
-chc completion disable zsh
-source <(chc completion zsh)
+chc config completion enable zsh
+chc config completion status zsh
+chc config completion disable zsh
+source <(chc config completion zsh)
 ```
 
 The Bash installer enables zsh completion automatically when zsh is the user's login shell. The PowerShell installer enables PowerShell completion automatically.

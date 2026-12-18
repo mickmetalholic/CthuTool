@@ -1,31 +1,36 @@
-import { realpath, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { isAbsolute } from 'node:path';
-import { isCancel, password } from '@clack/prompts';
+import { resolve } from 'node:path';
+import { confirm, isCancel, password, select, text } from '@clack/prompts';
 import { type ArgsDef, defineCommand } from 'citty';
-import {
-  checkObsidianConnection,
-  storeObsidianCredential,
-  validateObsidianApiKey,
-} from '../../../../ai-toolkit/mcp/obsidian/bridge.mjs';
 import {
   type ConfigKey,
   configHints,
   configKeys,
+  configLabels,
   readChcConfig,
-  readEffectiveObsidianSettings,
 } from '../domain/chc-config';
 import {
   ankiUrlKey,
-  obsidianCaKey,
+  chcConfigPath,
+  obsidianApiKey,
   obsidianUrlKey,
-  obsidianVaultKey,
-  saveDefaultObsidianVault,
+  readConfig,
   updateAnkiUrl,
   updateObsidianSetting,
 } from '../domain/chc-config-store';
 import { saveBinding } from '../domain/dotfiles/configuration';
-import { loadSnapshot, resolveSource } from '../infra/dotfiles/source';
+import { assertCompatibleHost } from '../domain/dotfiles/model';
+import {
+  checkObsidianConnection,
+  obsidianLocalSettings,
+  storeObsidianCredential,
+  validateObsidianApiKey,
+} from '../domain/obsidian-mcp.mjs';
+import {
+  loadSnapshot,
+  readBinding,
+  resolveSource,
+} from '../infra/dotfiles/source';
 import { createDotfilesSystem } from '../infra/dotfiles/system';
 import { cliContractArgs, createCliContext } from '../runtime/cli-context';
 import { createCliError, isCliCommandError } from '../runtime/cli-error';
@@ -36,6 +41,7 @@ import {
   writeHumanStatus,
   writeJsonValue,
 } from '../runtime/output';
+import { terminalText } from '../runtime/terminal-text';
 import {
   type AnyCommandDef,
   buildRegisteredSubCommands,
@@ -43,24 +49,40 @@ import {
   registerCommandGroup,
   registerPositionalCandidates,
 } from './command-discovery';
+import { completionCommand } from './completion.command';
+import { createConfigMenuCommand } from './config-menu.command';
 import { formatConfigTable } from './config-output';
+import { sourceCommand } from './source.command';
 
-async function existingObsidianPath(
-  value: string,
-  key: typeof obsidianVaultKey | typeof obsidianCaKey,
-) {
-  const path = isAbsolute(value)
-    ? await realpath(value).catch(() => undefined)
-    : undefined;
-  const info = path ? await stat(path).catch(() => undefined) : undefined;
-  if (
-    !path ||
-    !(key === obsidianVaultKey ? info?.isDirectory() : info?.isFile())
-  )
-    throw new Error(
-      `${key} requires the absolute path to an existing ${key === obsidianVaultKey ? 'directory' : 'CA certificate file'}.`,
-    );
-  return path;
+function canPrompt(args: Record<string, unknown>) {
+  const context = createCliContext(args);
+  return context.interactive && !context.json;
+}
+
+async function saveObsidianApiKey(args: Record<string, unknown>) {
+  const home = homedir();
+  const settings = obsidianLocalSettings(await readConfig(chcConfigPath(home)));
+  let key: string;
+  if (args.stdin) {
+    key = '';
+    for await (const chunk of process.stdin) {
+      key += chunk.toString();
+      if (key.length > 1026)
+        throw new Error('Enter the API key from Obsidian settings.');
+    }
+  } else {
+    if (!canPrompt(args))
+      throw new Error(
+        `Run ${configHints[obsidianApiKey]} in a terminal or use --stdin.`,
+      );
+    const input = await password({ message: configLabels[obsidianApiKey] });
+    if (isCancel(input)) return false;
+    key = input;
+  }
+  key = validateObsidianApiKey(key.trim());
+  await checkObsidianConnection(settings, key);
+  await storeObsidianCredential(home, settings, key);
+  return true;
 }
 
 const obsidianAuthCommand = registerPositionalCandidates(
@@ -85,51 +107,12 @@ const obsidianAuthCommand = registerPositionalCandidates(
       configResult(args, 'obsidian auth', async () => {
         if (args.connection !== 'local')
           throw new Error('Choose the local Obsidian MCP connection.');
-        const home = homedir();
-        const settings = await readEffectiveObsidianSettings(home);
-        if (!settings.vault)
-          throw new Error(
-            `Select the Vault with ${configHints[obsidianVaultKey]}.`,
-          );
-        const vault = await existingObsidianPath(
-          settings.vault,
-          obsidianVaultKey,
-        );
-        let key: string;
-        if (args.stdin) {
-          key = '';
-          for await (const chunk of process.stdin) {
-            key += chunk.toString();
-            if (key.length > 1026)
-              throw new Error('Enter the API key from Obsidian settings.');
-          }
-        } else {
-          const context = createCliContext({
-            json: args.json,
-            noInteractive: args.noInteractive,
-          });
-          if (!context.interactive || context.json)
-            throw new Error(
-              'Run chc config obsidian auth local in a terminal or use --stdin.',
-            );
-          const input = await password({
-            message: 'Obsidian Local REST API key',
-          });
-          if (isCancel(input))
-            return {
-              result: { saved: false },
-              human: 'Obsidian authentication cancelled.',
-            };
-          key = input;
-        }
-        key = validateObsidianApiKey(key.trim());
-        await checkObsidianConnection(settings, key);
-        await storeObsidianCredential(home, { ...settings, vault }, key);
-        if (settings.vaultSource === 'Default')
-          await saveDefaultObsidianVault(home, vault);
+        const saved = await saveObsidianApiKey(args);
         return {
-          result: { saved: true },
-          human: 'Local Obsidian MCP authenticated.',
+          result: { saved },
+          human: saved
+            ? 'Local Obsidian MCP authenticated.'
+            : 'Obsidian authentication cancelled.',
         };
       }),
   }),
@@ -189,7 +172,20 @@ function listConfig(args: Record<string, unknown>, subcommand?: string) {
           'Unknown configuration namespace. Use chc config list to see available keys.',
         );
       const entries = await readChcConfig(selected);
-      return { result: entries, human: () => formatConfigTable(entries) };
+      return {
+        result: entries,
+        human: () => {
+          const table = formatConfigTable(entries);
+          if (args.namespace) return table;
+          return [
+            table,
+            '',
+            '  Interactive setup   chc config menu',
+            '  CLI source          chc config source status',
+            '  Shell completion    chc config completion --help',
+          ].join('\n');
+        },
+      };
     },
     true,
   );
@@ -225,6 +221,139 @@ const bindArgs = {
   },
 } satisfies ArgsDef;
 
+async function configInput(key: ConfigKey, args: Record<string, unknown>) {
+  if (typeof args.value === 'string') return args.value;
+  if (!canPrompt(args)) throw new Error(`Use ${configHints[key]}.`);
+  const [entry] = await readChcConfig([key]);
+  const current = typeof entry?.value === 'string' ? entry.value : undefined;
+  const answer = await text({
+    message: configLabels[key],
+    initialValue:
+      current && terminalText(current) === current ? current : undefined,
+    validate: (value) => (value.trim() ? undefined : 'Enter a value.'),
+  });
+  return isCancel(answer) ? undefined : answer.trim();
+}
+
+async function setDotfilesBinding(
+  key: 'dotfiles.source' | 'dotfiles.host',
+  args: Record<string, unknown>,
+) {
+  const system = createDotfilesSystem();
+  if (!(await system.which('chezmoi')))
+    throw new Error(
+      'chezmoi is required to bind Dotfiles. Run chc dotfiles init first.',
+    );
+  const previous = await readBinding(system);
+  const sourceInput =
+    key === 'dotfiles.source' ? await configInput(key, args) : undefined;
+  if (key === 'dotfiles.source' && sourceInput === undefined) return;
+  if (sourceInput !== undefined && !sourceInput.trim())
+    throw new Error('Enter a CthuTool checkout path.');
+  const { source } = await resolveSource(system, sourceInput);
+  const { catalog } = await loadSnapshot(source);
+  const compatibleHosts = Object.keys(catalog.hosts).filter((id) => {
+    try {
+      assertCompatibleHost(catalog, id, system);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+  const explicitHost = key === 'dotfiles.host' ? args.value : args.host;
+  let host = typeof explicitHost === 'string' ? explicitHost.trim() : undefined;
+  if (explicitHost !== undefined && !host)
+    throw new Error('Enter a published host ID.');
+  if (
+    key === 'dotfiles.source' &&
+    !host &&
+    previous.host &&
+    compatibleHosts.includes(previous.host)
+  )
+    host = previous.host;
+  if (!host) {
+    if (!canPrompt(args))
+      throw new Error(
+        key === 'dotfiles.source'
+          ? 'Provide --host <published-id> for this checkout, or run the command in a terminal.'
+          : `Use ${configHints[key]}.`,
+      );
+    if (!compatibleHosts.length)
+      throw new Error('No published hosts are compatible with this machine.');
+    const chosen = await select({
+      message: 'Choose a published host',
+      options: compatibleHosts.map((id) => ({
+        value: id,
+        label: id,
+        hint: id === previous.host ? 'Current host' : undefined,
+      })),
+    });
+    if (isCancel(chosen)) return;
+    host = chosen;
+  }
+  assertCompatibleHost(catalog, host, system);
+  let migrateFrom =
+    typeof args['migrate-from'] === 'string' ? args['migrate-from'] : undefined;
+  if (
+    key === 'dotfiles.source' &&
+    previous.source &&
+    resolve(previous.source) !== source &&
+    !migrateFrom &&
+    canPrompt(args)
+  ) {
+    const migrate = await confirm({
+      message: `Change Dotfiles source from ${terminalText(previous.source)} to ${terminalText(source)}?`,
+    });
+    if (isCancel(migrate) || !migrate) return;
+    migrateFrom = previous.source;
+  }
+  return saveBinding(system, {
+    source,
+    host,
+    migrateFrom,
+    interactive: false,
+    catalog,
+  });
+}
+
+async function setConfigValue(args: Record<string, unknown>) {
+  const key = configKey(args.key);
+  if (args.stdin && key !== obsidianApiKey)
+    throw new Error('--stdin is available for mcp.obsidian.local.apiKey.');
+  if (
+    (args.host !== undefined || args['migrate-from'] !== undefined) &&
+    key !== 'dotfiles.source'
+  )
+    throw new Error(
+      '--host and --migrate-from are available for dotfiles.source.',
+    );
+  let updated = false;
+  let human = 'Configuration update cancelled.';
+  if (key === obsidianApiKey) {
+    if (args.value !== undefined)
+      throw new Error(
+        `Use ${configHints[key]} in a terminal or use --stdin for the API key.`,
+      );
+    updated = await saveObsidianApiKey(args);
+    if (updated) human = 'Local Obsidian MCP authenticated.';
+  } else if (key === 'dotfiles.source' || key === 'dotfiles.host') {
+    const result = await setDotfilesBinding(key, args);
+    if (result) {
+      updated = true;
+      human = `Bound ${result.host} to ${result.source}.`;
+    }
+  } else {
+    const input = await configInput(key, args);
+    if (input !== undefined) {
+      if (key === ankiUrlKey) await updateAnkiUrl(homedir(), input);
+      else await updateObsidianSetting(homedir(), input);
+      updated = true;
+      human = `Updated ${key}.`;
+    }
+  }
+  return { result: { key, updated }, human };
+}
+
 function publicCommand(
   name: string,
   command: AnyCommandDef,
@@ -255,27 +384,23 @@ const bind = defineCommand({
   args: bindArgs,
   run: ({ args }) =>
     configResult(args, 'dotfiles bind', async () => {
-      const system = createDotfilesSystem();
       if (!args.source.trim() || !args.host.trim())
         throw new Error('Provide both --source <checkout> and --host <id>.');
-      if (!(await system.which('chezmoi')))
-        throw new Error(
-          'chezmoi is required to bind Dotfiles. Run chc dotfiles init first.',
-        );
-      const { source } = await resolveSource(system, args.source);
-      const { catalog } = await loadSnapshot(source);
-      const result = await saveBinding(system, {
-        source,
-        host: args.host,
-        migrateFrom: args['migrate-from'],
-        interactive: false,
-        catalog,
+      const result = await setDotfilesBinding('dotfiles.source', {
+        ...args,
+        value: args.source,
+        noInteractive: true,
       });
-      return { result, human: `Bound ${result.host} to ${source}.` };
+      if (!result) throw new Error('Dotfiles binding was cancelled.');
+      return { result, human: `Bound ${result.host} to ${result.source}.` };
     }),
 });
 
 const registrations = [
+  publicCommand(
+    'menu',
+    createConfigMenuCommand(() => configCommand),
+  ),
   publicCommand(
     'list',
     registerPositionalCandidates(
@@ -320,41 +445,32 @@ const registrations = [
     'set',
     registerPositionalCandidates(
       defineCommand({
-        meta: { name: 'set', description: 'Update a supported setting' },
+        meta: {
+          name: 'set',
+          description: 'Update a setting; prompt for omitted values',
+        },
         args: {
           ...keyArgs,
           value: {
             type: 'positional',
-            required: true,
-            description: 'New value',
+            required: false,
+            description:
+              'New value (omit to enter securely or select interactively)',
           },
+          stdin: {
+            type: 'boolean',
+            description: 'Read the MCP API key from standard input',
+          },
+          host: {
+            type: 'string',
+            description: 'Published host ID when setting dotfiles.source',
+          },
+          'migrate-from': bindArgs['migrate-from'],
         },
         run: ({ args }) =>
-          configResult(args, 'set', async () => {
-            const key = configKey(args.key);
-            if (key === ankiUrlKey) {
-              if (typeof args.value !== 'string')
-                throw new Error(`Use ${configHints[key]}.`);
-              await updateAnkiUrl(homedir(), args.value);
-            } else if (
-              key === obsidianVaultKey ||
-              key === obsidianUrlKey ||
-              key === obsidianCaKey
-            ) {
-              if (typeof args.value !== 'string')
-                throw new Error(`Use ${configHints[key]}.`);
-              const value =
-                key === obsidianUrlKey
-                  ? args.value
-                  : await existingObsidianPath(args.value, key);
-              await updateObsidianSetting(homedir(), key, value);
-            } else {
-              throw new Error(`To change ${key}, use ${configHints[key]}.`);
-            }
-            return { result: { key, updated: true }, human: `Updated ${key}.` };
-          }),
+          configResult(args, 'set', () => setConfigValue(args)),
       }),
-      () => [ankiUrlKey, obsidianVaultKey, obsidianUrlKey, obsidianCaKey],
+      () => configKeys,
     ),
   ),
   publicCommand(
@@ -367,38 +483,42 @@ const registrations = [
           configResult(args, 'unset', async () => {
             const key = configKey(args.key);
             if (key === ankiUrlKey) await updateAnkiUrl(homedir());
-            else if (
-              key === obsidianVaultKey ||
-              key === obsidianUrlKey ||
-              key === obsidianCaKey
-            )
-              await updateObsidianSetting(homedir(), key);
+            else if (key === obsidianUrlKey)
+              await updateObsidianSetting(homedir());
             else throw new Error(`To manage ${key}, use ${configHints[key]}.`);
             return { result: { key, updated: true }, human: `Cleared ${key}.` };
           }),
       }),
-      () => [ankiUrlKey, obsidianVaultKey, obsidianUrlKey, obsidianCaKey],
+      () => [ankiUrlKey, obsidianUrlKey],
     ),
   ),
-  publicCommand(
-    'dotfiles',
-    group('dotfiles', 'Manage the local Dotfiles binding', [
+  {
+    name: 'dotfiles',
+    command: group('dotfiles', 'Manage the local Dotfiles binding', [
       publicCommand('bind', bind),
     ]),
-    'help',
-  ),
-  publicCommand(
-    'obsidian',
-    group('obsidian', 'Manage local Obsidian MCP authentication', [
+    visibility: 'compat' as const,
+    bareBehavior: 'help' as const,
+  },
+  {
+    name: 'obsidian',
+    command: group('obsidian', 'Manage local Obsidian MCP authentication', [
       publicCommand('auth', obsidianAuthCommand),
     ]),
-    'help',
-  ),
+    visibility: 'compat' as const,
+    bareBehavior: 'help' as const,
+  },
+  publicCommand('source', sourceCommand, 'help'),
+  publicCommand('completion', completionCommand, 'help'),
 ];
 
-export const configCommand = registerCommandGroup(
+export const configCommand: AnyCommandDef = registerCommandGroup(
   defineCommand({
-    meta: { name: 'config', description: 'View or update CHC user settings' },
+    meta: {
+      name: 'config',
+      description:
+        'View or update CHC user settings, source, and shell completion',
+    },
     args: cliContractArgs,
     subCommands: buildRegisteredSubCommands(registrations),
     run({ args, rawArgs }) {

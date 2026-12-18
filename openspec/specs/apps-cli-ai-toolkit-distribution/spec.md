@@ -184,3 +184,30 @@ The toolkit SHALL use the same plugin identity for successive releases on a targ
 - **WHEN** a newer toolkit release is distributed to an existing target and the client finishes loading it
 - **THEN** the client uses the newer package under the same plugin identity
 - **AND** repeating distribution of the same release leaves one toolkit installation or account plugin for that target
+
+### Requirement: Native local Obsidian MCP distribution
+
+The Toolkit SHALL declare Obsidian as a Streamable HTTP MCP server with an
+endpoint and API key supplied by CHC configuration. The five local targets
+SHALL receive the native HTTP connection with bearer authentication, including
+both Claude Work and Code. Hermes SHALL receive a profile secret reference for
+its portable plugin. CHC SHALL keep credentials out of the source repository,
+Hermes Git history, distribution reports, and ChatGPT Web package. State paths
+within the open Vault SHALL be directed by the applicable skill.
+
+#### Scenario: Packaging the Obsidian connection
+
+- **WHEN** local MCP settings contain a usable Obsidian credential
+- **THEN** the local target receives its native URL and bearer header configuration
+- **AND** CHC packages no Obsidian bridge script or Vault directory
+
+#### Scenario: A required credential is missing
+
+- **WHEN** distribution selects Obsidian and the configured endpoint has no readable credential
+- **THEN** CHC reports the required API key configuration command for that target
+- **AND** the previous installed plugin is preserved
+
+#### Scenario: Re-distributing an updated credential
+
+- **WHEN** the API key or endpoint changes and the user distributes the Toolkit again
+- **THEN** local installations receive the new connection configuration even at the same Toolkit version

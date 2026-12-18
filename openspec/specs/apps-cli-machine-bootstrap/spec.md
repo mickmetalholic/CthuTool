@@ -53,7 +53,7 @@ Bootstrap SHALL install/link `chc` from the chosen checkout's committed distribu
 #### Scenario: Installing from the default Documents checkout
 - **WHEN** prerequisites and the SSH checkout are ready
 - **THEN** bootstrap installs the committed CLI without building it on the machine
-- **AND** `chc source status` identifies that checkout and its SSH remote
+- **AND** `chc config source status` identifies that checkout and its SSH remote
 
 ### Requirement: Onboarding delegates authentication and binding to TypeScript
 After installing `chc`, bootstrap SHALL use `chc dotfiles notion auth` to verify the environment's `NOTION_TOKEN`, then run dotfiles init for host binding and existing-configuration reconciliation. It SHALL NOT invoke a separate binding command or overwrite unresolved existing home files. It SHALL NOT implement a separate shell Token cache or software-plan editor. It SHALL NOT automatically pull Notion snapshots, install the host's software set, apply home configuration, or install mise runtimes.

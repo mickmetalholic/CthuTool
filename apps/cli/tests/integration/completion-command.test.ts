@@ -52,6 +52,10 @@ describe('shell completion command', () => {
   test('prints PowerShell and zsh adapter scripts', async () => {
     const powershell = await runCli(['completion', 'powershell']);
     const zsh = await runCli(['completion', 'zsh']);
+    expect(await runCli(['config', 'completion', 'powershell'])).toEqual(
+      powershell,
+    );
+    expect(await runCli(['config', 'completion', 'zsh'])).toEqual(zsh);
 
     expect(powershell.code).toBe(0);
     expect(powershell.err).toBe('');
@@ -115,8 +119,9 @@ describe('shell completion command', () => {
   });
 
   test('prints the public completion command tree for a bare group', async () => {
-    const bare = await runCli(['completion']);
-    const explicit = await runCli(['completion', '--help']);
+    const bare = await runCli(['config', 'completion']);
+    const explicit = await runCli(['config', 'completion', '--help']);
+    expect(bare.out).toContain('USAGE chc config completion');
 
     expect(bare).toEqual(explicit);
     expect(bare.code).toBe(0);
@@ -141,61 +146,72 @@ describe('shell completion command', () => {
 
     expect(lines((await runCli(['__complete', ''])).out)).toEqual([
       'ai-toolkit',
-      'completion',
       'config',
       'dotfiles',
       'scripts',
-      'source',
     ]);
-    expect(lines((await runCli(['__complete', 'co'])).out)).toEqual([
+    expect(lines((await runCli(['__complete', 'co'])).out)).toEqual(['config']);
+    expect(lines((await runCli(['__complete', 'config', ''])).out)).toEqual([
       'completion',
-      'config',
+      'get',
+      'list',
+      'menu',
+      'set',
+      'source',
+      'unset',
     ]);
-    expect(lines((await runCli(['__complete', 'opencode', ''])).out)).toEqual(
-      [],
-    );
-    expect(lines((await runCli(['__complete', 'codex', ''])).out)).toEqual([]);
-    expect(lines((await runCli(['__complete', 'obsidian', ''])).out)).toEqual(
-      [],
-    );
+    for (const name of [
+      'opencode',
+      'codex',
+      'obsidian',
+      'agent',
+      'source',
+      'completion',
+    ]) {
+      expect(lines((await runCli(['__complete', name, ''])).out)).toEqual([]);
+    }
+    for (const alias of ['dotfiles', 'obsidian'])
+      expect(
+        lines((await runCli(['__complete', 'config', alias, ''])).out),
+      ).toEqual([]);
     expect(
-      lines((await runCli(['__complete', 'config', 'obsidian', ''])).out),
-    ).toEqual(['auth']);
+      lines((await runCli(['__complete', 'config', 'set', ''])).out),
+    ).toEqual(
+      expect.arrayContaining([
+        'dotfiles.host',
+        'dotfiles.source',
+        'mcp.obsidian.local.apiKey',
+      ]),
+    );
     expect(
       lines(
         (
           await runCli([
             '__complete',
+            'config',
             'completion',
             '__cthutool_empty_completion_word__',
           ])
         ).out,
       ),
     ).toEqual(['disable', 'enable', 'powershell', 'status', 'zsh']);
-    expect(lines((await runCli(['__complete', 'completion'])).out)).toEqual([
-      'completion',
-    ]);
-    expect(lines((await runCli(['__complete', 'agent', ''])).out)).toEqual([]);
-    expect(lines((await runCli(['__complete', 'source', ''])).out)).toEqual([
-      'status',
-      'update',
-      'use',
-    ]);
     expect(
-      lines((await runCli(['__complete', 'source', 'use', ''])).out),
+      lines((await runCli(['__complete', 'config', 'completion'])).out),
+    ).toEqual(['completion']);
+    expect(
+      lines((await runCli(['__complete', 'config', 'source', ''])).out),
+    ).toEqual(['status', 'update', 'use']);
+    expect(
+      lines((await runCli(['__complete', 'config', 'source', 'use', ''])).out),
     ).toEqual(expect.arrayContaining(['.', 'local', 'remote']));
-    expect(lines((await runCli(['__complete', 'completion', ''])).out)).toEqual(
-      ['disable', 'enable', 'powershell', 'status', 'zsh'],
-    );
-    expect(
-      lines((await runCli(['__complete', 'completion', 'enable', ''])).out),
-    ).toEqual(['powershell', 'zsh']);
-    expect(
-      lines((await runCli(['__complete', 'completion', 'disable', ''])).out),
-    ).toEqual(['powershell', 'zsh']);
-    expect(
-      lines((await runCli(['__complete', 'completion', 'status', ''])).out),
-    ).toEqual(['powershell', 'zsh']);
+    for (const action of ['enable', 'disable', 'status']) {
+      expect(
+        lines(
+          (await runCli(['__complete', 'config', 'completion', action, '']))
+            .out,
+        ),
+      ).toEqual(['powershell', 'zsh']);
+    }
     expect(
       lines(
         (await runCli(['__complete', 'ai-toolkit', 'distribute', '--'])).out,
@@ -251,7 +267,10 @@ describe('shell completion command', () => {
       expect(initialStatus.out).toContain('disabled');
       expect(initialStatus.out).toContain(profilePath);
 
-      const enabled = await runCli(['completion', 'enable', 'powershell'], env);
+      const enabled = await runCli(
+        ['config', 'completion', 'enable', 'powershell'],
+        env,
+      );
       expect(enabled.code).toBe(0);
       expect(enabled.err).toBe('');
       expect(enabled.out).toContain('enabled');
@@ -362,7 +381,10 @@ describe('shell completion command', () => {
         profilePath,
         `export BEFORE_CHC=1\n${afterSecondEnable}export AFTER_CHC=1\n`,
       );
-      const disabled = await runCli(['completion', 'disable', 'zsh'], env);
+      const disabled = await runCli(
+        ['config', 'completion', 'disable', 'zsh'],
+        env,
+      );
       expect(disabled.code).toBe(0);
       expect(disabled.err).toBe('');
       expect(disabled.out).toContain('disabled');

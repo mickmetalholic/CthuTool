@@ -1,4 +1,4 @@
-import { access, cp, mkdir, readFile, stat } from 'node:fs/promises';
+import { access, chmod, cp, mkdir, readFile, stat } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parse } from 'yaml';
@@ -23,7 +23,10 @@ import {
   updateToolkitFiles,
 } from './ai-toolkit-files';
 import { configureHermesToolkitHooks } from './ai-toolkit-hermes-hooks';
-import { configureHermesToolkitMcp } from './ai-toolkit-hermes-mcp';
+import {
+  configureHermesToolkitCredential,
+  configureHermesToolkitMcp,
+} from './ai-toolkit-hermes-mcp';
 import { createCodexConfigPaths } from './codex-config-paths';
 import { configureCodexToolkitMcpPolicy } from './codex-toolkit-mcp-policy';
 import { type CommandResult, createDotfilesSystem } from './dotfiles/system';
@@ -213,6 +216,7 @@ async function prepareHermesRevision(
       (path) =>
         path !== 'mcp.json' &&
         path !== toolkitMcpBridgeFile &&
+        path !== 'mcp/obsidian/bridge.mjs' &&
         !/^(?:skills|hooks)\/[a-z0-9-]+\/(?:[a-zA-Z0-9][a-zA-Z0-9._-]*\/)*[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(
           path,
         ),
@@ -254,6 +258,7 @@ async function installHermes(
   run: Run,
 ): Promise<ToolkitOutcome> {
   const revision = await prepareHermesRevision(plan, files, run);
+  await configureHermesToolkitCredential(plan);
   const check = async () =>
     inventoryEntry(
       await requireSuccess(run, 'hermes', [
@@ -333,6 +338,7 @@ async function readDshDesktopToolkit(paths: ToolkitPaths, id: string) {
     );
     return {
       version: installed.version,
+      directory: join(root, 'node_modules', id),
       enabled:
         Array.isArray(profile.dsh?.profile?.bundles) &&
         profile.dsh.profile.bundles.includes(id),
@@ -412,7 +418,18 @@ async function installDshDesktop(
   const { pluginId, version, artifact } = plan;
   reportProgress?.('Checking Desktop profile');
   let installed = await readDshDesktopToolkit(paths, pluginId);
-  if (installed?.version !== version) {
+  const requiresCredentialRefresh =
+    installed?.version === version &&
+    Object.values(plan.mcpBindings).some(({ auth }) => auth === 'bearer') &&
+    !(
+      await readFile(join(installed.directory, 'cordis.patch.yml')).catch(
+        (error) => {
+          if (toolkitMissing(error)) return undefined;
+          throw error;
+        },
+      )
+    )?.equals(await readFile(join(plan.directory, 'cordis.patch.yml')));
+  if (installed?.version !== version || requiresCredentialRefresh) {
     const launcher = await findDshDesktopCli(paths.home);
     if (!launcher) {
       return {
@@ -442,6 +459,16 @@ async function installDshDesktop(
     throw new Error(
       `DeepSeek Harness Desktop did not install ${pluginId} ${version}`,
     );
+  if (
+    Object.values(plan.mcpBindings).some(({ auth }) => auth === 'bearer') &&
+    !(await readFile(join(installed.directory, 'cordis.patch.yml'))).equals(
+      await readFile(join(plan.directory, 'cordis.patch.yml')),
+    )
+  ) {
+    throw new Error(
+      'DeepSeek Harness Desktop did not refresh the Toolkit MCP configuration. Retry distribution after fully quitting Desktop.',
+    );
+  }
   if (!installed?.enabled) {
     return {
       status: 'pending_install',
@@ -466,6 +493,8 @@ async function installDsh(
     plan.directory,
   );
   await access(plan.artifact);
+  if (Object.values(plan.mcpBindings).some(({ auth }) => auth === 'bearer'))
+    await chmod(plan.artifact, 0o600);
   if (paths.dshProfile.toLowerCase() === 'desktop')
     return installDshDesktop(plan, paths, run, reportProgress);
   reportProgress?.('Installing plugin and dependencies');

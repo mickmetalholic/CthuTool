@@ -3,7 +3,7 @@ import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  planToolkitTarget,
+  planToolkitTarget as planTarget,
   readToolkitRelease,
   type ToolkitPaths,
 } from '../../src/domain/ai-toolkit';
@@ -18,6 +18,13 @@ import {
   installClaudeCodeToolkit,
 } from '../../src/infra/ai-toolkit-claude-code';
 import type { Run } from '../../src/infra/ai-toolkit-installers';
+
+const planToolkitTarget: typeof planTarget = (
+  release,
+  target,
+  paths,
+  readKey = async () => 'fixture-obsidian-key',
+) => planTarget(release, target, paths, readKey);
 
 const source = join(import.meta.dir, '../../../../ai-toolkit');
 let home: string;
@@ -48,6 +55,7 @@ describe('Claude Code Toolkit installer', () => {
     let registered = false;
     let version: string | undefined;
     let enabled = false;
+    const installPath = join(home, 'installed');
     const run: Run = async (command, args) => {
       expect(command).toBe('claude');
       const operation = args.join(' ');
@@ -74,6 +82,7 @@ describe('Claude Code Toolkit installer', () => {
                   version,
                   enabled,
                   scope: 'user',
+                  installPath,
                 },
                 { id: 'unrelated@other', version: '1.0.0', enabled: true },
               ]
@@ -95,6 +104,9 @@ describe('Claude Code Toolkit installer', () => {
           ),
         );
         version = manifest.version;
+        await cp(join(marketPath, 'plugins', 'cthu-ai-toolkit'), installPath, {
+          recursive: true,
+        });
         enabled = true;
       } else if (args[1] === 'enable') enabled = true;
       return { code: 0, stdout, stderr: '' };
@@ -158,7 +170,15 @@ describe('Claude Code Toolkit installer', () => {
     const updateCount = calls.filter((call) =>
       call.startsWith('plugin update '),
     ).length;
-    await installClaudeCodeToolkit(nextPlan, paths, run);
+    nextPlan.mcpBindings.obsidian.apiKey = 'rotated-fixture-key';
+    await buildToolkitPackage(nextPlan, fixture);
+    expect((await installClaudeCodeToolkit(nextPlan, paths, run)).status).toBe(
+      'installed',
+    );
+    expect(
+      JSON.parse(await readFile(join(installPath, '.mcp.json'), 'utf8'))
+        .mcpServers.obsidian.headers.Authorization,
+    ).toBe('Bearer rotated-fixture-key');
     expect(
       calls.filter((call) => call.startsWith('plugin install ')),
     ).toHaveLength(installCount);

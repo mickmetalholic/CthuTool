@@ -10,7 +10,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { delimiter, dirname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import {
   adoptFiles,
@@ -179,6 +179,91 @@ async function renderer() {
   };
   return { home, source, system, interaction, calls, configFile };
 }
+rendererTest(
+  'unified config set updates the native Dotfiles binding and preserves migration checks',
+  async () => {
+    const { home, source, system, configFile } = await renderer();
+    await mkdir(dirname(configFile), { recursive: true });
+    await writeFile(configFile, '');
+    const environment = {
+      ...env(home),
+      PATH: [dirname(binary as string), process.env.PATH].join(delimiter),
+    };
+    async function run(args: string[]) {
+      try {
+        const result = await exec(
+          node,
+          [entry, ...args, '--no-interactive', '--json'],
+          { env: environment, cwd: home },
+        );
+        return { code: 0, result: JSON.parse(result.stdout) };
+      } catch (error) {
+        const failure = error as { code: number; stdout: string };
+        return { code: failure.code, result: JSON.parse(failure.stdout) };
+      }
+    }
+    async function expectBinding(checkout: string, id: string) {
+      const binding = await readBinding(system);
+      expect(binding.source && (await realpath(binding.source))).toBe(
+        await realpath(checkout),
+      );
+      expect(binding.host).toBe(id);
+    }
+    expect(
+      await run(['config', 'set', 'dotfiles.source', source, '--host', host]),
+    ).toMatchObject({
+      code: 0,
+      result: { result: { key: 'dotfiles.source', updated: true } },
+    });
+    await expectBinding(source, host);
+    expect(
+      (await run(['config', 'set', 'dotfiles.host', otherHost])).code,
+    ).toBe(0);
+    await expectBinding(source, otherHost);
+    const before = await readFile(configFile, 'utf8');
+    expect(await run(['config', 'set', 'dotfiles.source', root])).toMatchObject(
+      {
+        code: 1,
+        result: {
+          error: { message: expect.stringContaining('--migrate-from') },
+        },
+      },
+    );
+    expect(await readFile(configFile, 'utf8')).toBe(before);
+    expect(
+      (
+        await run([
+          'config',
+          'set',
+          'dotfiles.source',
+          root,
+          '--migrate-from',
+          source,
+        ])
+      ).code,
+    ).toBe(0);
+    await expectBinding(root, otherHost);
+    const migrated = await readFile(configFile, 'utf8');
+    expect(
+      (await run(['config', 'set', 'dotfiles.host', 'invalid-host'])).code,
+    ).toBe(1);
+    expect(await readFile(configFile, 'utf8')).toBe(migrated);
+    expect(
+      (
+        await run([
+          'config',
+          'dotfiles',
+          'bind',
+          '--source',
+          root,
+          '--host',
+          host,
+        ])
+      ).code,
+    ).toBe(0);
+    await expectBinding(root, host);
+  },
+);
 rendererTest(
   'native add/merge preserve templates and home, apply uses chezmoi state without receipts',
   async () => {

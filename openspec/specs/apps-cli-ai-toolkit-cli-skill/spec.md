@@ -15,7 +15,7 @@ The AI Toolkit SHALL bundle the automatically discoverable `cthutool-cli` skill 
 - **AND** it does not require repository TypeScript source or a fixed checkout path
 
 ### Requirement: Goal-directed supported operations
-The skill SHALL route CLI requests across config (including local Obsidian MCP), Dotfiles, AI Toolkit, source, scripts, and completion operations using live help as authority. It SHALL preserve explicit source, host, vault, input, and output targets.
+The skill SHALL route CLI requests across config (including local Obsidian MCP), Dotfiles, AI Toolkit, source, scripts, and completion operations using live help as authority. It SHALL preserve explicit source, host, input, and output targets.
 
 #### Scenario: Toolkit distribution is requested
 

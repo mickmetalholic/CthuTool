@@ -237,7 +237,7 @@ function createSourceUseCommand(deps: SourceCommandDeps) {
               scope,
               createCliError(
                 'invalid_option',
-                'Unknown option: --bootstrap. Select remote directly; use `chc source update` to update an existing managed checkout.',
+                'Unknown option: --bootstrap. Select remote directly; use `chc config source update` to update an existing managed checkout.',
               ),
               { phase: 'validation' },
             );
@@ -250,7 +250,7 @@ function createSourceUseCommand(deps: SourceCommandDeps) {
                 scope,
                 createCliError(
                   'missing_required_argument',
-                  'source selector is required in non-interactive mode (use: chc source use <selector>)',
+                  'source selector is required in non-interactive mode (use: chc config source use <selector>)',
                 ),
                 { phase: 'selection' },
               );

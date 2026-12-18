@@ -3,7 +3,7 @@ import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  planToolkitTarget,
+  planToolkitTarget as planTarget,
   readToolkitRelease,
   type ToolkitPaths,
 } from '../../src/domain/ai-toolkit';
@@ -13,6 +13,13 @@ import {
   hostRunner,
   installToolkitTarget,
 } from '../../src/infra/ai-toolkit-installers';
+
+const planToolkitTarget: typeof planTarget = (
+  release,
+  target,
+  paths,
+  readKey = async () => 'fixture-obsidian-key',
+) => planTarget(release, target, paths, readKey);
 
 test.skipIf(process.env.CTHU_TEST_CLAUDE_CODE !== '1')(
   'native Claude CLI installs and upgrades both local surfaces in isolated configuration',

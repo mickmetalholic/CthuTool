@@ -1,7 +1,20 @@
 import { lstat, readdir, readFile, realpath, stat } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { parse } from 'yaml';
-import { ankiUrlKey, ankiUrlSetup, readAnkiUrl } from './chc-config-store';
+import {
+  ankiUrlKey,
+  ankiUrlSetup,
+  chcConfigPath,
+  obsidianApiKey,
+  obsidianUrlKey,
+  readAnkiUrl,
+  readConfig,
+} from './chc-config-store';
+import {
+  type ObsidianLocalSettings,
+  obsidianLocalSettings,
+  readObsidianCredential,
+} from './obsidian-mcp.mjs';
 
 export const toolkitId = 'cthu-ai-toolkit';
 export const toolkitName = 'Cthu AI Toolkit';
@@ -56,9 +69,9 @@ type ToolkitMcp = {
   appMessages?: 'deny' | 'approve' | 'allow';
   claudeCode?: boolean;
   antigravityName?: string;
-  urlConfigKey?: typeof ankiUrlKey;
+  urlConfigKey?: typeof ankiUrlKey | typeof obsidianUrlKey;
   url?: string;
-  auth?: 'oauth';
+  auth?: 'oauth' | 'bearer';
   enabledTools: string[];
 };
 
@@ -101,7 +114,8 @@ export type ToolkitRelease = {
 export type ToolkitMcpBinding = {
   url: string;
   enabledTools: string[];
-  auth?: 'oauth';
+  auth?: 'oauth' | 'bearer';
+  apiKey?: string;
 };
 
 export type ToolkitPlan = {
@@ -329,11 +343,14 @@ export async function readToolkitRelease(
             'urlConfigKey',
             'url',
             'auth',
+            'apiKeyConfigKey',
             'enabledTools',
           ]);
           if (mcp.transport !== 'streamable-http')
             throw new Error('transport must be streamable-http');
-          const configured = mcp.urlConfigKey === ankiUrlKey;
+          const anki = mcp.urlConfigKey === ankiUrlKey;
+          const obsidian = mcp.urlConfigKey === obsidianUrlKey;
+          const configured = anki || obsidian;
           const hosted =
             typeof mcp.url === 'string' &&
             /^https:\/\/[^\s/]+(?:\/[^\s]*)?$/.test(mcp.url);
@@ -344,8 +361,21 @@ export async function readToolkitRelease(
             throw new Error('Unsupported MCP URL source');
           if (configured === hosted)
             throw new Error('Declare exactly one supported MCP URL source');
-          if (configured && mcp.auth !== undefined)
-            throw new Error('Configured MCP URLs cannot declare auth');
+          if (anki && mcp.auth !== undefined)
+            throw new Error('Anki MCP URLs cannot declare auth');
+          if (
+            obsidian &&
+            (mcp.auth !== 'bearer' || mcp.apiKeyConfigKey !== obsidianApiKey)
+          )
+            throw new Error(
+              'Obsidian MCP requires bearer authentication using the local API key',
+            );
+          if (!obsidian && mcp.apiKeyConfigKey !== undefined)
+            throw new Error('Unsupported MCP API key source');
+          if (obsidian && targets.includes('chatgpt-web'))
+            throw new Error(
+              'Local Obsidian MCP is only available on local targets',
+            );
           if (hosted && mcp.auth !== 'oauth')
             throw new Error('Hosted MCP URLs require OAuth');
           if (
@@ -357,17 +387,19 @@ export async function readToolkitRelease(
             throw new Error('Hosted OAuth MCP supports Hermes and Claude 3P');
           const enabledTools = strings(mcp.enabledTools ?? [], 'enabledTools');
           if (
-            (configured && !enabledTools.length) ||
-            (hosted && enabledTools.length) ||
+            (anki && !enabledTools.length) ||
+            ((hosted || obsidian) && enabledTools.length) ||
             enabledTools.some((tool) => !/^[a-zA-Z0-9_-]+$/.test(tool))
           )
             throw new Error('enabledTools must match the MCP URL source');
           return {
             name,
             targets,
-            ...(configured
-              ? { urlConfigKey: ankiUrlKey }
-              : { url: mcp.url as string, auth: 'oauth' as const }),
+            ...(obsidian
+              ? { urlConfigKey: obsidianUrlKey, auth: 'bearer' as const }
+              : anki
+                ? { urlConfigKey: ankiUrlKey }
+                : { url: mcp.url as string, auth: 'oauth' as const }),
             enabledTools,
           };
         } catch (error) {
@@ -618,6 +650,10 @@ export async function planToolkitTarget(
   release: ToolkitRelease,
   target: ToolkitTarget,
   paths: ToolkitPaths,
+  readObsidianKey: (
+    home: string,
+    settings: ObsidianLocalSettings,
+  ) => Promise<string | undefined> = readObsidianCredential,
 ): Promise<ToolkitPlan> {
   const selections = release.skills.filter((skill) =>
     skill.targets.includes(target),
@@ -779,6 +815,23 @@ export async function planToolkitTarget(
     if (entry) continue;
     if (hostedUrl) {
       mcpBindings[name] = { url: hostedUrl, enabledTools, auth };
+      continue;
+    }
+    if (urlConfigKey === obsidianUrlKey) {
+      const settings = obsidianLocalSettings(
+        await readConfig(chcConfigPath(paths.home)),
+      );
+      const required = `${target} MCP ${name} requires ${obsidianApiKey}. Run chc config set ${obsidianApiKey}.`;
+      const apiKey = await readObsidianKey(paths.home, settings).catch(() => {
+        throw new Error(required);
+      });
+      if (!apiKey) throw new Error(required);
+      mcpBindings[name] = {
+        url: settings.url,
+        enabledTools,
+        auth: 'bearer',
+        apiKey,
+      };
       continue;
     }
     const required = `${target} MCP ${name} requires ${urlConfigKey}. Run ${ankiUrlSetup}.`;

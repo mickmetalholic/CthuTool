@@ -30,8 +30,9 @@ async function runCli(
 
 describe('source command', () => {
   test('prints the registered source operations for a bare group', async () => {
-    const bare = await runCli(['source']);
-    const explicit = await runCli(['source', '--help']);
+    const bare = await runCli(['config', 'source']);
+    const explicit = await runCli(['config', 'source', '--help']);
+    expect(bare.out).toContain('USAGE chc config source');
 
     expect(bare).toEqual(explicit);
     expect(bare.code).toBe(0);
@@ -132,7 +133,8 @@ describe('source command', () => {
   });
 
   test('preserves legacy status JSON and canonical human, quiet, and error behavior', async () => {
-    const canonical = await runCli(['source', 'status', '--json']);
+    const canonical = await runCli(['config', 'source', 'status', '--json']);
+    expect(await runCli(['source', 'status', '--json'])).toEqual(canonical);
     const legacy = await runCli(['status', '--json']);
     const human = await runCli(['source', 'status']);
     const selected = await runCli([
@@ -161,7 +163,7 @@ describe('source command', () => {
     expect(human.code).toBe(0);
     expect(human.out).toContain('CthuTool');
     expect(human.out).toContain('Other sources');
-    expect(human.out).toContain('Switch: chc source use <selector>');
+    expect(human.out).toContain('Switch: chc config source use <selector>');
     expect(human.out).not.toContain('CthuTool sources');
     const sourceId = JSON.parse(canonical.out).status.sourceId as string;
     expect(human.out.split(sourceId)).toHaveLength(2);

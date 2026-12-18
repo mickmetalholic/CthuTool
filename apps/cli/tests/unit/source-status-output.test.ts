@@ -90,7 +90,7 @@ describe('source status output', () => {
     expect(output).toContain('remote  managed');
     expect(output).toContain('unavailable');
     expect(output).toContain('Repair or move the existing managed path');
-    expect(output).toContain('Switch: chc source use <selector>');
+    expect(output).toContain('Switch: chc config source use <selector>');
     expect(output).not.toContain(String.fromCharCode(27));
   });
 

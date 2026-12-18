@@ -90,6 +90,21 @@ async function showNativeUsage<T extends ArgsDef = ArgsDef>(
   command: CommandDef<T>,
   parent?: CommandDef<T>,
 ): Promise<void> {
+  // Citty supplies only the immediate parent of a nested command.
+  // Preserve the complete registered invocation in help.
+  let current = rootCommand;
+  const path = ['chc'];
+  for (const word of rawArgs) {
+    if (word.startsWith('-')) continue;
+    const registration = getCommandRegistration(current, word);
+    if (!registration) break;
+    if (registration.command === command) {
+      parent = { meta: { name: path.join(' ') } };
+      break;
+    }
+    current = registration.command;
+    path.push(word);
+  }
   const hiddenCommands = new Set(
     getCommandRegistrations(command as AnyCommandDef)
       ?.filter((registration) => registration.visibility !== 'public')

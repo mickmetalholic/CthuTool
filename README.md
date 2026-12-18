@@ -130,21 +130,21 @@ After the first install, update from the CLI:
 
 ```bash
 chc --version
-chc source status
-chc source update --check
-chc source update
-chc source update --ref v0.1.0
+chc config source status
+chc config source update --check
+chc config source update
+chc config source update --ref v0.1.0
 ```
 
-Use `chc --version` for the lightweight version-only check. `chc source status`
+Use `chc --version` for the lightweight version-only check. `chc config source status`
 includes that version together with the detected installation mode and source
-checkout diagnostics. `chc source update --check` and `chc source update`
+checkout diagnostics. `chc config source update --check` and `chc config source update`
 follow the checkout that provides the running command, using its existing
 origin and checked-out branch, exact tag, or commit. A safe update reports the
 planned commit, validates the committed bundle before checkout, and skips the
 global reinstall when already current.
 
-When `chc source status` reports `mode: local`, the command follows that
+When `chc config source status` reports `mode: local`, the command follows that
 development checkout. Default update/check commands fetch its remote and a safe
 update fast-forwards that checkout without changing the separate managed
 checkout or reinstalling the global command. Unrelated untracked local files
@@ -159,18 +159,18 @@ the CLI does not run a periodic background checker.
 
 The older `chc status` and `chc update` forms remain accepted as undiscoverable
 compatibility aliases during migration; new scripts and documentation should use
-the `chc source` forms.
+the `chc config source` forms.
 
 Switch between an existing local checkout, its Git worktrees, and the managed
 remote checkout without updating Git state:
 
 ```bash
-chc source status
-chc source use local
-chc source use .
-chc source use worktree:<id>
-chc source use remote
-chc source update
+chc config source status
+chc config source use local
+chc config source use .
+chc config source use worktree:<id>
+chc config source use remote
+chc config source update
 ```
 
 `source status` reports every candidate, marks the active source, and gives
@@ -178,13 +178,13 @@ detailed installation diagnostics. An explicit source override shows only that
 installation's diagnostics. `source list` remains a hidden inventory-only
 compatibility alias. Source switching validates the committed CLI bundle and relinks
 the global npm package, but it does not build, fetch, check out, or require a
-clean development worktree. Successful `chc source use .`, `use <path>`, or
+clean development worktree. Successful `chc config source use .`, `use <path>`, or
 `use worktree:<id>` automatically remembers the owning main checkout, including
 when already active. Selecting `remote` keeps that anchor for `use local`;
 failed switches preserve the previous record. `status` is read-only.
 If the managed checkout is absent, selecting `remote` creates it through the
 safe managed install flow. An
-existing valid remote is only relinked; update it separately with `chc source
+existing valid remote is only relinked; update it separately with `chc config source
 update`. An existing invalid managed path is never overwritten automatically,
 so repair or move it before retrying. Switch away before removing an active
 worktree; if `chc` can no longer start after its linked worktree was removed,
@@ -193,13 +193,15 @@ rerun the public Bash or PowerShell remote installer above.
 Discover command groups and bundled scripts directly from the CLI:
 
 ```bash
-chc completion
+chc config
+chc config menu
+chc config completion
 chc scripts
 chc scripts list
 chc scripts run convert-to-cbz --input ./samples
 ```
 
-`chc completion` lists the `powershell`, `zsh`, `enable`, `disable`, and
+`chc config completion` lists the `powershell`, `zsh`, `enable`, `disable`, and
 `status` operations. `chc scripts` shows `list`, `run`, and an
 `AVAILABLE SCRIPTS` catalog. Existing `chc scripts <id>` and
 `chc scripts --script <id>` forms remain supported as shorthand for

@@ -5,25 +5,24 @@ import type { ConfigEntry } from '../../src/domain/chc-config';
 import { displayWidth } from '../../src/runtime/terminal-text';
 
 const longPath = `C:\\工作资料\\${'归档👩‍💻e\u0301'.repeat(12)}\\CthuTool`;
-const bindingHint = 'chc config dotfiles bind --source <checkout> --host <id>';
 const entries: ConfigEntry[] = [
   {
     key: 'dotfiles.source',
     value: longPath,
     source: 'Saved',
-    configure: bindingHint,
+    configure: 'chc config set dotfiles.source <checkout>',
   },
   {
     key: 'dotfiles.host',
     value: null,
     source: 'Unset',
-    configure: bindingHint,
+    configure: 'chc config set dotfiles.host <id>',
   },
   {
-    key: 'obsidian.vault',
-    value: 'C:\\Second vault',
+    key: 'mcp.obsidian.local.url',
+    value: 'http://127.0.0.1:27123/mcp/',
     source: 'Saved',
-    configure: 'chc config set obsidian.vault <path>',
+    configure: 'chc config set mcp.obsidian.local.url <url>',
   },
   {
     key: 'mcp.anki.url',
@@ -40,14 +39,14 @@ test('config table groups settings and preserves long Unicode values across rows
   const table = formatConfigTable(entries, { columns: 92, color: false });
   expect(table).toContain('4 settings  ·  1 unset  ·  1 unavailable');
   expect(table).toContain('Effective value');
-  expect(table).toContain('C:\\Second vault');
+  expect(table).toContain('http://127.0.0.1:27123/mcp/');
   expect(table).toContain('! Unavailable');
   expect(table).toBe(stripVTControlCharacters(table));
 
   const rows = table.split('\n');
   const start = rows.findIndex((line) => line.includes('dotfiles.source'));
   const end = rows.findIndex((line) => line.includes('dotfiles.host'));
-  const valueStart = '│ '.length + 'dotfiles.source'.length + 2;
+  const valueStart = '│ '.length + 'mcp.obsidian.local.url'.length + 2;
   const reconstructedPath = rows
     .slice(start, end)
     .map((row) => row.slice(valueStart).replace(/(?:\s+● Saved)?\s+│$/, ''))
@@ -65,7 +64,7 @@ test('config table stacks values in narrow terminals and keeps details readable'
   const plain = stripVTControlCharacters(compact);
   expect(compact).not.toBe(plain);
   expect(plain).toContain('Source  ● Saved');
-  expect(plain).toContain('C:\\Second vault');
+  expect(plain).toContain('http://127.0.0.1:27123/mcp/');
   expect(plain.split('\n').every((line) => displayWidth(line) <= 42)).toBe(
     true,
   );

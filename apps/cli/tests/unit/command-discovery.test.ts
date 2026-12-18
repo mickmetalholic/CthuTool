@@ -41,7 +41,14 @@ describe('command discovery registry', () => {
       .filter((registration) => registration.visibility !== 'public')
       .map((registration) => registration.name);
     expect(hiddenNames).toEqual(
-      expect.arrayContaining(['__complete', 'status', 'update', 'version']),
+      expect.arrayContaining([
+        '__complete',
+        'source',
+        'completion',
+        'status',
+        'update',
+        'version',
+      ]),
     );
     expect(publicNames).not.toEqual(expect.arrayContaining(hiddenNames));
   });
@@ -57,13 +64,7 @@ describe('command discovery registry', () => {
       .map((registration) => registration.name)
       .sort();
 
-    expect(bareHelpNames).toEqual([
-      'ai-toolkit',
-      'completion',
-      'dotfiles',
-      'scripts',
-      'source',
-    ]);
+    expect(bareHelpNames).toEqual(['ai-toolkit', 'dotfiles', 'scripts']);
   });
 
   test('AI Toolkit exposes distribution and status in completion', async () => {
@@ -79,7 +80,11 @@ describe('command discovery registry', () => {
   });
 
   test('nested completion candidates match public child registrations', async () => {
-    const completion = getCommandRegistration(rootCommand, 'completion');
+    const config = getCommandRegistration(rootCommand, 'config');
+    const completion = getCommandRegistration(
+      config?.command ?? rootCommand,
+      'completion',
+    );
     expect(completion).toBeDefined();
     const childNames = (
       getCommandRegistrations(completion?.command ?? rootCommand) ?? []
@@ -91,18 +96,22 @@ describe('command discovery registry', () => {
     await expect(
       getCompletionCandidates({
         rootCommand,
-        words: ['completion', ''],
+        words: ['config', 'completion', ''],
       }),
     ).resolves.toEqual(childNames);
   });
 
   test('source completion owns public lifecycle operations', async () => {
-    const source = getCommandRegistration(rootCommand, 'source');
+    const config = getCommandRegistration(rootCommand, 'config');
+    const source = getCommandRegistration(
+      config?.command ?? rootCommand,
+      'source',
+    );
 
     await expect(
       getCompletionCandidates({
         rootCommand,
-        words: ['source', ''],
+        words: ['config', 'source', ''],
       }),
     ).resolves.toEqual(['status', 'update', 'use']);
     expect(

@@ -1,37 +1,36 @@
 import { homedir } from 'node:os';
-import {
-  obsidianLocalSettings,
-  readObsidianCredential,
-} from '../../../../ai-toolkit/mcp/obsidian/bridge.mjs';
 import { installedSource, readBinding } from '../infra/dotfiles/source';
 import { createDotfilesSystem } from '../infra/dotfiles/system';
-import { createObsidianAgentsDataPaths } from '../infra/obsidian-agents-paths';
 import {
   ankiUrlKey,
   ankiUrlSetup,
   chcConfigPath,
   obsidianApiKey,
-  obsidianCaKey,
   obsidianUrlKey,
-  obsidianVaultKey,
   readAnkiUrl,
   readConfig,
 } from './chc-config-store';
-import { readObsidianAgentsConfig } from './obsidian-agents-config';
-
-const dotfilesBind = 'chc config dotfiles bind --source <checkout> --host <id>';
+import {
+  obsidianLocalSettings,
+  readObsidianCredential,
+} from './obsidian-mcp.mjs';
 
 export const configHints = {
-  'dotfiles.source': dotfilesBind,
-  'dotfiles.host': dotfilesBind,
-  [obsidianVaultKey]: `chc config set ${obsidianVaultKey} <path>`,
+  'dotfiles.source': 'chc config set dotfiles.source <checkout>',
+  'dotfiles.host': 'chc config set dotfiles.host <id>',
   [ankiUrlKey]: ankiUrlSetup,
   [obsidianUrlKey]: `chc config set ${obsidianUrlKey} <url>`,
-  [obsidianCaKey]: `chc config set ${obsidianCaKey} <path>`,
-  [obsidianApiKey]: 'chc config obsidian auth local',
+  [obsidianApiKey]: `chc config set ${obsidianApiKey}`,
 } as const;
 export type ConfigKey = keyof typeof configHints;
 export const configKeys = Object.keys(configHints) as ConfigKey[];
+export const configLabels: Record<ConfigKey, string> = {
+  'dotfiles.source': 'CthuTool checkout',
+  'dotfiles.host': 'Published host',
+  [ankiUrlKey]: 'Anki MCP URL',
+  [obsidianUrlKey]: 'Local Obsidian MCP URL',
+  [obsidianApiKey]: 'Obsidian Local REST API key',
+};
 
 type ConfigValue = string | boolean;
 type ConfigState = {
@@ -63,23 +62,6 @@ type Provider = {
     | Promise<Partial<Record<ConfigKey, ConfigState>>>;
 };
 
-export async function readEffectiveObsidianSettings(home: string) {
-  const location = chcConfigPath(home);
-  const settings = obsidianLocalSettings(await readConfig(location));
-  if (settings.vault)
-    return { ...settings, vaultSource: 'Saved' as const, location };
-  const paths = createObsidianAgentsDataPaths({ homeRoot: home });
-  const state = await readObsidianAgentsConfig(paths);
-  const vault =
-    state?.vaults.length === 1 ? state.vaults[0]?.vaultPath : undefined;
-  return {
-    ...settings,
-    vault,
-    vaultSource: 'Default' as const,
-    location: paths.configPath,
-  };
-}
-
 export async function readChcConfig(
   keys: readonly ConfigKey[],
 ): Promise<ConfigEntry[]> {
@@ -106,19 +88,7 @@ export async function readChcConfig(
       },
     },
     {
-      keys: [obsidianVaultKey],
-      async read() {
-        const settings = await readEffectiveObsidianSettings(home);
-        return {
-          [obsidianVaultKey]: {
-            ...saved(settings.vault, settings.location),
-            source: settings.vault ? settings.vaultSource : 'Unset',
-          },
-        };
-      },
-    },
-    {
-      keys: [obsidianUrlKey, obsidianCaKey, obsidianApiKey],
+      keys: [obsidianUrlKey, obsidianApiKey],
       async read() {
         const location = chcConfigPath(home);
         const settings = obsidianLocalSettings(await readConfig(location));
@@ -135,7 +105,6 @@ export async function readChcConfig(
           [obsidianUrlKey]: settings.configuredUrl
             ? saved(settings.url, location)
             : { source: 'Default', value: settings.url },
-          [obsidianCaKey]: saved(settings.caFile, location),
           [obsidianApiKey]: credential,
         };
       },

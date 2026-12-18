@@ -17,6 +17,7 @@ const portableMcpSchema =
   'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json';
 const description = 'CthuTool workflows distributed to supported AI tools.';
 export const toolkitMcpBridgeFile = 'mcp/anki-bridge.mjs';
+export const hermesObsidianKeyEnv = 'CTHU_TOOLKIT_OBSIDIAN_API_KEY';
 
 export function claudeCodePluginDirectory(plan: ToolkitPlan) {
   return join(dirname(plan.directory), `${plan.pluginId}-code`);
@@ -75,8 +76,17 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
     files[path] = strToU8(toolkitJson(data));
   };
   const mcp = Object.entries(plan.mcpBindings);
-  const localMcp = mcp.filter(([, binding]) => binding.auth !== 'oauth');
+  const localMcp = mcp.filter(([, binding]) => binding.auth === undefined);
   const oauthMcp = mcp.filter(([, binding]) => binding.auth === 'oauth');
+  const bearerMcp = mcp.filter(([, binding]) => binding.auth === 'bearer');
+  const bearerHeaders = (apiKey: string | undefined) => {
+    if (!apiKey) throw new Error('Missing MCP bearer credential');
+    return { Authorization: `Bearer ${apiKey}` };
+  };
+  const claudeBearerMcp = bearerMcp.map(([name, binding]) => [
+    name,
+    { type: 'http', url: binding.url, headers: bearerHeaders(binding.apiKey) },
+  ]);
   const stdio = Object.entries(plan.stdioBindings);
   const readBridge = () => readFile(join(source, 'mcp/anki/bridge.mjs'));
   const hookCommand = (
@@ -92,7 +102,15 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
   switch (plan.target) {
     case 'chatgpt-desktop': {
       const mcpServers = Object.fromEntries([
-        ...mcp.map(([name, binding]) => [name, { url: binding.url }]),
+        ...mcp.map(([name, binding]) => [
+          name,
+          {
+            url: binding.url,
+            ...(binding.auth === 'bearer'
+              ? { http_headers: bearerHeaders(binding.apiKey) }
+              : {}),
+          },
+        ]),
         ...stdio.map(([name, { entry }]) => [
           name,
           {
@@ -164,6 +182,14 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
               name,
               { type: 'streamable-http', url: binding.url },
             ]),
+            ...bearerMcp.map(([name, binding]) => [
+              name,
+              {
+                type: 'streamable-http',
+                url: binding.url,
+                headers: bearerHeaders(`\${${hermesObsidianKeyEnv}}`),
+              },
+            ]),
             ...stdio.map(([name, { entry }]) => [
               name,
               {
@@ -204,9 +230,14 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
       if (mcp.length || stdio.length)
         add('mcp_config.json', {
           mcpServers: Object.fromEntries([
-            ...mcp.map(([name, { url, enabledTools }]) => [
+            ...mcp.map(([name, { url, enabledTools, auth, apiKey }]) => [
               name,
-              { serverUrl: url, enabledTools },
+              {
+                serverUrl: url,
+                ...(auth === 'bearer'
+                  ? { headers: bearerHeaders(apiKey) }
+                  : { enabledTools }),
+              },
             ]),
             ...stdio.map(([, { entry, serverName, tool }]) => [
               serverName,
@@ -257,6 +288,7 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
               name,
               { type: 'http', url: binding.url, oauth: true },
             ]),
+            ...claudeBearerMcp,
             ...stdio.map(([name, { entry }]) => [
               name,
               {
@@ -335,7 +367,9 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
         'catalog.json',
         plan.skills.map(({ name, description }) => ({ name, description })),
       );
-      const bridge = mcp.length ? (await readBridge()).toString('utf8') : '';
+      const bridge = localMcp.length
+        ? (await readBridge()).toString('utf8')
+        : '';
       files['cordis.patch.yml'] = strToU8(
         yaml([
           {
@@ -357,7 +391,7 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
                 name: `${plan.pluginId}${exportName.slice(1)}`,
                 ...(feedback === 'markdown' ? {} : { config: { card: true } }),
               })),
-              ...mcp.map(([name, binding]) => ({
+              ...localMcp.map(([name, binding]) => ({
                 id: `${plan.pluginId}-mcp-${name}`,
                 name: '@deepseek-ai/dsh-mcp-client',
                 config: {
@@ -369,6 +403,16 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
                     '--eval',
                     bridge,
                   ]),
+                },
+              })),
+              ...bearerMcp.map(([name, binding]) => ({
+                id: `${plan.pluginId}-mcp-${name}`,
+                name: '@deepseek-ai/dsh-mcp-client',
+                config: {
+                  transport: 'streamable-http',
+                  serverName: name,
+                  url: binding.url,
+                  headers: bearerHeaders(binding.apiKey),
                 },
               })),
               ...stdio
@@ -416,7 +460,12 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
       for (const [path, data] of members) {
         const target = join(staging, path);
         await mkdir(dirname(target), { recursive: true });
-        await writeFile(target, data);
+        const containsCredential =
+          bearerMcp.length > 0 &&
+          ['.mcp.json', 'mcp_config.json', 'cordis.patch.yml'].includes(path);
+        await writeFile(target, data, {
+          mode: containsCredential ? 0o600 : undefined,
+        });
       }
     });
   };
@@ -429,8 +478,8 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
       ...files,
       '.claude-plugin/plugin.json': strToU8(toolkitJson(manifest)),
     };
-    if (oauthMcp.length) {
-      if (localMcp.length || codeStdio.length)
+    if (oauthMcp.length || codeStdio.length !== stdio.length) {
+      if (localMcp.length || bearerMcp.length || codeStdio.length)
         codeFiles['.mcp.json'] = strToU8(
           toolkitJson({
             mcpServers: Object.fromEntries([
@@ -443,6 +492,7 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
                   ]),
                 },
               ]),
+              ...claudeBearerMcp,
               ...codeStdio.map(([name, { entry }]) => [
                 name,
                 {

@@ -359,9 +359,8 @@ describe('global bin', () => {
         expect(plain).not.toContain('\n  update');
         expect(plain).not.toContain('version');
         expect(plain).not.toContain('__complete');
-        expect(plain).toContain(
-          '\n  source      Inspect, switch, and update the source used by global chc.',
-        );
+        expect(plain).not.toContain('\n  source ');
+        expect(plain).not.toContain('\n  completion ');
         expect(plain).not.toContain('\n  status');
         expect(plain).not.toContain('\n    codex');
       } else if (args[0] === 'scripts') {

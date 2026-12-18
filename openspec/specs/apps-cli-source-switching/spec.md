@@ -33,40 +33,40 @@ The CLI SHALL expose a public `source` command group with `status`, `use`, and `
 
 #### Scenario: Bare source group is invoked
 
-- **WHEN** a user runs `chc source` or `chc source --help`
+- **WHEN** a user runs `chc config source` or `chc config source --help`
 - **THEN** the CLI renders help containing `status`, `use`, and `update`, but not `list`
 - **AND** it exits without changing the global installation, Git state, or source registry
 
 #### Scenario: Available sources are shown with status
 
-- **WHEN** a user runs `chc source status`
+- **WHEN** a user runs `chc config source status`
 - **THEN** the CLI reports installation diagnostics and lists the active source, the default managed source, the registered main checkout, and every currently discoverable linked worktree
 - **AND** each candidate reports its stable selector, kind, path, availability, and bundle state
 
 #### Scenario: Inventory-only compatibility alias is used
 
-- **WHEN** a user runs `chc source list`
+- **WHEN** a user runs `chc config source list`
 - **THEN** the CLI reports the candidate inventory without installation diagnostics
 
 #### Scenario: Current source is requested
 
-- **WHEN** a user runs `chc source status`
+- **WHEN** a user runs `chc config source status`
 - **THEN** the CLI reports the source that actually provides the running module rather than a separately persisted active value
 
 #### Scenario: Explicit installation override is diagnosed
 
-- **WHEN** a user runs `chc source status` with `--install-dir`, `--repo`, or `--ref`
+- **WHEN** a user runs `chc config source status` with `--install-dir`, `--repo`, or `--ref`
 - **THEN** the CLI reports diagnostics for that installation without rendering the active source candidate inventory
 
 #### Scenario: Interactive source selection
 
-- **WHEN** an interactive TTY user runs `chc source use` without a selector
+- **WHEN** an interactive TTY user runs `chc config source use` without a selector
 - **THEN** the CLI prompts with candidates from the same discovery provider used by status and completion
 - **AND** no source is changed until the user makes an explicit selection
 
 #### Scenario: Non-interactive selection is incomplete
 
-- **WHEN** a non-interactive, JSON, or `--no-interactive` caller runs `chc source use` without a selector
+- **WHEN** a non-interactive, JSON, or `--no-interactive` caller runs `chc config source use` without a selector
 - **THEN** the command fails with `missing_required_argument`
 - **AND** it does not prompt or mutate global installation state
 
@@ -89,14 +89,14 @@ The CLI SHALL persist at most one preferred development repository anchor and SH
 
 #### Scenario: Explicit path establishes the development anchor
 
-- **WHEN** a user successfully runs `chc source use .` or `chc source use <path>` for a development checkout
+- **WHEN** a user successfully runs `chc config source use .` or `chc config source use <path>` for a development checkout
 - **THEN** the CLI validates the repository and stores its main worktree and Git identity as the preferred development anchor after verifying the switch
 - **AND** selecting an already-active development checkout also establishes that anchor without relinking
 
 #### Scenario: Registered repository is unavailable
 
 - **WHEN** the stored main checkout is missing, moved, or no longer matches its stored Git identity
-- **THEN** source discovery marks the local source unavailable with guidance to select a valid checkout using `chc source use <path>`
+- **THEN** source discovery marks the local source unavailable with guidance to select a valid checkout using `chc config source use <path>`
 - **AND** it does not scan the home directory or silently select another clone
 
 #### Scenario: Failed source selection preserves the development anchor
@@ -106,7 +106,7 @@ The CLI SHALL persist at most one preferred development repository anchor and SH
 
 #### Scenario: Source inspection remains read-only
 
-- **WHEN** a user runs `chc source list` or `chc source status`
+- **WHEN** a user runs `chc config source list` or `chc config source status`
 - **THEN** the CLI does not create or update the development registry
 
 ### Requirement: Deterministic source selectors
@@ -115,17 +115,17 @@ The CLI SHALL resolve `local`, `remote`, `.`, dynamic worktree ids, and explicit
 
 #### Scenario: Local selector is used
 
-- **WHEN** a user runs `chc source use local`
+- **WHEN** a user runs `chc config source use local`
 - **THEN** the CLI selects the registered development repository's main worktree
 
 #### Scenario: Remote selector is used
 
-- **WHEN** a user runs `chc source use remote`
+- **WHEN** a user runs `chc config source use remote`
 - **THEN** the CLI selects the default managed source directory
 
 #### Scenario: Current-directory selector is used
 
-- **WHEN** a user runs `chc source use .` from a valid CthuTool main or linked worktree
+- **WHEN** a user runs `chc config source use .` from a valid CthuTool main or linked worktree
 - **THEN** the CLI resolves that checkout root and selects it
 - **AND** it records the corresponding main development worktree as the preferred anchor after success
 
@@ -175,21 +175,21 @@ Selecting the managed source SHALL not implicitly update an existing checkout, a
 #### Scenario: Existing managed source is selected
 
 - **WHEN** the default managed checkout and its committed CLI bundle exist
-- **AND** the user runs `chc source use remote` without `--bootstrap`
+- **AND** the user runs `chc config source use remote` without `--bootstrap`
 - **THEN** the CLI relinks the global command to the existing managed checkout
 - **AND** it performs no fetch, checkout, or ref change
 
 #### Scenario: Missing managed source is selected without bootstrap
 
 - **WHEN** the default managed checkout is absent
-- **AND** the user runs `chc source use remote` without `--bootstrap`
+- **AND** the user runs `chc config source use remote` without `--bootstrap`
 - **THEN** the command fails with actionable managed-source bootstrap guidance
 - **AND** it does not clone or change the global command
 
 #### Scenario: Missing managed source is explicitly bootstrapped
 
 - **WHEN** the default managed checkout is absent
-- **AND** the user runs `chc source use remote --bootstrap`
+- **AND** the user runs `chc config source use remote --bootstrap`
 - **THEN** the CLI reuses the managed install/update safety flow to create and validate the checkout
 - **AND** it relinks the global command only after the target committed bundle is valid
 
@@ -234,18 +234,18 @@ Source commands SHALL follow the shared CLI interactivity, quiet, JSON stdout, d
 
 #### Scenario: JSON source list succeeds
 
-- **WHEN** a user runs `chc source list --json`
+- **WHEN** a user runs `chc config source list --json`
 - **THEN** stdout contains exactly one success object with `command: "source list"`, the active source, and structured candidates
 - **AND** diagnostics and unavailable-source warnings remain off stdout
 
 #### Scenario: JSON source status succeeds
 
-- **WHEN** a user runs `chc source status --json` without a source override
+- **WHEN** a user runs `chc config source status --json` without a source override
 - **THEN** stdout contains exactly one success object with `command: "source status"`, installation status, the active source, structured candidates, and warnings
 
 #### Scenario: JSON source switch succeeds
 
-- **WHEN** a user runs `chc source use <selector> --json` and switching succeeds
+- **WHEN** a user runs `chc config source use <selector> --json` and switching succeeds
 - **THEN** stdout contains exactly one success object identifying the previous and selected canonical sources
 
 #### Scenario: Source operation fails
@@ -264,19 +264,19 @@ Source commands SHALL follow the shared CLI interactivity, quiet, JSON stdout, d
 
 The CLI SHALL expose source operations through help and shell completion and SHALL document development bundle and ephemeral-worktree recovery behavior.
 
-#### Scenario: Root discovery includes source
+#### Scenario: Configuration discovery includes source
 
-- **WHEN** a user views root help or requests root shell completion candidates
-- **THEN** `source` is included as a public top-level command
+- **WHEN** a user views config help or requests config shell completion candidates
+- **THEN** `source` is included as a public config subcommand
 
 #### Scenario: Source operation completion is requested
 
-- **WHEN** a user requests completion after `chc source`
+- **WHEN** a user requests completion after `chc config source`
 - **THEN** candidates include `status`, `use`, and `update`, but not `list`
 
 #### Scenario: Dynamic source completion is requested
 
-- **WHEN** a user requests completion for the selector after `chc source use`
+- **WHEN** a user requests completion for the selector after `chc config source use`
 - **THEN** candidates include available static selectors and currently discovered worktree ids
 - **AND** discovery failures do not prompt or emit noisy diagnostics
 
@@ -298,7 +298,7 @@ The CLI SHALL expose source inventory, installation diagnosis, and managed updat
 
 #### Scenario: Bare source group is invoked
 
-- **WHEN** a user runs `chc source` or `chc source --help`
+- **WHEN** a user runs `chc config source` or `chc config source --help`
 - **THEN** help contains `status`, `use`, and `update`, but not `list`
 - **AND** help does not contain the removed `current` operation
 - **AND** it exits without inspecting remote update state or changing the global installation, Git state, or source registry
@@ -306,35 +306,35 @@ The CLI SHALL expose source inventory, installation diagnosis, and managed updat
 #### Scenario: Root command discovery is requested
 
 - **WHEN** a user views root help or requests top-level shell completion candidates
-- **THEN** `source` is included as the public entry point for source lifecycle operations
-- **AND** top-level `status` and `update` are not listed
+- **THEN** `config` is included as the public entry point for source lifecycle operations
+- **AND** top-level `source`, `status`, and `update` are hidden compatibility aliases
 
 #### Scenario: Source operation completion is requested
 
-- **WHEN** a user requests shell completion after `chc source`
+- **WHEN** a user requests shell completion after `chc config source`
 - **THEN** candidates include `status`, `use`, and `update`, but not `list`
 - **AND** candidates do not include `current`
 
 #### Scenario: Source inventory is requested
 
-- **WHEN** a user runs `chc source status`
+- **WHEN** a user runs `chc config source status`
 - **THEN** the CLI reports all discovered source candidates and identifies the active source alongside detailed installation diagnostics
 
 #### Scenario: Active installation diagnosis is requested
 
-- **WHEN** a user runs `chc source status`
+- **WHEN** a user runs `chc config source status`
 - **THEN** the CLI reports detailed installation state for the actual active source or an explicitly requested install directory
 - **AND** an explicit source override omits the multi-candidate source inventory
 
 #### Scenario: Managed source update is requested
 
-- **WHEN** a user runs `chc source update`
+- **WHEN** a user runs `chc config source update`
 - **THEN** the CLI applies the established managed update behavior to the actual active source or explicit install-directory override
 - **AND** it does not implicitly select another source before updating
 
 #### Scenario: Removed registration command is invoked
 
-- **WHEN** a user runs `chc source register <path>`
+- **WHEN** a user runs `chc config source register <path>`
 - **THEN** the CLI rejects the unknown operation without changing the source registry or global installation
 - **AND** the command is absent from public help and completion
 
@@ -344,26 +344,26 @@ Canonical and compatibility lifecycle routes SHALL preserve the shared human, qu
 
 #### Scenario: Canonical source status JSON succeeds
 
-- **WHEN** a user runs `chc source status --json`
+- **WHEN** a user runs `chc config source status --json`
 - **THEN** stdout contains exactly one success object with `command: "source status"` and the existing structured installation status fields
 - **AND** diagnostics remain off stdout
 
 #### Scenario: Canonical source update JSON succeeds
 
-- **WHEN** a managed or explicitly targeted `chc source update --json` succeeds or is already current
+- **WHEN** a managed or explicitly targeted `chc config source update --json` succeeds or is already current
 - **THEN** stdout contains exactly one success object with `command: "source update"` and the existing structured update result and identity details
 - **AND** diagnostics remain off stdout
 
 #### Scenario: Legacy top-level status alias is invoked
 
 - **WHEN** a user runs `chc status` with any supported status flags
-- **THEN** the CLI performs the same diagnosis and returns the same human, quiet, error, and exit-status behavior as `chc source status`
+- **THEN** the CLI performs the same diagnosis and returns the same human, quiet, error, and exit-status behavior as `chc config source status`
 - **AND** a successful JSON response retains `command: "status"`
 
 #### Scenario: Legacy top-level update alias is invoked
 
 - **WHEN** a user runs `chc update` with any supported update flags
-- **THEN** the CLI performs the same update or check and returns the same human, quiet, error, safety, and exit-status behavior as `chc source update`
+- **THEN** the CLI performs the same update or check and returns the same human, quiet, error, safety, and exit-status behavior as `chc config source update`
 - **AND** a successful JSON response retains `command: "update"`
 
 #### Scenario: Canonical lifecycle operation fails

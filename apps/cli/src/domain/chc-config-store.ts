@@ -9,13 +9,11 @@ import {
 } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { normalizeObsidianUrl } from '../../../../ai-toolkit/mcp/obsidian/bridge.mjs';
+import { normalizeObsidianUrl } from './obsidian-mcp.mjs';
 
 export const ankiUrlKey = 'mcp.anki.url';
 export const ankiUrlSetup = `chc config set ${ankiUrlKey} <url>`;
-export const obsidianVaultKey = 'obsidian.vault';
 export const obsidianUrlKey = 'mcp.obsidian.local.url';
-export const obsidianCaKey = 'mcp.obsidian.local.caFile';
 export const obsidianApiKey = 'mcp.obsidian.local.apiKey';
 
 export function chcConfigPath(home: string) {
@@ -100,41 +98,32 @@ function updated(record: Record<string, unknown>, key: string, value?: string) {
   return next;
 }
 
-export async function updateObsidianSetting(
-  home: string,
-  key: typeof obsidianVaultKey | typeof obsidianUrlKey | typeof obsidianCaKey,
-  value?: string,
+function updateLocalObsidian(
+  current: Record<string, unknown>,
+  change: (
+    local: Record<string, unknown>,
+  ) => Record<string, unknown> | undefined,
 ) {
-  await updateConfig(home, (current) => {
-    if (key === obsidianVaultKey)
-      return {
-        ...current,
-        obsidian: updated(subsection(current, 'obsidian'), 'vault', value),
-      };
-    const mcp = mcpEntries(current);
-    const obsidian = subsection(mcp, 'obsidian');
-    const local = subsection(obsidian, 'local');
-    const next =
-      key === obsidianUrlKey
-        ? updated(
-            local,
-            'url',
-            value === undefined ? undefined : normalizeObsidianUrl(value),
-          )
-        : updated(local, 'caFile', value);
-    return {
-      ...current,
-      mcp: { ...mcp, obsidian: { ...obsidian, local: next } },
-    };
-  });
+  const mcp = mcpEntries(current);
+  const obsidian = subsection(mcp, 'obsidian');
+  const next = change(subsection(obsidian, 'local'));
+  if (!next) return;
+  return {
+    ...current,
+    mcp: { ...mcp, obsidian: { ...obsidian, local: next } },
+  };
 }
 
-export async function saveDefaultObsidianVault(home: string, vault: string) {
-  await updateConfig(home, (current) => {
-    const obsidian = subsection(current, 'obsidian');
-    if (obsidian.vault !== undefined) return;
-    return { ...current, obsidian: { ...obsidian, vault } };
-  });
+export async function updateObsidianSetting(home: string, value?: string) {
+  await updateConfig(home, (current) =>
+    updateLocalObsidian(current, (local) =>
+      updated(
+        local,
+        'url',
+        value === undefined ? undefined : normalizeObsidianUrl(value),
+      ),
+    ),
+  );
 }
 
 async function updateConfig(

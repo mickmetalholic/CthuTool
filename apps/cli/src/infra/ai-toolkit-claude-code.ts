@@ -10,6 +10,7 @@ import {
   replaceToolkitDirectory,
   toolkitJson,
   toolkitMissing,
+  updateToolkitFiles,
   writeToolkitFile,
 } from './ai-toolkit-files';
 import type { Run } from './ai-toolkit-installers';
@@ -158,6 +159,22 @@ export async function installClaudeCodeToolkit(
       await cli(run, ['plugin', 'install', pluginId, '--scope', 'user']);
     else if (before.version !== plan.version)
       await cli(run, ['plugin', 'update', pluginId]);
+    else if (
+      Object.values(plan.mcpBindings).some(({ auth }) => auth === 'bearer')
+    ) {
+      // Directory marketplaces keep a versioned copy. Refresh the owned cache
+      // when credentials change while the Toolkit release stays the same.
+      if (typeof before.installPath !== 'string')
+        throw new Error(
+          'Claude Code did not report its Toolkit installation path',
+        );
+      await updateToolkitFiles(
+        artifact,
+        before.installPath,
+        '.claude-plugin/plugin.json',
+        plan.pluginId,
+      );
+    }
     let after = await installedPlugin(run);
     if (after?.enabled === false) {
       await cli(run, ['plugin', 'enable', pluginId, '--scope', 'user']);

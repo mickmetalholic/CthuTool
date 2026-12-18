@@ -89,13 +89,13 @@ Remove-Item Env:CHC_INSTALL_MODE
 Inspect and switch the checkout that provides the global CLI bundle:
 
 ```bash
-chc source status
-chc source use local
-chc source use .
-chc source use worktree:<id>
-chc source use remote
-chc source update
-chc source use /path/to/CthuTool
+chc config source status
+chc config source use local
+chc config source use .
+chc config source use worktree:<id>
+chc config source use remote
+chc config source update
+chc config source use /path/to/CthuTool
 ```
 
 The existing installation `mode` remains `local` or `remote`. Source commands
@@ -117,9 +117,9 @@ On Windows, the launcher sets the fixed npm prefix before running `chc`, so
 `source use` changes `~/.cthutool/npm/node_modules/cthutool` even when the
 selected Node 24 version changes.
 
-`chc source use remote` creates the managed checkout through the safe managed
+`chc config source use remote` creates the managed checkout through the safe managed
 install flow when its path is absent. An existing valid checkout is only
-relinked and remains updateable through `chc source update`. An existing invalid
+relinked and remains updateable through `chc config source update`. An existing invalid
 path is not overwritten automatically; repair or move it before retrying.
 `source status` combines the candidate inventory and active installation
 diagnostics. Explicit `--install-dir`, `--repo`, or `--ref` shows only the
@@ -132,17 +132,17 @@ public Bash or PowerShell remote installer from the previous section.
 
 ```bash
 chc --version
-chc source status
-chc source update --check
-chc source update
-chc source update --ref v0.1.0
+chc config source status
+chc config source update --check
+chc config source update
+chc config source update --ref v0.1.0
 ```
 
-Use `chc --version` for the lightweight version-only check. `chc source status` includes that version and detects the source checkout used by the running global command. Its human output groups source identity and installation health with TTY-aware color and a plain-text fallback. It reports `mode: local` for a linked development checkout and `mode: remote` for the default managed checkout, together with that checkout's Git and bundle state. Local status also shows the checked-out commit's absolute committer time and bounded subject; JSON status exposes them as optional `commitTime` and `commitMessage` fields. Pass `--install-dir <path>` to inspect a different checkout explicitly.
+Use `chc --version` for the lightweight version-only check. `chc config source status` includes that version and detects the source checkout used by the running global command. Its human output groups source identity and installation health with TTY-aware color and a plain-text fallback. It reports `mode: local` for a linked development checkout and `mode: remote` for the default managed checkout, together with that checkout's Git and bundle state. Local status also shows the checked-out commit's absolute committer time and bounded subject; JSON status exposes them as optional `commitTime` and `commitMessage` fields. Pass `--install-dir <path>` to inspect a different checkout explicitly.
 
-For the running managed or local source, `chc source update --check` and `chc source update` use that checkout's existing origin and preserve its symbolic branch, exact tag, or detached commit unless an override is supplied. Checks do not change checkout files or the global command. A safe update validates the target bundle before checkout, applies the exact planned commit, and shows current-to-target progress. Managed mode skips global reinstallation when already current.
+For the running managed or local source, `chc config source update --check` and `chc config source update` use that checkout's existing origin and preserve its symbolic branch, exact tag, or detached commit unless an override is supplied. Checks do not change checkout files or the global command. A safe update validates the target bundle before checkout, applies the exact planned commit, and shows current-to-target progress. Managed mode skips global reinstallation when already current.
 
-The older `chc status` and `chc update` forms remain accepted as undiscoverable
+The older `chc source`, `chc completion`, `chc status` and `chc update` forms remain accepted as undiscoverable
 compatibility aliases; new commands and examples should use the source group.
 
 When status reports `mode: local`, default update/check targets the linked Git checkout. A safe update fast-forwards it without changing `~/.cthutool/source/CthuTool` or reinstalling the global command. Unrelated untracked files remain; tracked edits, divergent history, and files Git would overwrite block the update. Local edits to CLI source still require a committed-bundle refresh with `pnpm --filter @cthutool/cli dev`. Run either installer with `CHC_INSTALL_MODE=remote` to restore the global command to managed mode.
@@ -154,7 +154,9 @@ Use `--quiet` for errors-only human output, `--verbose` for bounded Git and npm 
 ## Discover Commands
 
 ```bash
-chc completion
+chc config
+chc config menu
+chc config completion
 chc scripts
 chc scripts list
 chc scripts run convert-to-cbz --input ./samples
