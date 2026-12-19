@@ -1,10 +1,10 @@
 targets:
   chatgpt-desktop: true
   chatgpt-web: false
-  antigravity: false
-  hermes: false
-  claude-3p: false
-  deepseek-harness: false
+  antigravity: true
+  hermes: true
+  claude-3p: true
+  deepseek-harness: true
 resources:
   - agents/openai.yaml
   - references/emby.md

@@ -185,7 +185,7 @@ async function portableFixture() {
 }
 
 describe('Cthu AI Toolkit', () => {
-  test('packages the NAS library and its scripts only for ChatGPT Desktop', async () => {
+  test('packages the NAS library and its scripts for all local targets', async () => {
     const release = await readToolkitRelease(source);
     const resources = [
       'SKILL.md',
@@ -199,7 +199,7 @@ describe('Cthu AI Toolkit', () => {
     ];
     for (const target of toolkitTargets) {
       const plan = await planToolkitTarget(release, target, paths);
-      const expected = target === 'chatgpt-desktop';
+      const expected = target !== 'chatgpt-web';
       expect(plan.skills.some((skill) => skill.name === 'nas-library')).toBe(
         expected,
       );
