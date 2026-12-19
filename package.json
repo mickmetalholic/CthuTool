@@ -1,6 +1,6 @@
 {
   "name": "cthutool",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "bin": {
     "chc": "apps/cli/bin/chc.mjs"
@@ -11,6 +11,10 @@
     "apps/cli/package.json",
     "apps/cli/README.md",
     "ai-toolkit",
+    "packages/obsidian-enhancer/main.bundle.cjs",
+    "packages/obsidian-enhancer/manifest.json",
+    "packages/obsidian-enhancer/styles.css",
+    "packages/obsidian-enhancer/versions.json",
     "dotfiles/data",
     "dotfiles/home",
     "dotfiles/notion/sources.json",

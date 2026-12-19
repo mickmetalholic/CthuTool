@@ -1,21 +1,28 @@
 ---
 name: cthutool-cli
-description: Operate and troubleshoot the CthuTool chc CLI for settings (including local Obsidian MCP), Dotfiles, AI Toolkit distribution, source, scripts, and completion. Use when the user wants CLI operation, not changes to the CLI implementation.
+description: Install, repair, and operate the CthuTool chc CLI for settings, diagnostics, Dotfiles, Obsidian Enhancer, AI Toolkit distribution, source, scripts, and completion. Use for CLI operation rather than implementation changes.
 ---
 
 # CthuTool CLI
 
-Use the installed `chc` to carry out the user's requested operation and verify
-its result. This skill needs a shell with access to `chc`; a CthuTool source
-checkout is needed only when the chosen operation explicitly targets one.
+Use `chc` to carry out the user's requested operation and verify its result.
+This skill needs access to a shell on the intended machine. Install or repair
+the CLI when needed for an authorized operation, then continue that operation.
 
 ## Discover the active CLI
 
-Run `chc --version`, then read help for the relevant group and operation.
-The installed command's help is authoritative when it differs from this guide.
-If `chc` cannot start, inspect command resolution (`Get-Command chc` in
-PowerShell or `command -v chc` in POSIX shells) and report the missing or broken
-installation. Install or switch sources only when that repair is authorized.
+Run `chc --version --json`, then read help for the relevant group and operation.
+On older versions use `chc version --json` or `chc --version`. The installed
+command's help is authoritative when it differs from this guide.
+
+If `chc` is missing or cannot start, follow [installation and recovery](references/installation.md).
+Inspect command resolution and repair the actual blocker. For an authorized
+CHC operation that requires a working CLI, complete the necessary CHC
+installation or repair and resume the requested operation. For inspection-only
+requests, report the current state and the applicable recovery procedure.
+
+Use `chc config get chc.source --json` when the actual source, revision, or
+installation health matters. CHC and Cthu AI Toolkit have independent versions.
 
 | User's goal | Command family |
 | --- | --- |
@@ -27,6 +34,7 @@ installation. Install or switch sources only when that repair is authorized.
 | Inspect or switch CLI source | `chc config get/set chc.source` |
 | Update CHC | `chc update` |
 | Configure local or remote Obsidian MCP | `chc config set` |
+| Inspect, install, or update Obsidian Enhancer | `chc obsidian status/install` |
 | Discover/run a bundled script or convert comics | `chc scripts` |
 | Manage PowerShell/zsh completion | `chc config get/set completion.<shell>` |
 
@@ -36,7 +44,7 @@ details. Do not load unrelated sections or substitute deprecated root aliases.
 ## Run and verify
 
 - Prefer supported `--json --no-interactive` flags and explicit target arguments
-  for agent execution. Help and `--version` are text operations.
+  for agent execution. Use plain `--help` for command discovery.
 - Parse exactly the command's actual response shape and exit code. There is no
   universal `result` wrapper: script listing uses `scripts`, conversion uses
   `summary`, and other commands have their own payloads. Keep stderr

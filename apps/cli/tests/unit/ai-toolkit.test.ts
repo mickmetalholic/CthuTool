@@ -131,6 +131,7 @@ async function fixtureSource() {
     'anki-create-japanese-card',
     'cthutool-cli',
     'english-story-retelling',
+    'nas-library',
     'notion',
     'notion-manage',
     'notion-review-notes',
@@ -184,6 +185,35 @@ async function portableFixture() {
 }
 
 describe('Cthu AI Toolkit', () => {
+  test('packages the NAS library and its scripts only for ChatGPT Desktop', async () => {
+    const release = await readToolkitRelease(source);
+    const resources = [
+      'SKILL.md',
+      'agents/openai.yaml',
+      'references/emby.md',
+      'references/import.md',
+      'references/library-map.md',
+      'scripts/Nas.Common.ps1',
+      'scripts/import-nas.ps1',
+      'scripts/search-nas.ps1',
+    ];
+    for (const target of toolkitTargets) {
+      const plan = await planToolkitTarget(release, target, paths);
+      const expected = target === 'chatgpt-desktop';
+      expect(plan.skills.some((skill) => skill.name === 'nas-library')).toBe(
+        expected,
+      );
+      for (const resource of resources) {
+        const file = `skills/nas-library/${resource}`;
+        expect(Boolean(plan.files[file])).toBe(expected);
+        if (expected)
+          expect(plan.files[file]).toEqual(
+            new Uint8Array(await readFile(join(source, file))),
+          );
+      }
+    }
+  });
+
   test('the default remote Obsidian connection is optional until its key is configured', async () => {
     const release = await readToolkitRelease(source);
     expect(
@@ -222,6 +252,9 @@ describe('Cthu AI Toolkit', () => {
       const plan = await planToolkitTarget(release, target, paths);
       const local = target !== 'chatgpt-web';
       expect(plan.bindings.includes('obsidian')).toBe(local);
+      expect(
+        Boolean(plan.files['skills/cthutool-cli/references/installation.md']),
+      ).toBe(local);
       for (const name of obsidianCoachSkills) {
         const skill = plan.skills.find((entry) => entry.name === name);
         expect(Boolean(skill)).toBe(local);

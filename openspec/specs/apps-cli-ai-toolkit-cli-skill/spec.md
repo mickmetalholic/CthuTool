@@ -2,20 +2,29 @@
 
 ## Purpose
 
-Help agents operate the installed CthuTool CLI from user goals using live command discovery, portable task guidance, and the user's existing authorization.
+Help agents install, recover, and operate the CthuTool CLI from user goals using live command discovery, portable task guidance, and the user's existing authorization.
 
 ## Requirements
 
 ### Requirement: Discoverable portable CLI skill
-The AI Toolkit SHALL bundle the automatically discoverable `cthutool-cli` skill and its workflow reference for every supported shell-capable target. Its instructions SHALL work outside a CthuTool checkout without hard-coded host paths or an additional MCP server. Targets without local shell access SHALL not receive the skill.
+The AI Toolkit SHALL bundle the automatically discoverable `cthutool-cli` skill and its installation and workflow references for every supported shell-capable target. Its instructions SHALL work outside a CthuTool checkout without hard-coded host paths or an additional MCP server. Targets without local shell access SHALL not receive the skill.
 
 #### Scenario: Installed plugin is used from another directory
 - **WHEN** the agent receives a CthuTool CLI operation request outside the source checkout on a supported target
 - **THEN** the skill directs it to discover the installed `chc` executable and its current version/help
 - **AND** it does not require repository TypeScript source or a fixed checkout path
 
+#### Scenario: Missing or broken CLI
+- **WHEN** an authorized CHC operation requires a missing or broken CLI installation
+- **THEN** the skill diagnoses command resolution, prerequisites, and the startup failure, selects the appropriate official installer or applicable repair, and verifies the installed version and source
+- **AND** the agent resumes the original operation after the CLI is available
+
 ### Requirement: Goal-directed supported operations
-The skill SHALL route CLI requests across config (including local Obsidian MCP), Dotfiles, AI Toolkit, source, scripts, and completion operations using live help as authority. It SHALL preserve explicit source, host, input, and output targets.
+The skill SHALL route CLI requests across config (including Obsidian MCP), doctor, Dotfiles, Obsidian Enhancer, AI Toolkit, source, scripts, and completion operations using live help as authority. It SHALL preserve explicit source, host, input, and output targets.
+
+#### Scenario: Obsidian Enhancer installation
+- **WHEN** the user asks to install or inspect Obsidian Enhancer
+- **THEN** the skill verifies the intended configured Vault and selects `chc obsidian install` or `chc obsidian status` as appropriate
 
 #### Scenario: Toolkit distribution is requested
 

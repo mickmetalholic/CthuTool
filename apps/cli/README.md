@@ -82,7 +82,8 @@ chc update
 chc update --ref v0.1.0
 ```
 
-Use `chc --version` for the lightweight version-only check. `chc config get chc.source`
+Use `chc --version` or `chc --version --json` for the lightweight CLI version-only check.
+CHC and Cthu AI Toolkit have independent release versions. `chc config get chc.source`
 includes that version, automatically detects whether the running command is
 linked to a local checkout or the default remote managed checkout, and reports
 that source as `mode: local` or `mode: remote`. Human output groups source and

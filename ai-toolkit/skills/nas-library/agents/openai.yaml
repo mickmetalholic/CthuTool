@@ -1,0 +1,6 @@
+interface:
+  display_name: "NAS 文件库"
+  short_description: "查询 KAELTHAS 文件，按同类目录与 Emby 规范规划入库，确认后存入"
+  default_prompt: "使用 $nas-library 查找 NAS 文件或制定入库计划；存入前先展示具体计划并等待我确认。"
+policy:
+  allow_implicit_invocation: false

@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const cliRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const entrypoint = join(cliRoot, 'dist', 'index.js');
 const args = process.argv.slice(2);
+const json = args.includes('--json') || args.includes('--json=true');
 const interactiveTui =
   (args[0] === 'doctor' ||
     (args[0] === 'config' &&
@@ -20,16 +21,25 @@ const interactiveTui =
   );
 
 const [major, minor] = process.versions.node.split('.').map(Number);
+function startupError(code, message) {
+  if (json)
+    process.stdout.write(
+      `${JSON.stringify({ ok: false, error: { code, message } })}\n`,
+    );
+  else process.stderr.write(`${message}\n`);
+  process.exitCode = 1;
+}
+
 if (major !== 26 || minor < 4) {
-  process.stderr.write(
-    `CHC requires Node 26.4 or later in the 26.x release line; found ${process.version}. Upgrade Node and rerun the installer.\n`,
+  startupError(
+    'unsupported_node',
+    `CHC requires Node 26.4 or later in the 26.x release line; found ${process.version}. Upgrade Node and rerun the installer.`,
   );
-  process.exitCode = 1;
 } else if (!existsSync(entrypoint)) {
-  process.stderr.write(
-    'Failed to start chc. Missing apps/cli/dist/index.js; run pnpm --filter @cthutool/cli build first.\n',
+  startupError(
+    'missing_bundle',
+    'Failed to start chc. Missing apps/cli/dist/index.js; run pnpm --filter @cthutool/cli build first.',
   );
-  process.exitCode = 1;
 } else if (interactiveTui && !process.execArgv.includes('--experimental-ffi')) {
   const child = spawn(
     process.execPath,

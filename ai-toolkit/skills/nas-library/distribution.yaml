@@ -1,0 +1,15 @@
+targets:
+  chatgpt-desktop: true
+  chatgpt-web: false
+  antigravity: false
+  hermes: false
+  claude-3p: false
+  deepseek-harness: false
+resources:
+  - agents/openai.yaml
+  - references/emby.md
+  - references/import.md
+  - references/library-map.md
+  - scripts/Nas.Common.ps1
+  - scripts/import-nas.ps1
+  - scripts/search-nas.ps1

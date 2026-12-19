@@ -10,7 +10,6 @@ import {
   stripAnsi,
 } from './command/command-discovery';
 import { rootCommand } from './command/root.command';
-import { getCliVersion } from './domain/self-update-manager';
 
 function formatUsageForStdout(
   value: string,
@@ -147,12 +146,13 @@ async function resolveBareTopLevelHelpCommand(
   return undefined;
 }
 
-const rawArgs = normalizeRegisteredArgs(rootCommand, process.argv.slice(2));
+const inputArgs = process.argv.slice(2);
+const rawArgs = normalizeRegisteredArgs(
+  rootCommand,
+  inputArgs[0] === '--version' ? ['version', ...inputArgs.slice(1)] : inputArgs,
+);
 const bareTopLevelHelpCommand = await resolveBareTopLevelHelpCommand(rawArgs);
-if (rawArgs.length === 1 && rawArgs[0] === '--version') {
-  process.stdout.write(`chc ${getCliVersion()}\n`);
-  process.exitCode = 0;
-} else if (rawArgs.length === 0) {
+if (rawArgs.length === 0) {
   await showNativeUsage(rootCommand);
   process.exitCode = 0;
 } else if (bareTopLevelHelpCommand) {

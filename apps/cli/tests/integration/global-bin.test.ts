@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
-import { mkdtemp, readFile, stat } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -51,7 +51,19 @@ describe('global bin', () => {
       chc: 'apps/cli/bin/chc.mjs',
     });
     expect(cliPackage.bin).toBeUndefined();
+    expect(rootPackage.version).toBe(cliPackage.version);
+    expect(rootPackage.version).not.toBe('0.0.0');
     expect(rootPackage.files).toContain('apps/cli/dist');
+    for (const asset of [
+      'main.bundle.cjs',
+      'manifest.json',
+      'styles.css',
+      'versions.json',
+    ]) {
+      expect(rootPackage.files).toContain(
+        `packages/obsidian-enhancer/${asset}`,
+      );
+    }
     expect(cliPackage.files).toBeUndefined();
     expect(rootPackage.scripts.prepare).toBe(
       'node scripts/install-git-hooks.mjs',
@@ -72,9 +84,9 @@ describe('global bin', () => {
       'bun build src/index.ts --outdir dist --target node --watch',
     );
     expect(cliPackage.scripts.start).toBeUndefined();
-    expect(
-      await readFile(join(cliRoot, 'bin', 'chc.mjs'), 'utf8'),
-    ).not.toContain('bun');
+    expect(await readFile(join(cliRoot, 'bin', 'chc.mjs'), 'utf8')).not.toMatch(
+      /\bbun\b/,
+    );
     if (process.platform !== 'win32') {
       expect(
         (await stat(join(cliRoot, 'bin', 'chc.mjs'))).mode & 0o111,
@@ -120,6 +132,32 @@ describe('global bin', () => {
     }
   });
 
+  test('bin shim reports a missing bundle as a structured startup error', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'cthutool-missing-bundle-'));
+    const bin = join(root, 'bin');
+    try {
+      await mkdir(bin);
+      await copyFile(join(cliRoot, 'bin/chc.mjs'), join(bin, 'chc.mjs'));
+      const proc = Bun.spawn(
+        ['node', join(bin, 'chc.mjs'), '--version', '--json'],
+        { cwd: root, stdout: 'pipe', stderr: 'pipe', stdin: 'ignore' },
+      );
+      const out = await new Response(proc.stdout).text();
+      const err = await new Response(proc.stderr).text();
+      expect(await proc.exited).toBe(1);
+      expect(err).toBe('');
+      expect(JSON.parse(out)).toMatchObject({
+        ok: false,
+        error: {
+          code: 'missing_bundle',
+          message: expect.stringContaining('apps/cli/dist/index.js'),
+        },
+      });
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   test('bin shim prints version and installation status', async () => {
     const rootPackage = JSON.parse(
       await readFile(join(repoRoot, 'package.json'), 'utf8'),
@@ -140,26 +178,28 @@ describe('global bin', () => {
       expect(out).toBe(`chc ${rootPackage.version}\n`);
     }
 
-    const versionJson = Bun.spawn(
-      ['node', 'bin/chc.mjs', 'version', '--json'],
-      {
-        cwd: cliRoot,
-        stdout: 'pipe',
-        stderr: 'pipe',
-        stdin: 'ignore',
-      },
-    );
-    const versionJsonOut = await new Response(versionJson.stdout).text();
-    const versionJsonErr = await new Response(versionJson.stderr).text();
-    const versionJsonCode = await versionJson.exited;
+    for (const command of ['version', '--version']) {
+      const versionJson = Bun.spawn(
+        ['node', 'bin/chc.mjs', command, '--json'],
+        {
+          cwd: cliRoot,
+          stdout: 'pipe',
+          stderr: 'pipe',
+          stdin: 'ignore',
+        },
+      );
+      const versionJsonOut = await new Response(versionJson.stdout).text();
+      const versionJsonErr = await new Response(versionJson.stderr).text();
+      const versionJsonCode = await versionJson.exited;
 
-    expect(versionJsonCode).toBe(0);
-    expect(versionJsonErr).toBe('');
-    expect(JSON.parse(versionJsonOut)).toEqual({
-      ok: true,
-      command: 'version',
-      version: rootPackage.version,
-    });
+      expect(versionJsonCode).toBe(0);
+      expect(versionJsonErr).toBe('');
+      expect(JSON.parse(versionJsonOut)).toEqual({
+        ok: true,
+        command: 'version',
+        version: rootPackage.version,
+      });
+    }
 
     const installDir = await mkdtemp(join(tmpdir(), 'cthutool-status-'));
     const status = Bun.spawn(

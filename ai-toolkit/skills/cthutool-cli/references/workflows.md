@@ -55,7 +55,7 @@ automation, call the direct subcommands.
 - Inspect `chc ai-toolkit status --details --json` for the last saved result.
   It describes prior distribution, not the current source contents or whether
   a host has loaded them.
-- Preview from the intended CthuTool checkout with
+- Preview from the active CHC source with
   `chc ai-toolkit distribute --target <target> --dry-run --details --json`.
   Targets are `chatgpt-desktop`, `chatgpt-web`, `antigravity`, `hermes`,
   `claude-3p`, `deepseek-harness`, or `all`. Inspect package contents and
@@ -102,6 +102,20 @@ the supported hosts. Use `chc doctor` to check both connections.
 - After changing the URL or API key, run `chc ai-toolkit distribute` and reload
   the host connection. Each local Toolkit connects directly to Obsidian.
   Follow the skill's Vault-relative `state/<skill>/` path for state files.
+
+## Obsidian Enhancer
+
+- Inspect `chc obsidian status --json --no-interactive` and
+  `chc config get obsidian.vaultPath --json`. If a Vault is needed, resolve the
+  intended directory containing `.obsidian` and set
+  `chc config set obsidian.vaultPath <path>` for the authorized Vault.
+- Use `chc obsidian install --json --no-interactive` to install or update
+  Obsidian Enhancer from the active CHC source. Verify with
+  `chc obsidian status --json`. Installation preserves plugin data and places
+  the files in the Vault's community-plugin directory.
+- Enable the installed plugin in Obsidian's Community plugins when needed.
+  The install status verifies files on disk; check the actual application
+  if enablement or runtime functionality matters.
 
 ## Bundled scripts and CBZ conversion
 

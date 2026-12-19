@@ -6,4 +6,5 @@ targets:
   claude-3p: true
   deepseek-harness: true
 resources:
+  - references/installation.md
   - references/workflows.md

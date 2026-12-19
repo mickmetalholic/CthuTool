@@ -131,6 +131,16 @@ The CLI SHALL provide canonical lifecycle entry points for viewing the installed
 - **THEN** stdout reports the current `chc` CLI version
 - **AND** the command exits successfully without inspecting Git installation state
 
+#### Scenario: Machine-readable version flag
+- **WHEN** an agent runs `chc --version --json`
+- **THEN** stdout reports the same structured version response as `chc version --json`
+- **AND** the CLI release version is independent of the Toolkit release version
+
+#### Scenario: Machine-readable startup failure
+- **WHEN** an invocation using `--json` cannot start due to an unsupported Node version or a missing CLI bundle
+- **THEN** stdout contains one JSON error with an actionable message and a distinct error code
+- **AND** the process exits nonzero without loading the CLI bundle
+
 #### Scenario: Legacy version command
 - **WHEN** a user runs `chc version`
 - **THEN** stdout reports the current `chc` CLI version using the existing output contract

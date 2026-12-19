@@ -27812,13 +27812,10 @@ async function resolveBareTopLevelHelpCommand(rawArgs) {
   }
   return;
 }
-var rawArgs = normalizeRegisteredArgs(rootCommand, process.argv.slice(2));
+var inputArgs = process.argv.slice(2);
+var rawArgs = normalizeRegisteredArgs(rootCommand, inputArgs[0] === "--version" ? ["version", ...inputArgs.slice(1)] : inputArgs);
 var bareTopLevelHelpCommand = await resolveBareTopLevelHelpCommand(rawArgs);
-if (rawArgs.length === 1 && rawArgs[0] === "--version") {
-  process.stdout.write(`chc ${getCliVersion()}
-`);
-  process.exitCode = 0;
-} else if (rawArgs.length === 0) {
+if (rawArgs.length === 0) {
   await showNativeUsage(rootCommand);
   process.exitCode = 0;
 } else if (bareTopLevelHelpCommand) {
