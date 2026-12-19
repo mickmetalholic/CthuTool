@@ -91,17 +91,46 @@ If the URL or API key changes, configure the new value and run
 `chc config list mcp` to check credential status. For HTTPS loopback URLs, the
 certificate must be trusted by the host.
 
+The optional remote endpoint defaults to
+`https://obsidian-mcp.shadowsnexus.com/mcp/`. Configure its API key to enable
+the connection, or override the HTTPS URL for a different service:
+
+```shell
+chc config set mcp.obsidian.remote.apiKey
+chc ai-toolkit distribute
+```
+
+The key is validated against the remote endpoint and stored separately from the
+local key. Distribution adds `obsidian-remote` alongside `obsidian` when a key
+is available for the remote address. Explicitly configured URLs require their
+own key. `chc config unset mcp.obsidian.remote.url` restores the default address.
+Both connections use the same Vault only if their servers
+actually serve the same Vault. `chc doctor` checks configured connections.
+
 Skill state belongs under `<Vault>/state/<skill>/`, as directed by the skill.
 Obsidian Sync treats state as ordinary Vault files. The native MCP exposes the
 Vault selected in Obsidian and uses the host's tool permissions. Existing Vault
 skills and files remain managed in Obsidian.
 
+The Toolkit includes five Obsidian learning coaches:
+`coach-english`, `coach-english-englishpod`, `coach-english-pmpec`,
+`coach-japanese`, and `coach-japanese-shin-kanzen-n3`. Each distributes its
+instructions and static references to the five local targets. The shared
+`obsidian` skill selects the local MCP first and falls back to the remote
+connection if the local connection is unavailable before a session begins.
+Course materials and learning records are read and updated through the
+selected MCP. The coaches with separate learning state use
+`state/<skill>/` relative to the Vault root. PMPEC keeps its existing
+per-lesson exercise records beside the course notes.
+
 Claude Desktop (3P) has two Toolkit installations under the `claude-3p`
 target. Work loads the organization plugin. Code uses the user plugin in local
 sessions, including those opened inside Claude Desktop.
 
-The Notion workflows (`notion-manage`, `notion-review-notes`, and
-`english-story-retelling`) are packaged for all six targets. Hermes and Claude
+The shared `notion` skill and its business workflows (`notion-manage`,
+`notion-review-notes`, and `english-story-retelling`) are packaged for all six
+targets. The base skill selects the connection, checks available tools, and
+provides live schema, template, and read/write verification guidance. Hermes and Claude
 Work receive the official Notion OAuth MCP. Claude Code and other targets use a
 Notion connection already available in their host. The skills check for that
 connection at use time and do not read `NOTION_TOKEN`. The separate Dotfiles

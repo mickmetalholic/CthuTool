@@ -19,11 +19,14 @@ There are no flat operation aliases, separate wizard, recovery command, connecto
 
 ## First installation
 
-Download `scripts/bootstrap.sh` (macOS/Linux) or `scripts/bootstrap.ps1` (Windows) from this repository's GitHub Raw HTTPS endpoint and execute the saved script as your regular user. Review a downloaded bootstrap before running it. Git/OpenSSH/Node 24/npm are prepared first. SSH key reuse/registration and GitHub plus repository access are verified before an SSH clone. Host-key verification stays enabled; no HTTPS Git fallback exists.
+Download `scripts/bootstrap.sh` (macOS/Linux) or `scripts/bootstrap.ps1` (Windows) from this repository's GitHub Raw HTTPS endpoint and execute the saved script as your regular user. Review a downloaded bootstrap before running it. Git/OpenSSH/Node 26.4+/npm are prepared first. SSH key reuse/registration and GitHub plus repository access are verified before an SSH clone. Host-key verification stays enabled; no HTTPS Git fallback exists.
+
+The official Node 26 Linux binaries require glibc and libatomic. Install the
+distribution's libatomic package if it is missing.
 
 POSIX options: `--dir <path>`, `--host <canonical-id>`, `--no-interactive`, `--configure-ssh-remote`. PowerShell: `-Directory <path>`, `-HostId <canonical-id>`, `-NoInteractive`, `-ConfigureSshRemote`. The default destination is `~/Documents/GitHub/CthuTool`. Matching existing checkouts are reused without reset/pull; an existing HTTPS origin changes only with the explicit option. No Go/pnpm/Bun/build is needed on the target machine.
 
-Bootstrap installs the committed CLI from the chosen checkout into a user npm prefix and writes a fixed Node 24 launcher under `~/.cthutool/bin`. It calls notion auth, then init. Set `NOTION_TOKEN` in the environment before running bootstrap. Opening a new terminal retains the launcher PATH. Auth/binding failure leaves completed installation intact and prints resume commands. A saved binding is complete even when home configuration has not yet been applied. Noninteractive bootstrap also requires working SSH and `--host`/`-HostId`.
+Bootstrap installs the committed CLI from the chosen checkout into a user npm prefix and writes a fixed Node 26 launcher under `~/.cthutool/bin`. It calls notion auth, then init. Set `NOTION_TOKEN` in the environment before running bootstrap. Opening a new terminal retains the launcher PATH. Auth/binding failure leaves completed installation intact and prints resume commands. A saved binding is complete even when home configuration has not yet been applied. Noninteractive bootstrap also requires working SSH and `--host`/`-HostId`.
 
 ## Binding and existing files
 
@@ -67,4 +70,4 @@ A failed publication rolls back locally. An interrupted process blocks snapshot 
 | Configuration discovery | chezmoi dump-config and execute-template | Read-only fallback only when chezmoi is absent, so offline planning still works |
 | Software/runtime | System package managers, official installers and mise | Notion host-plan selection, supported handler policy and health checks; no second runtime manager |
 | Notion publication | Direct HTTP API pagination/authentication | Shared typed model, identity continuity and multi-file YAML/manifest transaction; chezmoi does not publish these snapshots |
-| Bootstrap/CLI install | Git/OpenSSH, official Node/npm and existing local installer | Prerequisite ordering, resumability and a fixed Node 24 launcher independent of mise |
+| Bootstrap/CLI install | Git/OpenSSH, official Node/npm and existing local installer | Prerequisite ordering, resumability and a fixed Node 26 launcher independent of mise |

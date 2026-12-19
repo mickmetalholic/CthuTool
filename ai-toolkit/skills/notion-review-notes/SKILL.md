@@ -5,10 +5,9 @@ description: Review due notes in the Notion Knowledge Vault. Use on explicit inv
 
 # Notion Review Notes
 
-Use the host's connected Notion tools, including `fetch`, `query_data_sources`,
-and `update_page`; tool prefixes may vary. Hermes and Claude 3P Desktop receive
-the official Notion OAuth MCP with the Toolkit. Claude Code and other hosts use
-an already connected Notion integration. If it is unavailable, report that before querying.
+Use the Toolkit's `notion` skill for connection selection, live schema discovery,
+querying, scoped writes, and result verification. Check that the connected
+Notion tools support the review queries and updates before starting.
 The review panel is optional: use it only on a host surface that renders MCP Apps
 and accepts `ui/message`. Antigravity CLI/IDE, Claude Code, DeepSeek Harness CLI,
 Hermes, and ChatGPT Web use the numbered text flow. If a nominally capable host

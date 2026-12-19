@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import {
@@ -17,6 +17,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { pathToFileURL } from 'node:url';
+import { stripVTControlCharacters } from 'node:util';
 import { runCommand } from 'citty';
 import { strFromU8, unzipSync } from 'fflate';
 import { parse as parseToml } from 'smol-toml';
@@ -24,6 +25,7 @@ import { parse as parseYaml } from 'yaml';
 import { createAiToolkitCommand } from '../../src/command/ai-toolkit.command';
 import {
   formatToolkitStatus,
+  toolkitStatusView,
   withToolkitProgress,
 } from '../../src/command/ai-toolkit-output';
 import {
@@ -44,6 +46,7 @@ import {
 import {
   chcConfigPath,
   updateAnkiUrl,
+  updateObsidianRemoteUrl,
 } from '../../src/domain/chc-config-store';
 import {
   configureHermesToolkitCredential,
@@ -65,11 +68,19 @@ const feedbackDirectory = 'mcp/language-feedback';
 const feedbackDeclaration = `${feedbackDirectory}/distribution.yaml`;
 const fixtureAnkiUrl = 'https://anki.example.invalid/mcp';
 const fixtureObsidianKey = 'fixture-obsidian-key';
+const obsidianCoachSkills = [
+  'coach-english',
+  'coach-english-englishpod',
+  'coach-english-pmpec',
+  'coach-japanese',
+  'coach-japanese-shin-kanzen-n3',
+];
 const planToolkitTarget: typeof planTarget = (
   release,
   target,
   paths,
-  readKey = async () => fixtureObsidianKey,
+  readKey = async (_home, settings) =>
+    'remote' in settings ? undefined : fixtureObsidianKey,
 ) => planTarget(release, target, paths, readKey);
 
 let home: string;
@@ -120,13 +131,17 @@ async function fixtureSource() {
     'anki-create-japanese-card',
     'cthutool-cli',
     'english-story-retelling',
+    'notion',
     'notion-manage',
     'notion-review-notes',
+    'obsidian',
+    ...obsidianCoachSkills,
   ])
     await rm(join(fixture, 'skills', name), { recursive: true });
   await rm(join(fixture, 'mcp/notion-review'), { recursive: true });
   await rm(join(fixture, 'mcp/anki-local'), { recursive: true });
   await rm(join(fixture, 'mcp/obsidian'), { recursive: true });
+  await rm(join(fixture, 'mcp/obsidian-remote'), { recursive: true });
   const ankiDistribution = join(fixture, 'skills/anki/distribution.yaml');
   await writeFile(
     ankiDistribution,
@@ -169,6 +184,33 @@ async function portableFixture() {
 }
 
 describe('Cthu AI Toolkit', () => {
+  test('the default remote Obsidian connection is optional until its key is configured', async () => {
+    const release = await readToolkitRelease(source);
+    expect(
+      (await planToolkitTarget(release, 'chatgpt-desktop', paths)).bindings,
+    ).not.toContain('obsidian-remote');
+    const remoteKey = 'fixture-remote-obsidian-key';
+    const withRemote = await planToolkitTarget(
+      release,
+      'chatgpt-desktop',
+      paths,
+      async (_home, settings) =>
+        'remote' in settings ? remoteKey : fixtureObsidianKey,
+    );
+    expect(withRemote.mcpBindings['obsidian-remote']).toMatchObject({
+      url: 'https://obsidian-mcp.shadowsnexus.com/mcp/',
+      auth: 'bearer',
+      apiKey: remoteKey,
+    });
+    expect(withRemote.mcpBindings.obsidian.apiKey).toBe(fixtureObsidianKey);
+    await updateObsidianRemoteUrl(
+      home,
+      'https://alternative.example.invalid/mcp/',
+    );
+    await expect(
+      planToolkitTarget(release, 'chatgpt-desktop', paths),
+    ).rejects.toThrow('mcp.obsidian.remote.apiKey');
+  });
   test('packages native Obsidian HTTP MCP for every local target and excludes it from ChatGPT Web', async () => {
     const url = 'http://127.0.0.1:27125/mcp/';
     await json(chcConfigPath(home), {
@@ -180,6 +222,21 @@ describe('Cthu AI Toolkit', () => {
       const plan = await planToolkitTarget(release, target, paths);
       const local = target !== 'chatgpt-web';
       expect(plan.bindings.includes('obsidian')).toBe(local);
+      for (const name of obsidianCoachSkills) {
+        const skill = plan.skills.find((entry) => entry.name === name);
+        expect(Boolean(skill)).toBe(local);
+        if (skill) {
+          expect(plan.files[`skills/${name}/SKILL.md`]).toBeDefined();
+          for (const resource of skill.resources) {
+            expect(plan.files[`skills/${name}/${resource}`]).toBeDefined();
+          }
+        }
+        expect(
+          Object.keys(plan.files).some((file) =>
+            file.startsWith(`skills/${name}/state/`),
+          ),
+        ).toBe(false);
+      }
       expect(plan.stdioBindings.obsidian).toBeUndefined();
       expect(
         Object.keys(plan.files).some((file) =>
@@ -416,12 +473,15 @@ describe('Cthu AI Toolkit', () => {
       await runCommand(command, { rawArgs: ['status'] });
       const table = chunks.pop() ?? '';
       expect(table).toContain(`Source release ${release.version}`);
+      expect(table).toMatch(/ChatGPT Desktop[^\n]*Failed/);
+      expect(table).toMatch(/Skills\s+anki\s*│/);
+      expect(table).toMatch(/MCP\s+anki · language-feedback\s*│/);
+      expect(table).toMatch(/Hooks\s+language-coach\s*│/);
       expect(table).toMatch(
-        /ChatGPT Desktop[^\n]*Failed[^\n]*1 skill · 2 MCP · 1 hook/,
+        /ChatGPT Web[^\n]*Awaiting publication[^\n]*0\.2\.0/,
       );
-      expect(table).toMatch(
-        /ChatGPT Web[^\n]*Awaiting publication[^\n]*0\.2\.0[^\n]*No package/,
-      );
+      expect(table).toContain('No package');
+      expect(table).toContain('! 1 failed');
       expect(table).toContain(failure);
       expect(table).not.toContain('Publish the old package.');
       expect(table).not.toContain('old-chatgpt.zip');
@@ -459,10 +519,184 @@ describe('Cthu AI Toolkit', () => {
       { release },
       { columns: 30 },
     );
-    expect(compact).toContain('Package  No package');
+    expect(compact).toContain('No package');
     expect(compact.split('\n').every((line) => displayWidth(line) <= 30)).toBe(
       true,
     );
+  });
+
+  test('status lists declared contents and the different Claude Work and Code MCP servers', async () => {
+    const release = await readToolkitRelease(source);
+    const rows = [
+      {
+        target: 'chatgpt-desktop' as const,
+        result: { status: 'not_distributed' },
+      },
+      { target: 'claude-3p' as const, result: { status: 'not_distributed' } },
+    ];
+    const status = formatToolkitStatus(
+      rows,
+      { release },
+      { columns: 104, color: false },
+    );
+    expect(status).toContain('anki-create-english-expression-card');
+    expect(status).toContain('Create English Expression Anki notes');
+    expect(status).toContain('anki-create-japanese-card');
+    expect(status).toContain('language-coach');
+    expect(status).toMatch(
+      /MCP \(Work\)\s+anki · anki-local · notion · notion-review · obsidian/,
+    );
+    expect(status).toMatch(/MCP \(Code\)\s+anki · anki-local · obsidian/);
+    for (const columns of [16, 30, 60, 104, 120, 144]) {
+      for (const color of [false, true]) {
+        const rendered = stripVTControlCharacters(
+          formatToolkitStatus(rows, { release }, { columns, color }),
+        );
+        expect(
+          rendered
+            .split('\n')
+            .filter(Boolean)
+            .every((line) => displayWidth(line) === columns),
+        ).toBe(true);
+      }
+    }
+    const wide = formatToolkitStatus(
+      rows,
+      { release },
+      { columns: 144, color: false },
+    );
+    expect(wide).toMatch(/ChatGPT Desktop[^\n]*│ {2}│[^\n]*Claude Desktop/);
+    expect(status).toContain('╭');
+    expect(status).toContain('╰');
+  });
+
+  test('the native status viewer handles mouse navigation, scrolling, resize and Escape', async () => {
+    const release = await readToolkitRelease(source);
+    const view = toolkitStatusView(
+      toolkitTargets.map((target) => ({
+        target,
+        result: { status: 'installed', version: release.version },
+      })),
+      { release },
+    );
+    view.agents[0].skills.push(
+      ...Array.from({ length: 30 }, (_, index) => ({
+        name: `extra-skill-${index + 1}`,
+        description: undefined,
+      })),
+    );
+    const built = await Bun.build({
+      entrypoints: [
+        join(import.meta.dir, '../../src/command/ai-toolkit-tui.ts'),
+      ],
+      target: 'node',
+    });
+    expect(built.success).toBe(true);
+    const entry = join(home, 'status-view.mjs');
+    await writeFile(entry, await built.outputs[0].text());
+    // Exercise Node and its FFI, even when the unit test runner is Bun.
+    const result = spawnSync(
+      'node',
+      [
+        '--experimental-ffi',
+        '--disable-warning=ExperimentalWarning',
+        '--input-type=module',
+        '-e',
+        `
+        import assert from 'node:assert/strict';
+        import { readFileSync } from 'node:fs';
+        import { pathToFileURL } from 'node:url';
+        import * as ui from '@opentui/core';
+        import { createTestRenderer } from '@opentui/core/testing';
+        const { mountToolkitStatus } = await import(pathToFileURL(process.argv[1]).href);
+        const view = JSON.parse(readFileSync(0, 'utf8'));
+        const setup = await createTestRenderer({ width: 100, height: 20, backgroundColor: ui.RGBA.defaultBackground() });
+        const unmount = mountToolkitStatus(ui, setup.renderer, view);
+        const frame = () => setup.captureCharFrame();
+        const locate = (query) => {
+          const lines = frame().split('\\n');
+          const y = lines.findIndex(line => line.includes(query));
+          assert.ok(y >= 0, query);
+          return { x: lines[y].indexOf(query) + 1, y };
+        };
+        const click = async (query) => {
+          const { x, y } = locate(query);
+          await setup.mockMouse.click(x, y);
+          await setup.renderOnce();
+          assert.ok(setup.captureSpans().lines.flatMap(line => line.spans).every(span => span.bg.intent === 'default' || span.bg.a === 0));
+        };
+        try {
+          await setup.renderOnce();
+          assert.ok(frame().includes('anki-create-english-expression-card'));
+          assert.ok(frame().includes('Create English Expression Anki notes'));
+          assert.ok(frame().includes('6 agents'));
+          assert.equal(frame().split('╭').length - 1, 1);
+          assert.ok(frame().includes('Esc Exit'));
+          await setup.mockInput.pressArrow('down');
+          await setup.renderOnce();
+          assert.ok(frame().includes('english-story-retelling'));
+          await setup.mockInput.pressArrow('right');
+          await setup.renderOnce();
+          assert.ok(frame().includes('No items'));
+          await setup.mockInput.pressArrow('left');
+          await setup.mockInput.pressArrow('up');
+          await setup.renderOnce();
+          assert.ok(frame().includes('anki-create-english-expression-card'));
+          const at = locate('•  anki');
+          for (let i = 0; i < 128 && !frame().includes('extra-skill-'); i++) {
+            await setup.mockMouse.scroll(at.x, at.y, 'down');
+            await setup.renderOnce();
+          }
+          assert.ok(!frame().includes('anki-create-english-expression-card'));
+          assert.ok(frame().includes('extra-skill-'));
+          await click('ChatGPT Web');
+          assert.ok(frame().includes('english-story-retelling'));
+          assert.ok(!frame().includes('extra-skill-'));
+          await click('MCP 0');
+          assert.ok(frame().includes('No items'));
+          await click('Claude Desktop');
+          await click('MCP 6');
+          assert.ok(frame().includes('Work'));
+          assert.ok(frame().includes('Code'));
+          assert.ok(frame().includes('notion-review'));
+          await click('Hooks 1');
+          assert.ok(frame().includes('language-coach'));
+          await click('Status');
+          assert.ok(frame().includes('Last recorded distribution'));
+          setup.renderer.resize(64, 16);
+          await setup.renderOnce();
+          await click('Skills');
+          assert.ok(frame().includes('anki'));
+          setup.renderer.resize(54, 13);
+          await setup.renderOnce();
+          assert.ok(frame().split('\\n').some(line => line.includes('Claude Desktop    │')));
+          for (const tab of ['Skills', 'MCP', 'Hooks', 'Status'])
+            assert.ok(frame().includes(tab));
+          setup.renderer.resize(45, 10);
+          await setup.renderOnce();
+          assert.ok(frame().includes('Enlarge the terminal'));
+          setup.renderer.resize(80, 24);
+          await setup.renderOnce();
+          assert.ok(frame().includes('6 agents'));
+          assert.ok(frame().includes('Esc Exit'));
+          await setup.mockInput.pressEscape();
+          await setup.renderer.closed;
+        } finally {
+          unmount();
+          setup.renderer.destroy();
+          await setup.renderer.closed;
+        }
+      `,
+        entry,
+      ],
+      {
+        cwd: join(import.meta.dir, '../..'),
+        input: JSON.stringify(view),
+        encoding: 'utf8',
+        timeout: 15000,
+      },
+    );
+    expect(result.status, result.stderr || result.stdout).toBe(0);
   });
 
   test('CLI preview is read only, and a retry affects only the failed target', async () => {

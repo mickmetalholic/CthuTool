@@ -16,6 +16,10 @@ const executable = join(root, 'apps/cli/bin/chc.mjs');
 const node = execFileSync('node', ['-p', 'process.execPath'], {
   encoding: 'utf8',
 }).trim();
+const completionKey =
+  process.platform === 'win32' ? 'completion.powershell' : 'completion.zsh';
+const otherCompletionKey =
+  process.platform === 'win32' ? 'completion.zsh' : 'completion.powershell';
 
 let home: string;
 let working: string;
@@ -93,10 +97,10 @@ test('config list displays values, sources, and unavailable settings', async () 
     'Not set',
     'https://anki.shadowsnexus.com/mcp',
     'chc.source',
-    'completion.powershell',
-    'completion.zsh',
+    completionKey,
   ])
     expect(listing.out).toContain(term);
+  expect(listing.out).not.toContain(otherCompletionKey);
   expect(listing.out).not.toContain('USAGE');
   expect(listing.out).not.toContain('cli.source');
   expect(listing.out).not.toContain('Interactive configuration');
@@ -122,11 +126,15 @@ test('config list displays values, sources, and unavailable settings', async () 
   expect(
     rows.find((row: { key: string }) => row.key === 'chc.source'),
   ).toMatchObject({ source: 'Unavailable', value: null });
-  for (const key of ['completion.powershell', 'completion.zsh'])
-    expect(rows.find((row: { key: string }) => row.key === key)).toMatchObject({
-      source: 'System',
-      value: false,
-    });
+  expect(
+    rows.find((row: { key: string }) => row.key === completionKey),
+  ).toMatchObject({
+    source: 'System',
+    value: false,
+  });
+  expect(
+    rows.find((row: { key: string }) => row.key === otherCompletionKey),
+  ).toBeUndefined();
   expect(
     rows.find((row: { key: string }) => row.key === 'mcp.obsidian.local.url'),
   ).toMatchObject({ value: 'http://127.0.0.1:27123/mcp/', source: 'Default' });
@@ -177,6 +185,8 @@ test('config list displays values, sources, and unavailable settings', async () 
     'mcp.anki.remote.url',
     'mcp.obsidian.local.apiKey',
     'mcp.obsidian.local.url',
+    'mcp.obsidian.remote.apiKey',
+    'mcp.obsidian.remote.url',
   ]);
   await expect(access(join(home, '.cthutool'))).rejects.toThrow();
 });
@@ -343,7 +353,7 @@ test('doctor offline reports all diagnostic groups without modifying configurati
       expect.objectContaining({ id: 'notion.token', status: 'ok' }),
       expect.objectContaining({ id: 'toolkit.chatgpt-web' }),
       expect.objectContaining({ id: 'dotfiles.prerequisites' }),
-      expect.objectContaining({ id: 'completion.powershell' }),
+      expect.objectContaining({ id: completionKey }),
     ]),
   );
   expect(result.code).toBe(payload.result.summary.error ? 1 : 0);
@@ -398,35 +408,70 @@ test('Notion token is a read-only environment presence check and never reveals t
 });
 
 test('config get and set manage shell profile state without another persisted setting', async () => {
-  for (const [shell, path] of [
-    ['powershell', join(home, 'profile.ps1')],
-    ['zsh', join(home, '.zshrc')],
-  ] as const) {
-    const key = `completion.${shell}`;
-    await writeFile(path, '# user-authored profile\n');
-    const get = async () =>
-      JSON.parse((await run('config', 'get', key, '--json')).out).result;
-    expect(await get()).toMatchObject({
-      value: false,
-      source: 'System',
-      location: path,
-    });
-    expect((await run('config', 'set', key, 'true', '--json')).code).toBe(0);
-    expect(await get()).toMatchObject({ value: true, source: 'System' });
-    const enabled = await readFile(path, 'utf8');
-    expect(enabled).toContain('# >>> cthutool chc completion >>>');
-    expect((await run('config', 'set', key, 'true')).code).toBe(0);
-    expect(await readFile(path, 'utf8')).toBe(enabled);
-    expect((await run('config', 'set', key, 'invalid')).code).toBe(1);
-    expect((await run('config', 'set', key)).code).toBe(1);
-    expect(await readFile(path, 'utf8')).toBe(enabled);
-    expect((await run('config', 'set', key, 'false')).code).toBe(0);
-    expect(await get()).toMatchObject({ value: false, source: 'System' });
-    expect(await readFile(path, 'utf8')).toBe('# user-authored profile\n');
+  const key = completionKey;
+  const path = join(
+    home,
+    process.platform === 'win32' ? 'profile.ps1' : '.zshrc',
+  );
+  const otherPath = join(
+    home,
+    process.platform === 'win32' ? '.zshrc' : 'profile.ps1',
+  );
+  await writeFile(otherPath, '# other profile\n');
+  await writeFile(path, '# user-authored profile\n');
+  const get = async () =>
+    JSON.parse((await run('config', 'get', key, '--json')).out).result;
+  expect(await get()).toMatchObject({
+    value: false,
+    source: 'System',
+    location: path,
+  });
+  expect((await run('config', 'set', key, 'true', '--json')).code).toBe(0);
+  expect(await get()).toMatchObject({ value: true, source: 'System' });
+  const enabled = await readFile(path, 'utf8');
+  expect(enabled).toContain('# >>> cthutool chc completion >>>');
+  expect((await run('config', 'set', key, 'true')).code).toBe(0);
+  expect(await readFile(path, 'utf8')).toBe(enabled);
+  expect((await run('config', 'set', key, 'invalid')).code).toBe(1);
+  expect((await run('config', 'set', key)).code).toBe(1);
+  expect(await readFile(path, 'utf8')).toBe(enabled);
+  expect((await run('config', 'set', key, 'false')).code).toBe(0);
+  expect(await get()).toMatchObject({ value: false, source: 'System' });
+  expect(await readFile(path, 'utf8')).toBe('# user-authored profile\n');
+  for (const args of [
+    ['get', otherCompletionKey],
+    ['set', otherCompletionKey, 'true'],
+  ]) {
+    const rejected = await run('config', ...args);
+    expect(rejected.code).toBe(1);
+    expect(rejected.err).toContain(`Use ${completionKey}`);
   }
+  expect(await readFile(otherPath, 'utf8')).toBe('# other profile\n');
   await expect(
     access(join(home, '.cthutool', 'config.json')),
   ).rejects.toThrow();
+});
+
+test('Obsidian remote URL defaults to the hosted MCP and reset restores that default', async () => {
+  const key = 'mcp.obsidian.remote.url';
+  const url = 'https://obsidian-mcp.shadowsnexus.com/mcp/';
+  const get = async () =>
+    JSON.parse((await run('config', 'get', key, '--json')).out).result;
+  expect(await get()).toMatchObject({ value: url, source: 'Default' });
+  expect(
+    await run('config', 'set', key, 'https://alternative.example.invalid/mcp/'),
+  ).toMatchObject({ code: 0 });
+  expect(await get()).toMatchObject({
+    value: 'https://alternative.example.invalid/mcp/',
+    source: 'Saved',
+  });
+  expect(await run('config', 'unset', key)).toMatchObject({ code: 0 });
+  expect(await get()).toMatchObject({ value: url, source: 'Default' });
+  expect(
+    JSON.parse(
+      (await run('config', 'get', 'mcp.obsidian.local.url', '--json')).out,
+    ).result,
+  ).toMatchObject({ value: 'http://127.0.0.1:27123/mcp/', source: 'Default' });
 });
 
 test('configures the Obsidian endpoint without reading legacy Vault profiles or touching skill files', async () => {

@@ -72,6 +72,7 @@ await mkdir(outputRoot, { recursive: true });
 await runBun([
   'build',
   'src/index.ts',
+  'src/claude-work-deploy.ts',
   '--outdir',
   outputRoot,
   ...buildArgs,

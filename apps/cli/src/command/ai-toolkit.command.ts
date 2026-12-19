@@ -40,6 +40,7 @@ import {
   type ToolkitSurfaceOutcome,
   toolkitPathsFor,
 } from '../infra/ai-toolkit-installers';
+import { loadOpenTui } from '../infra/opentui-runtime';
 import { cliContractArgs } from '../runtime/cli-context';
 import { createCliError } from '../runtime/cli-error';
 import { runObservedCliCommand } from '../runtime/command-diagnostics';
@@ -49,13 +50,21 @@ import {
   writeHumanStatus,
   writeJsonValue,
 } from '../runtime/output';
+import { canUseTui } from '../runtime/terminal-ui';
+import {
+  type DistributionProgress,
+  distributionDashboard,
+} from './ai-toolkit-distribute-tui';
 import {
   type DistributionRow,
   formatDistributionFailures,
   formatToolkitDistribution,
   formatToolkitStatus,
+  toolkitStatusView,
   withToolkitProgress,
 } from './ai-toolkit-output';
+import { showToolkitStatusTui } from './ai-toolkit-tui';
+import { openDashboard } from './dashboard-tui';
 
 type ToolkitReport = Omit<
   ToolkitPlan,
@@ -287,6 +296,7 @@ export function createAiToolkitCommand(
         args,
         { command: 'ai-toolkit', subcommand: 'distribute' },
         async (scope) => {
+          let dashboard: Awaited<ReturnType<typeof openDashboard>>;
           try {
             const targets = selectToolkitTargets(args.target);
             const profile = args['dsh-profile'];
@@ -294,15 +304,38 @@ export function createAiToolkitCommand(
               throw new Error('Invalid DeepSeek Harness profile name');
             const paths = deps.paths(profile);
             const dryRun = args['dry-run'];
+            const rows: DistributionRow[] = [];
+            let progress: DistributionProgress = {
+              message: 'Reading Cthu AI Toolkit release',
+            };
+            let version: string | undefined;
+            const dashboardView = (done = false) =>
+              distributionDashboard(targets, rows, progress, version, {
+                dryRun,
+                details: args.details,
+                done,
+              });
+            dashboard = await openDashboard(scope.context, dashboardView());
+            const reportProgress = (
+              message: string,
+              target?: ToolkitTarget,
+            ) => {
+              progress = { message, target };
+              dashboard?.update(dashboardView(), target);
+            };
             const showProgress =
-              !dryRun && !scope.context.json && !scope.context.quiet;
+              !dashboard &&
+              !dryRun &&
+              !scope.context.json &&
+              !scope.context.quiet;
             const release = await withToolkitProgress(
               showProgress,
               'Reading Cthu AI Toolkit release',
               () => readToolkitRelease(deps.source()),
             );
-            const rows: DistributionRow[] = [];
+            version = release.version;
             for (const target of targets) {
+              reportProgress('Planning package', target);
               let plan: ToolkitPlan | undefined;
               let report: ToolkitReport;
               try {
@@ -328,6 +361,7 @@ export function createAiToolkitCommand(
                     detail:
                       'No skills, MCP servers, or hooks select this target.',
                   });
+                  dashboard?.update(dashboardView(), target);
                   continue;
                 }
                 report = {
@@ -365,7 +399,14 @@ export function createAiToolkitCommand(
                             release.root,
                             paths,
                             undefined,
-                            reportPhase,
+                            (phase) => {
+                              reportPhase(phase);
+                              reportProgress(phase, target);
+                            },
+                            scope.context.interactive &&
+                              process.stdout.isTTY === true &&
+                              !scope.context.json &&
+                              !scope.context.quiet,
                           ),
                       )),
                 };
@@ -404,6 +445,7 @@ export function createAiToolkitCommand(
                     toolkitJson(result),
                   );
                 rows.push(result);
+                dashboard?.update(dashboardView(), target);
                 continue;
               }
               if (!dryRun)
@@ -412,12 +454,16 @@ export function createAiToolkitCommand(
                   toolkitJson(report),
                 );
               rows.push(report);
+              dashboard?.update(dashboardView(), target);
             }
             if (scope.context.json) {
               outputJson('distribute', rows);
               return;
             }
-            if (!scope.context.quiet)
+            const dashboardComplete = dashboard?.update(dashboardView(true));
+            if (dashboard && dashboardComplete) {
+              await dashboard.wait();
+            } else if (!scope.context.quiet)
               writeHumanStatus(
                 scope.context,
                 processOutput,
@@ -427,16 +473,22 @@ export function createAiToolkitCommand(
                 }),
               );
             if (rows.some(({ status }) => status === 'failed')) {
-              processOutput.stderr.write(
-                `\n${formatDistributionFailures(rows)}\n`,
-              );
+              if (!dashboardComplete)
+                processOutput.stderr.write(
+                  `\n${formatDistributionFailures(rows)}\n`,
+                );
               process.exitCode = 1;
             }
           } catch (error) {
+            if (dashboard && !dashboard.renderer.isDestroyed)
+              await dashboard.close();
             const failure = createCliError('invalid_option', message(error));
             scope.fail(failure);
             writeCommandError(scope.context, processOutput, failure);
             process.exitCode = failure.exitCode;
+          } finally {
+            if (dashboard && !dashboard.renderer.isDestroyed)
+              await dashboard.close();
           }
         },
       ),
@@ -496,17 +548,28 @@ export function createAiToolkitCommand(
               (release) => ({ release }),
               (error: unknown) => ({ error: message(error) }),
             );
+          const statusRows = toolkitTargets.map((target, index) => ({
+            target,
+            result: rows[index],
+          }));
+          if (canUseTui(scope.context)) {
+            try {
+              const ui = await loadOpenTui();
+              await showToolkitStatusTui(
+                ui,
+                toolkitStatusView(statusRows, source, args.details),
+              );
+              return;
+            } catch (error) {
+              processOutput.stderr.write(
+                `Interactive view unavailable: ${message(error)}\n`,
+              );
+            }
+          }
           writeHumanStatus(
             scope.context,
             processOutput,
-            formatToolkitStatus(
-              toolkitTargets.map((target, index) => ({
-                target,
-                result: rows[index],
-              })),
-              source,
-              { details: args.details },
-            ),
+            formatToolkitStatus(statusRows, source, { details: args.details }),
           );
         },
       ),

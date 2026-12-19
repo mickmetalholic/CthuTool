@@ -238,7 +238,7 @@ test('fresh user runtime uses a checksummed complete Node/npm archive, resumes l
   const { cp } = await import('node:fs/promises');
   const { createHash } = await import('node:crypto');
   const target = `${process.platform}-${process.arch === 'arm64' ? 'arm64' : 'x64'}`;
-  const version = '24.14.1';
+  const version = '26.15.1';
   const staging = join(s.home, 'staging');
   const folder = `node-v${version}-${target}`;
   await mkdir(join(staging, folder, 'bin'), { recursive: true });

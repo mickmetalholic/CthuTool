@@ -1,0 +1,7 @@
+interface:
+  display_name: "Japanese Learning Coach · Shin Kanzen Master N3"
+  short_description: "按《新完全掌握》N3 五本教材学习日语，练习语言知识并记录学习进度。"
+  default_prompt: "使用 $coach-japanese-shin-kanzen-n3，从当前进度继续学习。"
+
+policy:
+  allow_implicit_invocation: false

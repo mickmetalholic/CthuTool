@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 
 # ── Builder stage ──────────────────────────────────────────────
-FROM node:24-alpine AS builder
-RUN corepack enable && corepack prepare pnpm@9.15.4 --activate
+FROM node:26-alpine AS builder
+RUN npm install --global pnpm@9.15.4
 WORKDIR /app
 
 # Install dependencies (cache layer)
@@ -16,8 +16,8 @@ COPY apps/backend/ apps/backend/
 RUN pnpm --filter @cthutool/backend build
 
 # ── Production stage ───────────────────────────────────────────
-FROM node:24-alpine
-RUN corepack enable && corepack prepare pnpm@9.15.4 --activate
+FROM node:26-alpine
+RUN npm install --global pnpm@9.15.4
 WORKDIR /app
 
 # Copy only what's needed at runtime

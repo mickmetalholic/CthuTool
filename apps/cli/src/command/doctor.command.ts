@@ -10,7 +10,9 @@ import {
   writeJsonValue,
 } from '../runtime/output';
 import { withToolkitProgress } from './ai-toolkit-output';
+import { openDashboard } from './dashboard-tui';
 import { formatDoctor } from './doctor-output';
+import { doctorDashboard } from './doctor-tui';
 
 export const doctorCommand = defineCommand({
   meta: {
@@ -31,13 +33,34 @@ export const doctorCommand = defineCommand({
   },
   run: ({ args }) =>
     runObservedCliCommand(args, { command: 'doctor' }, async (scope) => {
+      const dashboard = await openDashboard(
+        scope.context,
+        doctorDashboard(undefined, args.offline),
+        undefined,
+        !args.offline,
+      );
       try {
         const checks = await withToolkitProgress(
-          process.stdout.isTTY === true &&
+          !dashboard &&
+            process.stdout.isTTY === true &&
             !scope.context.json &&
             !scope.context.quiet,
           'Checking CHC health',
-          () => runDoctor({ offline: args.offline }),
+          (reportPhase) =>
+            runDoctor({
+              offline: args.offline,
+              onProgress(progress) {
+                const remaining = progress.items.filter(
+                  ({ status }) => status === 'pending',
+                ).length;
+                reportPhase(
+                  `${progress.items.length - remaining}/${progress.items.length} checked`,
+                );
+                dashboard?.update(
+                  doctorDashboard(undefined, args.offline, progress),
+                );
+              },
+            }),
         );
         const summary = summarizeDoctor(checks);
         const exitCode = summary.error ? 1 : 0;
@@ -50,6 +73,8 @@ export const doctorCommand = defineCommand({
         else if (scope.context.quiet) {
           for (const check of checks.filter(({ status }) => status === 'error'))
             processOutput.stderr.write(`${check.name}: ${check.message}\n`);
+        } else if (dashboard?.update(doctorDashboard(checks, args.offline))) {
+          await dashboard.wait();
         } else {
           writeHumanStatus(
             scope.context,
@@ -59,6 +84,8 @@ export const doctorCommand = defineCommand({
         }
         process.exitCode = exitCode;
       } catch {
+        if (dashboard && !dashboard.renderer.isDestroyed)
+          await dashboard.close();
         const error = createCliError(
           'invalid_option',
           'CHC Doctor could not complete the diagnostic checks.',
@@ -66,6 +93,9 @@ export const doctorCommand = defineCommand({
         scope.fail(error);
         writeCommandError(scope.context, processOutput, error);
         process.exitCode = error.exitCode;
+      } finally {
+        if (dashboard && !dashboard.renderer.isDestroyed)
+          await dashboard.close();
       }
     }),
 });

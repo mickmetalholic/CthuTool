@@ -15,12 +15,11 @@ pnpm --filter @cthutool/docs dev
 
 ## Prerequisites
 
-- **Node.js** 24.x (see `engines` and `volta` in root `package.json`).
+- **Node.js** 26.x, version 26.4 or later (see `engines` and `volta` in root `package.json`).
 - **pnpm** 9.15.4 (see `packageManager` in root `package.json`). Recommended:
 
   ```bash
-  corepack enable
-  corepack prepare pnpm@9.15.4 --activate
+  npm install --global pnpm@9.15.4
   ```
 - **Bun** for CLI build and tests (`apps/cli` uses `bun build` and `bun test`).
 
@@ -44,7 +43,7 @@ pnpm run build
 
 ## Personal CLI Install
 
-Target machines only need `git`, Node.js 24.x, and `npm` to install or update
+Target machines only need `git`, Node.js 26.x (26.4 or later), and `npm` to install or update
 the global `chc` CLI. Windows installation additionally uses Windows
 PowerShell 5.1 or PowerShell 7. The installers use the committed
 `apps/cli/dist/index.js` bundle and do not run `pnpm` or `bun` on the target
@@ -201,7 +200,7 @@ chc scripts run convert-to-cbz --input ./samples
 
 `chc config` opens the interactive configuration menu. `chc config list` shows
 all settings, and `chc config set <key> [value]` updates a setting. Shell
-completion uses `completion.powershell` and `completion.zsh` Boolean values.
+completion uses `completion.powershell` on Windows and `completion.zsh` on other platforms.
 `chc doctor` checks CHC, configuration, connection health, Toolkit plugin
 versions, updates, Dotfiles and shell profiles without applying repairs.
 `chc scripts` shows `list`, `run`, and an

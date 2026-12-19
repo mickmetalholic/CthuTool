@@ -7,7 +7,7 @@ Start CthuTool onboarding from a machine without Git, Node, or chc by preparing 
 ## Requirements
 
 ### Requirement: Standalone bootstrap requires no preinstalled project tools
-CthuTool SHALL publish standalone POSIX and PowerShell bootstrap scripts downloadable from GitHub Raw over HTTPS. With supported OS download/extraction facilities, the scripts SHALL prepare Git, OpenSSH, Node major 24, and npm before requiring `chc`. They SHALL NOT require an existing CthuTool checkout, Go, pnpm, Bun, or a local CLI build. Downloaded runtime artifacts MUST be verified against pinned checksums.
+CthuTool SHALL publish standalone POSIX and PowerShell bootstrap scripts downloadable from GitHub Raw over HTTPS. With supported OS download/extraction facilities, the scripts SHALL prepare Git, OpenSSH, Node 26.4 or later in the 26.x release line, and npm before requiring `chc`. They SHALL NOT require an existing CthuTool checkout, Go, pnpm, Bun, or a local CLI build. Downloaded runtime artifacts MUST be verified against pinned checksums.
 
 #### Scenario: Starting on a fresh supported machine
 - **WHEN** the user downloads and executes the platform bootstrap without Git, Node, or chc
@@ -15,7 +15,7 @@ CthuTool SHALL publish standalone POSIX and PowerShell bootstrap scripts downloa
 - **AND** unsupported OS/architecture combinations stop with actionable guidance
 
 #### Scenario: Reusing compatible prerequisites
-- **WHEN** compatible Git/OpenSSH/Node 24/npm already exist
+- **WHEN** compatible Git/OpenSSH/Node 26.4+/npm already exist
 - **THEN** bootstrap reuses them without an unrelated system upgrade
 
 ### Requirement: GitHub SSH precedes repository cloning
@@ -48,7 +48,7 @@ Bootstrap SHALL clone `git@github.com:mickmetalholic/CthuTool.git` to `~/Documen
 - **THEN** bootstrap preserves them and does not reset or silently pull over them
 
 ### Requirement: CLI installation uses the chosen checkout and committed bundle
-Bootstrap SHALL install/link `chc` from the chosen checkout's committed distribution and make it usable under Node 24, including in a new terminal. It SHALL use that actual checkout for future default source updates, rather than cloning another hidden copy. Home files and user configuration MUST NOT become root-owned as a side effect of prerequisite installation.
+Bootstrap SHALL install/link `chc` from the chosen checkout's committed distribution and make it usable under Node 26, including in a new terminal. It SHALL use that actual checkout for future default source updates, rather than cloning another hidden copy. Home files and user configuration MUST NOT become root-owned as a side effect of prerequisite installation.
 
 #### Scenario: Installing from the default Documents checkout
 - **WHEN** prerequisites and the SSH checkout are ready

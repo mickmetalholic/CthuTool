@@ -113,9 +113,25 @@ The CLI SHALL expose `chc ai-toolkit distribute` with optional `--target <name|a
 
 #### Scenario: Distribution shows a compact human summary
 
-- **WHEN** a user distributes the Toolkit in human-readable mode
+- **WHEN** a user distributes the Toolkit in noninteractive human-readable mode
 - **THEN** the CLI shows the result for each attempted target and groups targets with no package into one summary
 - **AND** pending manual actions include the applicable artifact and any required update removals
+
+#### Scenario: Distribution opens a live dashboard
+
+- **WHEN** a user runs `chc ai-toolkit distribute` in a supported interactive terminal
+- **THEN** an OpenTUI dashboard reports live progress, per-target outcomes, and pending actions including separate Claude Work and Code results
+- **AND** users can select targets by mouse or keyboard and scroll the details, and Escape exits after the operation completes
+- **AND** dry-run displays the same planned contents without installing, and redirected output, `--no-interactive`, or an unavailable TUI use static output
+- **AND** JSON and quiet mode do not initialize the TUI
+
+#### Scenario: Claude Work requests elevation only when required
+
+- **WHEN** interactive distribution on Windows cannot copy the Claude Work package to the standard protected organization plugin directory due to insufficient permissions
+- **THEN** the CLI requests administrator approval for the Work deployment alone while its main terminal stays open
+- **AND** the resulting files are verified before reporting pending sync
+- **AND** if approval is declined or deployment fails, Work reports failure and independent targets and Claude Code continue
+- **AND** dry-run, noninteractive distribution, JSON and quiet mode do not request elevation
 
 #### Scenario: A target can be retried on its own
 
@@ -132,9 +148,21 @@ The CLI SHALL expose `chc ai-toolkit distribute` with optional `--target <name|a
 #### Scenario: Status shows current package content beside saved results
 
 - **WHEN** a user runs `chc ai-toolkit status` in human-readable mode
-- **THEN** the CLI shows one entry per target with the last recorded result, its version, and whether the current source selects skills, MCP servers, or hooks for the target
+- **THEN** the CLI shows one entry per target with the last recorded result, its version, and the names of the skills, MCP servers, and hooks selected by the current source release
+- **AND** noninteractive human-readable output summarizes recorded results and presents width-adaptive terminal cards for the targets
+- **AND** Claude Work and Code list their respective MCP servers when their selections differ
 - **AND** pending actions for the current release and recorded failures display their details, and `--details` also shows saved artifact and destination paths
 - **AND** `--json` continues to return the saved distribution results
+
+#### Scenario: Status opens an interactive Toolkit dashboard
+
+- **WHEN** a user runs `chc ai-toolkit status` in a supported interactive terminal
+- **THEN** the CLI opens an OpenTUI dashboard with selectable Agent navigation and Skills, MCP, Hooks, and Status tabs
+- **AND** mouse clicks select Agents and tabs, the mouse wheel scrolls content, and Escape restores the terminal and returns to the shell
+- **AND** each selected component name appears on its own list row, and Claude Work and Code show their respective MCP selections
+- **AND** the same status data is used for both interactive and noninteractive rendering
+- **AND** a pinned OpenTUI runtime is resolved from the checkout or installed into a versioned user cache with npm on first interactive use
+- **AND** `--no-interactive`, redirected output, or an unavailable TUI use the static output, and JSON and quiet mode never initialize the UI
 
 ### Requirement: Distribution uses each target's plugin mechanism
 
@@ -186,6 +214,13 @@ The toolkit SHALL use the same plugin identity for successive releases on a targ
 - **AND** repeating distribution of the same release leaves one toolkit installation or account plugin for that target
 
 ### Requirement: Native local Obsidian MCP distribution
+
+When an API key is available for the default or explicitly configured remote
+Obsidian URL, the Toolkit SHALL also distribute an `obsidian-remote` native
+Streamable HTTP connection to the five supported local hosts, using its
+separately stored bearer key. An untouched default URL without a key SHALL be
+omitted from distribution. An explicitly saved remote URL SHALL require its
+key. Hermes SHALL use a distinct environment variable for each bearer credential.
 
 The Toolkit SHALL declare Obsidian as a Streamable HTTP MCP server with an
 endpoint and API key supplied by CHC configuration. The five local targets

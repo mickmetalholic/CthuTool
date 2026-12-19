@@ -26,7 +26,7 @@ installation. Install or switch sources only when that repair is authorized.
 | Preview, distribute, or inspect Cthu AI Toolkit releases | `chc ai-toolkit` |
 | Inspect or switch CLI source | `chc config get/set chc.source` |
 | Update CHC | `chc update` |
-| Configure local Obsidian MCP | `chc config set` |
+| Configure local or remote Obsidian MCP | `chc config set` |
 | Discover/run a bundled script or convert comics | `chc scripts` |
 | Manage PowerShell/zsh completion | `chc config get/set completion.<shell>` |
 

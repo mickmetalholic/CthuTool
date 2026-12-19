@@ -1,0 +1,6 @@
+interface:
+  display_name: "English Learning Coach · PMPEC"
+  short_description: "按 PMPEC 教材笔记练习英语会话，完成角色互动与迁移。"
+  default_prompt: "使用 $coach-english-pmpec，从当前进度继续英语会话练习。"
+policy:
+  allow_implicit_invocation: false

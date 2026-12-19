@@ -6,7 +6,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const root=dirname(dirname(fileURLToPath(import.meta.url)));
 const node=process.execPath;
-if(process.versions.node.split('.')[0]!=='24')throw new Error('Packaged dotfiles smoke requires Node 24');
+const [nodeMajor,nodeMinor]=process.versions.node.split('.').map(Number);
+if(nodeMajor!==26||nodeMinor<4)throw new Error('Packaged dotfiles smoke requires Node 26.4 or later in the 26.x release line');
 const npm=[join(dirname(node),'../lib/node_modules/npm/bin/npm-cli.js'),join(dirname(node),'node_modules/npm/bin/npm-cli.js')].find(existsSync);
 if(!npm)throw new Error('Complete Node/npm distribution required for package smoke');
 const work=realpathSync(mkdtempSync(join(tmpdir(),'cthu-packaged-dotfiles-')));
@@ -17,6 +18,7 @@ try{
   const prefix=join(work,'prefix');execFileSync(node,[npm,'install','--global','--prefix',prefix,'--ignore-scripts',join(work,packed)],{env,stdio:'pipe'});
   const installed=realpathSync(join(prefix,process.platform==='win32'?'node_modules':'lib/node_modules','cthutool'));
   if(existsSync(join(installed,'node_modules')))throw new Error('Standalone smoke unexpectedly has runtime/development node_modules');
+  if(!existsSync(join(installed,'apps/cli/dist/claude-work-deploy.js')))throw new Error('Standalone package is missing the Claude Work deployment helper');
   const entry=join(installed,'apps/cli/bin/chc.mjs');const preload=join(work,'offline.mjs');
   writeFileSync(preload,"if(process.env.FIXTURE_OS)Object.defineProperty(process,'platform',{value:process.env.FIXTURE_OS});globalThis.fetch=async()=>{throw new Error('Unexpected network in offline package smoke')};");
   function invoke(args,extra={}){return execFileSync(node,['--import',pathToFileURL(preload).href,entry,...args],{cwd:work,env:{...env,PATH:join(work,'empty-bin'),...extra},encoding:'utf8',timeout:15000});}

@@ -149,6 +149,7 @@ describe('shell completion command', () => {
       'config',
       'doctor',
       'dotfiles',
+      'obsidian',
       'scripts',
       'update',
     ]);
@@ -162,14 +163,11 @@ describe('shell completion command', () => {
       'set',
       'unset',
     ]);
-    for (const name of [
-      'opencode',
-      'codex',
-      'obsidian',
-      'agent',
-      'source',
-      'completion',
-    ]) {
+    expect(lines((await runCli(['__complete', 'obsidian', ''])).out)).toEqual([
+      'install',
+      'status',
+    ]);
+    for (const name of ['opencode', 'codex', 'agent', 'source', 'completion']) {
       expect(lines((await runCli(['__complete', name, ''])).out)).toEqual([]);
     }
     for (const alias of [
@@ -203,7 +201,9 @@ describe('shell completion command', () => {
             '__complete',
             'config',
             'set',
-            'completion.powershell',
+            process.platform === 'win32'
+              ? 'completion.powershell'
+              : 'completion.zsh',
             '',
           ])
         ).out,

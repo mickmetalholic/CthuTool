@@ -18,7 +18,6 @@ import {
   installClaudeCodeToolkit,
 } from './ai-toolkit-claude-code';
 import {
-  deployToolkitDirectory,
   replaceToolkitDirectory,
   toolkitMissing,
   updateToolkitFiles,
@@ -28,6 +27,7 @@ import {
   configureHermesToolkitCredential,
   configureHermesToolkitMcp,
 } from './ai-toolkit-hermes-mcp';
+import { deployClaudeWork } from './claude-work-elevation';
 import { createCodexConfigPaths } from './codex-config-paths';
 import { configureCodexToolkitMcpPolicy } from './codex-toolkit-mcp-policy';
 import { type CommandResult, createDotfilesSystem } from './dotfiles/system';
@@ -555,6 +555,7 @@ export async function installToolkitTarget(
   paths: ToolkitPaths,
   run: Run = hostRunner(paths.home),
   reportProgress?: ReportProgress,
+  allowElevation = false,
 ): Promise<ToolkitOutcome> {
   reportProgress?.('Building package');
   const files = await buildToolkitPackage(plan, source);
@@ -603,7 +604,7 @@ export async function installToolkitTarget(
     case 'claude-3p': {
       let desktop: ToolkitSurfaceOutcome;
       try {
-        await deployToolkitDirectory(plan.directory, plan.destination);
+        await deployClaudeWork(plan, allowElevation, reportProgress);
         desktop = {
           status: 'pending_sync',
           version: plan.version,

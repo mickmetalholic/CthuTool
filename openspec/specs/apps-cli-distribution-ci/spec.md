@@ -46,7 +46,7 @@ The CLI distribution workflow SHALL be stored in an area-named workflow file whi
 - **AND** `.github/workflows/ci.yml` does not define the `cli-dist` job
 
 ### Requirement: Distributed dotfiles assets are complete and location independent
-CLI distribution checks SHALL verify that the installable package includes the required published data, templates, and non-secret synchronization metadata. A committed-bundle smoke test SHALL resolve these assets outside the repository working directory under Node 24 without development dependencies, a Go binary, or Notion access.
+CLI distribution checks SHALL verify that the installable package includes the required published data, templates, and non-secret synchronization metadata. A committed-bundle smoke test SHALL resolve these assets outside the repository working directory under Node 26.4 or later in the 26.x release line without development dependencies, a Go binary, or Notion access.
 
 #### Scenario: Installing and invoking from another directory
 - **WHEN** the packaged committed CLI is installed and invoked from an unrelated working directory

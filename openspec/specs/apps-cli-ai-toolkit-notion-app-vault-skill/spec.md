@@ -18,15 +18,15 @@ The skill SHALL support query, creation, scoped updates, and reversible removal 
 - **THEN** the skill uses supported reversible removal or reports a manual fallback, without deleting software or permanently deleting the record
 
 ### Requirement: App identity and scoped membership edits
-The skill SHALL verify product identity using official product/store links and publisher context, check duplicates before creation, reuse current Platform and Tag options, and preserve unrelated memberships and content. Knowledges SHALL link verified existing Knowledge Vault pages without incidental related-page creation or editing.
+The skill SHALL verify product identity using official product/store links and publisher context, check duplicates before creation, reuse current Platform and Tag options, and preserve unrelated memberships and content. Knowledges and Devices SHALL link verified existing Knowledge Vault or device pages respectively without incidental related-page creation or editing.
 
 #### Scenario: Similar product names
 - **WHEN** matching names refer to different publishers or editions
 - **THEN** the skill resolves the intended product before writing rather than merging by name alone
 
-#### Scenario: Add a platform or knowledge link
+#### Scenario: Add a platform, knowledge, or device link
 - **WHEN** the user requests adding one membership
-- **THEN** other memberships remain intact and missing or ambiguous knowledge targets are clarified
+- **THEN** other memberships remain intact and missing or ambiguous relation targets are clarified
 
 ### Requirement: Template and icon handling
 The skill SHALL use a live template when available, disclose its absence or application failure, and verify page icons after creation or update without resetting content. Existing app-specific icons MUST be preserved; new or missing icons SHALL use the corresponding official website's verified favicon/apple-touch-icon, with no generic fallback.

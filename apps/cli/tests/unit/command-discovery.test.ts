@@ -5,6 +5,7 @@ import {
   getCommandRegistrations,
 } from '../../src/command/command-discovery';
 import { rootCommand } from '../../src/command/root.command';
+import { completionKeyForPlatform } from '../../src/domain/chc-config';
 import { getCompletionCandidates } from '../../src/domain/completion-candidates';
 
 describe('command discovery registry', () => {
@@ -63,7 +64,12 @@ describe('command discovery registry', () => {
       .map((registration) => registration.name)
       .sort();
 
-    expect(bareHelpNames).toEqual(['ai-toolkit', 'dotfiles', 'scripts']);
+    expect(bareHelpNames).toEqual([
+      'ai-toolkit',
+      'dotfiles',
+      'obsidian',
+      'scripts',
+    ]);
   });
 
   test('AI Toolkit exposes distribution and status in completion', async () => {
@@ -110,9 +116,20 @@ describe('command discovery registry', () => {
     await expect(
       getCompletionCandidates({
         rootCommand,
-        words: ['config', 'set', 'completion.zsh', ''],
+        words: ['config', 'set', completionKeyForPlatform(), ''],
       }),
     ).resolves.toEqual(['false', 'true']);
+    expect(completionKeyForPlatform('win32')).toBe('completion.powershell');
+    expect(completionKeyForPlatform('darwin')).toBe('completion.zsh');
+    expect(completionKeyForPlatform('linux')).toBe('completion.zsh');
+    const other =
+      process.platform === 'win32' ? 'completion.zsh' : 'completion.powershell';
+    await expect(
+      getCompletionCandidates({
+        rootCommand,
+        words: ['config', 'set', other, ''],
+      }),
+    ).resolves.toEqual([]);
     await expect(
       getCompletionCandidates({
         rootCommand,

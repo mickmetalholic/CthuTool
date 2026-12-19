@@ -36,6 +36,20 @@ export function displayWidth(value: string): number {
   return width;
 }
 
+export function truncateTerminalText(value: string, width: number): string {
+  if (width <= 0) return '';
+  if (displayWidth(value) <= width) return value;
+  let result = '';
+  let used = 0;
+  for (const { segment } of segmenter.segment(value)) {
+    const size = displayWidth(segment);
+    if (used + size >= width) break;
+    result += segment;
+    used += size;
+  }
+  return `${result}…`;
+}
+
 export function wrapTerminalText(value: string, width: number): string[] {
   const lines: string[] = [];
   let line = '';

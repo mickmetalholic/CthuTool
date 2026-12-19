@@ -45,6 +45,7 @@ export async function diagnoseToolkit(
   release: ToolkitRelease,
   system: DotfilesSystem,
   paths: ToolkitPaths = toolkitPathsFor('desktop', system.home),
+  onCheck?: (check: DoctorCheck) => void,
 ): Promise<DoctorCheck[]> {
   const run = hostRunner(
     paths.home,
@@ -384,15 +385,20 @@ export async function diagnoseToolkit(
       inspectCli('hermes', 'hermes', ['plugins', 'list', '--user', '--json']),
     'deepseek-harness': () => inspectDsh(),
   };
+  const publish = async (task: Promise<DoctorCheck>) => {
+    const result = await task;
+    onCheck?.(result);
+    return result;
+  };
   return (
     await Promise.all(
       toolkitTargets.map((target) =>
         target === 'claude-3p'
           ? Promise.all([
-              check(target, inspectWork, 'work'),
-              check(target, inspectCode, 'code'),
+              publish(check(target, inspectWork, 'work')),
+              publish(check(target, inspectCode, 'code')),
             ])
-          : check(target, checks[target]),
+          : publish(check(target, checks[target])),
       ),
     )
   ).flat();

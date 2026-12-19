@@ -18,6 +18,11 @@ const portableMcpSchema =
 const description = 'CthuTool workflows distributed to supported AI tools.';
 export const toolkitMcpBridgeFile = 'mcp/anki-bridge.mjs';
 export const hermesObsidianKeyEnv = 'CTHU_TOOLKIT_OBSIDIAN_API_KEY';
+export function hermesBearerKeyEnv(name: string) {
+  return name === 'obsidian'
+    ? hermesObsidianKeyEnv
+    : `CTHU_TOOLKIT_${name.toUpperCase().replaceAll('-', '_')}_API_KEY`;
+}
 
 export function claudeCodePluginDirectory(plan: ToolkitPlan) {
   return join(dirname(plan.directory), `${plan.pluginId}-code`);
@@ -187,7 +192,7 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
               {
                 type: 'streamable-http',
                 url: binding.url,
-                headers: bearerHeaders(`\${${hermesObsidianKeyEnv}}`),
+                headers: bearerHeaders(`\${${hermesBearerKeyEnv(name)}}`),
               },
             ]),
             ...stdio.map(([name, { entry, env }]) => [

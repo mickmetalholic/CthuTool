@@ -63,7 +63,7 @@ test('human rendering never contaminates JSON/quiet channels, including progress
       os: 'linux',
       arch: 'arm64',
       wsl: true,
-      node: 'v24.18.0',
+      node: 'v26.15.1',
     });
     h.renderer.progress({
       type: 'tool_install',

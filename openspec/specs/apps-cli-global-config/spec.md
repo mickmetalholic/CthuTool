@@ -33,7 +33,7 @@ The CLI SHALL expose `chc config list [namespace]` as the read-only configuratio
 - **WHEN** a user reads `notion.token`
 - **THEN** CHC reports whether the inherited `NOTION_TOKEN` environment variable contains a non-empty token, without disclosing its value or contacting Notion
 - **AND** the key is read-only, and `set` and `unset` reject it without changing the environment or local configuration
-- **AND** the interactive Dotfiles configuration displays the token status and the root menu includes a missing token in the required settings notice
+- **AND** the separate Notion configuration category displays token status and the root menu includes a missing token in the required settings notice
 
 ### Requirement: Global configuration reuses existing update workflows
 
@@ -69,7 +69,7 @@ The CLI SHALL expose Dotfiles binding and Obsidian MCP configuration through the
 
 ### Requirement: Unified interactive configuration and command discovery
 
-Bare `chc config` SHALL open the interactive menu. The public subcommands SHALL
+Bare `chc config` SHALL open the interactive configuration dashboard when the terminal supports OpenTUI and report an actionable error when the dashboard is unavailable. The public subcommands SHALL
 be `list`, `get`, `set`, and `unset`. `chc update` SHALL be the public CLI update
 and check command. The previous `chc config menu`, `chc config source`, and
 `chc config completion` routes and top-level source and completion aliases
@@ -85,12 +85,13 @@ SHALL remain callable for compatibility.
 #### Scenario: Managing configuration interactively
 
 - **WHEN** a user runs `chc config` in an interactive terminal
-- **THEN** the menu offers CHC source, Shell completion, Dotfiles, Anki, and Obsidian
-- **AND** each category opens a setting selector, including categories with a single setting
-- **AND** Esc returns to the parent menu and exits when pressed at the root
+- **THEN** the dashboard offers CHC source, Shell completion, Dotfiles, Notion, Anki, and Obsidian categories
+- **AND** each category shows selectable settings, including categories with a single setting, with their effective values and sources
+- **AND** mouse and keyboard navigation, scrolling, editing, and Escape are supported; Escape cancels an editor or exits the dashboard
 - **AND** the root menu reports how many feature-required settings are missing or unavailable and marks the corresponding categories, refreshing the notice after edits
-- **AND** the menu reuses the unified setters, displaying current values in the input or selection prompt and read-only token status in the Dotfiles menu
-- **AND** a successful source switch exits the menu so a fresh process can use the active CLI
+- **AND** the menu reuses the unified setters, displaying current values in the input or selection prompt and read-only token status in the Notion category
+- **AND** all setting changes, including masked credential entry and multi-step Dotfiles binding, use dashboard editors and refresh the same view after saving or resetting
+- **AND** changing the global CLI source keeps the current dashboard active, with source-aware settings and subsequent source switches using the newly selected checkout
 
 #### Scenario: Running configuration without an interactive terminal
 
@@ -99,9 +100,10 @@ SHALL remain callable for compatibility.
 
 #### Scenario: Inspecting and changing a managed setting
 
-- **WHEN** a user gets or sets `chc.source`, `completion.powershell`, or `completion.zsh`
+- **WHEN** a user gets or sets `chc.source` or the platform's completion key (`completion.powershell` on Windows, `completion.zsh` elsewhere)
 - **THEN** CHC reads or updates the actual runtime source or managed shell profile
 - **AND** `chc.source` accepts existing selectors and paths, and completion keys accept `true` or `false`
+- **AND** the configuration inventory, interactive dashboard, and key completion expose only the applicable completion setting
 - **AND** only the existing source registry or shell profile is updated as appropriate
 
 ### Requirement: Obsidian local MCP settings and endpoint-scoped authentication
@@ -112,6 +114,22 @@ Local endpoint selection SHALL accept HTTP or HTTPS loopback addresses and
 normalize root URLs to `/mcp/`. Authentication SHALL validate the connection
 and store the credential by normalized MCP URL in the local credential store.
 The configuration inventory SHALL exclude Vault paths and certificate settings.
+
+The optional `mcp.obsidian.remote.url` SHALL default to `https://obsidian-mcp.shadowsnexus.com/mcp/` and accept an absolute HTTPS MCP URL
+without credentials, query, or fragment. Unsetting this key SHALL restore the default URL. `mcp.obsidian.remote.apiKey` SHALL use
+the same endpoint-scoped credential storage and connection validation as local
+authentication. Both settings SHALL appear in the Obsidian configuration group.
+
+#### Scenario: Configuring a remote endpoint
+
+- **WHEN** a user saves a remote URL and authenticates with its API key
+- **THEN** CHC stores the key for that endpoint without changing local settings
+
+#### Scenario: Using the default remote endpoint
+
+- **WHEN** a user has no saved remote URL
+- **THEN** CHC displays the default remote address and accepts its endpoint-scoped key without requiring a URL override
+- **AND** the remote connection remains optional until its key is configured
 
 #### Scenario: Connecting to the default local HTTP endpoint
 

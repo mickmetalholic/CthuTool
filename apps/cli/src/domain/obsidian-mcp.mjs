@@ -7,6 +7,8 @@ import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 
 export const defaultObsidianUrl = 'http://127.0.0.1:27123/mcp/';
+export const defaultObsidianRemoteUrl =
+  'https://obsidian-mcp.shadowsnexus.com/mcp/';
 const authCommand = 'chc config set mcp.obsidian.local.apiKey';
 const protocol = '2025-06-18';
 const protocols = new Set(['2024-11-05', '2025-03-26', protocol, '2025-11-25']);
@@ -43,6 +45,39 @@ export function obsidianLocalSettings(config) {
     legacyVault,
     url,
     configuredUrl: local?.url !== undefined,
+  };
+}
+
+export function normalizeObsidianRemoteUrl(value) {
+  const url =
+    typeof value === 'string' && /^https:\/\//i.test(value.trim())
+      ? URL.parse(value.trim())
+      : null;
+  if (
+    !url ||
+    url.protocol !== 'https:' ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash ||
+    ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+  )
+    throw new Error(
+      'mcp.obsidian.remote.url requires a remote HTTPS URL without credentials, a query, or a fragment.',
+    );
+  if (url.pathname === '/') url.pathname = '/mcp/';
+  return url.href;
+}
+
+export function obsidianRemoteSettings(config) {
+  const url = config?.mcp?.obsidian?.remote?.url;
+  return {
+    url:
+      url === undefined
+        ? defaultObsidianRemoteUrl
+        : normalizeObsidianRemoteUrl(url),
+    remote: true,
+    configuredUrl: url !== undefined,
   };
 }
 
@@ -227,7 +262,13 @@ async function readReply(response, id) {
 
 export async function checkObsidianConnection(settings, apiKey, signal) {
   const key = validateObsidianApiKey(apiKey);
-  const url = normalizeObsidianUrl(settings.url);
+  const remote = settings.remote === true;
+  const url = remote
+    ? normalizeObsidianRemoteUrl(settings.url)
+    : normalizeObsidianUrl(settings.url);
+  const command = remote
+    ? 'chc config set mcp.obsidian.remote.apiKey'
+    : authCommand;
   const secure = url.startsWith('https:');
   const request = secure ? httpsRequest : httpRequest;
   let sessionId;
@@ -275,9 +316,7 @@ export async function checkObsidianConnection(settings, apiKey, signal) {
     });
     try {
       if (response.statusCode === 401 || response.statusCode === 403)
-        throw new Error(
-          `Obsidian MCP rejected the API key. Run ${authCommand}.`,
-        );
+        throw new Error(`Obsidian MCP rejected the API key. Run ${command}.`);
       if (response.statusCode === 404)
         throw new Error(
           'Obsidian MCP is unavailable at this endpoint. Check the URL and update Local REST API with MCP.',

@@ -13,6 +13,7 @@ import {
 import { configCommand } from './config.command';
 import { doctorCommand } from './doctor.command';
 import { dotfilesCommand } from './dotfiles.command';
+import { obsidianCommand } from './obsidian.command';
 import { normalizeScriptsArgs, scriptsCommand } from './run-scripts.command';
 import {
   statusCommand,
@@ -39,6 +40,12 @@ const rootCommandRegistrations: readonly CliCommandRegistration[] = [
   {
     name: 'dotfiles',
     command: dotfilesCommand,
+    visibility: 'public',
+    bareBehavior: 'help',
+  },
+  {
+    name: 'obsidian',
+    command: obsidianCommand,
     visibility: 'public',
     bareBehavior: 'help',
   },

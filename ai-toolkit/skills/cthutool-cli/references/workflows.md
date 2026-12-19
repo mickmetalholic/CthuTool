@@ -89,6 +89,12 @@ automation, call the direct subcommands.
 
 ## Obsidian MCP
 
+The optional remote service defaults to `https://obsidian-mcp.shadowsnexus.com/mcp/`.
+Set `mcp.obsidian.remote.url` to override the HTTPS endpoint and use
+`chc config set mcp.obsidian.remote.apiKey` to enable it. Keys are
+validated and stored per endpoint. Redistribute to add `obsidian-remote` to
+the supported hosts. Use `chc doctor` to check both connections.
+
 - Use `chc config set mcp.obsidian.local.apiKey` in a terminal to enter the Local REST API
   key. The local plugin HTTP server must be enabled. The default endpoint is
   `http://127.0.0.1:27123/mcp/`; the credential belongs to the configured URL.
@@ -128,6 +134,7 @@ automation, call the direct subcommands.
 
 - `chc completion powershell` or `chc completion zsh` prints an adapter.
 - `chc config get completion.<shell>` inspects persistent configuration.
+- The configuration key is `completion.powershell` on Windows and `completion.zsh` on other platforms.
 - Authorized `chc config set completion.<shell> true|false` changes shell configuration.
   Verify with `config get`. Do not evaluate generated adapters or edit profiles during
   an inspection request. Other shells have no managed adapter in this CLI.

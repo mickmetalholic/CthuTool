@@ -8,22 +8,9 @@ description: Manually query, create, update, and reversibly remove entries in pe
 Use only when explicitly invoked. Accept natural-language requests; a clear target
 and intended operation need no fixed format or mandatory second confirmation.
 A bare invocation needs a task; clarify material ambiguity before affected writes.
-Use the host's connected Notion tools for private records. Host-added prefixes may
-vary; identify `fetch`, `search`, `query_data_sources`, `create_pages`, and
-`update_page` by their capabilities. Hermes and Claude 3P Desktop receive the
-official Notion OAuth MCP with the Toolkit; Claude Code and other hosts use an
-already connected Notion integration. If no Notion connection is available, report the missing
-dependency before accessing a private library. Use the connected service's
-credentials for all Notion operations. Do not read `NOTION_TOKEN`.
-
-In ChatGPT Web, use the official Notion connection in the current conversation.
-If it is missing, direct the user to **Settings → Plugins → Notion** to connect
-and authorize the workspace that contains the target library. If connected but
-the library is inaccessible, check the selected workspace and page access.
-Use only the operations the connection exposes in that conversation. If it can
-read but cannot perform the requested write or apply a required template, report
-that limitation and return the verified page or database link for manual action.
-Follow any approval prompt that ChatGPT presents for a write.
+Use the Toolkit's `notion` skill for connection selection, tool capability
+checks, live schema discovery, template application, and verified reads and
+writes. The library-specific rules below govern the requested business operation.
 
 ## Select the library
 
@@ -60,24 +47,18 @@ Ignore `To Be Downloaded`; it is outside this skill's scope.
 
 ## Basic operations
 
-- **Query:** Use supported scoped search or structured queries, fetch candidates,
-  and return useful fields and Notion links. Paginate where possible; disclose partial
-  coverage and unavailable derived values. Queries remain read-only and need no
-  public enrichment. Parameterize SQL values when SQL is used. Use only columns
-  present in the live SQL schema; formula/rollup fields listed in
-  `notAvailableInQuerySql` require supported page/property reads, not guessed columns.
+- **Query:** Apply the requested library filters and return useful fields and
+  Notion links. Queries remain read-only and need no public enrichment.
 - **Create:** Resolve identity using the selected library's rules and check duplicates
   by stable source identity plus contextual candidates. Return exact existing matches
   without silently updating them. Insufficient duplicate checking is not proof of
   absence: report it before creation. Use the live matching template and requested
   metadata, retaining personal defaults unless otherwise requested.
-- **Update:** Fetch the exact record and change only requested fields or body sections.
-  Completion fills missing values; explicit replacement is allowed. Preserve unrelated
-  notes, files, covers, and relation/multi-select members. Do not rewrite a whole body
-  from a partial read or reapply a template that resets values or duplicates content.
-- **Remove:** Verify the exact targets and use supported reversible trash/archive.
-  If unsupported, return manual links and explain. Never substitute permanent deletion,
-  empty content, or a similarly named status. Preserve related records.
+- **Update:** Completion fills missing values; explicit replacement is allowed.
+  Follow the library's personal-field and relation rules and the base skill's
+  scoped-update workflow.
+- **Remove:** Use the base skill's reversible removal workflow. Preserve related
+  records and distinguish page removal from a library's status property.
 
 ## Shared care points
 
@@ -150,6 +131,5 @@ Ignore `To Be Downloaded`; it is outside this skill's scope.
   priorities and identity/edition scope. If browser access is unavailable or still
   blocked, report it and follow existing fallback rules; login or verification
   follows normal browser user-handoff requirements.
-- Recheck relevant state before writes and refetch afterward to verify fields, icon,
-  or removal. Inspect uncertain outcomes before retrying. Keep batch outcomes separate,
-  preserve successful items, and return page links plus unresolved details.
+- Verify fields, template/icon, cover, and removal results as applicable through
+  the `notion` skill.

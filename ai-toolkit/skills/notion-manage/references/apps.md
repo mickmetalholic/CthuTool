@@ -6,6 +6,8 @@
 - Data source hint: `collection://e9c868d0-3310-4a06-bfc7-3035131f285a`.
 - `Knowledges` relation: Knowledge Vault,
   `collection://94d3d31a-68e8-4966-bd0c-4bddf8e19ee0`.
+- `Devices` relation: Devices,
+  `collection://42cafcec-eb90-8047-bea6-000b693825af`.
 
 Fetch the live schema and available templates. `Name` is title; `URL` is the app/site
 URL, currently exposed as `userDefined:URL`, not the Notion page's system `url`.
@@ -13,7 +15,7 @@ URL, currently exposed as `userDefined:URL`, not the Notion page's system `url`.
 Linux, iOS, Android. Reuse exact live option names, including existing Tag spelling;
 do not silently rename taxonomy or add schema fields, options, or views.
 
-No template was returned on 2026-10-09. This is an explicit no-template exception,
+No template was returned on 2026-12-20. This is an explicit no-template exception,
 not a successful template application. Recheck availability and apply a live template
 if present, then use the corresponding official website's verified icon for the app
 page. Prefer its declared favicon or apple-touch-icon; resolve relative image URLs
@@ -34,9 +36,11 @@ icon. Preserve existing app-specific icons unless replacement is requested.
   Platform means supported platforms or a selected subset if it affects the write.
   Add/remove only requested memberships; replace the whole set only when intended.
   Report unmapped tags or platforms instead of creating options.
-- Resolve requested Knowledges links to verified existing records in the live relation
-  target. Preserve unrelated members and clarify missing/ambiguous matches. Do not
-  create/edit knowledge pages or unrelated reciprocal memberships as a side effect.
+- Resolve requested Knowledges and Devices links to verified existing records in
+  the live relation targets. Device membership reflects the user's actual device
+  association. Preserve unrelated members and clarify missing/ambiguous matches.
+  Do not create/edit knowledge or device pages or unrelated reciprocal memberships
+  as a side effect.
 - On creation or missing-icon repair, retrieve the corresponding official website's
   verified favicon/apple-touch-icon and apply it using supported icon tools, then
   refetch to verify. This app-specific icon rule overrides the generic template-icon

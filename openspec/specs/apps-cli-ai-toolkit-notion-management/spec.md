@@ -6,6 +6,14 @@ Provide one explicitly invoked entry point that loads only the library-specific 
 
 ## Requirements
 
+### Requirement: Shared Notion access skill
+The Toolkit SHALL distribute the `notion` skill and its template guidance to all six targets. The `notion-manage`, `notion-review-notes`, and `english-story-retelling` skills SHALL use it for host connection selection, capability checks, schema discovery, template handling, scoped reads and writes, and result verification while preserving their business-specific authorization and operation rules.
+
+#### Scenario: Packaging Notion workflows
+- **WHEN** a Toolkit package is built for any supported target
+- **THEN** the shared Notion skill and all three business skills SHALL be included
+- **AND** each workflow SHALL use the host's authorized Notion connection and its supported capabilities
+
 ### Requirement: Single manual entry point
 The Toolkit SHALL expose only `notion-manage` for these twelve library management workflows, with implicit invocation disabled, replacing the separate `notion-manage-*` entries.
 

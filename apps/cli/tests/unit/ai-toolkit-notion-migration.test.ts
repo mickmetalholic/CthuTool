@@ -28,6 +28,7 @@ const planToolkitTarget: typeof planTarget = (
 
 const source = join(import.meta.dir, '../../../../ai-toolkit');
 const notionSkills = [
+  'notion',
   'english-story-retelling',
   'notion-manage',
   'notion-review-notes',
@@ -63,6 +64,9 @@ test('Notion skills and review panel follow host capabilities', async () => {
     ).toBe(true);
     expect(
       Object.hasOwn(plan.files, 'skills/notion-manage/references/covers.md'),
+    ).toBe(true);
+    expect(
+      Object.hasOwn(plan.files, 'skills/notion/references/templates.md'),
     ).toBe(true);
     expect(
       Object.hasOwn(plan.files, 'skills/notion-manage/scripts/set-cover.mjs'),

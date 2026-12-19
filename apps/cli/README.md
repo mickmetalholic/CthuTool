@@ -11,7 +11,7 @@ Codex config documentation lives in the docs site:
 
 ## Installation Contract
 
-Target machines only need `git`, Node.js 24.x, and `npm` for the GitHub
+Target machines only need `git`, Node.js 26.x (26.4 or later), and `npm` for the GitHub
 installer and update flow. Windows installation additionally uses Windows
 PowerShell 5.1 or PowerShell 7. Targets do not need `pnpm` or `bun` because the
 runtime bundle is committed at `apps/cli/dist/index.js`.
@@ -30,10 +30,12 @@ irm https://raw.githubusercontent.com/mickmetalholic/CthuTool/main/scripts/insta
 Public raw installer execution runs in remote mode. It keeps a source checkout
 at `~/.cthutool/source/CthuTool` and verifies the committed CLI bundle. The
 Windows installer uses a fixed `~/.cthutool/npm` prefix and creates a
-`~/.cthutool/bin/chc.cmd` launcher that selects Node 24 from `PATH`, with the
+`~/.cthutool/bin/chc.cmd` launcher that selects Node 26 from `PATH`, with the
 install-time Node as a fallback. This keeps `source use` on the same package
-link after a Node 24 upgrade. The installer adds the launcher to the user PATH;
+link after a Node 26 upgrade. The installer adds the launcher to the user PATH;
 open a new terminal if needed. The Bash installer uses the npm global prefix.
+After upgrading from Node 24 to Node 26, rerun the installer for your existing
+checkout or installation mode to refresh the global command.
 
 Run the repository installer from a checkout to install global `chc` from that
 checkout:
@@ -176,7 +178,8 @@ login shell is zsh. The PowerShell installer enables persistent PowerShell
 completion automatically. Skip automatic setup by setting
 `CHC_INSTALL_COMPLETION=none` before running either installer.
 
-Manage completion explicitly when needed:
+Manage completion explicitly when needed. CHC exposes the PowerShell setting
+on Windows and the zsh setting on other platforms, including macOS and Linux.
 
 ```bash
 chc config list completion
@@ -270,11 +273,18 @@ chc doctor --json
 
 Doctor reports CHC installation health, update availability, configuration,
 Anki/Obsidian/Notion connections, Toolkit plugins, Dotfiles and completion.
+In a supported interactive terminal, Doctor opens a dashboard with selectable
+check groups, individual results, diagnostic evidence, and suggested actions.
+Click a group or check to inspect it, scroll for details, and press Esc to exit
+after checks finish. Use `--no-interactive` for the static terminal summary.
+Use Up/Down in the focused list and Left/Right or Tab to switch between groups
+and check results.
 Updates and warnings include actionable guidance; failures produce exit code
 1, while warnings and available updates alone produce exit code 0. Offline
 mode skips connection probes, remote update planning and planned software
 health checks that might use the network. It still inspects local settings,
 plugin inventories, the Dotfiles snapshot and prerequisites.
+Offline mode uses an already available TUI runtime or the static summary.
 
 The command verifies MCP connectivity without invoking Anki sync or write
 tools. A remote OAuth challenge indicates that the host needs to authorize;
@@ -294,12 +304,18 @@ chc config get mcp.anki.remote.url
 chc config list --json
 ```
 
-Open `chc config` in an interactive terminal to select settings, inspect
-CLI sources, and manage shell completion. Press Esc to return to the parent menu
-or exit from the root menu. Changes use the same commands and
-validation as direct invocations. A successful CLI source switch closes the menu so the next invocation runs the active CLI.
+Open `chc config` in an interactive terminal to browse settings by category,
+inspect effective values and their sources, and edit writable settings. Click
+Edit or press Enter to change the selected item. All configuration editors,
+including masked credentials, Dotfiles host selection and source migration,
+operate within the dashboard using the same validation as direct commands.
+Esc cancels an editor or exits the dashboard. A source switch updates the global
+CLI and refreshes the same dashboard using the selected checkout, even when
+that checkout predates the configuration dashboard.
+Use Up/Down to navigate the focused list, Right or Enter to enter the settings
+list, and Left or Tab to return to the categories.
 
-The read-only `notion.token` entry checks whether `NOTION_TOKEN` is available in
+The Notion category contains the read-only `notion.token` entry, which checks whether `NOTION_TOKEN` is available in
 the environment. It reports credential presence without printing the token.
 
 Use `chc config set <key> [value]` for every writable setting. Omit the
@@ -356,13 +372,31 @@ chc ai-toolkit status --json
 Distribution defaults to all targets. Targets are `chatgpt-desktop`,
 `chatgpt-web`, `antigravity`, `hermes`, `claude-3p`, and `deepseek-harness`.
 Artifacts and per-target results live under `~/.cthutool/ai-toolkit/`.
-The distribution summary groups targets with no selected content. Use
+The interactive distribution dashboard displays live per-target progress,
+outcomes and pending actions. Click an Agent to inspect its result and press
+Esc to exit after distribution finishes. With `--no-interactive`, distribution
+prints the static summary, grouping targets with no selected content. Use
 `distribute --details` for artifact and destination paths, or combine it with
 `--dry-run` to see the packaged file list. Retry one target by naming it explicitly.
-The status table shows the latest recorded result and version beside the
-contents selected by the current source release. Pending actions for the
-current release and recorded failures appear below the table. Use `--details`
-to see saved artifact and destination paths. The current release includes
+In an interactive terminal, `chc ai-toolkit status` opens a dashboard. Click an
+Agent and the Skills, MCP, Hooks, or Status tab to inspect its contents.
+Scroll with the mouse wheel or Page Up/Down, navigate with the arrow keys
+and Tab, or press Esc to return to the shell. Claude Work and Code show
+their respective MCP selections when they differ. The Status tab shows the
+last recorded distribution and pending actions. Use `--details` to include
+saved artifact and destination paths.
+
+The OpenTUI runtime is fetched with npm on the first interactive use when
+it is absent from the checkout, then cached by version in
+`~/.cthutool/runtime/opentui/`. Interactive dashboards use the terminal's
+default background and ANSI foreground palette, preserving its configured theme
+and transparency. With `--no-interactive`, redirected output,
+or an unavailable terminal UI, status prints the terminal cards and does not
+require the interactive runtime. Doctor and distribution also use their static
+output in these modes. Config reports when it cannot open the dashboard and
+direct config commands remain available. The `--json` output remains scriptable.
+
+The current release includes
 the Anki skill and MCP on ChatGPT Desktop, Antigravity, Hermes, Claude Desktop
 on 3P, and DeepSeek Harness.
 Targets with no package are skipped during distribution, and earlier installs
@@ -376,8 +410,12 @@ and publications remain in place.
   failure can fall back to the [documented global plugin directory](https://antigravity.google/docs/plugins#manual-plugin-installation).
 - **Claude Desktop (3P)** uses one `claude-3p` target for **Work** and **Code**.
   Both packages contain the same selected skills and the MCP servers supported by
-  each surface. Work needs administrator access to deploy into the Windows
-  organization plugin directory. The CLI reports pending sync after deployment.
+  each surface. When an ordinary copy into the Windows organization plugin
+  directory fails due to permissions, interactive distribution requests UAC
+  approval for the Work deployment while the dashboard stays in the current
+  terminal. Unattended distribution requires sufficient permissions in advance.
+  If approval is declined, Work reports a failure and the remaining installs
+  continue. The CLI reports pending sync after deployment.
   Code uses a local Toolkit marketplace under
   `~/.cthutool/ai-toolkit/` and installs the plugin at user scope through the
   `claude` CLI. A Claude account is not required when using a third-party
@@ -487,6 +525,17 @@ Toolkit hook entry in the Hermes profile.
 
 ### Obsidian MCP
 
+To install the repository's Obsidian Enhancer plugin into a Vault:
+
+```powershell
+chc config set obsidian.vaultPath "D:\Vault"
+chc obsidian install
+chc obsidian status
+```
+
+The installer preserves `data.json`. Enable the plugin in Obsidian's Community
+plugins settings after installation. Repeating the install updates the plugin.
+
 Enable the HTTP server in Local REST API with MCP. CHC defaults to
 `http://127.0.0.1:27123/mcp/`.
 
@@ -499,6 +548,13 @@ Authentication is scoped to the MCP URL. Distribution injects the endpoint
 and bearer authentication into local Toolkit plugins so each host connects
 directly to Obsidian. See the [Cthu AI Toolkit setup guide](../../ai-toolkit/README.md)
 for connection settings and the Vault's `state/` directory.
+
+The optional remote MCP endpoint defaults to
+`https://obsidian-mcp.shadowsnexus.com/mcp/`. Run
+`chc config set mcp.obsidian.remote.apiKey` to enable it, or set
+`mcp.obsidian.remote.url` to override the HTTPS address. Run
+`chc ai-toolkit distribute` to install the configured connections. Use
+`chc doctor` to check authentication and connectivity.
 
 ## Local Development
 

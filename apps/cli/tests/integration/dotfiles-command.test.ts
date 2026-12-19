@@ -932,7 +932,7 @@ rendererTest(
     expect(json.stdout.trim().split('\n')).toHaveLength(1);
     const report = JSON.parse(json.stdout);
     expect(report.ok).toBe(true);
-    expect(report.result.environment.node).toMatch(/^v24\./);
+    expect(report.result.environment.node).toMatch(/^v26\./);
     expect(report.result.environment.tools).toContainEqual({
       tool: 'mise',
       path: mise,

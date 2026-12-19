@@ -129,7 +129,7 @@ In JSON mode, stdout is reserved for the JSON response. Human warnings and diagn
 
 ## Shell Completion
 
-Run `chc config list completion` to see the current shell profile state. Set either Boolean key to enable or disable its managed profile block.
+Run `chc config list completion` to see the current platform's shell profile state. Windows uses `completion.powershell`; other platforms use `completion.zsh`. Set the applicable Boolean key to enable or disable its managed profile block.
 
 ```powershell
 chc completion powershell

@@ -1,0 +1,7 @@
+interface:
+  display_name: "English Learning Coach · EnglishPod"
+  short_description: "按 EnglishPod 课程学习英语，练习文字表达并记录学习进度。"
+  default_prompt: "使用 $coach-english-englishpod，从当前进度继续学习。"
+
+policy:
+  allow_implicit_invocation: false

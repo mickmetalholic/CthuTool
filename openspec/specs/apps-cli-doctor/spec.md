@@ -12,10 +12,12 @@ The public `chc doctor` command SHALL report the active CHC installation and run
 
 #### Scenario: Running the interactive human view
 
-- **WHEN** a user runs `chc doctor`
-- **THEN** the terminal shows a grouped, width-aware summary of checks and a count by outcome
+- **WHEN** a user runs `chc doctor` in a supported interactive terminal
+- **THEN** an OpenTUI dashboard shows groups of checks and counts by outcome
+- **AND** users can select checks and groups with the mouse or keyboard, scroll diagnostic details, and exit with Escape after the checks complete
 - **AND** warnings, failures and available updates include relevant next actions
-- **AND** `--details` includes further diagnostic evidence
+- **AND** the selected check includes its diagnostic evidence
+- **AND** redirected output, `--no-interactive`, or an unavailable TUI use the static width-aware summary, with `--details` including further evidence
 
 #### Scenario: Running the command unattended
 
@@ -32,6 +34,8 @@ Doctor SHALL reuse the configuration providers, source-aware update planning, Do
 
 - **WHEN** Doctor checks configured Anki, Obsidian, and Notion integrations
 - **THEN** it verifies local AnkiConnect v1, remote MCP initialization and read-only tool discovery, Obsidian MCP authentication, and the Notion token and data source permissions
+
+- **AND** it checks remote Obsidian MCP authentication when a remote URL is configured
 - **AND** it distinguishes an OAuth challenge from a verified remote connection
 - **AND** it uses bounded connection requests and reports failures without exposing credentials
 
@@ -47,3 +51,4 @@ Doctor SHALL reuse the configuration providers, source-aware update planning, Do
 - **WHEN** the user runs `chc doctor --offline`
 - **THEN** connection probes, remote update planning, and network-capable software health checks are skipped
 - **AND** local configuration, runtime, installation inventory, Dotfiles binding and snapshot, prerequisites, and shell completion are still inspected
+- **AND** the TUI uses an existing local runtime or falls back to static output without downloading a runtime

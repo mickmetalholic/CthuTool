@@ -38,13 +38,13 @@ The repository SHALL provide Bash and PowerShell installers that can be executed
 - **AND** it verifies the local `apps/cli/dist/index.js` runtime bundle is present
 - **AND** it installs the local root package globally so `chc` is available on `PATH`
 
-#### Scenario: Windows installation survives a Node 24 upgrade
+#### Scenario: Windows installation survives a Node 26 upgrade
 
 - **WHEN** the PowerShell installer succeeds
 - **THEN** it installs `cthutool` under the fixed `~/.cthutool/npm` prefix
 - **AND** it creates `~/.cthutool/bin/chc.cmd` and puts that directory first on the user `PATH`
-- **AND** the launcher uses a compatible Node 24 from `PATH`, with the install-time Node as a fallback
-- **AND** a later Node 24 upgrade does not move the CLI package link
+- **AND** the launcher uses a compatible Node 26 from `PATH`, with the install-time Node as a fallback
+- **AND** a later Node 26 upgrade does not move the CLI package link
 - **AND** `chc config set chc.source` relinks that fixed package instead of a Node-version-specific global package
 
 #### Scenario: Existing Windows launcher is unrelated
@@ -76,8 +76,9 @@ The repository SHALL provide Bash and PowerShell installers that can be executed
 - **AND** it does not run workspace dependency installation or CLI build commands
 
 #### Scenario: Node runtime guard
-- **WHEN** the local Node major version is not 24
+- **WHEN** the local Node version is outside the supported 26.x range (26.4 or later)
 - **THEN** the installer fails before global installation
+- **AND** the CLI entrypoint reports the unsupported runtime before loading the bundle
 
 #### Scenario: Automatic zsh completion setup
 - **WHEN** the installer succeeds and the user's login shell is zsh
@@ -267,7 +268,7 @@ The repository SHALL document the public and local CLI install flows, lightweigh
 
 #### Scenario: Lighter target prerequisites documented
 - **WHEN** a user reads the CLI installation documentation
-- **THEN** it explains that target machines need `git`, Node 24, and `npm`, but do not need `pnpm` or `bun` for install/update
+- **THEN** it explains that target machines need `git`, Node 26.x (26.4 or later), and `npm`, but do not need `pnpm` or `bun` for install/update
 
 #### Scenario: Committed bundle documented
 - **WHEN** a developer reads the CLI installation documentation

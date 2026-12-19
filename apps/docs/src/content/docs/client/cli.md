@@ -10,7 +10,7 @@ The CLI is exposed as `chc` and runs on client computers.
 Target machines need:
 
 - `git`
-- Node.js 24.x
+- Node.js 26.x (26.4 or later)
 - `npm`
 - Windows PowerShell 5.1 or PowerShell 7 when using the Windows installer
 
@@ -32,7 +32,10 @@ irm https://raw.githubusercontent.com/mickmetalholic/CthuTool/main/scripts/insta
 chc --help
 ```
 
-Raw stdin/expression installer usage selects remote mode. It clones or updates `https://github.com/mickmetalholic/CthuTool.git` into `~/.cthutool/source/CthuTool`, checks out the selected ref, and verifies the committed CLI bundle. On Windows it installs the package under `~/.cthutool/npm` and creates `~/.cthutool/bin/chc.cmd`. The launcher uses a compatible Node 24 from `PATH` and keeps the original Node as a fallback, so a later Node 24 upgrade does not move the CLI installation. The installer adds the launcher directory to the user `PATH`; open a new terminal if `chc` is not found in the current one. On macOS and Linux the installer uses the npm global prefix.
+Raw stdin/expression installer usage selects remote mode. It clones or updates `https://github.com/mickmetalholic/CthuTool.git` into `~/.cthutool/source/CthuTool`, checks out the selected ref, and verifies the committed CLI bundle. On Windows it installs the package under `~/.cthutool/npm` and creates `~/.cthutool/bin/chc.cmd`. The launcher uses a compatible Node 26 from `PATH` and keeps the original Node as a fallback, so a later Node 26 upgrade does not move the CLI installation. The installer adds the launcher directory to the user `PATH`; open a new terminal if `chc` is not found in the current one. On macOS and Linux the installer uses the npm global prefix.
+
+After upgrading from Node 24 to Node 26, rerun the installer for your existing
+checkout or installation mode so the global command uses the new runtime.
 
 The Bash installer enables persistent zsh completion when the user's login shell is zsh. The PowerShell installer enables persistent PowerShell completion. Set `CHC_INSTALL_COMPLETION=none` to skip completion setup.
 
@@ -115,7 +118,7 @@ checkout when its bundle needs refreshing.
 
 On Windows, the launcher sets the fixed npm prefix before running `chc`, so
 `chc config set chc.source` changes `~/.cthutool/npm/node_modules/cthutool` even when the
-selected Node 24 version changes.
+selected Node 26 version changes.
 
 `chc config set chc.source remote` creates the managed checkout through the safe managed
 install flow when its path is absent. An existing valid checkout is only
@@ -160,7 +163,9 @@ chc scripts list
 chc scripts run convert-to-cbz --input ./samples
 ```
 
-`chc config` opens the interactive configuration menu. Other command groups display their available operations. `chc scripts` also includes an `AVAILABLE SCRIPTS` catalog. The compatibility forms `chc scripts <id>` and `chc scripts --script <id>` remain supported; `chc scripts run <id>` is the canonical execution form. See [CLI Commands](/reference/cli/) for completion lifecycle and script examples.
+`chc config` opens an interactive configuration dashboard. `chc doctor` displays a diagnostic dashboard and `chc ai-toolkit distribute` shows live installation progress for each target. Select categories or targets with the mouse or keyboard, scroll to inspect details, and press Esc to exit when the operation is complete. On Windows, interactive distribution requests administrator approval when Claude Work needs it to install into the protected organization plugin directory.
+
+Other command groups display their available operations. `chc scripts` also includes an `AVAILABLE SCRIPTS` catalog. The compatibility forms `chc scripts <id>` and `chc scripts --script <id>` remain supported; `chc scripts run <id>` is the canonical execution form. See [CLI Commands](/reference/cli/) for completion lifecycle and script examples.
 
 ## Uninstall
 

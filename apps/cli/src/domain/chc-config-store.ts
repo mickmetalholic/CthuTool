@@ -7,9 +7,12 @@ import {
   unlink,
   writeFile,
 } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { normalizeObsidianUrl } from './obsidian-mcp.mjs';
+import {
+  normalizeObsidianRemoteUrl,
+  normalizeObsidianUrl,
+} from './obsidian-mcp.mjs';
 
 export const ankiUrlKey = 'mcp.anki.remote.url';
 export const ankiUrlSetup = `chc config set ${ankiUrlKey} <url>`;
@@ -18,6 +21,44 @@ export const ankiLocalUrlKey = 'mcp.anki.local.url';
 export const defaultAnkiLocalUrl = 'http://127.0.0.1:8765/api/v1';
 export const obsidianUrlKey = 'mcp.obsidian.local.url';
 export const obsidianApiKey = 'mcp.obsidian.local.apiKey';
+export const obsidianRemoteUrlKey = 'mcp.obsidian.remote.url';
+export const obsidianRemoteApiKey = 'mcp.obsidian.remote.apiKey';
+export const obsidianVaultKey = 'obsidian.vaultPath';
+
+export async function readObsidianVault(
+  home: string,
+): Promise<string | undefined> {
+  const config = await readConfig(chcConfigPath(home));
+  const value = subsection(config ?? {}, 'obsidian').vaultPath;
+  return typeof value === 'string' ? value : undefined;
+}
+
+export async function updateObsidianVault(home: string, value?: string) {
+  let path: string | undefined;
+  if (value !== undefined) {
+    if (!value.trim() || !isAbsolute(value.trim()))
+      throw new Error('Enter an absolute Obsidian Vault directory.');
+    path = resolve(value.trim());
+    const { stat } = await import('node:fs/promises');
+    if (
+      !(
+        await stat(join(path, '.obsidian')).catch(() => undefined)
+      )?.isDirectory()
+    )
+      throw new Error('The Vault must contain a .obsidian directory.');
+  }
+  await updateConfig(home, (current) => {
+    const next = { ...current };
+    const obsidian = updated(
+      subsection(current, 'obsidian'),
+      'vaultPath',
+      path,
+    );
+    if (Object.keys(obsidian).length) next.obsidian = obsidian;
+    else delete next.obsidian;
+    return next;
+  });
+}
 
 export function chcConfigPath(home: string) {
   return join(home, '.cthutool', 'config.json');
@@ -187,6 +228,26 @@ export async function updateObsidianSetting(home: string, value?: string) {
       ),
     ),
   );
+}
+
+export async function updateObsidianRemoteUrl(home: string, value?: string) {
+  const url =
+    value === undefined ? undefined : normalizeObsidianRemoteUrl(value);
+  await updateConfig(home, (current) => {
+    const mcp = mcpEntries(current);
+    const obsidian = subsection(mcp, 'obsidian');
+    const remote = updated(subsection(obsidian, 'remote'), 'url', url);
+    const next = { ...obsidian };
+    if (Object.keys(remote).length) next.remote = remote;
+    else delete next.remote;
+    const nextMcp = { ...mcp };
+    if (Object.keys(next).length) nextMcp.obsidian = next;
+    else delete nextMcp.obsidian;
+    const result = { ...current };
+    if (Object.keys(nextMcp).length) result.mcp = nextMcp;
+    else delete result.mcp;
+    return result;
+  });
 }
 
 async function updateConfig(

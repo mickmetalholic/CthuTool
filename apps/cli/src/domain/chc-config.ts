@@ -10,18 +10,24 @@ import {
   defaultAnkiLocalUrl,
   defaultAnkiRemoteUrl,
   obsidianApiKey,
+  obsidianRemoteApiKey,
+  obsidianRemoteUrlKey,
   obsidianUrlKey,
+  obsidianVaultKey,
   readAnkiLocalUrl,
   readAnkiUrl,
   readConfig,
+  readObsidianVault,
 } from './chc-config-store';
 import {
   type CliSourceInventory,
+  createCliSourceManagerDeps,
   discoverCliSources,
 } from './cli-source-manager';
 import { notionTokenEnv } from './dotfiles/auth';
 import {
   obsidianLocalSettings,
+  obsidianRemoteSettings,
   readObsidianCredential,
 } from './obsidian-mcp.mjs';
 import {
@@ -36,9 +42,12 @@ export const completionShells = {
   'completion.powershell': 'powershell',
   'completion.zsh': 'zsh',
 } as const;
-export const completionKeys = Object.keys(
-  completionShells,
-) as (keyof typeof completionShells)[];
+export function completionKeyForPlatform(
+  platform = process.platform,
+): keyof typeof completionShells {
+  return platform === 'win32' ? 'completion.powershell' : 'completion.zsh';
+}
+export const completionKeys = [completionKeyForPlatform()];
 
 export const configHints = {
   [cliSourceKey]: `chc config set ${cliSourceKey} <selector>`,
@@ -51,9 +60,14 @@ export const configHints = {
   [ankiUrlKey]: ankiUrlSetup,
   [obsidianUrlKey]: `chc config set ${obsidianUrlKey} <url>`,
   [obsidianApiKey]: `chc config set ${obsidianApiKey}`,
+  [obsidianRemoteUrlKey]: `chc config set ${obsidianRemoteUrlKey} <url>`,
+  [obsidianRemoteApiKey]: `chc config set ${obsidianRemoteApiKey}`,
+  [obsidianVaultKey]: `chc config set ${obsidianVaultKey} <path>`,
 } as const;
 export type ConfigKey = keyof typeof configHints;
-export const configKeys = Object.keys(configHints) as ConfigKey[];
+export const configKeys = (Object.keys(configHints) as ConfigKey[]).filter(
+  (key) => !Object.hasOwn(completionShells, key) || key === completionKeys[0],
+);
 export const settableConfigKeys = configKeys.filter(
   (key) => key !== notionTokenKey,
 );
@@ -68,6 +82,9 @@ export const configLabels: Record<ConfigKey, string> = {
   [ankiUrlKey]: 'Remote Anki MCP URL',
   [obsidianUrlKey]: 'Local Obsidian MCP URL',
   [obsidianApiKey]: 'Obsidian Local REST API key',
+  [obsidianRemoteUrlKey]: 'Remote Obsidian MCP URL',
+  [obsidianRemoteApiKey]: 'Remote Obsidian API key',
+  [obsidianVaultKey]: 'Obsidian Vault directory',
 };
 
 type ConfigValue = string | boolean;
@@ -111,13 +128,18 @@ type Provider = {
 
 export async function readChcConfig(
   keys: readonly ConfigKey[],
+  selectedSource?: string,
 ): Promise<ConfigEntry[]> {
   const home = homedir();
   const providers: Provider[] = [
     {
       keys: [cliSourceKey],
       async read() {
-        const inventory = await discoverCliSources();
+        const inventory = await discoverCliSources(
+          selectedSource
+            ? createCliSourceManagerDeps({ runtimeRoot: () => selectedSource })
+            : undefined,
+        );
         const status = await getCliInstallationStatus({
           installDir: inventory.active.path,
         }).catch(() => undefined);
@@ -156,7 +178,7 @@ export async function readChcConfig(
         return {
           'dotfiles.source': binding.source
             ? saved(binding.source, binding.configFile)
-            : { value: installedSource(), source: 'Default' },
+            : { value: selectedSource ?? installedSource(), source: 'Default' },
           'dotfiles.host': saved(binding.host, binding.configFile),
         };
       },
@@ -194,6 +216,39 @@ export async function readChcConfig(
           [ankiUrlKey]: url
             ? saved(url, chcConfigPath(home))
             : { source: 'Default', value: defaultAnkiRemoteUrl },
+        };
+      },
+    },
+    {
+      keys: [obsidianVaultKey],
+      async read() {
+        return {
+          [obsidianVaultKey]: saved(
+            await readObsidianVault(home),
+            chcConfigPath(home),
+          ),
+        };
+      },
+    },
+    {
+      keys: [obsidianRemoteUrlKey, obsidianRemoteApiKey],
+      async read() {
+        const location = chcConfigPath(home);
+        const settings = obsidianRemoteSettings(await readConfig(location));
+        const credential = keys.includes(obsidianRemoteApiKey)
+          ? await readObsidianCredential(home, settings, true)
+              .then((configured) =>
+                saved(configured ? 'Configured' : undefined),
+              )
+              .catch(() =>
+                unavailable('Could not access the system credential store'),
+              )
+          : saved(undefined);
+        return {
+          [obsidianRemoteUrlKey]: settings.configuredUrl
+            ? saved(settings.url, location)
+            : { source: 'Default', value: settings.url },
+          [obsidianRemoteApiKey]: credential,
         };
       },
     },

@@ -7,11 +7,10 @@ description: Turn personal experiences, notes, English drafts, or factual source
 
 Use this skill to create a practice note the user can retell aloud from Chinese prompts. The [story bank](https://app.notion.com/p/421afceceb90818f996ff55ecad9360f) defines the template. [Story 001](https://app.notion.com/p/421afceceb9081cd9923df1bc692c446) is the layout example. Apply the live template when available. Use the outline below for drafts when Notion is unavailable.
 
-Use the host's connected Notion tools when saving. Hermes and Claude 3P Desktop
-receive the official Notion OAuth MCP with the Toolkit; Claude Code and other
-hosts need an existing Notion connection. If none is available, provide the requested draft
-in chat and identify saving as pending. Use credentials managed by the connected
-Notion service. Do not read `NOTION_TOKEN`. Tool prefixes vary by host, so select by capability.
+When saving, use the Toolkit's `notion` skill for connection selection, schema and
+template discovery, scope-limited writes, and verification. If the necessary
+Notion connection or write capability is unavailable, provide the requested draft
+in chat and identify saving as pending.
 
 ## Prepare the exercise
 
@@ -29,6 +28,6 @@ Return a draft in chat when the user asks for a draft or supplies material witho
 
 1. Fetch the story bank, its Knowledge Vault data source, and the layout example with the connected Notion tools. Verify the live template and field options. The story bank is itself a Knowledge Vault record. The exercise is a second record in the same data source, linked through the `Parent` relation.
 2. Check `Story Index` and the story bank's `Sub-items` for an existing exercise on the same incident or personal story. Reuse an entry that already matches the request. If a matching exercise has the correct `Parent` and is missing from `Story Index`, finish indexing it. For a new entry, use one higher than the highest sequence number in the index or linked items. Match the `001 · English Title` format.
-3. Create the record with `Name`, `Parent` set to the story bank page, `Type(Manual)` set to `Note`, `Category` set to `05.Language ▸ English ▸ English Speaking`, and `Status` set to `Learning`, following the observed example and live schema. Set the writable source URL field when there is a primary source. Leave review dates, stages, and formulas to the existing review workflow. Use Notion-flavored Markdown for the body, including `<toggle heading="h3">` for the folded sections and a link back to the collection.
+3. Create the record with `Name`, `Parent` set to the story bank page, `Type(Manual)` set to `Note`, `Category` set to `05.Language ▸ English ▸ English Speaking`, and `Status` set to `Learning`, following the observed example and live schema. Set the writable source URL field when there is a primary source. Leave review dates, stages, and formulas to the existing review workflow. Apply the live Note template when available using the `notion` skill's template workflow; after applying it, write the exercise body as a separate targeted content edit. Use Notion-flavored Markdown, including `<toggle heading="h3">` for the folded sections and a link back to the collection.
 4. Once the page and its `Parent` are verified, refetch the story bank. Insert one page mention with a short topic summary and speaking time at the end of `Story Index` using a scoped content update. Match the current section and preserve adjacent content. If the index changed, recompute the insertion from the latest page. If the number is now taken by a different story, use the next free number and align the new entry's title before indexing it.
 5. Read back the entry and index. Verify the title, parent relation, required sections and toggles, and exactly one index mention of the new page. If a write has an unclear result, read the affected page and relations before retrying. If only the index failed, report the saved entry link and which part remains pending. If Notion is unavailable, return the draft in chat and state that saving is pending.

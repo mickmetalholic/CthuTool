@@ -4,7 +4,7 @@
 Define PowerShell and zsh shell completion behavior for the `chc` CLI.
 ## Requirements
 ### Requirement: Completion command group
-The CLI SHALL expose `completion.powershell` and `completion.zsh` through configuration get and set. The existing `completion` command groups SHALL remain true compatibility routes for script generation and profile management.
+The CLI SHALL expose only the current platform's completion key through configuration get and set: `completion.powershell` on Windows and `completion.zsh` on other platforms. The existing `completion` command groups SHALL remain true compatibility routes for explicit script generation and profile management.
 
 #### Scenario: Bare completion group help
 - **WHEN** a user runs `chc config completion` or `chc config completion --help`
@@ -66,8 +66,8 @@ Completion SHALL derive public static command, nested operation, and flag candid
 
 #### Scenario: Managed completion key and value candidates
 - **WHEN** a shell adapter requests key completion after `chc config set`
-- **THEN** candidates include `completion.powershell` and `completion.zsh`
-- **AND** after either key the candidates include `true` and `false`
+- **THEN** candidates include only `completion.powershell` on Windows or `completion.zsh` on other platforms
+- **AND** after the applicable key the candidates include `true` and `false`
 
 #### Scenario: Shared flag candidates
 - **WHEN** a shell adapter requests flag completion for a command that accepts the shared CLI contract flags
@@ -143,28 +143,28 @@ The PowerShell completion adapter SHALL reliably communicate an empty current wo
 The CLI SHALL provide explicit commands for managing persistent PowerShell completion setup.
 
 #### Scenario: Persistent PowerShell completion is enabled
-- **WHEN** a user runs `chc config set completion.powershell true`
+- **WHEN** a user runs `chc config set completion.powershell true` on Windows
 - **THEN** the CLI writes a managed completion block to the current user's PowerShell profile
 - **AND** the managed block loads completion with `chc completion powershell | Out-String | Invoke-Expression`
 - **AND** stdout reports that completion was enabled and includes the profile path
 
 #### Scenario: Enable is idempotent
-- **WHEN** a user runs `chc config set completion.powershell true` and the managed completion block is already present
+- **WHEN** a user runs `chc config set completion.powershell true` on Windows and the managed completion block is already present
 - **THEN** the CLI does not duplicate the managed block
 - **AND** stdout reports that completion was already enabled or refreshed
 
 #### Scenario: Persistent PowerShell completion is disabled
-- **WHEN** a user runs `chc config set completion.powershell false`
+- **WHEN** a user runs `chc config set completion.powershell false` on Windows
 - **THEN** the CLI removes the managed completion block from the current user's PowerShell profile
 - **AND** stdout reports that completion was disabled and includes the profile path
 
 #### Scenario: Disable preserves user-authored profile content
 - **WHEN** a PowerShell profile contains content outside the managed completion block
-- **AND** a user runs `chc config set completion.powershell false`
+- **AND** a user runs `chc config set completion.powershell false` on Windows
 - **THEN** the CLI leaves content outside the managed completion block unchanged
 
 #### Scenario: PowerShell completion status is reported
-- **WHEN** a user runs `chc config get completion.powershell`
+- **WHEN** a user runs `chc config get completion.powershell` on Windows
 - **THEN** the CLI reports whether the managed completion block is installed
 - **AND** stdout includes the profile path checked
 
@@ -173,33 +173,37 @@ The internal completion protocol SHALL expose the registered completion keys and
 
 #### Scenario: Completion settings are suggested
 - **WHEN** a shell adapter requests completion after `chc config set completion.`
-- **THEN** candidates include `completion.powershell` and `completion.zsh`
+- **THEN** candidates include only the current platform's completion key
 
 #### Scenario: Managed shell values are suggested
-- **WHEN** a shell adapter requests completion after `chc config set completion.powershell ` or `chc config set completion.zsh `
+- **WHEN** a shell adapter requests completion after `chc config set` and the current platform's completion key
 - **THEN** candidates include `true` and `false`
+
+#### Scenario: A configuration key for another platform is rejected
+- **WHEN** a user gets or sets `completion.zsh` on Windows, or `completion.powershell` on another platform
+- **THEN** the CLI identifies the applicable key and leaves both shell profiles unchanged
 
 ### Requirement: zsh profile lifecycle commands
 The CLI SHALL provide explicit commands for managing persistent zsh completion setup.
 
 #### Scenario: Persistent zsh completion is enabled
-- **WHEN** a user runs `chc config set completion.zsh true`
+- **WHEN** a user runs `chc config set completion.zsh true` on a non-Windows platform
 - **THEN** the CLI writes a managed completion block to the user's zsh profile
 - **AND** the managed block initializes the zsh completion system when needed
 - **AND** the managed block loads completion with `source <(chc completion zsh)`
 - **AND** stdout reports that completion was enabled and includes the profile path
 
 #### Scenario: zsh enable is idempotent
-- **WHEN** a user runs `chc config set completion.zsh true` and the managed completion block is already present
+- **WHEN** a user runs `chc config set completion.zsh true` on a non-Windows platform and the managed completion block is already present
 - **THEN** the CLI refreshes the block without duplicating it
 
 #### Scenario: Persistent zsh completion is disabled
-- **WHEN** a user runs `chc config set completion.zsh false`
+- **WHEN** a user runs `chc config set completion.zsh false` on a non-Windows platform
 - **THEN** the CLI removes the managed completion block from the user's zsh profile
 - **AND** it preserves user-authored profile content outside the managed block
 
 #### Scenario: zsh completion status is reported
-- **WHEN** a user runs `chc config get completion.zsh`
+- **WHEN** a user runs `chc config get completion.zsh` on a non-Windows platform
 - **THEN** the CLI reports whether the managed completion block is installed
 - **AND** stdout includes the profile path checked
 

@@ -8,6 +8,8 @@ import {
   defaultAnkiLocalUrl,
   defaultAnkiRemoteUrl,
   obsidianApiKey,
+  obsidianRemoteApiKey,
+  obsidianRemoteUrlKey,
   obsidianUrlKey,
   readAnkiLocalUrl,
   readAnkiUrl,
@@ -15,7 +17,9 @@ import {
 } from './chc-config-store';
 import {
   type ObsidianLocalSettings,
+  type ObsidianRemoteSettings,
   obsidianLocalSettings,
+  obsidianRemoteSettings,
   readObsidianCredential,
 } from './obsidian-mcp.mjs';
 
@@ -57,6 +61,7 @@ const distributionFile = 'distribution.yaml';
 type ToolkitSkill = {
   directory: string;
   name: string;
+  description?: string;
   targets: ToolkitTarget[];
   resources: string[];
   requires: string[];
@@ -72,7 +77,10 @@ type ToolkitMcp = {
   appMessages?: 'deny' | 'approve' | 'allow';
   claudeCode?: boolean;
   antigravityName?: string;
-  urlConfigKey?: typeof ankiUrlKey | typeof obsidianUrlKey;
+  urlConfigKey?:
+    | typeof ankiUrlKey
+    | typeof obsidianUrlKey
+    | typeof obsidianRemoteUrlKey;
   url?: string;
   auth?: 'oauth' | 'bearer';
   enabledTools: string[];
@@ -269,9 +277,13 @@ export async function readToolkitRelease(
       'skills',
       async (name, directory, targets, definition) => {
         rejectUnknownFields(definition, ['targets', 'resources', 'requires']);
+        const description = await readComponentFile(directory, 'SKILL.md')
+          .then((skill) => skillDescription(skill, name))
+          .catch(() => undefined);
         return {
           directory,
           name,
+          description,
           targets,
           resources: strings(definition.resources ?? [], 'resources'),
           requires: strings(definition.requires ?? [], 'requires'),
@@ -355,7 +367,13 @@ export async function readToolkitRelease(
           const anki =
             mcp.urlConfigKey === ankiUrlKey ||
             mcp.urlConfigKey === 'mcp.anki.url';
-          const obsidian = mcp.urlConfigKey === obsidianUrlKey;
+          const obsidian =
+            mcp.urlConfigKey === obsidianUrlKey ||
+            mcp.urlConfigKey === obsidianRemoteUrlKey;
+          const obsidianKey =
+            mcp.urlConfigKey === obsidianRemoteUrlKey
+              ? obsidianRemoteApiKey
+              : obsidianApiKey;
           const configured = anki || obsidian;
           const hosted =
             typeof mcp.url === 'string' &&
@@ -371,17 +389,15 @@ export async function readToolkitRelease(
             throw new Error('Anki MCP URLs cannot declare auth');
           if (
             obsidian &&
-            (mcp.auth !== 'bearer' || mcp.apiKeyConfigKey !== obsidianApiKey)
+            (mcp.auth !== 'bearer' || mcp.apiKeyConfigKey !== obsidianKey)
           )
             throw new Error(
-              'Obsidian MCP requires bearer authentication using the local API key',
+              'Obsidian MCP requires bearer authentication using its API key',
             );
           if (!obsidian && mcp.apiKeyConfigKey !== undefined)
             throw new Error('Unsupported MCP API key source');
           if (obsidian && targets.includes('chatgpt-web'))
-            throw new Error(
-              'Local Obsidian MCP is only available on local targets',
-            );
+            throw new Error('Obsidian MCP is unavailable on ChatGPT Web');
           if (hosted && mcp.auth !== 'oauth')
             throw new Error('Hosted MCP URLs require OAuth');
           if (
@@ -402,7 +418,12 @@ export async function readToolkitRelease(
             name,
             targets,
             ...(obsidian
-              ? { urlConfigKey: obsidianUrlKey, auth: 'bearer' as const }
+              ? {
+                  urlConfigKey: mcp.urlConfigKey as
+                    | typeof obsidianUrlKey
+                    | typeof obsidianRemoteUrlKey,
+                  auth: 'bearer' as const,
+                }
               : anki
                 ? { urlConfigKey: ankiUrlKey }
                 : { url: mcp.url as string, auth: 'oauth' as const }),
@@ -583,6 +604,24 @@ async function readComponentFile(
   return readFile(path);
 }
 
+function skillDescription(skill: Uint8Array, name: string): string {
+  const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(
+    new TextDecoder().decode(skill),
+  );
+  const metadata = requiredRecord(
+    frontmatter && parse(frontmatter[1]),
+    'SKILL.md frontmatter',
+  );
+  if (
+    metadata.name !== name ||
+    typeof metadata.description !== 'string' ||
+    !metadata.description.trim()
+  ) {
+    throw new Error('SKILL.md must have a matching name and a description');
+  }
+  return metadata.description;
+}
+
 export function selectedToolkitHooks(
   release: ToolkitRelease,
   target: ToolkitTarget,
@@ -658,13 +697,29 @@ export async function planToolkitTarget(
   paths: ToolkitPaths,
   readObsidianKey: (
     home: string,
-    settings: ObsidianLocalSettings,
+    settings: ObsidianLocalSettings | ObsidianRemoteSettings,
   ) => Promise<string | undefined> = readObsidianCredential,
 ): Promise<ToolkitPlan> {
   const selections = release.skills.filter((skill) =>
     skill.targets.includes(target),
   );
-  const mcp = release.mcp.filter((server) => server.targets.includes(target));
+  const selectedMcp = release.mcp.filter((server) =>
+    server.targets.includes(target),
+  );
+  const remoteObsidian = selectedMcp.some(
+    (server) => server.urlConfigKey === obsidianRemoteUrlKey,
+  )
+    ? obsidianRemoteSettings(await readConfig(chcConfigPath(paths.home)))
+    : undefined;
+  const remoteObsidianKey = remoteObsidian
+    ? await readObsidianKey(paths.home, remoteObsidian).catch(() => undefined)
+    : undefined;
+  const mcp = selectedMcp.filter(
+    (server) =>
+      server.urlConfigKey !== obsidianRemoteUrlKey ||
+      remoteObsidian?.configuredUrl ||
+      Boolean(remoteObsidianKey),
+  );
   if (target === 'chatgpt-web' && mcp.length)
     throw new Error(
       `${target} binding adapter is unavailable for ${mcp.map(({ name }) => name).join(', ')}`,
@@ -788,21 +843,11 @@ export async function planToolkitTarget(
     }
     try {
       const skill = await readComponentFile(directory, 'SKILL.md');
-      const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(
-        new TextDecoder().decode(skill),
-      );
-      const metadata = requiredRecord(
-        frontmatter && parse(frontmatter[1]),
-        'SKILL.md frontmatter',
-      );
-      if (
-        metadata.name !== name ||
-        typeof metadata.description !== 'string' ||
-        !metadata.description.trim()
-      ) {
-        throw new Error('SKILL.md must have a matching name and a description');
-      }
-      skills.push({ name, description: metadata.description, resources });
+      skills.push({
+        name,
+        description: skillDescription(skill, name),
+        resources,
+      });
       files[`skills/${name}/SKILL.md`] = skill;
       for (const resource of resources) {
         if (resource.toLowerCase() === distributionFile)
@@ -835,14 +880,26 @@ export async function planToolkitTarget(
       mcpBindings[name] = { url: hostedUrl, enabledTools, auth };
       continue;
     }
-    if (urlConfigKey === obsidianUrlKey) {
-      const settings = obsidianLocalSettings(
-        await readConfig(chcConfigPath(paths.home)),
-      );
-      const required = `${target} MCP ${name} requires ${obsidianApiKey}. Run chc config set ${obsidianApiKey}.`;
-      const apiKey = await readObsidianKey(paths.home, settings).catch(() => {
-        throw new Error(required);
-      });
+    if (
+      urlConfigKey === obsidianUrlKey ||
+      urlConfigKey === obsidianRemoteUrlKey
+    ) {
+      const settings =
+        urlConfigKey === obsidianRemoteUrlKey
+          ? remoteObsidian
+          : obsidianLocalSettings(await readConfig(chcConfigPath(paths.home)));
+      const key =
+        urlConfigKey === obsidianRemoteUrlKey
+          ? obsidianRemoteApiKey
+          : obsidianApiKey;
+      const required = `${target} MCP ${name} requires ${key}. Run chc config set ${key}.`;
+      if (!settings) throw new Error(required);
+      const apiKey =
+        urlConfigKey === obsidianRemoteUrlKey
+          ? remoteObsidianKey
+          : await readObsidianKey(paths.home, settings).catch(() => {
+              throw new Error(required);
+            });
       if (!apiKey) throw new Error(required);
       mcpBindings[name] = {
         url: settings.url,

@@ -19,14 +19,20 @@ import {
   ankiUrlKey,
   chcConfigPath,
   obsidianApiKey,
+  obsidianRemoteApiKey,
+  obsidianRemoteUrlKey,
   obsidianUrlKey,
+  obsidianVaultKey,
   readConfig,
   updateAnkiLocalUrl,
   updateAnkiUrl,
+  updateObsidianRemoteUrl,
   updateObsidianSetting,
+  updateObsidianVault,
 } from '../domain/chc-config-store';
 import {
   CliSourceError,
+  createCliSourceManagerDeps,
   getCliSourceSelectorCandidates,
   switchCliSource,
 } from '../domain/cli-source-manager';
@@ -35,6 +41,7 @@ import { assertCompatibleHost } from '../domain/dotfiles/model';
 import {
   checkObsidianConnection,
   obsidianLocalSettings,
+  obsidianRemoteSettings,
   storeObsidianCredential,
   validateObsidianApiKey,
 } from '../domain/obsidian-mcp.mjs';
@@ -71,8 +78,12 @@ import {
   registerPositionalCandidates,
 } from './command-discovery';
 import { completionCommand } from './completion.command';
-import { createConfigMenuCommand } from './config-menu.command';
+import {
+  type ConfigSetOptions,
+  createConfigMenuCommand,
+} from './config-menu.command';
 import { formatConfigTable } from './config-output';
+import { configEditor } from './config-tui';
 import { chooseCliSource, sourceCommand } from './source.command';
 
 function canPrompt(args: Record<string, unknown>) {
@@ -80,9 +91,17 @@ function canPrompt(args: Record<string, unknown>) {
   return context.interactive && !context.json;
 }
 
-async function saveObsidianApiKey(args: Record<string, unknown>) {
+async function saveObsidianApiKey(
+  args: Record<string, unknown>,
+  options: ConfigSetOptions = {},
+  keyName: typeof obsidianApiKey | typeof obsidianRemoteApiKey = obsidianApiKey,
+) {
   const home = homedir();
-  const settings = obsidianLocalSettings(await readConfig(chcConfigPath(home)));
+  const config = await readConfig(chcConfigPath(home));
+  const settings =
+    keyName === obsidianRemoteApiKey
+      ? obsidianRemoteSettings(config)
+      : obsidianLocalSettings(config);
   let key: string;
   if (args.stdin) {
     key = '';
@@ -92,22 +111,22 @@ async function saveObsidianApiKey(args: Record<string, unknown>) {
         throw new Error('Enter the API key from Obsidian settings.');
     }
   } else {
-    if (!canPrompt(args))
+    if (!options.prompt && !canPrompt(args))
       throw new Error(
-        `Run ${configHints[obsidianApiKey]} in a terminal or use --stdin.`,
+        `Run ${configHints[keyName]} in a terminal or use --stdin.`,
       );
-    const [entry] = await readChcConfig([obsidianApiKey]);
+    const [entry] = await readChcConfig([keyName]);
     const status =
       entry.source === 'Saved'
         ? 'Configured'
         : entry.source === 'Unavailable'
           ? 'Unavailable'
           : 'Not set';
-    const input = await password({
-      message: `${configLabels[obsidianApiKey]} · ${status}`,
-      input: configPromptInput(),
-    });
-    if (isCancel(input)) return false;
+    const title = `${configLabels[keyName]} · ${status}`;
+    const input = options.prompt
+      ? await options.prompt({ title, secret: true })
+      : await password({ message: title, input: configPromptInput() });
+    if (input === undefined || isCancel(input)) return false;
     key = input;
   }
   key = validateObsidianApiKey(key.trim());
@@ -220,6 +239,10 @@ function configKey(key: unknown): ConfigKey {
     throw new Error(
       'Unknown configuration key. Use chc config list to see available keys.',
     );
+  if (!configKeys.includes(key as ConfigKey))
+    throw new Error(
+      `${key} is unavailable on this platform. Use ${completionKeys[0]}.`,
+    );
   return key as ConfigKey;
 }
 
@@ -252,15 +275,26 @@ const bindArgs = {
   },
 } satisfies ArgsDef;
 
-async function configInput(key: ConfigKey, args: Record<string, unknown>) {
+async function configInput(
+  key: ConfigKey,
+  args: Record<string, unknown>,
+  options: ConfigSetOptions = {},
+) {
   if (typeof args.value === 'string') return args.value;
-  if (!canPrompt(args)) throw new Error(`Use ${configHints[key]}.`);
-  const [entry] = await readChcConfig([key]);
+  if (!options.prompt && !canPrompt(args))
+    throw new Error(`Use ${configHints[key]}.`);
+  const [entry] = await readChcConfig([key], options.selectedSource);
   const current =
     typeof entry?.value === 'string' &&
     terminalText(entry.value) === entry.value
       ? entry.value
       : undefined;
+  if (options.prompt)
+    return options.prompt({
+      title: configLabels[key],
+      current,
+      usePlaceholder: entry.source === 'Default',
+    });
   const answer = await text({
     message: configLabels[key],
     input: configPromptInput(),
@@ -275,6 +309,7 @@ async function configInput(key: ConfigKey, args: Record<string, unknown>) {
 async function setDotfilesBinding(
   key: 'dotfiles.source' | 'dotfiles.host',
   args: Record<string, unknown>,
+  options: ConfigSetOptions = {},
 ) {
   const system = createDotfilesSystem();
   if (!(await system.which('chezmoi')))
@@ -283,11 +318,16 @@ async function setDotfilesBinding(
     );
   const previous = await readBinding(system);
   const sourceInput =
-    key === 'dotfiles.source' ? await configInput(key, args) : undefined;
+    key === 'dotfiles.source'
+      ? await configInput(key, args, options)
+      : undefined;
   if (key === 'dotfiles.source' && sourceInput === undefined) return;
   if (sourceInput !== undefined && !sourceInput.trim())
     throw new Error('Enter a CthuTool checkout path.');
-  const { source } = await resolveSource(system, sourceInput);
+  const { source } = await resolveSource(
+    system,
+    sourceInput ?? (previous.source ? undefined : options.selectedSource),
+  );
   const { catalog } = await loadSnapshot(source);
   const compatibleHosts = Object.keys(catalog.hosts).filter((id) => {
     try {
@@ -309,7 +349,7 @@ async function setDotfilesBinding(
   )
     host = previous.host;
   if (!host) {
-    if (!canPrompt(args))
+    if (!options.prompt && !canPrompt(args))
       throw new Error(
         key === 'dotfiles.source'
           ? 'Provide --host <published-id> for this checkout, or run the command in a terminal.'
@@ -317,19 +357,27 @@ async function setDotfilesBinding(
       );
     if (!compatibleHosts.length)
       throw new Error('No published hosts are compatible with this machine.');
-    const chosen = await select({
-      message: 'Choose a published host',
-      input: configPromptInput(),
-      initialValue: compatibleHosts.includes(previous.host ?? '')
-        ? previous.host
-        : undefined,
-      options: compatibleHosts.map((id) => ({
-        value: id,
-        label: id,
-        hint: id === previous.host ? 'Current host' : undefined,
-      })),
-    });
-    if (isCancel(chosen)) return;
+    const current = compatibleHosts.includes(previous.host ?? '')
+      ? previous.host
+      : undefined;
+    const choices = compatibleHosts.map((id) => ({
+      value: id,
+      label: id,
+      hint: id === previous.host ? 'Current host' : undefined,
+    }));
+    const chosen = options.prompt
+      ? await options.prompt({
+          title: 'Choose a published host',
+          current,
+          choices,
+        })
+      : await select({
+          message: 'Choose a published host',
+          input: configPromptInput(),
+          initialValue: current,
+          options: choices,
+        });
+    if (chosen === undefined || isCancel(chosen)) return;
     host = chosen;
   }
   assertCompatibleHost(catalog, host, system);
@@ -340,13 +388,26 @@ async function setDotfilesBinding(
     previous.source &&
     resolve(previous.source) !== source &&
     !migrateFrom &&
-    canPrompt(args)
+    (options.prompt || canPrompt(args))
   ) {
-    const migrate = await confirm({
-      message: `Change Dotfiles source from ${terminalText(previous.source)} to ${terminalText(source)}?`,
-      input: configPromptInput(),
-    });
-    if (isCancel(migrate) || !migrate) return;
+    if (options.prompt) {
+      const migrate = await options.prompt({
+        title: 'Change Dotfiles source',
+        description: `From: ${previous.source}\nTo: ${source}`,
+        current: 'cancel',
+        choices: [
+          { value: 'confirm', label: 'Confirm source change' },
+          { value: 'cancel', label: 'Cancel' },
+        ],
+      });
+      if (migrate !== 'confirm') return;
+    } else {
+      const migrate = await confirm({
+        message: `Change Dotfiles source from ${terminalText(previous.source)} to ${terminalText(source)}?`,
+        input: configPromptInput(),
+      });
+      if (isCancel(migrate) || !migrate) return;
+    }
     migrateFrom = previous.source;
   }
   return saveBinding(system, {
@@ -358,10 +419,13 @@ async function setDotfilesBinding(
   });
 }
 
-async function setConfigValue(args: Record<string, unknown>) {
+async function setConfigValue(
+  args: Record<string, unknown>,
+  options: ConfigSetOptions = {},
+) {
   const key = writableConfigKey(args.key);
-  if (args.stdin && key !== obsidianApiKey)
-    throw new Error('--stdin is available for mcp.obsidian.local.apiKey.');
+  if (args.stdin && key !== obsidianApiKey && key !== obsidianRemoteApiKey)
+    throw new Error('--stdin is available for Obsidian API keys.');
   if (
     (args.host !== undefined || args['migrate-from'] !== undefined) &&
     key !== 'dotfiles.source'
@@ -375,18 +439,44 @@ async function setConfigValue(args: Record<string, unknown>) {
     let selector =
       typeof args.value === 'string' ? args.value.trim() : undefined;
     if (!selector) {
-      if (!canPrompt(args))
+      if (!options.prompt && !canPrompt(args))
         throw createCliError(
           'missing_required_argument',
           `Use ${configHints[key]}.`,
         );
-      selector = await chooseCliSource();
+      if (options.prompt || options.selectedSource) {
+        const [entry] = await readChcConfig(
+          [cliSourceKey],
+          options.selectedSource,
+        );
+        const editor = configEditor(entry);
+        if (!editor?.choices?.length)
+          throw new Error('No usable CLI source is available.');
+        if (options.prompt) selector = await options.prompt(editor);
+        else {
+          const chosen = await select({
+            message: 'Choose the source for global chc',
+            input: configPromptInput(),
+            initialValue: editor.current,
+            options: editor.choices,
+          });
+          if (!isCancel(chosen)) selector = chosen;
+        }
+      } else selector = await chooseCliSource();
       if (!selector) {
-        process.exitCode = 130;
+        if (!options.prompt) process.exitCode = 130;
         return { result: { key, updated: false }, human };
       }
     }
-    const result = await switchCliSource(selector);
+    const selectedSource = options.selectedSource;
+    const result = await switchCliSource(
+      selector,
+      selectedSource
+        ? createCliSourceManagerDeps({
+            runtimeRoot: () => selectedSource,
+          })
+        : undefined,
+    );
     const verb =
       result.status === 'already_active'
         ? 'Already using'
@@ -405,26 +495,35 @@ async function setConfigValue(args: Record<string, unknown>) {
     const shell = completionShells[key];
     let value = args.value;
     if (value === undefined) {
-      if (!canPrompt(args)) throw new Error(`Use ${configHints[key]}.`);
+      if (!options.prompt && !canPrompt(args))
+        throw new Error(`Use ${configHints[key]}.`);
       const state = await readCompletionProfile(shell);
-      const selected = await select({
-        message: configLabels[key],
-        input: configPromptInput(),
-        initialValue: state.enabled ? 'true' : 'false',
-        options: [
-          {
-            value: 'true',
-            label: 'Enabled',
-            hint: state.enabled ? 'Current' : undefined,
-          },
-          {
-            value: 'false',
-            label: 'Disabled',
-            hint: state.enabled ? undefined : 'Current',
-          },
-        ],
-      });
-      if (isCancel(selected)) return { result: { key, updated: false }, human };
+      const choices = [
+        {
+          value: 'true',
+          label: 'Enabled',
+          hint: state.enabled ? 'Current' : undefined,
+        },
+        {
+          value: 'false',
+          label: 'Disabled',
+          hint: state.enabled ? undefined : 'Current',
+        },
+      ];
+      const selected = options.prompt
+        ? await options.prompt({
+            title: configLabels[key],
+            current: String(state.enabled),
+            choices,
+          })
+        : await select({
+            message: configLabels[key],
+            input: configPromptInput(),
+            initialValue: state.enabled ? 'true' : 'false',
+            options: choices,
+          });
+      if (selected === undefined || isCancel(selected))
+        return { result: { key, updated: false }, human };
       value = selected;
     }
     if (value !== 'true' && value !== 'false')
@@ -439,31 +538,47 @@ async function setConfigValue(args: Record<string, unknown>) {
       },
       human: `${configLabels[key]} ${state.enabled ? 'enabled' : 'disabled'}: ${state.path}${state.enabled ? `\n${state.reloadHint}` : ''}`,
     };
-  } else if (key === obsidianApiKey) {
+  } else if (key === obsidianApiKey || key === obsidianRemoteApiKey) {
     if (args.value !== undefined)
       throw new Error(
         `Use ${configHints[key]} in a terminal or use --stdin for the API key.`,
       );
-    updated = await saveObsidianApiKey(args);
-    if (updated) human = 'Local Obsidian MCP authenticated.';
+    updated = await saveObsidianApiKey(args, options, key);
+    if (updated) human = 'Obsidian MCP authenticated.';
   } else if (key === 'dotfiles.source' || key === 'dotfiles.host') {
-    const result = await setDotfilesBinding(key, args);
+    const result = await setDotfilesBinding(key, args, options);
     if (result) {
       updated = true;
       human = `Bound ${result.host} to ${result.source}.`;
     }
   } else {
-    const input = await configInput(key, args);
+    const input = await configInput(key, args, options);
     if (input !== undefined) {
       if (key === ankiUrlKey) await updateAnkiUrl(homedir(), input);
       else if (key === ankiLocalUrlKey)
         await updateAnkiLocalUrl(homedir(), input);
+      else if (key === obsidianRemoteUrlKey)
+        await updateObsidianRemoteUrl(homedir(), input);
+      else if (key === obsidianVaultKey)
+        await updateObsidianVault(homedir(), input);
       else await updateObsidianSetting(homedir(), input);
       updated = true;
       human = `Updated ${key}.`;
     }
   }
   return { result: { key, updated }, human };
+}
+
+async function unsetConfigValue(args: Record<string, unknown>) {
+  const key = writableConfigKey(args.key);
+  if (key === ankiUrlKey) await updateAnkiUrl(homedir());
+  else if (key === ankiLocalUrlKey) await updateAnkiLocalUrl(homedir());
+  else if (key === obsidianUrlKey) await updateObsidianSetting(homedir());
+  else if (key === obsidianRemoteUrlKey)
+    await updateObsidianRemoteUrl(homedir());
+  else if (key === obsidianVaultKey) await updateObsidianVault(homedir());
+  else throw new Error(`To manage ${key}, use ${configHints[key]}.`);
+  return { result: { key, updated: true }, human: `Cleared ${key}.` };
 }
 
 function configSetCandidates({
@@ -527,7 +642,7 @@ const bind = defineCommand({
     }),
 });
 
-const menuCommand = createConfigMenuCommand(() => configCommand);
+const menuCommand = createConfigMenuCommand(setConfigValue, unsetConfigValue);
 const registrations = [
   {
     name: 'menu',
@@ -622,18 +737,15 @@ const registrations = [
         meta: { name: 'unset', description: 'Clear a supported saved setting' },
         args: keyArgs,
         run: ({ args }) =>
-          configResult(args, 'unset', async () => {
-            const key = writableConfigKey(args.key);
-            if (key === ankiUrlKey) await updateAnkiUrl(homedir());
-            else if (key === ankiLocalUrlKey)
-              await updateAnkiLocalUrl(homedir());
-            else if (key === obsidianUrlKey)
-              await updateObsidianSetting(homedir());
-            else throw new Error(`To manage ${key}, use ${configHints[key]}.`);
-            return { result: { key, updated: true }, human: `Cleared ${key}.` };
-          }),
+          configResult(args, 'unset', () => unsetConfigValue(args)),
       }),
-      () => [ankiLocalUrlKey, ankiUrlKey, obsidianUrlKey],
+      () => [
+        ankiLocalUrlKey,
+        ankiUrlKey,
+        obsidianUrlKey,
+        obsidianRemoteUrlKey,
+        obsidianVaultKey,
+      ],
     ),
   ),
   {

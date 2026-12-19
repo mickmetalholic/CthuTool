@@ -1,0 +1,65 @@
+---
+name: notion
+description: Access Notion pages and databases through the host's authorized Notion connection. Verify tool capabilities, schema, templates, and the results of requested reads and writes.
+---
+
+# Notion
+
+Use this skill for the connection and data-access rules of Toolkit Notion
+workflows. Follow the invoking skill's business rules and the scope of the
+user's request. Library management and note review retain their explicit
+invocation requirements.
+
+## Select the connection
+
+Use the host's connected Notion tools. Identify tools by capability because
+host prefixes and supported operations can vary. Hermes and Claude Desktop Work
+receive the official Notion OAuth MCP with the Toolkit. Claude Code, ChatGPT
+Desktop, Antigravity, and DeepSeek Harness use an existing host connection.
+
+In ChatGPT Web use the official Notion connection available in the conversation.
+If it is missing, direct the user to **Settings → Plugins → Notion** to authorize
+the workspace. Check the target workspace and access to the requested database
+or page. Keep that connection and workspace for the entire operation.
+
+Use credentials managed by the connected service. Do not read `NOTION_TOKEN`
+or extract OAuth credentials for these workflows.
+
+Check the tools needed for the requested operation before making changes. If
+the connection or a required capability is unavailable, report the limitation.
+When a verified page or database is accessible, return its link for any pending
+manual action. Follow the host's approval prompts.
+
+## Read current data
+
+- Fetch the target page or database. For database records, discover the live
+  data source, schema, relation targets, select options, and applicable templates.
+  Use the actual data source ID and connector field keys.
+- Use the host's `search`, `fetch`, and `query_data_sources` tools or equivalent
+  supported capabilities. Scope queries to the relevant data source or view,
+  and paginate when available. Parameterize SQL values and use the live SQL
+  schema. For formulas and rollups listed in `notAvailableInQuerySql` or omitted
+  from SQL, use supported page/property reads.
+- Disclose incomplete coverage, truncated or inaccessible content, and
+  unverified values. Return Notion links for the records involved.
+
+## Write and verify
+
+- Match the intended record or check for duplicates before creation. Resolve
+  ambiguities using the invoking workflow's identity rules.
+- Fetch the current record before updating. Change only requested properties,
+  relation members, or body sections. Preserve unrelated content, files,
+  metadata, covers, and personal values, including unrelated relation and
+  multi-select members. Use targeted content updates where supported, and
+  read the complete body before any wholesale replacement. Apply only the
+  requested changes to writable fields.
+- Follow [the template workflow](references/templates.md) whenever the invoking
+  workflow calls for a database template. Use the live template and tool
+  capabilities, including asynchronous creation and verification.
+- For an authorized removal, use a supported reversible operation on the
+  verified target. If reversible removal is unsupported, return a manual
+  link and explain. Follow confirmation requirements of the connected tool.
+- Recheck relevant state before a write and refetch afterward to verify the
+  requested effect. If a write times out or its result is uncertain, inspect
+  the same page or data source before retrying. Report successful items,
+  incomplete actions, and page links separately in batch operations.

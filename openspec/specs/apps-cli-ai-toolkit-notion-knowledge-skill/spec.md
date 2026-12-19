@@ -27,7 +27,7 @@ The skill SHALL discover current fields, options, relation targets, and template
 #### Scenario: Property mapping
 - **WHEN** mapping values
 - **THEN** the skill SHALL distinguish source URL from the Notion page URL and writable Type(Manual) from read-only formula Type
-- **AND** it SHALL reuse existing Source/Category/type/status options and preserve category add/remove/replace semantics
+- **AND** it SHALL reuse existing Category/type/status options, resolve Source Platform as a relation, and preserve add/remove/replace semantics
 - **AND** incompatible schema or access SHALL stop affected writes without modifying schemas, formulas, options, or views
 
 ### Requirement: Resource identity and scoped content
@@ -50,13 +50,13 @@ The skill SHALL reconcile canonical resource identity and preserve user content 
 The skill SHALL use evidenced or user-specified classification and verified existing related records without inferring personal learning progress.
 
 #### Scenario: Classification and status
-- **WHEN** setting Category, Source, or Type(Manual)
+- **WHEN** setting Category, Source Platform, or Type(Manual)
 - **THEN** valid supplied values SHALL be respected and ambiguous choices clarified using existing options
 - **AND** delegated classification SHALL use available evidence, not arbitrary new taxonomy
 - **AND** Status SHALL follow the user's request or live template default, not inferred completion
 
 #### Scenario: Related records
-- **WHEN** App, Magazine, or Podcast links are requested
+- **WHEN** Source Platform, Publication, Podcast Show, Parent, or Sub-items links are requested
 - **THEN** the skill SHALL verify live relation targets and existing identities, preserve unrequested memberships, and clarify missing or ambiguous records
 - **AND** it SHALL NOT create or modify related pages to force Type or other derived behavior
 
@@ -83,7 +83,7 @@ The skill SHALL distinguish learning-status archival from reversible page remova
 - **AND** it SHALL return page links and incomplete verification details and inspect current state before retrying uncertain operations
 
 ### Requirement: Supported creation types
-New knowledge records SHALL use only Course, Paper, Resource, Project, Article, or Notes. Live schema discovery MUST NOT expand this supported creation list.
+New knowledge records SHALL use only Course, Paper, Resource, Article, Guide, or Note. Live schema discovery MUST NOT expand this supported creation list.
 
 #### Scenario: Additional live option
 - **WHEN** the live schema exposes another type option

@@ -1,0 +1,14 @@
+targets:
+  chatgpt-desktop: true
+  chatgpt-web: false
+  antigravity: true
+  hermes: true
+  claude-3p: true
+  deepseek-harness: true
+requires: [obsidian]
+resources:
+  - agents/openai.yaml
+  - references/assessment-rubric.md
+  - references/knowledge-promotion.md
+  - references/note-writing.md
+  - references/practice-loop.md

@@ -1,205 +1,118 @@
 import { expect, test } from 'bun:test';
 import { PassThrough } from 'node:stream';
-import { stripVTControlCharacters } from 'node:util';
 import { isCancel, password, select, text } from '@clack/prompts';
-import { runConfigMenu } from '../../src/command/config-menu.command';
+import { createConfigSession } from '../../src/command/config-menu.command';
+import { configDashboard } from '../../src/command/config-tui';
 import {
   type ConfigEntry,
-  type ConfigKey,
-  notionTokenKey,
+  completionKeyForPlatform,
 } from '../../src/domain/chc-config';
-import { ankiUrlKey, obsidianApiKey } from '../../src/domain/chc-config-store';
 import {
   configPromptInput,
   withConfigPromptInput,
 } from '../../src/runtime/config-prompt-input';
 
-function scriptedMenu(
-  choices: (string | undefined)[],
-  inputs: (string | undefined)[] = [],
-) {
-  const shown: string[] = [];
-  const calls: string[][] = [];
-  const prompts: { message: string; labels: string[] }[] = [];
-  const values = new Map<ConfigKey, string>([[obsidianApiKey, 'Configured']]);
-  return {
-    shown,
-    calls,
-    prompts,
-    values,
-    ui: {
-      async choose(
-        message: string,
-        options: { value: string; label: string }[],
-      ) {
-        prompts.push({
-          message: stripVTControlCharacters(message),
-          labels: options.map(({ label }) => stripVTControlCharacters(label)),
-        });
-        expect(options.map(({ value }) => value)).not.toContain('list');
-        expect(options.map(({ value }) => value)).not.toContain('back');
-        expect(options.map(({ value }) => value)).not.toContain('exit');
-        if (!choices.length) throw new Error('Unexpected menu prompt');
-        const choice = choices.shift();
-        if (choice !== undefined)
-          expect(options.map(({ value }) => value)).toContain(choice);
-        return choice;
-      },
-      show(message: string) {
-        shown.push(message);
-      },
+test('source changes refresh the same configuration session and subsequent operations use the selected source', async () => {
+  const selectRoots: (string | undefined)[] = [];
+  const readRoots: (string | undefined)[] = [];
+  const session = createConfigSession(
+    async (args, options) => {
+      selectRoots.push(options?.selectedSource);
+      const value = await options?.prompt?.({ title: String(args.key) });
+      return {
+        result: {
+          updated: Boolean(value),
+          ...(args.key === 'chc.source' && value
+            ? { selected: { path: value } }
+            : {}),
+        },
+        human: 'Updated',
+      };
     },
-    async read(keys: readonly ConfigKey[]): Promise<ConfigEntry[]> {
-      return keys.map((key) => ({
-        key,
-        value: values.get(key) ?? null,
-        source: values.has(key)
-          ? key === notionTokenKey
-            ? 'Environment'
-            : 'Saved'
-          : 'Unset',
-        configure: 'chc config',
-      }));
+    async () => ({ result: { updated: true }, human: 'Reset' }),
+    async (keys, selected) => {
+      readRoots.push(selected);
+      return keys.map(
+        (key): ConfigEntry => ({
+          key,
+          value: key === 'chc.source' ? (selected ?? 'initial') : null,
+          source: 'System',
+          configure: '',
+        }),
+      );
     },
-    async execute(args: string[]) {
-      calls.push(args);
-      if (args[0] === 'set') {
-        const value = inputs.shift();
-        if (value !== undefined) values.set(args[1] as ConfigKey, value);
-      }
-      if (args[0] === 'unset') values.delete(args[1] as ConfigKey);
-      return true;
-    },
-  };
-}
-
-test('configuration menu refreshes edits and routes credential and shell operations', async () => {
-  const url = 'https://anki.example.invalid/mcp';
-  const menu = scriptedMenu(
-    [
-      'anki',
-      ankiUrlKey,
-      'set',
-      'unset',
-      'set',
-      undefined,
-      undefined,
-      'obsidian',
-      obsidianApiKey,
-      undefined,
-      'dotfiles',
-      'dotfiles.source',
-      'dotfiles.host',
-      undefined,
-      'completion',
-      'completion.zsh',
-      undefined,
-      undefined,
-    ],
-    [url, undefined],
   );
-  await runConfigMenu(menu.execute, menu.ui, menu.read);
-  expect(menu.calls).toEqual([
-    ['set', ankiUrlKey],
-    ['unset', ankiUrlKey],
-    ['set', ankiUrlKey],
-    ['set', obsidianApiKey],
-    ['set', 'dotfiles.source'],
-    ['set', 'dotfiles.host'],
-    ['set', 'completion.zsh'],
-  ]);
-  expect(menu.values.has(ankiUrlKey)).toBe(false);
-  expect(menu.shown).toEqual([]);
-});
-
-test('root menu marks missing required settings and refreshes the notice after configuration', async () => {
-  const menu = scriptedMenu(
-    [
-      'dotfiles',
-      'dotfiles.host',
-      undefined,
-      'obsidian',
-      obsidianApiKey,
-      undefined,
-      undefined,
-    ],
-    ['windows-desktop', 'Configured'],
-  );
-  menu.values.set(ankiUrlKey, 'https://anki.example.invalid/mcp');
-  menu.values.set(notionTokenKey, 'Configured');
-  menu.values.delete(obsidianApiKey);
-  await runConfigMenu(menu.execute, menu.ui, menu.read);
-  const roots = menu.prompts.filter(({ message }) =>
-    message.startsWith('CHC Configuration'),
-  );
-  expect(roots.map(({ message }) => message)).toEqual([
-    'CHC Configuration · 2 required settings missing',
-    'CHC Configuration · 1 required setting missing',
-    'CHC Configuration',
-  ]);
-  expect(roots[0].labels).toContain('Dotfiles · Host not set');
-  expect(roots[0].labels).toContain('Obsidian · API key not set');
-  expect(roots[0].labels).toContain('Anki');
-  expect(roots[1].labels).toContain('Dotfiles');
-  expect(roots[2].labels).toContain('Obsidian');
-});
-
-test('Dotfiles displays a missing read-only Notion token without an edit choice', async () => {
-  const menu = scriptedMenu(['dotfiles', undefined, undefined]);
-  menu.values.set(ankiUrlKey, 'https://anki.example.invalid/mcp');
-  menu.values.set('dotfiles.host', 'windows-desktop');
-  await runConfigMenu(menu.execute, menu.ui, menu.read);
-  expect(menu.prompts[0].message).toContain('1 required setting missing');
-  expect(menu.prompts[0].labels).toContain('Dotfiles · Notion token not set');
-  expect(menu.prompts[1].message).toBe(
-    'Dotfiles · Notion token not set (read-only)',
-  );
-  expect(menu.shown).toEqual([]);
-  expect(menu.prompts[1].labels).toEqual([
-    'Change checkout',
-    'Choose published host',
-  ]);
-  expect(menu.calls).toEqual([]);
-});
-
-test('menu closes on a successful source switch and allows retry after a failed action', async () => {
-  const menu = scriptedMenu(['source', 'chc.source', 'chc.source']);
-  let switches = 0;
-  await runConfigMenu(
-    async (args) => {
-      await menu.execute(args);
-      return args[1] !== 'chc.source' || ++switches === 2;
-    },
-    menu.ui,
-    menu.read,
-  );
-  expect(menu.calls).toEqual([
-    ['set', 'chc.source'],
-    ['set', 'chc.source'],
-  ]);
-  expect(menu.shown.at(-1)).toContain('Source operation complete.');
-});
-
-test('categories allow returning without opening a setter', async () => {
-  const menu = scriptedMenu([
-    'source',
+  expect((await session.read())[0].value).toBe('initial');
+  await session.apply('set', 'chc.source', async () => 'another checkout');
+  expect((await session.read())[0].value).toBe('another checkout');
+  await session.apply('set', 'dotfiles.host', async () => 'windows-desktop');
+  await session.apply('set', 'chc.source', async () => undefined);
+  expect((await session.read())[0].value).toBe('another checkout');
+  expect(selectRoots).toEqual([
     undefined,
-    'anki',
-    undefined,
-    undefined,
+    'another checkout',
+    'another checkout',
   ]);
-  await runConfigMenu(menu.execute, menu.ui, menu.read);
-  expect(menu.prompts[1]).toEqual({
-    message: 'CHC source',
-    labels: ['Active checkout'],
-  });
-  expect(menu.prompts[3]).toEqual({
-    message: 'Anki',
-    labels: ['Local Anki URL', 'Remote Anki MCP URL'],
-  });
-  expect(menu.calls).toEqual([]);
+  expect(readRoots).toEqual([
+    undefined,
+    'another checkout',
+    'another checkout',
+  ]);
+  expect(
+    (
+      await session.apply('unset', 'mcp.anki.remote.url', async () => {
+        throw new Error('Reset does not prompt');
+      })
+    ).result.updated,
+  ).toBe(true);
 });
 
+test('configuration dashboard preserves required-setting notices and read-only token status', () => {
+  const entries: ConfigEntry[] = [
+    {
+      key: 'completion.powershell',
+      value: true,
+      source: 'System',
+      configure: '',
+    },
+    { key: 'completion.zsh', value: false, source: 'System', configure: '' },
+    { key: 'dotfiles.host', value: null, source: 'Unset', configure: '' },
+    {
+      key: 'notion.token',
+      value: null,
+      source: 'Unset',
+      readOnly: true,
+      configure: '',
+    },
+    {
+      key: 'mcp.obsidian.local.apiKey',
+      value: 'Configured',
+      source: 'Saved',
+      configure: '',
+    },
+  ];
+  const view = configDashboard(entries);
+  expect(
+    view.sections
+      .find((section) => section.id === 'Shell completion')
+      ?.rows.map((row) => row.id),
+  ).toEqual([completionKeyForPlatform()]);
+  expect(
+    view.summary?.some((line) => line.text.includes('2 required missing')),
+  ).toBe(true);
+  expect(
+    view.sections.find((section) => section.id === 'Dotfiles')?.marker,
+  ).toBe('!');
+  const notion = view.sections.find((section) => section.id === 'Notion');
+  expect(notion?.marker).toBe('!');
+  expect(notion?.rows.map((row) => row.id)).toEqual(['notion.token']);
+  expect(notion?.rows[0].actions).toEqual([]);
+  expect(
+    view.sections
+      .find((section) => section.id === 'Dotfiles')
+      ?.rows.map((row) => row.id),
+  ).toEqual(['dotfiles.host']);
+});
 test('Esc cancels selection, text, and credential prompts', async () => {
   for (const kind of ['select', 'text', 'password']) {
     const input = new PassThrough();
