@@ -16,7 +16,7 @@ The config package SHALL define shared observability configuration semantics for
 - **THEN** the config package returns a structured validation error identifying the failing field
 
 ### Requirement: Observability configuration redaction
-The config package SHALL keep observability configuration separate from browser auth state and SHALL NOT expose cookies, tokens, storage-state values, or local browser profile contents as observability configuration.
+The config package SHALL keep credentials outside observability configuration and SHALL NOT expose cookies, tokens, storage-state values, or local browser profile contents as observability configuration.
 
 #### Scenario: Sensitive field appears in config
 - **WHEN** an observability configuration source includes raw credentials, cookies, tokens, or storage-state fields

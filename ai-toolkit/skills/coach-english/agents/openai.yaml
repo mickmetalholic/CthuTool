@@ -1,0 +1,7 @@
+interface:
+  display_name: "English Learning Coach · General"
+  short_description: "围绕内容（话题、词汇项、普通材料）做说与写训练，以雅思框架及 Band 7 参照提升实际英语"
+  default_prompt: "使用 $coach-english，根据当前进度继续英语学习。"
+
+policy:
+  allow_implicit_invocation: false

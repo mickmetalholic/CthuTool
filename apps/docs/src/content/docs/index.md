@@ -10,8 +10,7 @@ description: Start here for CthuTool homelab deployment, client installation, mo
       <h1 id="cthu-home-title">CthuTool Docs</h1>
       <p class="cthu-lede">
         Ship a personal automation stack from one clear map. These docs cover
-        homelab services, the local Agent, the CLI, browser automation, and
-        Codex-facing assets.
+        homelab services, the CLI, and Cthu AI Toolkit.
       </p>
       <div class="cthu-actions" aria-label="Primary documentation links">
         <a class="cthu-button cthu-button-primary" href="/quick-start/">Get started</a>
@@ -50,7 +49,7 @@ chc --help</code></pre>
     <a class="cthu-card" href="/client/">
       <span class="cthu-card-kicker">03</span>
       <strong>Client Installation</strong>
-      <span>Install the tray-owned local Agent and <code>chc</code> on user machines.</span>
+      <span>Install <code>chc</code> and set up Cthu AI Toolkit on user machines.</span>
     </a>
   </section>
 
@@ -70,7 +69,7 @@ chc --help</code></pre>
       </a>
       <a href="/architecture/" class="cthu-path">
         <span>Architecture</span>
-        <strong>Trace backend, Agent, CLI, browser auth, and package contracts.</strong>
+        <strong>Trace Backend, Web, CLI, and package contracts.</strong>
       </a>
       <a href="/operations/" class="cthu-path">
         <span>Operations</span>
@@ -91,18 +90,15 @@ chc --help</code></pre>
     <ol>
       <li>
         <span>Plan the topology</span>
-        Start with where the cluster, client computers, browser sessions, and
-        shared APIs live.
+        Start with where the cluster, client computers, and service APIs live.
       </li>
       <li>
         <span>Install the surfaces</span>
-        Bring up backend services first, then install the Agent and CLI on user
-        machines.
+        Bring up backend services and install the CLI on user machines.
       </li>
       <li>
         <span>Choose a module</span>
-        Move into browser automation, Codex plugin assets, or the
-        package-specific references.
+        See the Toolkit, Obsidian Enhancer, and package-specific references.
       </li>
     </ol>
   </section>

@@ -1,9 +1,7 @@
-import { pathToFileURL } from "node:url";
 import { join } from "node:path";
 import { readFileSync } from "node:fs";
 
 const root = join(__dirname, "..", "..");
-const scriptPath = join(root, "scripts", "precommit-refresh-cli-dist.mjs");
 
 type CommandCall = {
   readonly command: string;
@@ -12,6 +10,7 @@ type CommandCall = {
 
 type PrecommitCliDistModule = {
   readonly cliDistPath: string;
+  readonly cliWorkDeployPath: string;
   readonly getCliDistInputPaths: (paths: readonly string[]) => string[];
   readonly runPrecommitCliDistRefresh: (options: {
     readonly cwd?: string;
@@ -30,7 +29,7 @@ const silentLogger = {
 };
 
 async function loadModule(): Promise<PrecommitCliDistModule> {
-  return (await import(pathToFileURL(scriptPath).href)) as PrecommitCliDistModule;
+  return (await import("../../scripts/precommit-refresh-cli-dist.mjs")) as PrecommitCliDistModule;
 }
 
 function recordingCommandRunner(calls: CommandCall[]) {
@@ -53,6 +52,7 @@ describe("precommit CLI dist refresh", () => {
         "package.json",
         "pnpm-lock.yaml",
         "tsconfig.json",
+        "scripts/build-cli-dist.mjs",
         "README.md",
         "apps/cli/dist/index.js",
       ]),
@@ -64,6 +64,7 @@ describe("precommit CLI dist refresh", () => {
       "package.json",
       "pnpm-lock.yaml",
       "tsconfig.json",
+      "scripts/build-cli-dist.mjs",
     ]);
   });
 
@@ -107,7 +108,7 @@ describe("precommit CLI dist refresh", () => {
       },
       {
         command: "git",
-        args: ["add", module.cliDistPath],
+        args: ["add", module.cliDistPath, module.cliWorkDeployPath],
       },
       {
         command: "pnpm",
@@ -132,7 +133,7 @@ describe("precommit CLI dist refresh", () => {
     });
     expect(calls.map((call) => `${call.command} ${call.args.join(" ")}`)).toEqual([
       "pnpm --filter @cthutool/cli build",
-      "git add apps/cli/dist/index.js",
+      "git add apps/cli/dist/index.js apps/cli/dist/claude-work-deploy.js",
       "pnpm run check:cli-dist",
     ]);
   });

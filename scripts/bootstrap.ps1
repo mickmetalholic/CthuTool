@@ -39,8 +39,9 @@ try {
     }
   }
   $compatible = $false
+  $nodeCheck = 'const [major, minor] = process.versions.node.split(".").map(Number); process.exit(major === 26 && minor >= 4 ? 0 : 1)'
   if ((Get-Command node -ErrorAction SilentlyContinue) -and (Get-Command npm -ErrorAction SilentlyContinue)) {
-    & node -e 'process.exit(process.versions.node.split(".")[0]==="24"?0:1)'
+    & node -e $nodeCheck
     if ($LASTEXITCODE -eq 0) { & npm --version; $compatible = $LASTEXITCODE -eq 0 }
   }
   if ($compatible) { $nodePath = (& node -p 'process.execPath').Trim() }
@@ -54,7 +55,7 @@ try {
       $row = Get-Content $table | Where-Object { $_ -notmatch '^#' -and ($_ -split "`t")[1] -eq "win-$arch" } | Select-Object -First 1
       if (-not $row) { throw "Missing pinned Node archive for win-$arch" }
       $version,$target,$url,$checksum = $row -split "`t"
-      if ($version -notmatch '^24\.' -or $url -notmatch '^https://nodejs\.org/dist/v24\.') { throw 'Invalid Node runtime lock.' }
+      if ($version -notmatch '^26\.' -or $url -notmatch '^https://nodejs\.org/dist/v26\.') { throw 'Invalid Node runtime lock.' }
       $runtime = Join-Path $HOME ".cthutool\runtime\node\$version\$target"
       if (Test-Path $runtime) {
         if ((Get-Item $runtime -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Refusing linked runtime.' }
@@ -74,7 +75,7 @@ try {
   }
   $nodeBin = Split-Path $nodePath
   $env:PATH = "$nodeBin;$env:PATH"
-  Invoke-Checked $nodePath @('-e','process.exit(process.versions.node.split(".")[0]==="24"?0:1)')
+  Invoke-Checked $nodePath @('-e',$nodeCheck)
   if (-not $interactive -and -not $HostId) { throw 'Noninteractive bootstrap requires -HostId <published-id>.' }
   $stage = 'GitHub SSH'
   function Test-Ssh {

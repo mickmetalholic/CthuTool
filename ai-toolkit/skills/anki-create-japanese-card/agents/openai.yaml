@@ -1,0 +1,6 @@
+interface:
+  display_name: "Anki · Japanese Card"
+  short_description: "Create Japanese vocabulary or grammar cards"
+  default_prompt: "Use $anki-create-japanese-card to create a Japanese card from this example sentence and target."
+policy:
+  allow_implicit_invocation: false

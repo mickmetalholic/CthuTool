@@ -18,5 +18,5 @@ const validate=spawnSync(process.execPath,[join(root,'apps/cli/bin/chc.mjs'),'do
 if(validate.status!==0)throw new Error(`Offline snapshot validation failed: ${validate.stdout}${validate.stderr}`);
 const version=JSON.parse(readFileSync(join(root,'package.json'),'utf8')).volta.node;
 const rows=readFileSync(join(root,'scripts/bootstrap-node-runtime.tsv'),'utf8').split(/\r?\n/).filter(l=>l&&!l.startsWith('#')).map(l=>l.split('\t'));
-if(rows.length!==6||rows.some(([v,target,url,hash])=>v!==version||!/^https:\/\/nodejs.org\/dist\/v24\./.test(url)||!/[a-f0-9]{64}/.test(hash)||!['darwin-x64','darwin-arm64','linux-x64','linux-arm64','win-x64','win-arm64'].includes(target)))throw new Error('Invalid complete Node/npm runtime lock');
+if(rows.length!==6||rows.some(([v,target,url,hash])=>v!==version||!/^https:\/\/nodejs.org\/dist\/v26\./.test(url)||!/[a-f0-9]{64}/.test(hash)||!['darwin-x64','darwin-arm64','linux-x64','linux-arm64','win-x64','win-arm64'].includes(target)))throw new Error('Invalid complete Node/npm runtime lock');
 console.log(`Dotfiles snapshot valid; ${actual.length} required assets present in npm package; six Node/npm targets verified.`);

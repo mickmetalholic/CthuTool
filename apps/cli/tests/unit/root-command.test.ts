@@ -12,24 +12,34 @@ describe('root command', () => {
     expect(Object.keys(subCommands ?? {})).not.toContain('browser');
   });
 
-  test('keeps Codex command groups after OpenCode removal', async () => {
+  test('omits retired agent command groups', async () => {
     const subCommands = await rootCommand.subCommands;
 
-    expect(Object.keys(subCommands ?? {})).toEqual(
-      expect.arrayContaining(['codex']),
-    );
+    expect(Object.keys(subCommands ?? {})).not.toContain('codex');
     expect(Object.keys(subCommands ?? {})).not.toContain('opencode');
   });
 
-  test('exposes the CLI source command group', async () => {
-    const subCommands = await rootCommand.subCommands;
-
-    expect(Object.keys(subCommands ?? {})).toContain('source');
+  test('retains source and completion as compatibility routes', () => {
+    const config = getCommandRegistration(rootCommand, 'config');
+    for (const name of ['source', 'completion']) {
+      const nested = getCommandRegistration(
+        config?.command ?? rootCommand,
+        name,
+      );
+      const alias = getCommandRegistration(rootCommand, name);
+      expect(nested?.visibility).toBe('compat');
+      expect(alias?.visibility).toBe('compat');
+      expect(nested?.command).toBe(alias?.command);
+    }
   });
 
-  test('keeps lifecycle aliases executable but discovers them under source', async () => {
+  test('exposes update as the lifecycle command and keeps legacy aliases', async () => {
     const rootRegistrations = getCommandRegistrations(rootCommand) ?? [];
-    const source = getCommandRegistration(rootCommand, 'source');
+    const config = getCommandRegistration(rootCommand, 'config');
+    const source = getCommandRegistration(
+      config?.command ?? rootCommand,
+      'source',
+    );
     const sourceRegistrations = getCommandRegistrations(
       source?.command ?? rootCommand,
     );
@@ -38,7 +48,7 @@ describe('root command', () => {
       'compat',
     );
     expect(getCommandRegistration(rootCommand, 'update')?.visibility).toBe(
-      'compat',
+      'public',
     );
     expect(rootRegistrations.map((registration) => registration.name)).toEqual(
       expect.arrayContaining(['status', 'update']),
@@ -47,6 +57,6 @@ describe('root command', () => {
       sourceRegistrations
         ?.filter((registration) => registration.visibility === 'public')
         .map((registration) => registration.name),
-    ).toEqual(['list', 'status', 'use', 'update']);
+    ).toEqual(['status', 'use', 'update']);
   });
 });

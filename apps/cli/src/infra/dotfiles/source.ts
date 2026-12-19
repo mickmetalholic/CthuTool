@@ -65,20 +65,32 @@ export async function readBinding(system: DotfilesSystem): Promise<Binding> {
   );
   let config: Record<string, unknown> = {};
   let configFile: string | undefined;
-  const native = !!(await system.which('chezmoi'));
+  let native = !!(await system.which('chezmoi'));
   if (native) {
-    // chezmoi owns config discovery and format handling while it is available.
-    config = JSON.parse(
-      await checkedRun(system, 'chezmoi', ['dump-config', '--format', 'json']),
-    );
-    configFile =
-      (
+    try {
+      // chezmoi owns config discovery and format handling while it is available.
+      config = JSON.parse(
         await checkedRun(system, 'chezmoi', [
-          'execute-template',
-          '{{ .chezmoi.configFile }}',
-        ])
-      ).trim() || undefined;
-  } else {
+          'dump-config',
+          '--format',
+          'json',
+        ]),
+      );
+      configFile =
+        (
+          await checkedRun(system, 'chezmoi', [
+            'execute-template',
+            '{{ .chezmoi.configFile }}',
+          ])
+        ).trim() || undefined;
+    } catch (error) {
+      // A shell shim can be discoverable even when the native executable cannot be spawned.
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      native = false;
+      config = {};
+    }
+  }
+  if (!native) {
     // Offline plan/validate still work before tooling is installed. Read only; never write a fallback binding.
     for (const extension of ['toml', 'yaml', 'yml', 'json']) {
       const path = join(directory, `chezmoi.${extension}`);
@@ -121,7 +133,7 @@ export async function readBinding(system: DotfilesSystem): Promise<Binding> {
   const configured =
     !!host ||
     (native
-      ? source !== defaultSource
+      ? resolve(source) !== resolve(defaultSource)
       : typeof config.sourceDir === 'string' && !!config.sourceDir) ||
     existsSync(source);
   if (configured && !isAbsolute(source))

@@ -4,9 +4,8 @@
   <img src="docs/assets/cthutool-logo.png" alt="CthuTool logo" width="560" />
 </p>
 
-CthuTool is a homelab-oriented Turborepo monorepo with backend/Web services, a
-tray-owned local Agent, CLI tooling, browser automation support, and Codex-facing
-assets.
+CthuTool is a homelab-oriented Turborepo monorepo with backend and Web services,
+CLI tooling, and Cthu AI Toolkit for AI hosts.
 
 For user-facing deployment, installation, module usage, operations, and architecture docs, start with the docs site in `apps/docs/`:
 
@@ -16,12 +15,11 @@ pnpm --filter @cthutool/docs dev
 
 ## Prerequisites
 
-- **Node.js** 24.x (see `engines` and `volta` in root `package.json`).
+- **Node.js** 26.x, version 26.4 or later (see `engines` and `volta` in root `package.json`).
 - **pnpm** 9.15.4 (see `packageManager` in root `package.json`). Recommended:
 
   ```bash
-  corepack enable
-  corepack prepare pnpm@9.15.4 --activate
+  npm install --global pnpm@9.15.4
   ```
 - **Bun** for CLI build and tests (`apps/cli` uses `bun build` and `bun test`).
 
@@ -45,7 +43,7 @@ pnpm run build
 
 ## Personal CLI Install
 
-Target machines only need `git`, Node.js 24.x, and `npm` to install or update
+Target machines only need `git`, Node.js 26.x (26.4 or later), and `npm` to install or update
 the global `chc` CLI. Windows installation additionally uses Windows
 PowerShell 5.1 or PowerShell 7. The installers use the committed
 `apps/cli/dist/index.js` bundle and do not run `pnpm` or `bun` on the target
@@ -131,21 +129,21 @@ After the first install, update from the CLI:
 
 ```bash
 chc --version
-chc source status
-chc source update --check
-chc source update
-chc source update --ref v0.1.0
+chc config get chc.source
+chc update --check
+chc update
+chc update --ref v0.1.0
 ```
 
-Use `chc --version` for the lightweight version-only check. `chc source status`
+Use `chc --version` for the lightweight version-only check. `chc config get chc.source`
 includes that version together with the detected installation mode and source
-checkout diagnostics. `chc source update --check` and `chc source update`
+checkout diagnostics. `chc update --check` and `chc update`
 follow the checkout that provides the running command, using its existing
 origin and checked-out branch, exact tag, or commit. A safe update reports the
 planned commit, validates the committed bundle before checkout, and skips the
 global reinstall when already current.
 
-When `chc source status` reports `mode: local`, the command follows that
+When `chc config get chc.source` reports `mode: local`, the command follows that
 development checkout. Default update/check commands fetch its remote and a safe
 update fast-forwards that checkout without changing the separate managed
 checkout or reinstalling the global command. Unrelated untracked local files
@@ -158,35 +156,32 @@ select another source with `--install-dir`, `--repo`, and `--ref`; a successful
 apply relinks the global command to that directory. Update checks are explicit;
 the CLI does not run a periodic background checker.
 
-The older `chc status` and `chc update` forms remain accepted as undiscoverable
-compatibility aliases during migration; new scripts and documentation should use
-the `chc source` forms.
+The older `chc status` and `chc source` forms remain callable for compatibility.
+Use `chc config get chc.source` to inspect the runtime and `chc update` to update it.
 
 Switch between an existing local checkout, its Git worktrees, and the managed
 remote checkout without updating Git state:
 
 ```bash
-chc source list
-chc source status
-chc source use local
-chc source use .
-chc source use worktree:<id>
-chc source use remote
-chc source update
+chc config get chc.source
+chc config set chc.source local
+chc config set chc.source .
+chc config set chc.source worktree:<id>
+chc config set chc.source remote
+chc update
 ```
 
-`source list` reports every candidate and marks the active source; `source
-status` gives detailed diagnostics for the active or explicitly selected
-installation. Source switching validates the committed CLI bundle and relinks
+`chc config get chc.source` reports every candidate, marks the active source, and gives
+detailed installation diagnostics. For explicit installation overrides, the legacy `chc status` command remains available. `source list` remains a hidden inventory-only
+compatibility alias. Source switching validates the committed CLI bundle and relinks
 the global npm package, but it does not build, fetch, check out, or require a
-clean development worktree. Successful `chc source use .`, `use <path>`, or
-`use worktree:<id>` automatically remembers the owning main checkout, including
-when already active. Selecting `remote` keeps that anchor for `use local`;
-failed switches preserve the previous record. `list` and `status` are read-only.
+clean development worktree. Successful `chc config set chc.source .`, `set chc.source <path>`, or
+`set chc.source worktree:<id>` automatically remembers the owning main checkout, including
+when already active. Selecting `remote` keeps that anchor for `chc config set chc.source local`;
+failed switches preserve the previous record. `status` is read-only.
 If the managed checkout is absent, selecting `remote` creates it through the
 safe managed install flow. An
-existing valid remote is only relinked; update it separately with `chc source
-update`. An existing invalid managed path is never overwritten automatically,
+existing valid remote is only relinked; update it separately with `chc update`. An existing invalid managed path is never overwritten automatically,
 so repair or move it before retrying. Switch away before removing an active
 worktree; if `chc` can no longer start after its linked worktree was removed,
 rerun the public Bash or PowerShell remote installer above.
@@ -194,14 +189,21 @@ rerun the public Bash or PowerShell remote installer above.
 Discover command groups and bundled scripts directly from the CLI:
 
 ```bash
-chc completion
+chc config
+chc config list
+chc doctor
+chc config list completion
 chc scripts
 chc scripts list
 chc scripts run convert-to-cbz --input ./samples
 ```
 
-`chc completion` lists the `powershell`, `zsh`, `enable`, `disable`, and
-`status` operations. `chc scripts` shows `list`, `run`, and an
+`chc config` opens the interactive configuration menu. `chc config list` shows
+all settings, and `chc config set <key> [value]` updates a setting. Shell
+completion uses `completion.powershell` on Windows and `completion.zsh` on other platforms.
+`chc doctor` checks CHC, configuration, connection health, Toolkit plugin
+versions, updates, Dotfiles and shell profiles without applying repairs.
+`chc scripts` shows `list`, `run`, and an
 `AVAILABLE SCRIPTS` catalog. Existing `chc scripts <id>` and
 `chc scripts --script <id>` forms remain supported as shorthand for
 `chc scripts run <id>`.

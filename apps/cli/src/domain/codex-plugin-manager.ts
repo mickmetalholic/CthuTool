@@ -68,7 +68,7 @@ export class CodexPluginCacheBusyError extends Error {
 
   constructor(cachePath: string, cause: unknown) {
     super(
-      `Codex plugin cache is busy: ${cachePath}. Exit Codex completely, then run 'chc codex install' again to finish syncing.`,
+      `Codex plugin cache is busy: ${cachePath}. Exit Codex completely, then rerun Toolkit distribution to finish syncing.`,
       { cause },
     );
     this.name = 'CodexPluginCacheBusyError';
@@ -411,8 +411,11 @@ async function enableCodexPlugins(
     lines = upsertEnabledPluginSection(lines, pluginId);
   }
 
+  const newline = raw.includes('\r\n') ? '\r\n' : '\n';
+  const updated = `${lines.join(newline)}${newline}`;
+  if (updated === raw) return;
   await mkdir(dirname(configPath), { recursive: true });
-  await writeFile(configPath, `${lines.join('\n')}\n`, 'utf8');
+  await writeFile(configPath, updated, 'utf8');
 }
 
 function upsertEnabledPluginSection(
@@ -501,6 +504,7 @@ async function normalizePluginMcpServers(
     }
 
     const normalizedServer = server as Record<string, unknown>;
+    if (typeof normalizedServer.url === 'string') continue;
     if (typeof normalizedServer.cwd !== 'string') {
       normalizedServer.cwd = normalizedRoot;
       changed = true;

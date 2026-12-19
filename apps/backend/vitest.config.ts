@@ -1,4 +1,3 @@
-import { fileURLToPath } from 'node:url';
 import { transform } from '@swc/core';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
@@ -57,22 +56,6 @@ export default defineConfig({
         functions: 80,
         lines: 75,
       },
-    },
-  },
-  resolve: {
-    alias: {
-      '@cthutool/agent-protocol': fileURLToPath(
-        new URL('../../packages/agent-protocol/src/index.ts', import.meta.url),
-      ),
-      '@cthutool/browser-runtime-protocol': fileURLToPath(
-        new URL(
-          '../../packages/browser-runtime-protocol/src/index.ts',
-          import.meta.url,
-        ),
-      ),
-      '@cthutool/config': fileURLToPath(
-        new URL('../../packages/config/src/index.ts', import.meta.url),
-      ),
     },
   },
 });

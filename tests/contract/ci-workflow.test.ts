@@ -8,7 +8,7 @@ function workflowPath(name: string): string {
 }
 
 function readWorkflow(name: string): string {
-  return readFileSync(workflowPath(name), "utf8");
+  return readFileSync(workflowPath(name), "utf8").replace(/\r\n/g, "\n");
 }
 
 function hasWorkflow(name: string): boolean {
@@ -24,6 +24,7 @@ describe("CI workflow contract", () => {
     expect(hasWorkflow("backend-image.yml")).toBe(false);
     expect(hasWorkflow("desktop-artifacts.yml")).toBe(false);
     expect(hasWorkflow("desktop.yml")).toBe(false);
+    expect(hasWorkflow("agent-release.yml")).toBe(false);
   });
 
   it("uses npmjs in GitHub Actions while preserving the local registry mirror", () => {
@@ -34,7 +35,6 @@ describe("CI workflow contract", () => {
     for (const yml of [
       readWorkflow("ci.yml"),
       readWorkflow("cli.yml"),
-      readWorkflow("agent-release.yml"),
     ]) {
       expect(yml).toContain(
         "NPM_CONFIG_REGISTRY: https://registry.npmjs.org/",

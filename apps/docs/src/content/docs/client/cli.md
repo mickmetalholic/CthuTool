@@ -10,7 +10,7 @@ The CLI is exposed as `chc` and runs on client computers.
 Target machines need:
 
 - `git`
-- Node.js 24.x
+- Node.js 26.x (26.4 or later)
 - `npm`
 - Windows PowerShell 5.1 or PowerShell 7 when using the Windows installer
 
@@ -32,7 +32,10 @@ irm https://raw.githubusercontent.com/mickmetalholic/CthuTool/main/scripts/insta
 chc --help
 ```
 
-Raw stdin/expression installer usage selects remote mode. It clones or updates `https://github.com/mickmetalholic/CthuTool.git` into `~/.cthutool/source/CthuTool`, checks out the selected ref, and verifies the committed CLI bundle. On Windows it installs the package under `~/.cthutool/npm` and creates `~/.cthutool/bin/chc.cmd`. The launcher uses a compatible Node 24 from `PATH` and keeps the original Node as a fallback, so a later Node 24 upgrade does not move the CLI installation. The installer adds the launcher directory to the user `PATH`; open a new terminal if `chc` is not found in the current one. On macOS and Linux the installer uses the npm global prefix.
+Raw stdin/expression installer usage selects remote mode. It clones or updates `https://github.com/mickmetalholic/CthuTool.git` into `~/.cthutool/source/CthuTool`, checks out the selected ref, and verifies the committed CLI bundle. On Windows it installs the package under `~/.cthutool/npm` and creates `~/.cthutool/bin/chc.cmd`. The launcher uses a compatible Node 26 from `PATH` and keeps the original Node as a fallback, so a later Node 26 upgrade does not move the CLI installation. The installer adds the launcher directory to the user `PATH`; open a new terminal if `chc` is not found in the current one. On macOS and Linux the installer uses the npm global prefix.
+
+After upgrading from Node 24 to Node 26, rerun the installer for your existing
+checkout or installation mode so the global command uses the new runtime.
 
 The Bash installer enables persistent zsh completion when the user's login shell is zsh. The PowerShell installer enables persistent PowerShell completion. Set `CHC_INSTALL_COMPLETION=none` to skip completion setup.
 
@@ -89,23 +92,22 @@ Remove-Item Env:CHC_INSTALL_MODE
 Inspect and switch the checkout that provides the global CLI bundle:
 
 ```bash
-chc source list
-chc source status
-chc source use local
-chc source use .
-chc source use worktree:<id>
-chc source use remote
-chc source update
-chc source use /path/to/CthuTool
+chc config get chc.source
+chc config set chc.source local
+chc config set chc.source .
+chc config set chc.source worktree:<id>
+chc config set chc.source remote
+chc update
+chc config set chc.source /path/to/CthuTool
 ```
 
 The existing installation `mode` remains `local` or `remote`. Source commands
-add `sourceKind: main`, `worktree`, or `managed`, and `source list` obtains live
-worktree selectors from Git. Successful `source use .`, `source use <path>`,
-or `source use worktree:<id>` automatically remembers the validated owning main
+add `sourceKind: main`, `worktree`, or `managed`. `chc config get chc.source` includes live
+worktree selectors from Git. Successful `chc config set chc.source .`, `chc config set chc.source <path>`,
+or `chc config set chc.source worktree:<id>` automatically remembers the validated owning main
 checkout, including when already active; worktrees are rediscovered instead of
-persisted. Switching to `remote` keeps the local anchor for `source use local`.
-Failed switches preserve the previous record. `list` and `status` are read-only;
+persisted. Switching to `remote` keeps the local anchor for `chc config set chc.source local`.
+Failed switches preserve the previous record. `config get` is read-only;
 no separate registration step is needed.
 
 Switching a local or worktree source validates the CthuTool root and committed
@@ -115,15 +117,16 @@ selected dirty worktree. Run `pnpm --filter @cthutool/cli dev` in the selected
 checkout when its bundle needs refreshing.
 
 On Windows, the launcher sets the fixed npm prefix before running `chc`, so
-`source use` changes `~/.cthutool/npm/node_modules/cthutool` even when the
-selected Node 24 version changes.
+`chc config set chc.source` changes `~/.cthutool/npm/node_modules/cthutool` even when the
+selected Node 26 version changes.
 
-`chc source use remote` creates the managed checkout through the safe managed
+`chc config set chc.source remote` creates the managed checkout through the safe managed
 install flow when its path is absent. An existing valid checkout is only
-relinked and remains updateable through `chc source update`. An existing invalid
+relinked and remains updateable through `chc update`. An existing invalid
 path is not overwritten automatically; repair or move it before retrying.
-`source list` remains the candidate inventory, while `source status` diagnoses
-the active or explicitly selected installation. Switch away before deleting an
+`chc config get chc.source` combines the candidate inventory and active installation
+diagnostics. The legacy `chc source status` accepts explicit installation overrides. `source list` remains an inventory-only compatibility
+alias. Switch away before deleting an
 active worktree. If its deletion already made `chc` unavailable, rerun the
 public Bash or PowerShell remote installer from the previous section.
 
@@ -131,18 +134,17 @@ public Bash or PowerShell remote installer from the previous section.
 
 ```bash
 chc --version
-chc source status
-chc source update --check
-chc source update
-chc source update --ref v0.1.0
+chc config get chc.source
+chc update --check
+chc update
+chc update --ref v0.1.0
 ```
 
-Use `chc --version` for the lightweight version-only check. `chc source status` includes that version and detects the source checkout used by the running global command. Its human output groups source identity and installation health with TTY-aware color and a plain-text fallback. It reports `mode: local` for a linked development checkout and `mode: remote` for the default managed checkout, together with that checkout's Git and bundle state. Local status also shows the checked-out commit's absolute committer time and bounded subject; JSON status exposes them as optional `commitTime` and `commitMessage` fields. Pass `--install-dir <path>` to inspect a different checkout explicitly.
+Use `chc --version` for the lightweight version-only check. `chc config get chc.source` includes that version and detects the source checkout used by the running global command. Its human output groups source identity and installation health with TTY-aware color and a plain-text fallback. It reports `mode: local` for a linked development checkout and `mode: remote` for the default managed checkout, together with that checkout's Git and bundle state. Local status also shows the checked-out commit's absolute committer time and bounded subject; JSON exposes them in `result.installationStatus`. Use `chc status --install-dir <path>` for explicit checkout diagnostics.
 
-For the running managed or local source, `chc source update --check` and `chc source update` use that checkout's existing origin and preserve its symbolic branch, exact tag, or detached commit unless an override is supplied. Checks do not change checkout files or the global command. A safe update validates the target bundle before checkout, applies the exact planned commit, and shows current-to-target progress. Managed mode skips global reinstallation when already current.
+For the running managed or local source, `chc update --check` and `chc update` use that checkout's existing origin and preserve its symbolic branch, exact tag, or detached commit unless an override is supplied. Checks do not change checkout files or the global command. A safe update validates the target bundle before checkout, applies the exact planned commit, and shows current-to-target progress. Managed mode skips global reinstallation when already current.
 
-The older `chc status` and `chc update` forms remain accepted as undiscoverable
-compatibility aliases; new commands and examples should use the source group.
+Legacy source, completion, and status commands remain callable for compatibility. Use the configuration keys for settings and `chc update` for updates.
 
 When status reports `mode: local`, default update/check targets the linked Git checkout. A safe update fast-forwards it without changing `~/.cthutool/source/CthuTool` or reinstalling the global command. Unrelated untracked files remain; tracked edits, divergent history, and files Git would overwrite block the update. Local edits to CLI source still require a committed-bundle refresh with `pnpm --filter @cthutool/cli dev`. Run either installer with `CHC_INSTALL_MODE=remote` to restore the global command to managed mode.
 
@@ -153,43 +155,17 @@ Use `--quiet` for errors-only human output, `--verbose` for bounded Git and npm 
 ## Discover Commands
 
 ```bash
-chc completion
+chc config
+chc config list
+chc config list completion
 chc scripts
 chc scripts list
 chc scripts run convert-to-cbz --input ./samples
 ```
 
-Bare command groups print their registered child operations. `chc scripts` also includes an `AVAILABLE SCRIPTS` catalog. The compatibility forms `chc scripts <id>` and `chc scripts --script <id>` remain supported; `chc scripts run <id>` is the canonical execution form. See [CLI Commands](/reference/cli/) for completion lifecycle and script examples.
+`chc config` opens an interactive configuration dashboard. `chc doctor` displays a diagnostic dashboard and `chc ai-toolkit distribute` shows live installation progress for each target. Select categories or targets with the mouse or keyboard, scroll to inspect details, and press Esc to exit when the operation is complete. On Windows, interactive distribution requests administrator approval when Claude Work needs it to install into the protected organization plugin directory.
 
-## Install the Local Agent
-
-The CLI also owns installation and lifecycle for the lightweight native tray
-and local Agent service:
-
-```bash
-chc agent install
-chc agent env set production
-chc agent autostart enable
-chc agent start
-chc agent settings
-```
-
-The settings command opens the deployed Web UI through a fresh local bridge;
-there is no bundled settings window or local Web application. Agent releases
-and their public environment catalogs are signed. The CLI build must pin the
-release public key, and installation fails closed when it is absent or when any
-signature, digest, protocol, endpoint, or platform check fails. The Agent
-connects with the selected environment id; there is no static Agent secret to
-configure.
-
-Use `chc source update` to update the CLI itself and `chc agent update` to update only
-the Agent. See [CLI Commands](/reference/cli/#local-agent) for all lifecycle,
-environment, autostart, diagnostic, and uninstall operations.
-
-`chc agent doctor` also detects legacy CthuDesktop data. It reports whether the
-backend matched exactly one trusted release environment, whether explicit
-`chc agent env set <id>` is required, and whether a migration/profile lock is
-active. Output is redacted; legacy credentials are never reused or printed.
+Other command groups display their available operations. `chc scripts` also includes an `AVAILABLE SCRIPTS` catalog. The compatibility forms `chc scripts <id>` and `chc scripts --script <id>` remain supported; `chc scripts run <id>` is the canonical execution form. See [CLI Commands](/reference/cli/) for completion lifecycle and script examples.
 
 ## Uninstall
 

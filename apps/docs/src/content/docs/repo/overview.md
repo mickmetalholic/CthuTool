@@ -9,13 +9,12 @@ The repository has several documentation layers:
 | --- | --- |
 | User deployment, install, module usage, operations, architecture | `apps/docs/src/content/docs/` |
 | Homelab deployment desired state | separate [CthuOps](https://github.com/mickmetalholic/CthuOps) repository |
-| Browser client SDK development details | `packages/browser-client/README.md` |
 | Cluster observability platform desired state | external deployment platform (CthuOps may take over later) |
 | Repository setup and workspace conventions | `README.md` |
 | Cross-package legacy/source notes | `docs/` |
 | Package-local development commands | nearest package `README.md` |
 | Current requirements | `openspec/specs/` |
 | Proposed or in-flight changes | `openspec/changes/` |
-| Repository-managed Codex plugin notes | `codex/plugins/cthu-codex/README.md` |
+| AI Toolkit distribution | `ai-toolkit/README.md` |
 
 Use this docs site for user and operator reading paths. Use the source files above when changing package behavior, requirements, or project-owned Codex assets.

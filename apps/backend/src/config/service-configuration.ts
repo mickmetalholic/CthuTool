@@ -12,10 +12,6 @@ const SERVICE_CONFIGURATION_SCHEMA = v.object({
   ),
   nodeEnv: v.picklist(['development', 'test', 'production']),
   logLevel: v.optional(v.picklist(['debug', 'info', 'warn', 'error']), 'info'),
-  environmentId: v.optional(
-    v.pipe(v.string(), v.trim(), v.regex(/^[a-z][a-z0-9-]{0,63}$/)),
-    'local',
-  ),
 });
 
 const formatValidationIssues = (issues: readonly v.BaseIssue<unknown>[]) => {
@@ -34,7 +30,6 @@ export type ServiceConfiguration = {
   readonly port: number;
   readonly nodeEnv: 'development' | 'test' | 'production';
   readonly logLevel: 'debug' | 'info' | 'warn' | 'error';
-  readonly environmentId: string;
 };
 
 /**
@@ -49,13 +44,11 @@ export const parseServiceConfiguration = (
     port: env.PORT,
     nodeEnv: env.NODE_ENV,
     logLevel: env.LOG_LEVEL,
-    environmentId: env.CTHUTOOL_ENVIRONMENT_ID,
   });
   if (!parsed.success) {
     return err(new Error(formatValidationIssues(parsed.issues)));
   }
   return ok({
-    environmentId: parsed.output.environmentId,
     logLevel: parsed.output.logLevel,
     nodeEnv: parsed.output.nodeEnv,
     port: parsed.output.port,

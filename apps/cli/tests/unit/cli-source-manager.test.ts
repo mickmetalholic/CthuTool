@@ -479,7 +479,9 @@ describe('CLI source manager', () => {
           path: join(fixture.root, 'missing'),
         }),
       );
-      expect(inventory.warnings.join('\n')).toContain('chc source use <path>');
+      expect(inventory.warnings.join('\n')).toContain(
+        'chc config set chc.source <path>',
+      );
       expect(inventory.warnings.join('\n')).not.toContain('source register');
     } finally {
       await fixture.cleanup();

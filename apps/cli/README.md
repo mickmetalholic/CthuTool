@@ -11,7 +11,7 @@ Codex config documentation lives in the docs site:
 
 ## Installation Contract
 
-Target machines only need `git`, Node.js 24.x, and `npm` for the GitHub
+Target machines only need `git`, Node.js 26.x (26.4 or later), and `npm` for the GitHub
 installer and update flow. Windows installation additionally uses Windows
 PowerShell 5.1 or PowerShell 7. Targets do not need `pnpm` or `bun` because the
 runtime bundle is committed at `apps/cli/dist/index.js`.
@@ -30,10 +30,12 @@ irm https://raw.githubusercontent.com/mickmetalholic/CthuTool/main/scripts/insta
 Public raw installer execution runs in remote mode. It keeps a source checkout
 at `~/.cthutool/source/CthuTool` and verifies the committed CLI bundle. The
 Windows installer uses a fixed `~/.cthutool/npm` prefix and creates a
-`~/.cthutool/bin/chc.cmd` launcher that selects Node 24 from `PATH`, with the
+`~/.cthutool/bin/chc.cmd` launcher that selects Node 26 from `PATH`, with the
 install-time Node as a fallback. This keeps `source use` on the same package
-link after a Node 24 upgrade. The installer adds the launcher to the user PATH;
+link after a Node 26 upgrade. The installer adds the launcher to the user PATH;
 open a new terminal if needed. The Bash installer uses the npm global prefix.
+After upgrading from Node 24 to Node 26, rerun the installer for your existing
+checkout or installation mode to refresh the global command.
 
 Run the repository installer from a checkout to install global `chc` from that
 checkout:
@@ -74,22 +76,21 @@ Update an installed CLI in place:
 
 ```bash
 chc --version
-chc source status
-chc source update --check
-chc source update
-chc source update --ref v0.1.0
+chc config get chc.source
+chc update --check
+chc update
+chc update --ref v0.1.0
 ```
 
-Use `chc --version` for the lightweight version-only check. `chc source status`
+Use `chc --version` for the lightweight version-only check. `chc config get chc.source`
 includes that version, automatically detects whether the running command is
 linked to a local checkout or the default remote managed checkout, and reports
 that source as `mode: local` or `mode: remote`. Human output groups source and
 installation details with TTY-aware color and plain-text fallback. Local mode
 also shows the checked-out commit's absolute committer time and bounded subject;
-`--json` exposes them as optional `commitTime` and `commitMessage` fields. Use
-`--install-dir` only to inspect a different checkout explicitly.
+`--json` exposes them in `result.installationStatus` as optional `commitTime` and `commitMessage` fields. Use the legacy `chc status --install-dir <path>` to inspect a different checkout explicitly.
 
-`chc source update --check` resolves the selected remote ref and reports
+`chc update --check` resolves the selected remote ref and reports
 `install_required`, `update_available`, or `up_to_date` without changing
 checkout files or the global installation. For the running managed or local
 source, the repository and ref default to the checkout's existing origin and symbolic
@@ -114,10 +115,10 @@ automatically stashes, resets, cleans, or rebases local work. Use output modes
 as needed:
 
 ```bash
-chc source update --quiet
-chc source update --verbose
-chc source update --json
-chc source update --check --json
+chc update --quiet
+chc update --verbose
+chc update --json
+chc update --check --json
 ```
 
 `--verbose` writes bounded Git and npm diagnostics to stderr. JSON mode keeps
@@ -130,27 +131,26 @@ CLI does not install a periodic or shell-startup background checker.
 List and switch the checkout that supplies the global `chc` runtime bundle:
 
 ```bash
-chc source list
-chc source status
-chc source use local
-chc source use .
-chc source use worktree:<id>
-chc source use remote
-chc source update
-chc source use /path/to/CthuTool
+chc config get chc.source
+chc config set chc.source local
+chc config set chc.source .
+chc config set chc.source worktree:<id>
+chc config set chc.source remote
+chc update
+chc config set chc.source /path/to/CthuTool
 ```
 
 `mode` remains `local` or `remote` for compatibility. Source output additionally
-reports `sourceKind: main`, `worktree`, or `managed`; `source list` supplies the
-current `worktree:<id>` selectors from `git worktree list --porcelain`.
-`source status` instead reports detailed diagnostics for the active or
-explicitly selected installation.
+reports `sourceKind: main`, `worktree`, or `managed`; `chc config get chc.source` combines
+installation diagnostics with available source selectors from
+`git worktree list --porcelain`. The legacy `chc source status` accepts `--install-dir`, `--repo`, or `--ref` for explicit diagnostics. `source list` remains a hidden
+compatibility alias for inventory-only output.
 
-`source use .`, `source use <path>`, and `source use worktree:<id>` automatically
+`chc config set chc.source .`, `chc config set chc.source <path>`, and `chc config set chc.source worktree:<id>` automatically
 remember the owning main checkout after a successful selection, including when
 the selected source is already active. Switching to `remote` preserves that
-local anchor so `source use local` can return to it from any directory. Failed
-switches keep the previous record; `source list` and `source status` are read-only.
+local anchor so `chc config set chc.source local` can return to it from any directory. Failed
+switches keep the previous record; `chc config get chc.source` is read-only.
 No separate registration command is needed.
 
 Switching to a main checkout or worktree validates `package.json` and
@@ -159,18 +159,17 @@ selected path. It deliberately does not fetch, pull, checkout, stash, reset, or
 build, and an explicitly selected dirty worktree is allowed. Refresh the bundle
 with `pnpm --filter @cthutool/cli dev` before testing source changes.
 
-`chc source use remote` automatically installs the managed checkout through the
+`chc config set chc.source remote` automatically installs the managed checkout through the
 safe managed flow when its path is absent. An existing valid checkout is only
-relinked and is updated separately with `chc source update`; an existing invalid
+relinked and is updated separately with `chc update`; an existing invalid
 path is not overwritten, so repair or move it before retrying. Switch to `local`
 or `remote` before deleting an active worktree. If the worktree is already gone
 and `chc` cannot start, recover with the public Bash or PowerShell remote
 installer from the Installation Contract section.
 
-The older `chc status` and `chc update` forms remain accepted as undiscoverable
-compatibility aliases during migration. They preserve their existing flags and
-JSON `command` values; new usage should prefer `chc source status` and `chc
-source update`.
+The older `chc source`, `chc completion`, `chc status`, and nested `chc config source`,
+`chc config completion`, and `chc config menu` forms remain callable for compatibility.
+Use `chc config get/set` for settings and `chc update` for updates.
 
 ## Shell Completion
 
@@ -179,62 +178,27 @@ login shell is zsh. The PowerShell installer enables persistent PowerShell
 completion automatically. Skip automatic setup by setting
 `CHC_INSTALL_COMPLETION=none` before running either installer.
 
-Manage completion explicitly when needed:
+Manage completion explicitly when needed. CHC exposes the PowerShell setting
+on Windows and the zsh setting on other platforms, including macOS and Linux.
 
 ```bash
-chc completion
-chc completion enable zsh
-chc completion status zsh
-chc completion disable zsh
+chc config list completion
+chc config set completion.zsh true
+chc config get completion.zsh
+chc config set completion.zsh false
 source <(chc completion zsh)
 ```
 
 ```powershell
-chc completion enable powershell
-chc completion status powershell
-chc completion disable powershell
+chc config set completion.powershell true
+chc config get completion.powershell
+chc config set completion.powershell false
 chc completion powershell | Out-String | Invoke-Expression
 ```
 
 The global or locally linked `chc` command must be available before loading
-either completion adapter. Bare `chc completion` prints the registered
-`powershell`, `zsh`, `enable`, `disable`, and `status` child commands without
-changing a shell profile.
-
-## Local Agent Lifecycle
-
-`chc agent` installs and controls the tray-owned local Agent. This is separate
-from `chc source update`: the latter updates this CLI checkout, while
-`chc agent update` verifies and activates an Agent runtime release.
-
-```bash
-chc agent install
-chc agent settings
-chc agent autostart enable
-chc agent start
-chc agent status --json
-chc agent logs --follow
-chc agent stop
-```
-
-`settings` starts the tray when necessary and opens the native first-run or
-settings window. Configure the deployment's exact HTTPS Origin there. Open Web
-Console in native settings creates a fresh one-time bridge launch to the deployed
-Web `/agent` page; the CLI never prints or stores the launch ticket.
-
-Installation and updates resolve the single latest self-use release from
-`agent-latest/manifest.json`. HTTPS transport, SHA-256 integrity, compatibility,
-safe extraction, and bundle layout are checked before activation. This self-use
-flow does not require release signatures, channel pointers, a pinned public key,
-or platform signing. `--channel` and remote `--version` selection are rejected.
-The deprecated `agent env` entry is hidden from help and completion and reports
-guidance to use native settings. Failed update readiness restores the prior
-installed version.
-
-Default `chc agent uninstall` stops the tray, removes managed autostart and
-binaries, and preserves deployment Origin, browser profiles, and logs.
-`--purge` removes those categories too and requires an interactive confirmation
-or `--yes` for non-interactive use.
+either completion adapter. Managed profile blocks retain the compatible
+`chc completion <shell>` loader so they work with older checkouts. `chc config get completion.<shell>` reads the managed profile state, and `chc config set completion.<shell> true|false` changes it.
 
 ## Bundled Scripts
 
@@ -298,174 +262,299 @@ MOBI files, PDFs nested in ZIP/RAR archives, loose image directories,
 deduplication, metadata lookup, and library-specific naming are preprocessing
 or organization concerns outside this command.
 
-## Codex Skills and Plugins
+## Doctor
 
-`chc codex` has two operations:
-
-```bash
-chc codex skills
-chc codex install
+```text
+chc doctor
+chc doctor --details
+chc doctor --offline
+chc doctor --json
 ```
 
-`chc codex skills` opens an interactive manager for third-party GitHub skills.
-Its inventory combines entries from `codex/skills.manifest.json` with locally
-installed skills whose pinned-backend metadata provides a supported GitHub
-repository and selector. Use Space to select state-valid actions, review the
-explicit plan, and confirm before anything changes.
+Doctor reports CHC installation health, update availability, configuration,
+Anki/Obsidian/Notion connections, Toolkit plugins, Dotfiles and completion.
+In a supported interactive terminal, Doctor opens a dashboard with selectable
+check groups, individual results, diagnostic evidence, and suggested actions.
+Click a group or check to inspect it, scroll for details, and press Esc to exit
+after checks finish. Use `--no-interactive` for the static terminal summary.
+Use Up/Down in the focused list and Left/Right or Tab to switch between groups
+and check results.
+Updates and warnings include actionable guidance; failures produce exit code
+1, while warnings and available updates alone produce exit code 0. Offline
+mode skips connection probes, remote update planning and planned software
+health checks that might use the network. It still inspects local settings,
+plugin inventories, the Dotfiles snapshot and prerequisites.
+Offline mode uses an already available TUI runtime or the static summary.
 
-A GitHub skill that exists only locally appears as `local_only`; Track records
-its reviewed repository, selector, and branch or pinned ref in the version 2
-manifest without reinstalling the skill or copying its directory. Add accepts
-GitHub shorthand (`owner/repo`), full GitHub repository URLs, and direct
-GitHub tree URLs. Local paths, GitLab URLs, and arbitrary Git URLs are rejected;
-use `$codex-skill-promoter` for a locally authored or Hermes-absorbed skill.
-Self-authored, manually copied, well-known, plugin-provided, system,
-non-GitHub, and provenance-incomplete local skills remain ignored. `--json`
-emits the same eligible inventory without writing, and a non-interactive bare
-invocation fails instead of choosing actions automatically.
+The command verifies MCP connectivity without invoking Anki sync or write
+tools. A remote OAuth challenge indicates that the host needs to authorize;
+ChatGPT Web and Claude Work use local publication and sync receipts as evidence.
 
-Skill discovery and local operations use the pinned
-`npx --yes skills@1.5.19` backend at Codex user scope. Updates are offered only
-for branch-tracked entries; pinned refs remain fixed until the manifest changes.
+## User configuration
 
-The project-owned `$codex-skill-promoter` Skill lives under
-`.agents/skills/codex-skill-promoter` and is discovered from a CthuTool
-checkout. It is not bundled with CthuCodex or installed by
-`chc codex install`. It scans eligible local Codex and Evolution-created
-Hermes Skills read-only, regardless of the caller's Git state. One candidate
-table shows source, provenance, files, compatibility, plugin target/collision
-choice, and exact original-removal paths; every row defaults to Skip.
-A confirmed selection creates an isolated task branch and scoped OpenSpec
-change, promotes selected Skills into `codex/plugins/cthu-codex/skills`,
-verifies both Codex and Hermes entry points, retires unchanged originals,
-archives the change, and opens a PR. If verification fails, originals remain
-active and archive/PR do not proceed. The workflow does not write
-`codex/skills.manifest.json` or mirror Hermes directories. Bundled, Hub-managed,
-protected, external, organization-managed, opted-out, and unprovenanced Hermes
-Skills are excluded.
+Run `chc config list` for a table of supported settings, their effective values, and
+where those values come from. The table includes unset settings and shows how
+to configure them. It reads the active CLI source, shell profiles, Dotfiles binding, and MCP settings from their authoritative owners.
 
-`chc codex install` is plugin-only. It installs enabled repository plugins from
-`codex/plugins.manifest.json` (and discovered repository plugin directories),
-registers them in the personal marketplace, enables them in Codex, normalizes
-plugin metadata, and synchronizes the personal plugin cache. It does not read or
-install skills and does not synchronize prompts or rules.
-
-Without a saved source, install automatically uses the repository containing the
-running `chc` command, even from a different working directory, without prompting
-or saving a fixed path. Use `chc codex install --change-source` to choose a
-default. After a successful install, the chosen path is saved in
-`~/.cthutool/codex/plugin-source.json` and takes priority on later runs. For a
-non-interactive change, use
-`chc codex install --change-source --repo-root <path>`. A plain
-`--repo-root <path>` overrides the source for one run without changing the
-saved default. If the current CLI repository has no plugin source, interactive
-install asks for a valid repository. In non-interactive or JSON mode, an
-unavailable source produces an actionable error. Human output shows the source, each plugin action,
-cache version, and marketplace/config paths; `--json` includes source metadata.
-If the plugin cache is busy, exit Codex completely and rerun the install
-command; `--json` reports `codex_plugin_cache_busy` with the locked path.
-
-### Obsidian Skills and state
-
-Run setup on each machine that has the Obsidian vault:
-
-```bash
-chc obsidian agents setup
-# Non-interactive setup needs an explicit vault and confirmation:
-chc obsidian agents setup --vault "/path/to/My Notes" --yes --no-interactive
+```text
+chc config
+chc config list
+chc config list mcp
+chc config get mcp.anki.remote.url
+chc config list --json
 ```
 
-Setup asks for the vault path and a visible source (default: `<vault>/Agents`).
-The vault's real path identifies its local configuration, so path aliases reuse
-one configuration and different vaults stay independent. There is no profile ID
-or implicit default. Repeat setup for a vault to keep or change its source.
+Open `chc config` in an interactive terminal to browse settings by category,
+inspect effective values and their sources, and edit writable settings. Click
+Edit or press Enter to change the selected item. All configuration editors,
+including masked credentials, Dotfiles host selection and source migration,
+operate within the dashboard using the same validation as direct commands.
+Esc cancels an editor or exits the dashboard. A source switch updates the global
+CLI and refreshes the same dashboard using the selected checkout, even when
+that checkout predates the configuration dashboard.
+Use Up/Down to navigate the focused list, Right or Enter to enter the settings
+list, and Left or Tab to return to the categories.
 
-The source contains `skills/` and `state/`. Setup creates two local links using
-Windows directory junctions or macOS/Linux symlinks:
+The Notion category contains the read-only `notion.token` entry, which checks whether `NOTION_TOKEN` is available in
+the environment. It reports credential presence without printing the token.
 
-- `<vault>/.agents` → the visible source (default: `<vault>/Agents`).
-- `<vault>/.claude/skills` → the source's `skills/`, shared with Claude Code
-  local sessions, including the desktop Code tab.
+Use `chc config set <key> [value]` for every writable setting. Omit the
+value in a terminal to choose a supported option or enter a value. Text prompts show the current value as a placeholder and accept it when submitted empty. For example:
 
-Setup preserves other files in `.claude/`. It does not upload skills to Claude
-Chat or Cowork. Setup also creates `<vault>/.codex/config.toml` when it is absent:
-
-```toml
-[features]
-hooks = false
+```shell
+chc config set dotfiles.source "<checkout>" --host <id>
+chc config set dotfiles.host <id>
+chc config set mcp.anki.local.url <url>
+chc config set mcp.anki.remote.url <url>
+chc config set mcp.obsidian.local.apiKey
 ```
 
-This disables all Codex hooks for chats whose working directory is the vault,
-so language practice Skills control their own feedback. Codex Skills and MCP
-servers remain available. Existing `config.toml` files are preserved byte for
-byte, including any explicit hook settings. Setup previews config creation and
-requires the usual confirmation; repeating setup leaves the file unchanged.
-Status checks that a regular config file exists, not whether its hook setting
-is disabled. Occupied or redirected `.codex` paths require manual reconciliation.
+Dotfiles source changes reuse the saved compatible host, or prompt for a host
+when needed. Explicit source migrations keep the existing `--migrate-from`
+option, and the interactive workflow asks before changing an existing source.
+Enter the Obsidian API key using the masked prompt or pass it through
+`--stdin`. Existing config bind and auth invocations remain available for
+older scripts.
+Use `chc config get chc.source` and `chc config set chc.source <selector>` to manage the CLI source.
 
-Obsidian Sync excludes hidden directories such as `.codex`. Run setup on each
-machine to create this local default; the config does not need to be synced.
-In a non-Git vault, start chats from the vault root because chats started
-directly in a subdirectory may not inherit the root's Codex configuration.
+## Cthu AI Toolkit
 
-Obsidian Sync transports the visible source. Setup creates the links and local
-Codex config on each machine. CthuTool
-stores paths in the local `chc` data directory and performs no synchronization
-operations itself.
+Cthu AI Toolkit distributes repository-owned skills as native plugins. Keep
+each skill under `ai-toolkit/skills/` with a `distribution.yaml` beside its
+`SKILL.md`. The declaration selects `targets` and can list packaged `resources`
+and logical binding names in `requires`. For an example, see the
+[Anki skill declaration](../../ai-toolkit/skills/anki/distribution.yaml).
+The directory is included only on the declared targets, and the declaration
+itself stays in the source. An empty target is skipped.
 
-Status shows a summary and a separate section for each vault, with health,
-full paths, both links and their targets/types/status, content checks, and repair
-guidance when needed:
+[`toolkit.yaml`](../../ai-toolkit/toolkit.yaml) holds the release version and
+optional shared `icon` path. Use one square PNG, at least 128 × 128 and at most
+256 KiB. ChatGPT Desktop, ChatGPT Web, Antigravity, and DeepSeek Harness copy
+it into their packages and reference it in their respective manifests.
+Hermes and Claude Desktop 3P use their native default artwork.
+Each MCP server under `ai-toolkit/mcp/` has an `mcp.yaml` definition and a
+`distribution.yaml` target list. For example, the
+[Anki declaration](../../ai-toolkit/mcp/anki/distribution.yaml) selects the five
+non-web targets.
+Move centralized skill lists and MCP definitions into the respective component
+directories. Keep tool credentials in the target environment or account.
 
-```bash
-chc obsidian agents status                         # All configured vaults
-chc obsidian agents status --vault "/path/to/My Notes"
-chc obsidian agents status --json
+```powershell
+chc ai-toolkit distribute --dry-run
+chc ai-toolkit distribute --dry-run --details
+chc ai-toolkit distribute
+chc ai-toolkit distribute --target claude-3p
+chc ai-toolkit status
+chc ai-toolkit status --details
+chc ai-toolkit status --json
 ```
 
-Human output uses restrained colors on supported terminals and remains readable
-with `NO_COLOR`, redirected output, long paths, and narrow terminals. Use
-`--quiet` to suppress human status. Repair commands on Windows use PowerShell
-argument quoting.
+Distribution defaults to all targets. Targets are `chatgpt-desktop`,
+`chatgpt-web`, `antigravity`, `hermes`, `claude-3p`, and `deepseek-harness`.
+Artifacts and per-target results live under `~/.cthutool/ai-toolkit/`.
+The interactive distribution dashboard displays live per-target progress,
+outcomes and pending actions. Click an Agent to inspect its result and press
+Esc to exit after distribution finishes. With `--no-interactive`, distribution
+prints the static summary, grouping targets with no selected content. Use
+`distribute --details` for artifact and destination paths, or combine it with
+`--dry-run` to see the packaged file list. Retry one target by naming it explicitly.
+In an interactive terminal, `chc ai-toolkit status` opens a dashboard. Click an
+Agent and the Skills, MCP, Hooks, or Status tab to inspect its contents.
+Scroll with the mouse wheel or Page Up/Down, navigate with the arrow keys
+and Tab, or press Esc to return to the shell. Claude Work and Code show
+their respective MCP selections when they differ. The Status tab shows the
+last recorded distribution and pending actions. Use `--details` to include
+saved artifact and destination paths.
 
-JSON status always has one summary and a `vaults` array, including for zero or
-one vault. Each entry includes `vaultPath`, `sourcePath`, `agentsPath`,
-`claudeSkillsPath`, `codexConfigPath`, `configured`, `healthy`, `paths`, `source`, `link`,
-`claudeLink`, and actual local `issues`:
+The OpenTUI runtime is fetched with npm on the first interactive use when
+it is absent from the checkout, then cached by version in
+`~/.cthutool/runtime/opentui/`. Interactive dashboards use the terminal's
+default background and ANSI foreground palette, preserving its configured theme
+and transparency. With `--no-interactive`, redirected output,
+or an unavailable terminal UI, status prints the terminal cards and does not
+require the interactive runtime. Doctor and distribution also use their static
+output in these modes. Config reports when it cannot open the dashboard and
+direct config commands remain available. The `--json` output remains scriptable.
 
-```json
-{
-  "ok": true,
-  "command": "obsidian agents status",
-  "result": {
-    "summary": { "total": 0, "healthy": 0, "needsAttention": 0 },
-    "vaults": []
-  }
-}
+The current release includes
+the Anki skill and MCP on ChatGPT Desktop, Antigravity, Hermes, Claude Desktop
+on 3P, and DeepSeek Harness.
+Targets with no package are skipped during distribution, and earlier installs
+and publications remain in place.
+
+- **ChatGPT Desktop** installs the local `cthu-ai-toolkit-chatgpt-desktop`
+  plugin from its own staging source.
+- **Hermes** installs a pinned commit from the toolkit's local Git staging
+  repository.
+- **Antigravity** validates the package with `agy`. A Windows directory rename
+  failure can fall back to the [documented global plugin directory](https://antigravity.google/docs/plugins#manual-plugin-installation).
+- **Claude Desktop (3P)** uses one `claude-3p` target for **Work** and **Code**.
+  Both packages contain the same selected skills and the MCP servers supported by
+  each surface. When an ordinary copy into the Windows organization plugin
+  directory fails due to permissions, interactive distribution requests UAC
+  approval for the Work deployment while the dashboard stays in the current
+  terminal. Unattended distribution requires sufficient permissions in advance.
+  If approval is declined, Work reports a failure and the remaining installs
+  continue. The CLI reports pending sync after deployment.
+  Code uses a local Toolkit marketplace under
+  `~/.cthutool/ai-toolkit/` and installs the plugin at user scope through the
+  `claude` CLI. A Claude account is not required when using a third-party
+  provider. Distribution and status show the two results separately; retry
+  with `--target claude-3p` if one surface is pending or fails. After verifying
+  a packaged skill in Work, record the verified `version`,
+  `pluginId`, and a short confirmation as `marker` in
+  `~/.cthutool/ai-toolkit/claude-3p-sync.json`
+  so `status` can report Work as installed. Code installation is checked against
+  `claude plugin list --json`. Verify invocation in a local Code session in
+  Claude Desktop or the terminal.
+- **DeepSeek Harness** defaults to the `desktop` profile. Distribution stages
+  a tarball and uses the CLI bundled with Desktop to install or upgrade it.
+  If Desktop is running, fully quit it from the application menu or system
+  tray and rerun distribution. Reopen Desktop to load the result. Enable
+  the toolkit in **Plugins** if you previously disabled it. If the bundled
+  CLI is unavailable, you can import the staged tarball from **Plugins**.
+  For a CLI-managed profile, pass `--dsh-profile <name>` to use its native
+  installer.
+- **ChatGPT Web** stages a separate ZIP for the private account plugin.
+  Its manifest keeps the existing `cthu-ai-toolkit-chatgpt` ID so updates can
+  target the existing account plugin. Read its current release ID before each
+  update. Apply the ZIP with Plugin Creator and use that release ID as the update guard.
+  For an update, `--json` can report `chatgptUpdate.deletePaths` from the previous
+  managed ZIP when its SHA-256 matches the publication receipt. Match the
+  reported plugin ID and previous release ID against the current Toolkit release
+  and verify the listed paths are present in its file inventory. Pass only the
+  verified paths to Plugin Creator as `delete_paths`, with that current release
+  ID as `expected_release_id`. If the receipt or ZIP is unavailable, recover
+  the previously published Toolkit source inventory before deciding which paths
+  to remove. Verify the removed paths and retained skills after the update.
+  Record `accountPluginId`, `releaseId`, and `url` from the publication, plus
+  `version` and `archiveSha256` from the CLI result, in
+  `~/.cthutool/ai-toolkit/chatgpt-publication.json` for `status` to correlate the
+  private release with the staged archive.
+
+To verify a distribution, start a fresh session in the target host and invoke
+one of the skills in the new package.
+
+### Anki in the Toolkit
+
+The `anki` skill prefers the local AnkiConnect v1 collection at
+`http://127.0.0.1:8765/api/v1`, configurable with
+`mcp.anki.local.url`. The remote MCP defaults to
+`https://anki.shadowsnexus.com/mcp`; override it with
+`mcp.anki.remote.url` in `~/.cthutool/config.json`.
+
+```text
+chc config set mcp.anki.remote.url <Anki-MCP-HTTPS-URL>
+chc ai-toolkit distribute --dry-run
+chc ai-toolkit distribute
 ```
 
-A filtered unconfigured vault appears as one entry with `configured: false` and
-setup guidance. Exit code 0 means inspection completed; inspect `healthy` or
-`summary.needsAttention` to determine local health. Status never repairs links,
-writes configuration, or contacts Obsidian. It does not measure remote sync
-completion.
+Both connections are distributed using their default or saved addresses.
+ChatGPT Desktop and Antigravity put the remote address in local plugin
+configuration. Hermes, Claude Desktop 3P, and DeepSeek Harness use a bundled
+stdio adapter that reads the current user's saved address at runtime, so
+`node` must be on the host's PATH. When remote OAuth is required, the adapter
+uses `mcp-remote` through npm for browser-based authorization; the other two
+hosts use native OAuth. All five expose the same allowlist.
+Invoke the Toolkit's `anki` skill in the target host to work with its bundled
+connection. ChatGPT Web has no Anki content in this release.
 
-Setup does not move, merge, or remove a real `.agents/` directory, even an empty
-one. The same protection applies to an occupied `.claude/skills` path. The
-`.claude` parent must be absent or a real directory, not a link or file. Relocate
-conflicting paths manually, then rerun setup. Existing vaults configured by older
-versions need setup once more to add missing Claude skills links and the local
-Codex config. Link
-repair previews the existing and expected target and changes only the link after
-confirmation, preserving the old target.
+The skill checks AnkiWeb sync status before each operation and waits for any
+required normal sync. After a confirmed change it immediately synchronizes
+again. A failed post-write sync is reported with the affected note or card
+IDs. A retry resumes synchronization for those IDs. A known full sync pauses
+for a decision about which collection to keep.
 
-The local configuration now uses version 3 with vault/source entries. Current
-version-2 link configurations remain readable without rewriting them; the next
-successful setup saves version 3. Git-era version-1 configuration is unsupported:
-back up and move the reported local configuration file aside, then rerun setup
-for each vault. Source content is never migrated by this operation. The removed
-`--profile` selector reports guidance to use `--vault` instead. Update JSON
-consumers to read `result.vaults` and `issues` rather than the old single result.
+### English coach
+
+`ai-toolkit/hooks/language-coach/distribution.yaml` selects the hosts and
+their feedback format. ChatGPT Desktop, Antigravity Desktop, and DeepSeek
+Harness include the same local `language-feedback` MCP and card. They fall
+back to Markdown if the card tool is unavailable. Hermes uses Markdown.
+The coach checks the latest user-authored English prose before the requested
+task. Chinese prompts, commands, and code-only prompts skip coaching.
+
+Run `chc ai-toolkit distribute --dry-run` to see each package's hooks. Use
+`chc ai-toolkit distribute --target <target>` to upgrade one coaching host.
+Open a fresh session after installation. In ChatGPT Desktop or the Codex CLI,
+review and trust the Toolkit hook using the host's hook controls. Check
+Antigravity's **Settings → Customizations → Hooks** if its hook is disabled.
+
+For Hermes, distribution registers a `pre_llm_call` shell hook that runs from
+the installed Toolkit. Run `hermes hooks list` to inspect the registration.
+A foreground `hermes chat` can prompt for consent for that command. For a
+gateway profile, grant consent to the specific command in the intended profile
+and start a fresh session. [Hermes shell-hook consent](https://hermes-agent.nousresearch.com/docs/user-guide/features/hooks#consent-model)
+
+For DeepSeek Harness Desktop, close the app before running
+`chc ai-toolkit distribute --target deepseek-harness`, then reopen it and
+start a fresh session. The Toolkit package brings its generic MCP Apps
+renderer and retains the existing Anki binding. If the previous
+`@dsh-local/coach-card` is installed, disable it in the profile for the
+acceptance session so that only one coach runs. Verify that English produces
+one card and a normal answer and that Chinese and code-only prompts stay
+quiet. Keep the old package and its saved feedback in
+`$DSH_HOME/english-coach/sessions.json` until acceptance is complete.
+Re-enable it and restore the previous Toolkit release for rollback.
+
+To pause coaching, disable the Toolkit hook
+through the host controls or remove its `pre_llm_call` entry in Hermes.
+Redistributing a previous Toolkit release restores its package. When rolling
+back to an installer that predates Hermes hook registration, also remove the
+Toolkit hook entry in the Hermes profile.
+
+### Obsidian MCP
+
+To install the repository's Obsidian Enhancer plugin into a Vault:
+
+```powershell
+chc config set obsidian.vaultPath "D:\Vault"
+chc obsidian install
+chc obsidian status
+```
+
+The installer preserves `data.json`. Enable the plugin in Obsidian's Community
+plugins settings after installation. Repeating the install updates the plugin.
+
+Enable the HTTP server in Local REST API with MCP. CHC defaults to
+`http://127.0.0.1:27123/mcp/`.
+
+```shell
+chc config set mcp.obsidian.local.apiKey
+chc ai-toolkit distribute
+```
+
+Authentication is scoped to the MCP URL. Distribution injects the endpoint
+and bearer authentication into local Toolkit plugins so each host connects
+directly to Obsidian. See the [Cthu AI Toolkit setup guide](../../ai-toolkit/README.md)
+for connection settings and the Vault's `state/` directory.
+
+The optional remote MCP endpoint defaults to
+`https://obsidian-mcp.shadowsnexus.com/mcp/`. Run
+`chc config set mcp.obsidian.remote.apiKey` to enable it, or set
+`mcp.obsidian.remote.url` to override the HTTPS address. Run
+`chc ai-toolkit distribute` to install the configured connections. Use
+`chc doctor` to check authentication and connectivity.
 
 ## Local Development
 
@@ -485,7 +574,7 @@ pnpm --filter @cthutool/cli dev
 Then run commands through the global executable:
 
 ```bash
-chc codex skills
+chc ai-toolkit status
 ```
 
 The `dev` script watches the TypeScript source and rebuilds
@@ -539,4 +628,4 @@ pnpm --filter @cthutool/cli typecheck
 
 ### Dotfiles
 
-`chc dotfiles init` binds a machine to an already published host. `env setup/doctor` manages software environment; `config add/diff/apply` reviews and applies home files; `notion auth/diff/pull/validate` manages direct API access and local plan snapshots. Setup, home apply and `mise install` are separate explicit steps. See [the dotfiles guide](../../docs/dotfiles/README.md) for standalone SSH bootstrap, existing-source migration, Token caching and first Notion alignment.
+`chc dotfiles init` binds a machine to an already published host. `env setup/doctor` manages the software environment. `config add/diff/apply` reviews and applies home files. `notion auth/diff/pull` reads `NOTION_TOKEN` from the environment for direct API access, and `notion validate` checks the local snapshot offline. Setup, home apply and `mise install` are separate explicit steps. See [the dotfiles guide](../../docs/dotfiles/README.md) for standalone SSH bootstrap, existing-source migration and first Notion alignment.

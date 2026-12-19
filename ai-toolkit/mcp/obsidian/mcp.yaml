@@ -1,0 +1,4 @@
+transport: streamable-http
+urlConfigKey: mcp.obsidian.local.url
+auth: bearer
+apiKeyConfigKey: mcp.obsidian.local.apiKey

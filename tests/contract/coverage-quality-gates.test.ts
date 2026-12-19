@@ -22,15 +22,6 @@ const thresholdGatedPackages = {
       lines: 75,
     },
   },
-  "@cthutool/agent-protocol": {
-    configPath: "packages/agent-protocol/vitest.config.ts",
-    thresholds: {
-      statements: 90,
-      branches: 90,
-      functions: 85,
-      lines: 90,
-    },
-  },
   "@cthutool/obsidian-enhancer": {
     configPath: "packages/obsidian-enhancer/vitest.config.ts",
     thresholds: {
@@ -38,15 +29,6 @@ const thresholdGatedPackages = {
       branches: 65,
       functions: 85,
       lines: 75,
-    },
-  },
-  "@cthutool/browser-client": {
-    configPath: "packages/browser-client/vitest.config.ts",
-    thresholds: {
-      statements: 70,
-      branches: 65,
-      functions: 85,
-      lines: 70,
     },
   },
 } as const;
@@ -152,14 +134,6 @@ describe("coverage quality gate policy", () => {
     expect(cliPackageJson).toContain("filter-coverage-lcov.mjs");
     expect(filterScript).toContain("SF:src/");
     expect(filterScript).not.toContain("cthutool-script-");
-  });
-
-  it("documents the browser client baseline and threshold decision", () => {
-    const policy = readText("docs/coverage-quality-gates.md");
-
-    expect(policy).toContain("@cthutool/browser-client");
-    expect(policy).toContain("request and response handling tests");
-    expect(policy).toContain("| `@cthutool/browser-client` | 74.49 | 67.39 | 88.09 | 74.49 | 70 | 65 | 85 | 70 |");
   });
 
   it("documents web and docs baselines while keeping them visibility-only", () => {

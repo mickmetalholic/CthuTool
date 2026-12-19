@@ -1,0 +1,7 @@
+interface:
+  display_name: "Japanese Learning Coach · General"
+  short_description: "围绕内容（话题、词汇项、普通材料）做说与写的训练并沉淀知识"
+  default_prompt: "使用 $coach-japanese，根据当前进度继续日语学习。"
+
+policy:
+  allow_implicit_invocation: false

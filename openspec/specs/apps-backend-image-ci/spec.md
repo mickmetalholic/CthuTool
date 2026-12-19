@@ -42,7 +42,7 @@ The backend image workflow SHALL publish backend container images for qualifying
 Backend Docker builds SHALL use the repository-pinned package manager version.
 
 #### Scenario: Dockerfile pins pnpm version
-- **WHEN** the backend Dockerfile prepares pnpm with Corepack
+- **WHEN** the backend Dockerfile installs pnpm
 - **THEN** it uses the exact pnpm version declared by the repository package manager configuration
 - **AND** Docker image dependency installation remains compatible with the frozen pnpm lockfile
 

@@ -4,11 +4,11 @@
 Define PowerShell and zsh shell completion behavior for the `chc` CLI.
 ## Requirements
 ### Requirement: Completion command group
-The CLI SHALL expose `completion` as a real command group whose public child commands generate shell adapters or manage persistent completion setup.
+The CLI SHALL expose only the current platform's completion key through configuration get and set: `completion.powershell` on Windows and `completion.zsh` on other platforms. The existing `completion` command groups SHALL remain true compatibility routes for explicit script generation and profile management.
 
 #### Scenario: Bare completion group help
-- **WHEN** a user runs `chc completion` or `chc completion --help`
-- **THEN** stdout presents public operations for `powershell`, `zsh`, `enable`, `disable`, and `status`
+- **WHEN** a user runs `chc config completion` or `chc config completion --help`
+- **THEN** stdout presents the compatible operations for `powershell`, `zsh`, `enable`, `disable`, and `status`
 - **AND** the bare command exits successfully without modifying a shell profile
 
 #### Scenario: PowerShell completion script
@@ -24,12 +24,12 @@ The CLI SHALL expose `completion` as a real command group whose public child com
 - **AND** the script calls `chc __complete` to retrieve candidates
 
 #### Scenario: Unsupported shell
-- **WHEN** a user runs `chc completion fish`
+- **WHEN** a user runs `chc config completion fish`
 - **THEN** the command fails with a clear unsupported shell error
 - **AND** it exits non-zero
 
 #### Scenario: Completion lifecycle child dispatch
-- **WHEN** a user runs `chc completion enable <shell>`, `chc completion disable <shell>`, or `chc completion status <shell>`
+- **WHEN** a user runs `chc config completion enable <shell>`, `chc config completion disable <shell>`, or `chc config completion status <shell>`
 - **THEN** Citty dispatches through the corresponding registered child command
 - **AND** the child command validates the shell without parent-level `rawArgs` action parsing
 
@@ -57,38 +57,28 @@ Completion SHALL derive public static command, nested operation, and flag candid
 
 #### Scenario: Root command candidates
 - **WHEN** a shell adapter requests completion for the root command position
-- **THEN** candidates include `codex`, `scripts`, `update`, and `completion`
+- **THEN** candidates include `ai-toolkit`, `config`, `doctor`, `dotfiles`, `scripts`, and `update`
 
-#### Scenario: Codex subcommand candidates
-- **WHEN** a shell adapter requests completion after `chc codex`
-- **THEN** candidates include exactly `skills` and `install`
-- **AND** candidates do not include `status`, `export`, or `apply`
+#### Scenario: Configuration command candidates
+- **WHEN** a shell adapter requests completion after `chc config`
+- **THEN** candidates include `list`, `get`, `set`, and `unset`
+- **AND** hidden source and completion groups are excluded
 
-#### Scenario: Completion command candidates
-- **WHEN** a shell adapter requests completion after `chc completion`
-- **THEN** candidates include `powershell`, `zsh`, `enable`, `disable`, and `status`
-- **AND** those candidates derive from the registered public completion child commands rather than an independently maintained action list
-
-#### Scenario: Managed completion shell candidates
-- **WHEN** a shell adapter requests completion after `chc completion enable`
-- **THEN** candidates include `powershell` and `zsh`
-- **AND** candidates derive from the same supported-shell definition used for command validation
+#### Scenario: Managed completion key and value candidates
+- **WHEN** a shell adapter requests key completion after `chc config set`
+- **THEN** candidates include only `completion.powershell` on Windows or `completion.zsh` on other platforms
+- **AND** after the applicable key the candidates include `true` and `false`
 
 #### Scenario: Shared flag candidates
 - **WHEN** a shell adapter requests flag completion for a command that accepts the shared CLI contract flags
 - **THEN** candidates include `--json`, `--no-interactive`, and `--quiet`
 
-#### Scenario: Skills flag candidates
-- **WHEN** a shell adapter requests flag completion for `chc codex skills --`
-- **THEN** candidates include the supported repository-root and read-only output flags
-- **AND** completion does not invent mutation actions that are available only through the interactive selector
-
-#### Scenario: Install flag candidates
-- **WHEN** a shell adapter requests flag completion for `chc codex install --`
-- **THEN** candidates include command-specific flags such as `--repo-root`, `--codex-home`, and `--plugins-root`
+#### Scenario: Toolkit flag candidates
+- **WHEN** a shell adapter requests flag completion for `chc ai-toolkit distribute --`
+- **THEN** candidates include `--target` and `--dry-run`
 
 #### Scenario: Already used flags are not repeated
-- **WHEN** a shell adapter requests flag completion after `chc codex skills --json --`
+- **WHEN** a shell adapter requests flag completion after `chc ai-toolkit distribute --json --`
 - **THEN** `--json` is not returned again
 
 ### Requirement: Bundled script id candidates
@@ -126,95 +116,94 @@ The CLI README SHALL document shell completion setup for PowerShell and zsh.
 ### Requirement: PowerShell word boundary preservation
 The PowerShell completion adapter SHALL preserve command-position boundaries when completing command candidates.
 
-#### Scenario: Partial root command advances to next word
-- **WHEN** PowerShell completion is requested for `chc code`
-- **THEN** the candidate for `codex` completes the active word as `codex ` with a trailing space
-- **AND** a subsequent completion request is positioned after `codex` rather than replacing `codex`
+#### Scenario: Partial configuration command advances to next word
+- **WHEN** PowerShell completion is requested for `chc config se`
+- **THEN** the candidate for `set` completes the active word as `set ` with a trailing space
+- **AND** a subsequent completion request is positioned after `set`
 
-#### Scenario: Completed parent command does not get replaced by child command
-- **WHEN** PowerShell completion is requested for `chc codex`
-- **THEN** the candidate for `codex` completes the active word as `codex ` with a trailing space
-- **AND** it does not replace `codex` with `skills` or `install`
-
-#### Scenario: Nested subcommands are offered after parent command boundary
-- **WHEN** PowerShell completion is requested for `chc codex `
-- **THEN** candidates include `skills` and `install`
-- **AND** those candidates are inserted after `codex` rather than replacing `codex`
+#### Scenario: Nested configuration keys and values are offered
+- **WHEN** PowerShell completion is requested for `chc config set `
+- **THEN** registered keys are offered
+- **AND** after a managed completion key the Boolean values are offered
 
 ### Requirement: PowerShell empty current-word transport
 The PowerShell completion adapter SHALL reliably communicate an empty current word to `chc __complete` even when the global `chc` command is reached through a Windows command shim.
 
 #### Scenario: Empty current word survives command shim invocation
-- **WHEN** PowerShell completion is requested after a trailing space such as `chc codex `
+- **WHEN** PowerShell completion is requested after a trailing space such as `chc config set `
 - **THEN** the adapter passes an internal empty-word marker to `chc __complete`
 - **AND** `chc __complete` interprets that marker as an empty current word before computing candidates
 
 #### Scenario: Direct current-word completion remains distinct
-- **WHEN** `chc __complete codex` is invoked without an empty current-word marker
-- **THEN** completion treats `codex` as the current word prefix
-- **AND** it does not return child commands for `codex`
+- **WHEN** `chc __complete config set` is invoked without an empty current-word marker
+- **THEN** completion treats `set` as the current word prefix
+- **AND** it does not return configuration keys until the next word
 
 ### Requirement: PowerShell profile lifecycle commands
 The CLI SHALL provide explicit commands for managing persistent PowerShell completion setup.
 
 #### Scenario: Persistent PowerShell completion is enabled
-- **WHEN** a user runs `chc completion enable powershell`
+- **WHEN** a user runs `chc config set completion.powershell true` on Windows
 - **THEN** the CLI writes a managed completion block to the current user's PowerShell profile
 - **AND** the managed block loads completion with `chc completion powershell | Out-String | Invoke-Expression`
 - **AND** stdout reports that completion was enabled and includes the profile path
 
 #### Scenario: Enable is idempotent
-- **WHEN** a user runs `chc completion enable powershell` and the managed completion block is already present
+- **WHEN** a user runs `chc config set completion.powershell true` on Windows and the managed completion block is already present
 - **THEN** the CLI does not duplicate the managed block
 - **AND** stdout reports that completion was already enabled or refreshed
 
 #### Scenario: Persistent PowerShell completion is disabled
-- **WHEN** a user runs `chc completion disable powershell`
+- **WHEN** a user runs `chc config set completion.powershell false` on Windows
 - **THEN** the CLI removes the managed completion block from the current user's PowerShell profile
 - **AND** stdout reports that completion was disabled and includes the profile path
 
 #### Scenario: Disable preserves user-authored profile content
 - **WHEN** a PowerShell profile contains content outside the managed completion block
-- **AND** a user runs `chc completion disable powershell`
+- **AND** a user runs `chc config set completion.powershell false` on Windows
 - **THEN** the CLI leaves content outside the managed completion block unchanged
 
 #### Scenario: PowerShell completion status is reported
-- **WHEN** a user runs `chc completion status powershell`
+- **WHEN** a user runs `chc config get completion.powershell` on Windows
 - **THEN** the CLI reports whether the managed completion block is installed
 - **AND** stdout includes the profile path checked
 
 ### Requirement: Completion profile management candidates
-The internal completion protocol SHALL expose candidates for completion profile lifecycle commands.
+The internal completion protocol SHALL expose the registered completion keys and Boolean values.
 
-#### Scenario: Completion lifecycle commands are suggested
-- **WHEN** a shell adapter requests completion after `chc completion `
-- **THEN** candidates include `enable`, `disable`, `status`, `powershell`, and `zsh`
+#### Scenario: Completion settings are suggested
+- **WHEN** a shell adapter requests completion after `chc config set completion.`
+- **THEN** candidates include only the current platform's completion key
 
-#### Scenario: Managed shell candidates are suggested
-- **WHEN** a shell adapter requests completion after `chc completion enable `
-- **THEN** candidates include `powershell` and `zsh`
+#### Scenario: Managed shell values are suggested
+- **WHEN** a shell adapter requests completion after `chc config set` and the current platform's completion key
+- **THEN** candidates include `true` and `false`
+
+#### Scenario: A configuration key for another platform is rejected
+- **WHEN** a user gets or sets `completion.zsh` on Windows, or `completion.powershell` on another platform
+- **THEN** the CLI identifies the applicable key and leaves both shell profiles unchanged
 
 ### Requirement: zsh profile lifecycle commands
 The CLI SHALL provide explicit commands for managing persistent zsh completion setup.
 
 #### Scenario: Persistent zsh completion is enabled
-- **WHEN** a user runs `chc completion enable zsh`
+- **WHEN** a user runs `chc config set completion.zsh true` on a non-Windows platform
 - **THEN** the CLI writes a managed completion block to the user's zsh profile
 - **AND** the managed block initializes the zsh completion system when needed
 - **AND** the managed block loads completion with `source <(chc completion zsh)`
 - **AND** stdout reports that completion was enabled and includes the profile path
 
 #### Scenario: zsh enable is idempotent
-- **WHEN** a user runs `chc completion enable zsh` and the managed completion block is already present
+- **WHEN** a user runs `chc config set completion.zsh true` on a non-Windows platform and the managed completion block is already present
 - **THEN** the CLI refreshes the block without duplicating it
 
 #### Scenario: Persistent zsh completion is disabled
-- **WHEN** a user runs `chc completion disable zsh`
+- **WHEN** a user runs `chc config set completion.zsh false` on a non-Windows platform
 - **THEN** the CLI removes the managed completion block from the user's zsh profile
 - **AND** it preserves user-authored profile content outside the managed block
 
 #### Scenario: zsh completion status is reported
-- **WHEN** a user runs `chc completion status zsh`
+- **WHEN** a user runs `chc config get completion.zsh` on a non-Windows platform
 - **THEN** the CLI reports whether the managed completion block is installed
 - **AND** stdout includes the profile path checked
 
@@ -224,7 +213,7 @@ The CLI SHALL provide explicit commands for managing persistent zsh completion s
 - **THEN** the CLI replaces the standalone line with one managed completion block
 
 #### Scenario: Unsupported managed shell is rejected clearly
-- **WHEN** a user runs `chc completion enable fish`
+- **WHEN** a user runs `chc config completion enable fish`
 - **THEN** the CLI exits with a non-zero status
 - **AND** stderr explains that the managed completion shell is unsupported
 
@@ -239,3 +228,14 @@ The zsh completion adapter SHALL expand the candidates returned by `chc __comple
 #### Scenario: Generated parameter expressions remain executable
 - **WHEN** a user runs `chc completion zsh`
 - **THEN** the emitted zsh parameter expressions are not prefixed with escape characters that make them literal text
+
+### Requirement: Compatibility across CLI source versions
+
+The CLI SHALL expose `chc config get/set completion.<shell>` as the public configuration interface and retain `chc completion` and `chc config completion` as compatibility aliases. Persistent profile
+loaders SHALL keep the existing `chc completion <shell>` spelling so the same
+profile can load adapters after switching to an older CLI checkout.
+
+#### Scenario: Loading completion across source versions
+- **WHEN** an existing profile invokes `chc completion powershell` or `chc completion zsh`
+- **THEN** the CLI continues to print the corresponding adapter
+- **AND** public help and shell completion expose the configuration keys under `chc config get/set`

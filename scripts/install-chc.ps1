@@ -102,9 +102,9 @@
   }
 
   $nodeVersion = Get-NativeOutput -Name "node" -Arguments @("-p", "process.versions.node")
-  $nodeMajor = 0
-  if (-not [int]::TryParse(($nodeVersion -split "\.")[0], [ref] $nodeMajor) -or $nodeMajor -ne 24) {
-    throw "Node 24 is required; found v$nodeVersion"
+  $parsedNodeVersion = $null
+  if (-not [version]::TryParse($nodeVersion, [ref] $parsedNodeVersion) -or $parsedNodeVersion.Major -ne 26 -or $parsedNodeVersion.Minor -lt 4) {
+    throw "Node 26.4 or later in the 26.x release line is required; found v$nodeVersion"
   }
 
   if ($installMode -notin @("auto", "local", "remote")) {
@@ -321,7 +321,7 @@
       throw "Installed package is missing its CLI entry: $entry"
     }
     New-Item -ItemType Directory -Path $bin -Force | Out-Null
-    $content = "@echo off`r`nrem CthuTool managed launcher`r`nsetlocal`r`nset `"npm_config_prefix=$prefix`"`r`ncall node -e `"process.exit(process.versions.node.split('.')[0]==='24'?0:1)`" >nul 2>nul`r`nif errorlevel 1 set `"PATH=$nodeBin;%PATH%`"`r`ncall node `"$entry`" %*`r`nexit /b %ERRORLEVEL%`r`n"
+    $content = "@echo off`r`nrem CthuTool managed launcher`r`nsetlocal`r`nset `"npm_config_prefix=$prefix`"`r`ncall node -e `"const [major, minor] = process.versions.node.split('.').map(Number); process.exit(major === 26 && minor >= 4 ? 0 : 1)`" >nul 2>nul`r`nif errorlevel 1 set `"PATH=$nodeBin;%PATH%`"`r`ncall node `"$entry`" %*`r`nexit /b %ERRORLEVEL%`r`n"
     $temporaryLauncher = "$launcher.tmp"
     try {
       [IO.File]::WriteAllText($temporaryLauncher, $content, [Text.Encoding]::Default)

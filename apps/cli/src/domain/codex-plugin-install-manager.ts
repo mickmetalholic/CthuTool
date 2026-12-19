@@ -50,7 +50,7 @@ export async function installRepositoryCodexPlugins(
 
 /**
  * Resolve the repository plugins that are enabled by the same rules used by
- * `chc codex install`. Other agent adapters use this list so they consume the
+ * the Toolkit installer. Other agent adapters use this list so they consume the
  * same repository-owned skill and MCP sources without installing Codex
  * plugins themselves.
  */

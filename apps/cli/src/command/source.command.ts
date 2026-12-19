@@ -12,6 +12,7 @@ import {
   getCliSourceSelectorCandidates,
   switchCliSource,
 } from '../domain/cli-source-manager';
+import type { CliContext } from '../runtime/cli-context';
 import { cliContractArgs } from '../runtime/cli-context';
 import {
   type CliError,
@@ -22,6 +23,7 @@ import {
   type ObservedCliCommandScope,
   runObservedCliCommand,
 } from '../runtime/command-diagnostics';
+import { configPromptInput } from '../runtime/config-prompt-input';
 import {
   processOutput,
   writeCommandError,
@@ -37,7 +39,7 @@ import {
   registerPositionalCandidates,
 } from './command-discovery';
 import {
-  sourceStatusCommand,
+  createStatusCommand,
   sourceUpdateCommand,
 } from './self-update.command';
 import {
@@ -46,6 +48,7 @@ import {
   sourceChoiceLabel,
   sourcePresentationDescription,
 } from './source-presentation';
+import { renderSourceStatus } from './source-status-output';
 
 export type SourceCommandInteraction = {
   readonly chooseSource: (
@@ -71,6 +74,8 @@ const defaultInteraction: SourceCommandInteraction = {
   async chooseSource(candidates, home) {
     const answer = await select<string>({
       message: 'Choose the source for global chc',
+      input: configPromptInput(),
+      initialValue: candidates.find((candidate) => candidate.active)?.id,
       options: candidates.map((candidate) => ({
         value: candidate.id,
         label: sourceChoiceLabel(candidate, home),
@@ -87,6 +92,17 @@ const defaultDeps: SourceCommandDeps = {
   discoverSources: discoverCliSources,
   switchSource: switchCliSource,
 };
+
+export async function chooseCliSource(deps: SourceCommandDeps = defaultDeps) {
+  const inventory = await deps.discoverSources(deps.manager);
+  const home = deps.manager.home();
+  const candidates = actionableCliSourceCandidates(inventory.candidates, home);
+  if (!candidates.length)
+    throw new Error(
+      'No usable CLI source is available. Rebuild a checkout or provide its path.',
+    );
+  return deps.interaction.chooseSource(candidates, home);
+}
 
 const useArgs = {
   ...cliContractArgs,
@@ -122,6 +138,23 @@ function writeSourceCandidate(
   processOutput.stdout.write(`  ${presentation.displayPath}\n`);
   if (presentation.hint) {
     processOutput.stdout.write(`  ${pc.yellow(presentation.hint)}\n`);
+  }
+}
+
+function writeSourceInventory(
+  context: CliContext,
+  inventory: CliSourceInventory,
+  home: string,
+): void {
+  if (context.quiet) return;
+  writeHumanStatus(context, processOutput, pc.cyan('CthuTool sources'));
+  processOutput.stdout.write('\n');
+  for (const candidate of inventory.candidates) {
+    writeSourceCandidate(candidate, home);
+    processOutput.stdout.write('\n');
+  }
+  for (const warning of inventory.warnings) {
+    writeWarning(processOutput, pc.yellow(warning));
   }
 }
 
@@ -169,22 +202,12 @@ function createSourceListCommand(deps: SourceCommandDeps) {
                 candidates: inventory.candidates,
                 warnings: inventory.warnings,
               });
-            } else if (!scope.context.quiet) {
-              writeHumanStatus(
+            } else {
+              writeSourceInventory(
                 scope.context,
-                processOutput,
-                pc.cyan('CthuTool sources'),
+                inventory,
+                deps.manager.home(),
               );
-              processOutput.stdout.write('\n');
-              for (const candidate of inventory.candidates) {
-                writeSourceCandidate(candidate, deps.manager.home());
-                processOutput.stdout.write('\n');
-              }
-            }
-            if (!scope.context.quiet) {
-              for (const warning of inventory.warnings) {
-                writeWarning(processOutput, pc.yellow(warning));
-              }
             }
             process.exitCode = 0;
           } catch (error) {
@@ -228,7 +251,7 @@ function createSourceUseCommand(deps: SourceCommandDeps) {
               scope,
               createCliError(
                 'invalid_option',
-                'Unknown option: --bootstrap. Select remote directly; use `chc source update` to update an existing managed checkout.',
+                'Unknown option: --bootstrap. Select remote directly; use `chc update` to update an existing managed checkout.',
               ),
               { phase: 'validation' },
             );
@@ -241,21 +264,14 @@ function createSourceUseCommand(deps: SourceCommandDeps) {
                 scope,
                 createCliError(
                   'missing_required_argument',
-                  'source selector is required in non-interactive mode (use: chc source use <selector>)',
+                  'source selector is required in non-interactive mode (use: chc config set chc.source <selector>)',
                 ),
                 { phase: 'selection' },
               );
               return;
             }
             try {
-              const inventory = await deps.discoverSources(deps.manager);
-              selector = await deps.interaction.chooseSource(
-                actionableCliSourceCandidates(
-                  inventory.candidates,
-                  deps.manager.home(),
-                ),
-                deps.manager.home(),
-              );
+              selector = await chooseCliSource(deps);
             } catch (error) {
               failSourceCommand(scope, error, { phase: 'discovery' });
               return;
@@ -328,16 +344,30 @@ export function createSourceCommand(
   overrides: Partial<SourceCommandDeps> = {},
 ) {
   const deps = { ...defaultDeps, ...overrides };
+  const statusCommand = createStatusCommand({
+    diagnostic: { command: 'source', subcommand: 'status' },
+    jsonCommand: 'source status',
+    inventory: {
+      load: () => deps.discoverSources(deps.manager),
+      render: (context, status, inventory, explicit) =>
+        renderSourceStatus(context, status, inventory, explicit, {
+          output: processOutput,
+          home: deps.manager.home,
+          isOutputTty: () => process.stdout.isTTY === true,
+          isColorSupported: () => pc.isColorSupported,
+        }),
+    },
+  });
   const registrations: readonly CliCommandRegistration[] = [
     {
       name: 'list',
       command: createSourceListCommand(deps),
-      visibility: 'public',
+      visibility: 'compat',
       bareBehavior: 'run',
     },
     {
       name: 'status',
-      command: sourceStatusCommand,
+      command: statusCommand,
       visibility: 'public',
       bareBehavior: 'run',
     },
@@ -359,7 +389,7 @@ export function createSourceCommand(
       meta: {
         name: 'source',
         description:
-          'Discover, inspect, switch, and update the source used by global chc.',
+          'Inspect, switch, and update the source used by global chc.',
       },
       subCommands: buildRegisteredSubCommands(registrations),
     }),

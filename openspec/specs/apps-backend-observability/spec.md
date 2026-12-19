@@ -9,14 +9,14 @@ The backend SHALL assign or preserve a request context for HTTP entry points tha
 
 #### Scenario: Request id is generated
 - **WHEN** an HTTP request enters the backend without an existing request identifier
-- **THEN** the backend creates one request identifier and makes it available to downstream logs, errors, diagnostics, and command dispatches for that request
+- **THEN** the backend creates one request identifier and makes it available to downstream logs, errors, and diagnostics for that request
 
 #### Scenario: Request id is preserved
 - **WHEN** an HTTP request includes a supported request identifier header
 - **THEN** the backend preserves that identifier as the request context identifier unless validation rejects it as malformed
 
 ### Requirement: Structured backend events
-The backend SHALL emit structured observability events for request lifecycle, exceptions, browser content tasks, diagnostics persistence, agent command dispatch, readiness checks, and accepted client diagnostic events as JSON records suitable for stdout/stderr consumption by local tooling or an externally selected log collector.
+The backend SHALL emit structured observability events for request lifecycle, exceptions, readiness checks, and accepted client diagnostic events as JSON records suitable for stdout/stderr consumption by local tooling or an externally selected log collector.
 
 #### Scenario: Client event is logged safely
 - **WHEN** the backend accepts a client observability event
@@ -25,15 +25,7 @@ The backend SHALL emit structured observability events for request lifecycle, ex
 - **AND** the record does not include raw HTML, screenshots, cookies, storage-state values, tokens, form values, or browser profile directories
 
 ### Requirement: Backend metrics and traces
-The backend SHALL define stable metric and trace names for request latency, browser task queue behavior, command dispatch outcomes, blocked detections, and readiness status, and SHALL export OpenTelemetry traces when an OTLP endpoint is configured.
-
-#### Scenario: Browser task metrics are recorded
-- **WHEN** a browser content task is queued, started, completed, timed out, or failed
-- **THEN** backend observability records queue length, active count, duration, outcome, and detection kind when available using bounded label values
-
-#### Scenario: Agent command metrics are recorded
-- **WHEN** the backend dispatches a command to a desktop agent
-- **THEN** backend observability records command type, timeout, completion, failure, and selected agent status without exposing raw WebSocket payloads
+The backend SHALL define stable metric and trace names for request latency and readiness status, and SHALL export OpenTelemetry traces when an OTLP endpoint is configured.
 
 #### Scenario: Backend traces are exported
 - **WHEN** the backend starts with OTLP trace export configured
@@ -47,22 +39,18 @@ The backend SHALL define stable metric and trace names for request latency, brow
 - **AND** existing request logs, metrics, and health endpoints continue to work
 
 ### Requirement: Backend readiness semantics
-The backend SHALL distinguish liveness from readiness, report dependency readiness for browser agent availability, diagnostics storage, and configured runtime dependencies, and expose readiness status through both the readiness response and structured observability events.
+The backend SHALL distinguish liveness from readiness, provide a readiness result with a checks object, and expose readiness status through both the readiness response and structured observability events.
 
 #### Scenario: Liveness remains process scoped
 - **WHEN** the liveness endpoint is checked
-- **THEN** the backend reports process availability without requiring a desktop browser agent to be online
+- **THEN** the backend reports process availability independently of readiness
 
-#### Scenario: Readiness includes dependencies
+#### Scenario: Service readiness is reported
 - **WHEN** the readiness endpoint is checked
-- **THEN** the backend reports dependency status for browser agent availability and diagnostics storage separately from process liveness
-
-#### Scenario: Degraded readiness is observable
-- **WHEN** the readiness endpoint reports a degraded dependency
-- **THEN** backend observability records which dependency is degraded using bounded status labels and a warning level
+- **THEN** the backend reports readiness and an empty checks object while there are no registered dependencies
 
 ### Requirement: Backend Prometheus metric families
-The backend SHALL record stable Prometheus metric families for HTTP request lifecycle, readiness dependency state, browser task runner pressure, browser task duration, and agent command dispatch outcomes.
+The backend SHALL record stable Prometheus metric families for HTTP requests and service readiness.
 
 #### Scenario: HTTP request metrics are recorded
 - **WHEN** an HTTP request completes
@@ -70,19 +58,11 @@ The backend SHALL record stable Prometheus metric families for HTTP request life
 - **AND** the metrics do not include request identifiers, trace identifiers, raw URLs, query strings, or user-provided values as labels
 
 #### Scenario: Readiness metrics are recorded
-- **WHEN** the backend readiness endpoint evaluates dependencies
-- **THEN** the backend records readiness state metrics for browser agent availability and diagnostics storage using bounded dependency and status labels
-
-#### Scenario: Browser task metrics are recorded
-- **WHEN** a browser task is queued, started, completed, timed out, or failed
-- **THEN** the backend records queue length, active count, task duration, and task outcome metrics using bounded labels
-
-#### Scenario: Agent command metrics are recorded
-- **WHEN** the backend dispatches a command to a desktop agent and receives success, error, timeout, or unavailable outcome
-- **THEN** the backend records command count and duration metrics using bounded command type and outcome labels
+- **WHEN** the backend reports readiness
+- **THEN** the backend records a readiness gauge with a bounded status label
 
 #### Scenario: Metric labels exclude sensitive artifacts
-- **WHEN** backend metrics are exposed for browser task, agent command, readiness, or HTTP request activity
+- **WHEN** backend metrics are exposed for readiness or HTTP request activity
 - **THEN** metric labels do not include raw HTML, screenshots, cookies, storage-state values, tokens, browser profile directories, request IDs, trace IDs, command IDs, raw URLs, subject IDs, or free-form error messages
 
 ### Requirement: Backend Prometheus metrics endpoint
@@ -96,7 +76,7 @@ The backend SHALL expose a Prometheus-compatible `/metrics` endpoint through the
 - **AND** metrics use stable names and bounded label values
 
 #### Scenario: Metrics endpoint avoids sensitive data
-- **WHEN** backend metrics include request, browser task, command dispatch, or readiness dimensions
+- **WHEN** backend metrics include request or readiness dimensions
 - **THEN** metric labels do not include raw URLs, request identifiers, trace identifiers, command identifiers, tokens, cookies, screenshots, browser profile paths, or user-provided free-form values
 
 #### Scenario: External platform can discover endpoint
@@ -105,7 +85,7 @@ The backend SHALL expose a Prometheus-compatible `/metrics` endpoint through the
 - **AND** `/metrics` is not used as the Kubernetes liveness or readiness probe
 
 ### Requirement: Backend client event ingestion
-The backend SHALL expose a bounded client observability event ingestion endpoint for Web, Desktop, and CLI diagnostic summaries.
+The backend SHALL expose a bounded client observability event ingestion endpoint for Web and CLI diagnostic summaries.
 
 #### Scenario: Client event is accepted
 - **WHEN** a client submits a valid event to `POST /api/client-events`

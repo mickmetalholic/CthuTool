@@ -13,7 +13,7 @@ export function resolveNodeCommand(
     const cli = join(dirname(node), 'node_modules/npm/bin/npm-cli.js');
     if (!existsSync(cli))
       throw new Error(
-        'The Node 24 runtime is missing its npm CLI; reinstall the complete Node/npm archive before relinking chc.',
+        'The Node 26 runtime is missing its npm CLI; reinstall the complete Node/npm archive before relinking chc.',
       );
     return { command: node, args: [cli, ...args] };
   }

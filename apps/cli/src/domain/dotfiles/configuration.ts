@@ -87,7 +87,7 @@ export async function saveBinding(
     host?: string;
     migrateFrom?: string;
     interactive: boolean;
-    interaction: ConfigInteraction;
+    interaction?: ConfigInteraction;
     catalog: Catalog;
   },
 ) {
@@ -95,7 +95,7 @@ export async function saveBinding(
   let host =
     input.host ??
     (old.host && input.catalog.hosts[old.host] ? old.host : undefined);
-  if (!host && input.interactive)
+  if (!host && input.interactive && input.interaction)
     host = await input.interaction.selectHost(
       Object.keys(input.catalog.hosts).filter((id) => {
         try {
@@ -131,7 +131,7 @@ export async function saveBinding(
       (await realpath(input.migrateFrom)) !== (await realpath(old.source))
     )
       throw new Error(
-        `Existing chezmoi source ${old.source}. Use init --source ${source} --migrate-from ${old.source} --host ${host}.`,
+        `Existing chezmoi source ${old.source}. Supply --migrate-from with the exact previous source path to change it.`,
       );
   }
   const format = extname(configFile).toLowerCase();

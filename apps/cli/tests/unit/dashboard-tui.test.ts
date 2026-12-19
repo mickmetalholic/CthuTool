@@ -1,0 +1,306 @@
+import { expect, test } from 'bun:test';
+import { spawnSync } from 'node:child_process';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { distributionDashboard } from '../../src/command/ai-toolkit-distribute-tui';
+import { configDashboard } from '../../src/command/config-tui';
+import { doctorDashboard } from '../../src/command/doctor-tui';
+import { toolkitTargets } from '../../src/domain/ai-toolkit';
+
+test('doctor, config and distribution dashboards support mouse selection and Escape', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'cthu-dashboard-test-'));
+  try {
+    const entry = join(root, 'dashboard.mjs');
+    const editorEntry = join(root, 'config-editor.mjs');
+    const built = await Bun.build({
+      entrypoints: [
+        join(import.meta.dir, '../../src/command/dashboard-tui.ts'),
+      ],
+      target: 'node',
+    });
+    expect(built.success).toBe(true);
+    await writeFile(entry, await built.outputs[0].text());
+    const editorBuild = await Bun.build({
+      entrypoints: [join(import.meta.dir, '../../src/command/config-tui.ts')],
+      target: 'node',
+    });
+    expect(editorBuild.success).toBe(true);
+    await writeFile(editorEntry, await editorBuild.outputs[0].text());
+    const views = [
+      doctorDashboard([
+        {
+          id: 'connection',
+          group: 'Connections',
+          name: 'Anki connection',
+          status: 'warning',
+          message: 'Authentication required',
+          action: 'Authorize Anki',
+        },
+      ]),
+      configDashboard([
+        {
+          key:
+            process.platform === 'win32'
+              ? 'completion.powershell'
+              : 'completion.zsh',
+          value: true,
+          source: 'System',
+          configure: 'chc config set completion',
+        },
+        {
+          key: 'dotfiles.host',
+          value: 'windows-desktop',
+          source: 'Saved',
+          configure: 'chc config set dotfiles.host',
+        },
+        {
+          key: 'dotfiles.source',
+          value:
+            'C:/Users/example/Documents/長い名前のフォルダ/a very long project directory/worktrees/repository checkout',
+          source: 'Saved',
+          configure: 'chc config set dotfiles.source',
+        },
+        {
+          key: 'notion.token',
+          value: 'Configured',
+          source: 'Environment',
+          readOnly: true,
+          configure: 'Set NOTION_TOKEN in your environment',
+        },
+        {
+          key: 'mcp.anki.remote.url',
+          value: 'https://example.invalid/mcp',
+          source: 'Default',
+          configure: 'chc config set mcp.anki.remote.url',
+        },
+        {
+          key: 'mcp.anki.local.url',
+          value: 'http://127.0.0.1:8765/api/v1',
+          source: 'Default',
+          configure: 'chc config set mcp.anki.local.url',
+        },
+      ]),
+      distributionDashboard(
+        toolkitTargets,
+        [],
+        { target: 'claude-3p', message: 'Waiting for administrator approval' },
+        '0.2.21',
+        { dryRun: false, details: false, done: false },
+      ),
+      distributionDashboard(
+        toolkitTargets,
+        [
+          {
+            target: 'claude-3p',
+            status: 'failed',
+            version: '0.2.21',
+            surfaces: {
+              desktop: { status: 'failed', detail: 'Approval declined' },
+              code: { status: 'installed' },
+            },
+          },
+        ],
+        { message: 'Done' },
+        '0.2.21',
+        { dryRun: false, details: false, done: true },
+      ),
+    ];
+    const result = spawnSync(
+      'node',
+      [
+        '--experimental-ffi',
+        '--disable-warning=ExperimentalWarning',
+        '--input-type=module',
+        '-e',
+        `
+      import assert from 'node:assert/strict';
+      import { readFileSync } from 'node:fs';
+      import { pathToFileURL } from 'node:url';
+      import * as ui from '@opentui/core';
+      import { createTestRenderer } from '@opentui/core/testing';
+      const { mountDashboard } = await import(pathToFileURL(process.argv[1]).href);
+      const { promptConfigValue } = await import(pathToFileURL(process.argv[2]).href);
+      const [doctor, config, progress, finished] = JSON.parse(readFileSync(0, 'utf8'));
+      const setup = await createTestRenderer({ width: 100, height: 30, backgroundColor: ui.RGBA.defaultBackground() });
+      const frame = () => setup.captureCharFrame();
+      const check = (text) => assert.ok(frame().includes(text), frame());
+      const checkWrapped = (text) => {
+        const content = frame().split('\\n').map(line => line.split('│').at(-2) ?? '').join('').replace(/\\s/g, '');
+        assert.ok(content.includes(text.replace(/\\s/g, '')), frame());
+      };
+      const checkBackground = () => {
+        const fills = setup.captureSpans().lines.flatMap(line => line.spans).filter(span => span.bg.intent !== 'default' && span.bg.a !== 0);
+        assert.deepEqual(fills.map(span => [span.text, span.bg.toInts()]), []);
+      };
+      const checkSourceColor = (source, index) => {
+        const spans = setup.captureSpans().lines.flatMap(line => line.spans);
+        assert.ok(spans.some(span => span.text.includes(source) && span.fg.intent === 'indexed' && span.fg.slot === index), source + ' must use its source color. ' + frame());
+      };
+      const click = async (text) => {
+        const lines = frame().split('\\n');
+        const y = lines.findIndex(line => line.includes(text));
+        assert.ok(y >= 0, text + '\\n' + frame());
+        await setup.mockMouse.click(lines[y].indexOf(text) + 1, y);
+        await setup.renderOnce();
+      };
+      const arrow = async (direction) => {
+        await setup.mockInput.pressArrow(direction);
+        await setup.renderOnce();
+      };
+      let action, value, choose = false, longCurrent = false, secretMode = false;
+      const mounted = mountDashboard(ui, setup.renderer, doctor, async (a, row) => {
+        action = [a.id, row.id];
+        value = await promptConfigValue(ui, setup.renderer, secretMode
+          ? { title: 'Obsidian API key', secret: true }
+          : choose
+          ? { title: 'Edit completion', description: 'From: previous checkout\\nTo: new checkout', current: 'true', choices: [{value:'true', label:'Enabled with a long source description and branch name that wraps to another line · end-of-choice'}, {value:'false', label:'Disabled'}] }
+          : {title: 'Edit remote URL', current: longCurrent ? 'https://example.invalid/' + 'segment/'.repeat(9) + 'tail-of-configuration-value' : 'https://example.invalid/mcp', usePlaceholder: true});
+      });
+      try {
+        await setup.renderOnce();
+        check('↑↓ Groups');
+        await arrow('down');
+        await arrow('down');
+        check('Anki connection');
+        assert.ok(!frame().includes('Authorize Anki'));
+        await arrow('right');
+        check('Authorize Anki');
+        await arrow('left');
+        assert.ok(!frame().includes('Authorize Anki'));
+        checkBackground();
+        mounted.update(config);
+        await setup.renderOnce();
+        await arrow('down');
+        checkSourceColor('System', 6);
+        await arrow('down');
+        setup.renderer.resize(80, 24);
+        await setup.renderOnce();
+        check('windows-desktop');
+        checkSourceColor('Saved', 2);
+        checkWrapped('C:/Users/example/Documents/長い名前のフォルダ/a very long project directory/worktrees/repository checkout');
+        await arrow('down');
+        check('Notion API token'); check('Configured'); check('Environment');
+        checkSourceColor('Environment', 6);
+        assert.ok(!frame().includes('[ Edit ]'));
+        await arrow('right');
+        check('Read-only');
+        assert.ok(!frame().includes('[ Edit ]'));
+        await arrow('left');
+        await arrow('down');
+        check('Remote Anki MCP URL'); check('Default');
+        checkSourceColor('Default', 8);
+        assert.ok(!frame().includes('mcp.anki.remote.url'));
+        assert.ok(!frame().includes('[ Edit ]'));
+        await setup.mockInput.pressEnter();
+        await setup.renderOnce();
+        check('↑↓ Items');
+        check('mcp.anki.remote.url'); check('[ Edit ]');
+        await arrow('down');
+        check('http://127.0.0.1:8765/api/v1');
+        await arrow('up');
+        check('https://example.invalid/mcp');
+        await arrow('left');
+        check('↑↓ Groups');
+        assert.ok(!frame().includes('mcp.anki.remote.url') && !frame().includes('[ Edit ]'));
+        await arrow('down');
+        await arrow('up');
+        await setup.mockInput.pressTab();
+        await setup.renderOnce();
+        check('↑↓ Items');
+        await click('Obsidian');
+        check('↑↓ Groups');
+        await arrow('up');
+        check('Remote Anki MCP URL');
+        await arrow('right');
+        check('↑↓ Items');
+        setup.renderer.resize(80, 24);
+        await setup.renderOnce();
+        check('Remote Anki MCP URL'); check('https://example.invalid/mcp'); check('Esc Exit');
+        check('http://127.0.0.1:8765/api/v1');
+        checkBackground();
+        setup.renderer.resize(64, 16);
+        await setup.renderOnce();
+        check('Esc Exit'); check('[ Edit ]');
+        checkBackground();
+        setup.renderer.resize(80, 24);
+        await setup.renderOnce();
+        await setup.mockInput.pressEnter();
+        await new Promise(resolve => setTimeout(resolve, 10));
+        assert.deepEqual(action, ['set', 'mcp.anki.remote.url']);
+        await setup.renderOnce();
+        check('Edit remote URL'); check('https://example.invalid/mcp');
+        checkBackground();
+        await setup.mockInput.pressEscape();
+        await new Promise(resolve => setTimeout(resolve, 120));
+        assert.equal(value, undefined);
+        await setup.renderOnce();
+        longCurrent = true;
+        await click('[ Edit ]');
+        await setup.renderOnce();
+        check('tail-of-configuration-value');
+        await setup.mockInput.pressEscape();
+        await new Promise(resolve => setTimeout(resolve, 120));
+        longCurrent = false;
+        await setup.renderOnce();
+        await click('[ Edit ]');
+        await setup.mockInput.typeText('https://other.invalid/mcp');
+        await setup.mockInput.pressEnter();
+        await new Promise(resolve => setTimeout(resolve, 10));
+        assert.equal(value, 'https://other.invalid/mcp');
+        choose = true;
+        await setup.renderOnce();
+        await click('[ Edit ]');
+        await setup.renderOnce();
+        check('Enabled'); check('Disabled');
+        check('end-of-choice');
+        check('From: previous checkout'); check('To: new checkout');
+        await click('Disabled');
+        await click('[ Save ]');
+        await new Promise(resolve => setTimeout(resolve, 10));
+        assert.equal(value, 'false');
+        secretMode = true;
+        await setup.renderOnce();
+        await click('[ Edit ]');
+        await setup.mockInput.typeText('fixture-a+');
+        await setup.mockInput.pasteBracketedText('b_C9');
+        await setup.mockInput.pressBackspace();
+        await setup.renderOnce();
+        check('••••');
+        assert.ok(!frame().includes('fixture-a') && !frame().includes('b_C9'));
+        await setup.mockInput.pressEnter();
+        await new Promise(resolve => setTimeout(resolve, 10));
+        assert.equal(value, 'fixture-a+b_C');
+        mounted.update(progress, 'claude-3p');
+        await setup.renderOnce();
+        await click('◉ Claude Desktop');
+        check('Waiting for administrator approval');
+        checkBackground();
+        await setup.mockInput.pressEscape();
+        assert.equal(setup.renderer.isDestroyed, false);
+        mounted.update(finished);
+        await setup.renderOnce();
+        check('Approval declined'); check('Code'); check('Installed');
+        await setup.mockInput.pressEscape();
+        await setup.renderer.closed;
+      } finally {
+        mounted.unmount();
+        setup.renderer.destroy();
+        await setup.renderer.closed;
+      }
+    `,
+        entry,
+        editorEntry,
+      ],
+      {
+        cwd: join(import.meta.dir, '../..'),
+        input: JSON.stringify(views),
+        encoding: 'utf8',
+        timeout: 15000,
+      },
+    );
+    expect(result.status, result.stderr || result.stdout).toBe(0);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

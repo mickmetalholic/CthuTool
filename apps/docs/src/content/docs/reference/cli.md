@@ -10,46 +10,73 @@ Install `chc` from [CLI Tool](/client/cli/) before using these commands.
 ```bash
 chc --help
 chc --version
-chc source status
-chc source list
-chc source update --check
-chc source update
-chc source update --ref v0.1.0
+chc config get chc.source
+chc update --check
+chc update
+chc update --ref v0.1.0
 ```
 
-Use `chc --version` for the lightweight version-only check. `chc source status` includes that version, reports the detected `local` or `remote` installation mode, and presents source and installation details in a grouped, TTY-aware summary. Local mode includes the checked-out commit's absolute committer time and bounded subject. In `--json` mode these are optional `commitTime` and `commitMessage` fields. `chc source status --install-dir <path>` overrides automatic source detection.
+Use `chc --version` for the lightweight version-only check. `chc config get chc.source` includes that version, reports the detected `local` or `remote` installation mode, and presents source and installation details in a grouped, TTY-aware summary. Local mode includes the checked-out commit's absolute committer time and bounded subject. In `--json` mode they are fields of `result.installationStatus`. `chc status --install-dir <path>` overrides automatic source detection.
 
-The older `chc status` and `chc update` forms remain undiscoverable
-compatibility aliases. They preserve their existing flags and JSON `command`
-values while new usage moves under `chc source`.
+Legacy source, completion, and status commands remain callable for compatibility. Use `chc config get/set` for configuration and `chc update` for updates.
+
+## Doctor
+
+```bash
+chc doctor
+chc doctor --details
+chc doctor --offline
+chc doctor --json
+```
+
+Doctor combines installation and update checks, configuration, Anki/Obsidian/Notion connectivity, Toolkit plugin versions, Dotfiles and completion. It reports warnings, updates, failures and skipped checks with remediation guidance. Offline mode skips network probes and remote update planning. The command does not apply updates or change settings.
+
+## Configuration
+
+```bash
+chc config
+chc config list
+chc config list mcp
+chc config get mcp.anki.remote.url
+chc config set mcp.anki.local.url <url>
+chc config set mcp.anki.remote.url <url>
+chc config set dotfiles.host <id>
+chc config set mcp.obsidian.local.apiKey
+```
+
+The configuration table shows effective values and their sources. In a terminal,
+the menu lets you change settings, inspect and switch CLI sources, or manage
+shell completion. Press Esc to go back or exit from the root menu. Direct
+subcommands are available for scripting.
+`chc config get notion.token` checks the presence of `NOTION_TOKEN` in the
+environment. The entry is read-only and never displays the token itself.
 
 ## Source
 
 ```bash
-chc source list
-chc source status
-chc source use local
-chc source use .
-chc source use worktree:<id>
-chc source use remote
-chc source update
-chc source use /path/to/CthuTool
+chc config get chc.source
+chc config set chc.source local
+chc config set chc.source .
+chc config set chc.source worktree:<id>
+chc config set chc.source remote
+chc update
+chc config set chc.source /path/to/CthuTool
 ```
 
-`source list` marks the active runtime and reports `main`, `worktree`, and
-`managed` source kinds while retaining the compatible `local` and `remote`
-installation modes. The `local` selector means the registered main checkout;
+`chc config get chc.source` marks the active runtime, reports `main`, `worktree`, and
+`managed` source kinds, and includes installation diagnostics. The compatible
+installation modes remain `local` and `remote`. The `local` selector means the
+registered main checkout;
 `remote` means `~/.cthutool/source/CthuTool`; `.` selects the checkout containing
 the current directory; worktree ids come from the live Git worktree catalog.
-`source status` is intentionally separate: it provides detailed diagnostics for
-the active or explicitly selected installation instead of another candidate
-inventory.
+The legacy `chc source status` accepts explicit installation overrides. `source list` remains a hidden inventory-only
+compatibility alias.
 
-`source use .`, `source use <path>`, and `source use worktree:<id>` automatically
+`chc config set chc.source .`, `chc config set chc.source <path>`, and `chc config set chc.source worktree:<id>` automatically
 remember the owning main checkout after a successful selection, including when
 the selected source is already active. Switching to `remote` preserves that
-local anchor so `source use local` can return to it from any directory. Failed
-switches keep the previous record; `source list` and `source status` are read-only.
+local anchor so `chc config set chc.source local` can return to it from any directory. Failed
+switches keep the previous record; `chc config get chc.source` is read-only.
 No separate registration command is needed.
 
 Local/worktree switches only validate the CthuTool package and committed bundle
@@ -57,7 +84,7 @@ before relinking global npm state. They allow dirty worktrees and never mutate
 Git or build the bundle. Selecting `remote` automatically creates the managed
 checkout through the safe managed install flow when its path is absent. An
 existing valid checkout is only relinked and remains updateable through
-`chc source update`. An existing invalid path is not overwritten automatically;
+`chc update`. An existing invalid path is not overwritten automatically;
 repair or move it before selecting `remote` again.
 
 Switch away before deleting the active worktree. If the linked worktree is
@@ -67,12 +94,12 @@ PowerShell remote installer documented in [CLI Tool](/client/cli/).
 ## Update
 
 ```bash
-chc source update --check
-chc source update
-chc source update --quiet
-chc source update --verbose
-chc source update --json
-chc source update --check --json
+chc update --check
+chc update
+chc update --quiet
+chc update --verbose
+chc update --json
+chc update --check --json
 ```
 
 `--check` reports `install_required`, `update_available`, or `up_to_date`
@@ -100,77 +127,21 @@ Commands that support the agent contract accept common flags:
 
 In JSON mode, stdout is reserved for the JSON response. Human warnings and diagnostics are written to stderr.
 
-## Local Agent
-
-Bare `chc agent` shows the statically registered command tree:
-
-```bash
-chc agent install
-chc agent update
-chc agent start
-chc agent stop
-chc agent restart
-chc agent status [--json]
-chc agent settings
-chc agent logs [--lines 200] [--follow]
-chc agent doctor [--json]
-chc agent uninstall [--purge --yes]
-```
-
-Autostart operations are a nested public group:
-
-```bash
-chc agent autostart enable|disable|status
-```
-
-`chc agent install` and `chc agent update` resolve the single unsigned self-use
-latest release from `agent-latest/manifest.json`. There is no `--channel` or
-remote `--version` selector; local rollback restores a previous installed
-version. The release protects HTTPS transport and SHA-256 integrity only and is
-not an authenticated public distribution channel. OS Gatekeeper/SmartScreen
-warnings may appear because platform signing is intentionally not used.
-
-Self-use uses one fixed environment derived from the exact HTTPS Origin saved
-by native Agent Settings. There is no release catalog or `agent env` selection
-flow. The Agent sends the fixed `self-use` environment id over the private
-network and does not use a static Agent Secret. Cloudflare protects external
-Web or operator Backend HTTP access, not the private Agent WebSocket path.
-
-`settings` auto-starts the tray and opens the native first-run/settings window.
-`logs` reads the Agent-owned redacted JSON-lines source. `--follow` is a human
-streaming mode and cannot be combined with `--json`.
-
-`doctor` includes the legacy CthuDesktop migration state. Ambiguous legacy data
-requires choosing the single Origin in native Agent Settings; an active profile
-lock requires stopping the tray/Agent before retry. The report may provide an
-exact next command but never includes legacy credentials or bridge tickets.
-
-`chc agent uninstall` preserves the Origin, browser profiles, and logs.
-`--purge` additionally removes those categories and requires an
-interactive confirmation, or `--yes` when prompts are disabled. The command
-never removes data when purge confirmation is absent.
-
-`chc source update` and `chc agent update` are intentionally unrelated: the first
-updates the CLI source/install, while the second stages the latest self-use
-Agent release, checks readiness, and automatically restores the prior active
-version when the new version cannot start.
-
 ## Shell Completion
 
-Run `chc completion` to show the registered `powershell`, `zsh`, `enable`,
-`disable`, and `status` operations without changing a profile.
+Run `chc config list completion` to see the current platform's shell profile state. Windows uses `completion.powershell`; other platforms use `completion.zsh`. Set the applicable Boolean key to enable or disable its managed profile block.
 
 ```powershell
 chc completion powershell
-chc completion enable powershell
-chc completion status powershell
-chc completion disable powershell
+chc config set completion.powershell true
+chc config get completion.powershell
+chc config set completion.powershell false
 ```
 
 ```zsh
-chc completion enable zsh
-chc completion status zsh
-chc completion disable zsh
+chc config set completion.zsh true
+chc config get completion.zsh
+chc config set completion.zsh false
 source <(chc completion zsh)
 ```
 
@@ -206,71 +177,5 @@ requirements, and examples without running a conversion or requiring Poppler.
 Positional and `--script` compatibility selectors show the same help. The
 legacy `--epubConcurrency` setting is accepted but has no separate scheduling
 effect; current PDF and EPUB files share `--concurrency`.
-
-## Codex Skills and Plugins
-
-```bash
-chc codex skills
-chc codex skills --json
-chc codex install
-```
-
-`chc codex skills` interactively reconciles third-party GitHub skills declared
-in the version 2 `codex/skills.manifest.json` with eligible local
-installations. The table includes a local installation only when the pinned
-`skills` backend can provide supported GitHub repository and selector metadata.
-Such an entry is shown as `local_only`; selecting Track records a reviewed
-branch or pinned ref in the manifest without reinstalling the skill or copying
-its directory.
-
-Use Add when the skill is not installed locally. It accepts `owner/repo`, a
-full GitHub repository URL, or a direct GitHub tree URL. Local paths, GitLab,
-and arbitrary Git URLs are rejected; use `$codex-skill-promoter` for a locally
-authored or Hermes-absorbed skill. Space cycles through the actions valid for a
-row, Enter previews the resulting local and manifest changes, and confirmation
-defaults to No. Self-authored, manually copied, well-known, plugin-provided,
-system, non-GitHub, and provenance-incomplete local skills are ignored.
-`--json` returns the same eligible inventory without writing, and the bare
-command fails safely when no interactive terminal is available.
-
-Skill discovery, installation, updates, and removal use the reviewed
-`npx --yes skills@1.5.19` Codex user-scope backend. The repository does not vendor
-skill directories or infer sources from local installations.
-
-The project-owned `$codex-skill-promoter` Skill lives under
-`.agents/skills/codex-skill-promoter` and is discovered from a CthuTool
-checkout. It is not bundled with CthuCodex or installed by
-`chc codex install`. It scans eligible local Codex and Evolution-created
-Hermes Skills read-only, regardless of the caller's Git state. One candidate
-table shows source, provenance, files, compatibility, plugin target/collision
-choice, and exact original-removal paths; every row defaults to Skip.
-A confirmed selection creates an isolated task branch and scoped OpenSpec
-change, promotes selected Skills into `codex/plugins/cthu-codex/skills`,
-verifies both Codex and Hermes entry points, retires unchanged originals,
-archives the change, and opens a PR. If verification fails, originals remain
-active and archive/PR do not proceed. The workflow does not write
-`codex/skills.manifest.json` or mirror Hermes directories. Bundled, Hub-managed,
-protected, external, organization-managed, opted-out, and unprovenanced Hermes
-Skills are excluded.
-
-`chc codex install` installs repository-owned plugins only. It reads
-`codex/plugins.manifest.json`, discovers `codex/plugins`, registers and enables
-enabled plugins, and synchronizes their cache. It does not manage standalone
-skills, prompts, or rules. The retired `codex status`, `export`, and `apply`
-subcommands are rejected as unknown commands.
-
-Without a saved source, install uses the repository containing the running `chc`
-command from any working directory, without prompting or saving a fixed path.
-A source saved at `~/.cthutool/codex/plugin-source.json` takes priority.
-`--change-source` prompts for a new default and saves it after successful
-installation;
-`--change-source --repo-root <path>` changes it non-interactively. Plain
-`--repo-root <path>` is a one-run override. If the current CLI repository has no
-plugin source, interactive install asks for a valid repository. JSON and
-non-interactive runs fail with a repair command if no valid source is available.
-The human result names the source and each plugin action/cache version, while JSON includes source
-path and provenance.
-If cache synchronization reports that a plugin cache path is busy, exit Codex
-completely and rerun `chc codex install`.
 
 Source reference: `apps/cli/README.md`.
