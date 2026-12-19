@@ -5,6 +5,6 @@ targets:
   hermes: true
   claude-3p: true
   deepseek-harness: true
-requires: [anki]
+requires: [anki-local]
 resources:
   - agents/openai.yaml

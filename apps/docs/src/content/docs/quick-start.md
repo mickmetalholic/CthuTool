@@ -64,8 +64,8 @@ chc --help
 Update later with:
 
 ```bash
-chc config source update --check
-chc config source update
+chc update --check
+chc update
 ```
 
 ## 5. Choose a Module

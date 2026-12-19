@@ -1,6 +1,22 @@
 import { expect, test } from 'bun:test';
 import { createLocalAnki } from '../../../../ai-toolkit/mcp/anki-local/server.mjs';
 
+test('local Anki uses the configured loopback URL without an API key', async () => {
+  const run = createLocalAnki({
+    endpoint: 'http://127.0.0.1:8766/api/v1',
+    async fetchFn(url, options) {
+      expect(url).toBe('http://127.0.0.1:8766/api/v1');
+      expect(new Headers(options.headers).has('Authorization')).toBe(false);
+      throw new TypeError('fetch failed', {
+        cause: Object.assign(new Error(), { code: 'ECONNREFUSED' }),
+      });
+    },
+  });
+  expect(await run('anki_local_begin')).toMatchObject({
+    status: 'unavailable',
+  });
+});
+
 function fixture({
   disconnect = false,
   rejectVersion = false,

@@ -16,6 +16,7 @@ import {
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
+import { pathToFileURL } from 'node:url';
 import { runCommand } from 'citty';
 import { strFromU8, unzipSync } from 'fflate';
 import { parse as parseToml } from 'smol-toml';
@@ -129,10 +130,7 @@ async function fixtureSource() {
   const ankiDistribution = join(fixture, 'skills/anki/distribution.yaml');
   await writeFile(
     ankiDistribution,
-    (await readFile(ankiDistribution, 'utf8')).replace(
-      '[anki, anki-local]',
-      '[anki]',
-    ),
+    (await readFile(ankiDistribution, 'utf8')).replace('[anki-local]', '[]'),
   );
   return fixture;
 }
@@ -336,8 +334,8 @@ describe('Cthu AI Toolkit', () => {
         rawArgs: ['distribute', '--dry-run', '--quiet'],
       });
       expect(chunks).toEqual([]);
-      expect(errors.join('')).toContain('chc config set mcp.anki.url');
-      expect(process.exitCode).toBe(1);
+      expect(errors).toEqual([]);
+      expect(process.exitCode ?? 0).toBe(0);
     } finally {
       output.mockRestore();
       errorOutput.mockRestore();
@@ -519,8 +517,8 @@ describe('Cthu AI Toolkit', () => {
         rawArgs: ['distribute', '--target', 'all', '--dry-run', '--json'],
       });
       const missing = JSON.parse(chunks.pop() ?? '').result;
-      expect(missing[0].status).toBe('failed');
-      expect(missing[0].detail).toContain('chc config set mcp.anki.url');
+      expect(missing[0].status).toBe('planned');
+      expect(missing[0].bindings).toContain('anki');
       expect(
         missing
           .slice(1)
@@ -1295,22 +1293,23 @@ describe('Cthu AI Toolkit', () => {
     for (const target of toolkitTargets.filter(
       (target) => target !== 'chatgpt-web',
     ))
-      await expect(planToolkitTarget(release, target, paths)).rejects.toThrow(
-        'chc config set mcp.anki.url',
-      );
+      expect(
+        (await planToolkitTarget(release, target, paths)).mcpBindings.anki.url,
+      ).toBe('https://anki.shadowsnexus.com/mcp');
     expect(
       (await planToolkitTarget(release, 'chatgpt-web', paths)).bindings,
     ).toEqual([]);
   });
 
   test('the local Anki bridge filters discovery and rejects non-allowlisted calls', async () => {
+    await updateAnkiUrl(home);
     const preload = join(home, 'mcp-fixture.mjs');
     await writeFile(
       preload,
       `
       globalThis.fetch = async (url, init) => {
         const { id, method, params } = JSON.parse(init.body);
-        if (url !== ${JSON.stringify(fixtureAnkiUrl)}) throw new Error('Unexpected MCP URL');
+        if (url !== 'https://anki.shadowsnexus.com/mcp') throw new Error('Unexpected MCP URL');
         const respond = (result) => Response.json({ jsonrpc: '2.0', id, result });
         if (method === 'initialize') return Response.json({
           jsonrpc: '2.0', id,
@@ -1369,6 +1368,95 @@ describe('Cthu AI Toolkit', () => {
         (await call('tools/call', { name: 'get_sync_status' })).result
           .content[0].text,
       ).toBe('{"required":0}');
+    } finally {
+      child.stdin.end();
+      lines.close();
+      await exited;
+    }
+  });
+
+  test('the Anki bridge delegates OAuth on HTTP 401 and retains the allowlist', async () => {
+    const preload = join(home, 'oauth-fixture.mjs');
+    await writeFile(
+      preload,
+      `
+      import childProcess from 'node:child_process';
+      import fs from 'node:fs/promises';
+      import { EventEmitter } from 'node:events';
+      import { syncBuiltinESMExports } from 'node:module';
+      import { createInterface } from 'node:readline';
+      import { PassThrough } from 'node:stream';
+      globalThis.fetch = async () => new Response(null, { status: 401 });
+      fs.access = async () => {};
+      childProcess.spawn = (command, args, options) => {
+        if (!args.includes('mcp-remote@0.1.44') || !args.includes(${JSON.stringify(fixtureAnkiUrl)}))
+          throw new Error('Missing expected OAuth adapter arguments');
+        const child = Object.assign(new EventEmitter(), {
+          stdin: new PassThrough(), stdout: new PassThrough(), exitCode: null,
+        });
+        const requests = createInterface({ input: child.stdin });
+        child.kill = () => { requests.close(); child.stdout.end(); child.stdin.end(); };
+        options.signal.addEventListener('abort', child.kill, { once: true });
+        requests.on('line', (line) => {
+          const { method, params, id } = JSON.parse(line);
+          if (id === undefined) return;
+          const result = method === 'initialize'
+            ? { protocolVersion: '2025-06-18', capabilities: { tools: {} } }
+            : method === 'tools/list'
+              ? { tools: [{ name: 'get_sync_status' }, { name: 'delete_notes' }] }
+              : params.name === 'get_sync_status'
+                ? { content: [{ type: 'text', text: 'synced' }] }
+                : undefined;
+          if (!result) throw new Error('Disallowed call reached OAuth adapter');
+          child.stdout.write(JSON.stringify({ jsonrpc: '2.0', id, result }) + '\\n');
+        });
+        return child;
+      };
+      syncBuiltinESMExports();
+    `,
+    );
+    const child = spawn(
+      'node',
+      [
+        '--import',
+        pathToFileURL(preload).href,
+        join(source, 'mcp/anki/bridge.mjs'),
+      ],
+      {
+        env: {
+          ...Bun.env,
+          HOME: home,
+          USERPROFILE: home,
+          CTHU_TOOLKIT_ANKI_TOOLS: '["get_sync_status"]',
+        },
+        stdio: ['pipe', 'pipe', 'inherit'],
+      },
+    );
+    const exited = once(child, 'exit');
+    const lines = createInterface({ input: child.stdout });
+    const replies = lines[Symbol.asyncIterator]();
+    let id = 0;
+    async function call(method: string, params = {}) {
+      child.stdin.write(
+        `${JSON.stringify({ jsonrpc: '2.0', id: ++id, method, params })}\n`,
+      );
+      return JSON.parse((await replies.next()).value ?? '');
+    }
+    try {
+      expect(
+        (await call('initialize', { protocolVersion: '2025-06-18' })).result
+          .capabilities,
+      ).toEqual({ tools: {} });
+      expect((await call('tools/list')).result.tools).toEqual([
+        { name: 'get_sync_status' },
+      ]);
+      expect(
+        (await call('tools/call', { name: 'delete_notes' })).error.message,
+      ).toContain('outside the Cthu AI Toolkit allowlist');
+      expect(
+        (await call('tools/call', { name: 'get_sync_status' })).result
+          .content[0].text,
+      ).toBe('synced');
     } finally {
       child.stdin.end();
       lines.close();
@@ -1843,7 +1931,7 @@ describe('Cthu AI Toolkit', () => {
     await json(chcConfigPath(home), { mcp: { anki: { url: 'invalid' } } });
     await expect(
       planToolkitTarget(release, 'chatgpt-desktop', paths),
-    ).rejects.toThrow('chc config set mcp.anki.url');
+    ).rejects.toThrow('chc config set mcp.anki.remote.url');
     expect(await readFile(join(installed, '.mcp.json'), 'utf8')).toContain(
       nextUrl,
     );

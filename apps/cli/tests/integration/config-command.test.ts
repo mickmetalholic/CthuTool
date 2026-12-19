@@ -31,9 +31,12 @@ beforeEach(async () => {
     XDG_CONFIG_HOME: join(home, 'config'),
     XDG_DATA_HOME: join(home, 'data'),
     CTHUTOOL_CHC_DATA_DIR: join(home, 'obsidian'),
+    CHC_COMPLETION_POWERSHELL_PROFILE: join(home, 'profile.ps1'),
+    CHC_COMPLETION_ZSH_PROFILE: join(home, '.zshrc'),
   };
   for (const key of Object.keys(environment)) {
-    if (key.toUpperCase() === 'PATH') delete environment[key];
+    if (['PATH', 'NOTION_TOKEN'].includes(key.toUpperCase()))
+      delete environment[key];
   }
   environment.PATH = home;
 });
@@ -61,7 +64,7 @@ async function json(path: string, value: unknown) {
   await writeFile(path, JSON.stringify(value));
 }
 
-test('default config lists values, sources, and unavailable settings', async () => {
+test('config list displays values, sources, and unavailable settings', async () => {
   const config = join(home, 'config', 'chezmoi', 'chezmoi.json');
   await json(config, {
     sourceDir: root,
@@ -74,7 +77,7 @@ test('default config lists values, sources, and unavailable settings', async () 
   const profiles = join(home, 'obsidian', 'obsidian-agents.json');
   await json(profiles, { version: 3, vaults });
 
-  const listing = await run('config');
+  const listing = await run('config', 'list');
   expect(listing).toMatchObject({ code: 0, err: '' });
   for (const term of [
     'CHC configuration',
@@ -85,16 +88,18 @@ test('default config lists values, sources, and unavailable settings', async () 
     'windows-desktop',
     'mcp.obsidian.local.url',
     'mcp.obsidian.local.apiKey',
-    'mcp.anki.url',
+    'mcp.anki.remote.url',
+    'mcp.anki.local.url',
     'Not set',
-    'chc config set mcp.anki.url',
-    'chc config menu',
-    'chc config source status',
-    'chc config completion --help',
+    'https://anki.shadowsnexus.com/mcp',
+    'chc.source',
+    'completion.powershell',
+    'completion.zsh',
   ])
     expect(listing.out).toContain(term);
   expect(listing.out).not.toContain('USAGE');
   expect(listing.out).not.toContain('cli.source');
+  expect(listing.out).not.toContain('Interactive configuration');
   expect(listing.out).not.toContain('obsidian.vaults');
   expect(listing.out).not.toContain('mcp.obsidian.local.caFile');
   expect(listing.out).not.toContain('mcp.obsidian.local.vault');
@@ -113,35 +118,63 @@ test('default config lists values, sources, and unavailable settings', async () 
     out: expect.stringContaining('Unknown configuration key'),
   });
   await writeFile(profiles, '{');
-  const rows = JSON.parse((await run('config', '--json')).out).result;
-  expect(rows.some((row: { key: string }) => row.key === 'cli.source')).toBe(
-    false,
-  );
+  const rows = JSON.parse((await run('config', 'list', '--json')).out).result;
+  expect(
+    rows.find((row: { key: string }) => row.key === 'chc.source'),
+  ).toMatchObject({ source: 'Unavailable', value: null });
+  for (const key of ['completion.powershell', 'completion.zsh'])
+    expect(rows.find((row: { key: string }) => row.key === key)).toMatchObject({
+      source: 'System',
+      value: false,
+    });
   expect(
     rows.find((row: { key: string }) => row.key === 'mcp.obsidian.local.url'),
   ).toMatchObject({ value: 'http://127.0.0.1:27123/mcp/', source: 'Default' });
   expect(
+    rows.find((row: { key: string }) => row.key === 'mcp.anki.remote.url'),
+  ).toMatchObject({
+    value: 'https://anki.shadowsnexus.com/mcp',
+    source: 'Default',
+  });
+  expect(
     rows.find((row: { key: string }) => row.key === 'dotfiles.host'),
   ).toMatchObject({ value: 'windows-desktop' });
   expect((await run('config', '--help')).out).toContain(
-    'View or update CHC user settings',
+    'Configure CHC interactively',
   );
   const help = (await run('config', '--help')).out;
-  expect(help).not.toMatch(/^\s+(?:dotfiles|obsidian)\s+/m);
-  expect((await run('__complete', 'config', 'so')).out.trim()).toBe('source');
+  expect(help).not.toMatch(
+    /^\s+(?:dotfiles|obsidian|source|completion|menu)\s+/m,
+  );
+  expect((await run('__complete', 'config', 'so')).out.trim()).toBe('');
+  const source = await run('config', 'get', 'chc.source', '--json');
+  expect(source.code).toBe(0);
+  expect(JSON.parse(source.out).result).toMatchObject({
+    key: 'chc.source',
+    source: 'Unavailable',
+    value: null,
+  });
   expect(await run('config', 'get', 'cli.source', '--json')).toMatchObject({
     code: 1,
     out: expect.stringContaining('Unknown configuration key'),
   });
-  expect((await run('__complete', 'config', 'source', 'use')).out.trim()).toBe(
-    'use',
-  );
+  expect(
+    await run('config', 'set', 'cli.source', 'local', '--json'),
+  ).toMatchObject({
+    code: 1,
+    out: expect.stringContaining('Unknown configuration key'),
+  });
+  expect(await run('config', 'list', 'cli', '--json')).toMatchObject({
+    code: 1,
+    out: expect.stringContaining('Unknown configuration namespace'),
+  });
   expect(
     (await run('__complete', 'config', 'get', 'mcp.')).out
       .trim()
       .split(/\r?\n/),
   ).toEqual([
-    'mcp.anki.url',
+    'mcp.anki.local.url',
+    'mcp.anki.remote.url',
     'mcp.obsidian.local.apiKey',
     'mcp.obsidian.local.url',
   ]);
@@ -152,13 +185,36 @@ test('config validates and persists the Anki address without editing an installe
   const config = join(home, '.cthutool', 'config.json');
   await json(config, {
     future: { active: true },
-    mcp: { other: { port: 123 } },
+    mcp: {
+      other: { port: 123 },
+      anki: { url: 'https://previous.example.invalid/mcp' },
+    },
   });
   const installed = join(home, '.codex', 'config.toml');
   await mkdir(dirname(installed));
   await writeFile(installed, '# existing Codex config\n');
   const url = `https://anki.example.invalid/${'long-segment-'.repeat(8)}mcp`;
-  const set = await run('config', 'set', 'mcp.anki.url', url);
+  expect(
+    JSON.parse(
+      (await run('config', 'get', 'mcp.anki.remote.url', '--json')).out,
+    ).result,
+  ).toMatchObject({
+    value: 'https://previous.example.invalid/mcp',
+    source: 'Saved',
+  });
+  expect(
+    JSON.parse((await run('config', 'get', 'mcp.anki.local.url', '--json')).out)
+      .result,
+  ).toMatchObject({ value: 'http://127.0.0.1:8765/api/v1', source: 'Default' });
+  expect(
+    (await run('config', 'set', 'mcp.anki.local.url', 'http://127.0.0.1:8766/'))
+      .code,
+  ).toBe(0);
+  expect(JSON.parse(await readFile(config, 'utf8')).mcp.anki).toEqual({
+    remote: { url: 'https://previous.example.invalid/mcp' },
+    local: { url: 'http://127.0.0.1:8766/api/v1' },
+  });
+  const set = await run('config', 'set', 'mcp.anki.remote.url', url);
   expect(set).toMatchObject({ code: 0, err: '' });
   expect(set.out).not.toContain(url);
   const result = JSON.parse(
@@ -167,26 +223,28 @@ test('config validates and persists the Anki address without editing an installe
   expect(result).toEqual(
     expect.arrayContaining([
       expect.objectContaining({
-        key: 'mcp.anki.url',
+        key: 'mcp.anki.remote.url',
         source: 'Saved',
         value: url,
       }),
     ]),
   );
-  const table = (await run('config', 'get', 'mcp.anki.url')).out;
-  expect(table).toContain('mcp.anki.url');
+  const table = (await run('config', 'get', 'mcp.anki.remote.url')).out;
+  expect(table).toContain('mcp.anki.remote.url');
   expect(table).toContain('● Saved');
   expect(table).toContain('Source file');
-  expect(table).toContain('chc config set mcp.anki.url <url>');
+  expect(table).toContain('chc config set mcp.anki.remote.url <url>');
   expect(table).toContain('https://anki.example.invalid/');
 
   const before = await readFile(config, 'utf8');
-  expect(await run('config', 'set', 'mcp.anki.url', '--json')).toMatchObject({
+  expect(
+    await run('config', 'set', 'mcp.anki.remote.url', '--json'),
+  ).toMatchObject({
     code: 1,
-    out: expect.stringContaining('chc config set mcp.anki.url'),
+    out: expect.stringContaining('chc config set mcp.anki.remote.url'),
   });
   expect(
-    await run('config', 'set', 'mcp.anki.url', url, '--stdin'),
+    await run('config', 'set', 'mcp.anki.remote.url', url, '--stdin'),
   ).toMatchObject({
     code: 1,
     err: expect.stringContaining('--stdin is available'),
@@ -198,7 +256,7 @@ test('config validates and persists the Anki address without editing an installe
     const rejected = await run(
       'config',
       'set',
-      'mcp.anki.url',
+      'mcp.anki.remote.url',
       input,
       '--json',
     );
@@ -209,10 +267,32 @@ test('config validates and persists the Anki address without editing an installe
     (await run('config', 'set', 'obsidian.vaults', 'wrong')).err,
   ).toContain('Unknown configuration key');
   expect(await readFile(config, 'utf8')).toBe(before);
-  expect((await run('config', 'unset', 'mcp.anki.url')).code).toBe(0);
+  expect(
+    (
+      await run(
+        'config',
+        'set',
+        'mcp.anki.local.url',
+        'http://anki.example.invalid',
+      )
+    ).code,
+  ).toBe(1);
+  expect(await readFile(config, 'utf8')).toBe(before);
+  expect((await run('config', 'unset', 'mcp.anki.remote.url')).code).toBe(0);
   expect(JSON.parse(await readFile(config, 'utf8'))).toEqual({
     future: { active: true },
-    mcp: { other: { port: 123 }, anki: {} },
+    mcp: {
+      other: { port: 123 },
+      anki: { local: { url: 'http://127.0.0.1:8766/api/v1' } },
+    },
+  });
+  expect(
+    JSON.parse(
+      (await run('config', 'get', 'mcp.anki.remote.url', '--json')).out,
+    ).result,
+  ).toMatchObject({
+    value: 'https://anki.shadowsnexus.com/mcp',
+    source: 'Default',
   });
   expect(await readFile(installed, 'utf8')).toBe('# existing Codex config\n');
 });
@@ -224,18 +304,129 @@ test('configuration menu rejects unattended execution without changing settings'
   });
   const before = await readFile(config, 'utf8');
   for (const flags of [[], ['--no-interactive'], ['--quiet']]) {
-    const result = await run('config', 'menu', ...flags);
+    const result = await run('config', ...flags);
     expect(result.code).toBe(1);
     expect(result.err).toContain('requires an interactive terminal');
+    expect(result.err).toContain('chc config list');
     expect(result.out).toBe('');
   }
-  const result = await run('config', 'menu', '--json');
+  const result = await run('config', '--json');
   expect(result.code).toBe(1);
   expect(JSON.parse(result.out)).toMatchObject({
     ok: false,
     error: { code: 'invalid_option' },
   });
   expect(await readFile(config, 'utf8')).toBe(before);
+});
+
+test('doctor offline reports all diagnostic groups without modifying configuration or exposing tokens', async () => {
+  environment.NOTION_TOKEN = 'fixture-private-notion-token';
+  environment.ProgramFiles = join(home, 'program-files');
+  environment.DSH_HOME = join(home, 'dsh');
+  environment.HERMES_HOME = join(home, 'hermes');
+  const config = join(home, '.cthutool', 'config.json');
+  await json(config, {
+    mcp: { anki: { remote: { url: 'https://private.example.invalid/mcp' } } },
+  });
+  const before = await readFile(config, 'utf8');
+  const result = await run('doctor', '--offline', '--json');
+  expect(result.err).toBe('');
+  expect(result.out).not.toContain(environment.NOTION_TOKEN);
+  expect(result.out).not.toContain('https://private.example.invalid/mcp');
+  const payload = JSON.parse(result.out);
+  expect(payload.command).toBe('doctor');
+  expect(payload.result.checks).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ id: 'chc.update', status: 'skipped' }),
+      expect.objectContaining({ id: 'anki.remote', status: 'skipped' }),
+      expect.objectContaining({ id: 'notion', status: 'skipped' }),
+      expect.objectContaining({ id: 'notion.token', status: 'ok' }),
+      expect.objectContaining({ id: 'toolkit.chatgpt-web' }),
+      expect.objectContaining({ id: 'dotfiles.prerequisites' }),
+      expect.objectContaining({ id: 'completion.powershell' }),
+    ]),
+  );
+  expect(result.code).toBe(payload.result.summary.error ? 1 : 0);
+  expect(await readFile(config, 'utf8')).toBe(before);
+  expect((await run('doctor', '--help')).out).toContain(
+    'Skip network connection',
+  );
+});
+
+test('Notion token is a read-only environment presence check and never reveals the credential', async () => {
+  const get = async () =>
+    JSON.parse((await run('config', 'get', 'notion.token', '--json')).out)
+      .result;
+  expect(await get()).toMatchObject({
+    key: 'notion.token',
+    value: null,
+    source: 'Unset',
+    location: 'NOTION_TOKEN',
+    readOnly: true,
+  });
+  const secret = 'fixture-notion-secret';
+  environment.NOTION_TOKEN = `  ${secret}  `;
+  expect(await get()).toMatchObject({
+    value: 'Configured',
+    source: 'Environment',
+    readOnly: true,
+  });
+  expect(JSON.stringify(await get())).not.toContain(secret);
+  const listing = await run('config', 'list', 'notion');
+  expect(listing.out).toContain('Configured');
+  expect(listing.out).not.toContain(secret);
+  for (const args of [
+    ['set', 'notion.token', secret],
+    ['unset', 'notion.token'],
+  ]) {
+    const result = await run('config', ...args, '--json');
+    expect(result.code).toBe(1);
+    expect(result.out).toContain('read-only');
+    expect(result.out + result.err).not.toContain(secret);
+  }
+  expect((await run('__complete', 'config', 'get', 'notion.')).out.trim()).toBe(
+    'notion.token',
+  );
+  expect((await run('__complete', 'config', 'set', 'notion.')).out.trim()).toBe(
+    '',
+  );
+  environment.NOTION_TOKEN = '  ';
+  expect(await get()).toMatchObject({ value: null, source: 'Unset' });
+  await expect(
+    access(join(home, '.cthutool', 'config.json')),
+  ).rejects.toThrow();
+});
+
+test('config get and set manage shell profile state without another persisted setting', async () => {
+  for (const [shell, path] of [
+    ['powershell', join(home, 'profile.ps1')],
+    ['zsh', join(home, '.zshrc')],
+  ] as const) {
+    const key = `completion.${shell}`;
+    await writeFile(path, '# user-authored profile\n');
+    const get = async () =>
+      JSON.parse((await run('config', 'get', key, '--json')).out).result;
+    expect(await get()).toMatchObject({
+      value: false,
+      source: 'System',
+      location: path,
+    });
+    expect((await run('config', 'set', key, 'true', '--json')).code).toBe(0);
+    expect(await get()).toMatchObject({ value: true, source: 'System' });
+    const enabled = await readFile(path, 'utf8');
+    expect(enabled).toContain('# >>> cthutool chc completion >>>');
+    expect((await run('config', 'set', key, 'true')).code).toBe(0);
+    expect(await readFile(path, 'utf8')).toBe(enabled);
+    expect((await run('config', 'set', key, 'invalid')).code).toBe(1);
+    expect((await run('config', 'set', key)).code).toBe(1);
+    expect(await readFile(path, 'utf8')).toBe(enabled);
+    expect((await run('config', 'set', key, 'false')).code).toBe(0);
+    expect(await get()).toMatchObject({ value: false, source: 'System' });
+    expect(await readFile(path, 'utf8')).toBe('# user-authored profile\n');
+  }
+  await expect(
+    access(join(home, '.cthutool', 'config.json')),
+  ).rejects.toThrow();
 });
 
 test('configures the Obsidian endpoint without reading legacy Vault profiles or touching skill files', async () => {

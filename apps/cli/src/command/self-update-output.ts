@@ -10,7 +10,10 @@ import type {
 import type { CliContext } from '../runtime/cli-context';
 import { type CliOutput, processOutput } from '../runtime/output';
 
-type SpinnerLike = ReturnType<typeof spinner>;
+type SpinnerLike = Pick<
+  ReturnType<typeof spinner>,
+  'start' | 'stop' | 'error' | 'message'
+>;
 
 export type SelfUpdateRenderer = {
   readonly onEvent: (event: SelfUpdateEvent) => void;
@@ -68,7 +71,8 @@ export function createSelfUpdateRenderer(
 
   const stopSpinner = (message: string, code?: number) => {
     if (!activeSpinner) return;
-    activeSpinner.stop(message, code);
+    if (code) activeSpinner.error(message);
+    else activeSpinner.stop(message);
     activeSpinner = undefined;
     activePhase = undefined;
   };
@@ -151,7 +155,7 @@ export function createSelfUpdateRenderer(
       if (!human) return;
       if (plan.status === 'up_to_date' && plan.relinkRequired && plan.target) {
         deps.output.stdout.write(
-          `${colors.yellow('Global relink required')} · run chc config source update · ${identity(plan.target)}\n`,
+          `${colors.yellow('Global relink required')} · run chc update · ${identity(plan.target)}\n`,
         );
       } else if (plan.status === 'up_to_date' && plan.target) {
         deps.output.stdout.write(
@@ -163,7 +167,7 @@ export function createSelfUpdateRenderer(
         );
       } else if (plan.status === 'install_required') {
         deps.output.stdout.write(
-          `${colors.yellow('Managed installation required')} · run chc config source update\n`,
+          `${colors.yellow('Managed installation required')} · run chc update\n`,
         );
       }
     },

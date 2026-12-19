@@ -57,7 +57,7 @@ Host-dependent installation and application SHALL require a valid binding or an 
 - **AND** no software is installed
 
 ### Requirement: Configuration source remains stable across CLI source switches
-The system SHALL maintain one authoritative local binding in chezmoi configuration, including a fixed sourceDir for the chosen CthuTool checkout. Switching the executable with `chc config source use` SHALL NOT silently change the home configuration source or bound host.
+The system SHALL maintain one authoritative local binding in chezmoi configuration, including a fixed sourceDir for the chosen CthuTool checkout. Switching the executable with `chc config set chc.source` SHALL NOT silently change the home configuration source or bound host.
 
 #### Scenario: Switching the CLI to a development worktree
 - **WHEN** the CLI executable is relinked to another worktree

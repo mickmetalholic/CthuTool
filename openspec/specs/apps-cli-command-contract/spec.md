@@ -90,11 +90,11 @@ The CLI SHALL render native help for a top-level command when the user invokes t
 - **THEN** the CLI prints root help and exits successfully
 
 #### Scenario: Command group omitted
-- **WHEN** the user runs a command group such as `chc scripts` or `chc config completion` without a subcommand or required argument
+- **WHEN** the user runs a command group such as `chc scripts` or `chc ai-toolkit` without a subcommand or required argument
 - **THEN** the CLI prints that command's native help and exits successfully
 
 #### Scenario: Complete command still runs
-- **WHEN** the user runs a complete command such as `chc config source status`, `chc scripts hello-world`, or `chc update --json`
+- **WHEN** the user runs a complete command such as `chc config get chc.source`, `chc scripts hello-world`, or `chc update --json`
 - **THEN** the CLI executes that command instead of printing help
 
 ### Requirement: CLI diagnostics output contract

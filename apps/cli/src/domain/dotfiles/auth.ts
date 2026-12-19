@@ -6,8 +6,10 @@ import {
 import { readSources } from '../../infra/dotfiles/source';
 import type { DotfilesSystem } from '../../infra/dotfiles/system';
 
+export const notionTokenEnv = 'NOTION_TOKEN';
+
 export function requireNotionToken(system: DotfilesSystem): string {
-  const token = (system.environment ?? process.env).NOTION_TOKEN?.trim();
+  const token = (system.environment ?? process.env)[notionTokenEnv]?.trim();
   if (!token)
     throw new NotionError(
       'notion_auth_required',

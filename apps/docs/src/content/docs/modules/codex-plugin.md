@@ -9,7 +9,7 @@ Run `chc ai-toolkit distribute` to distribute the selected Toolkit workflows.
 
 Toolkit prefers the active local Anki collection when AnkiConnect exposes its v1 API at `http://127.0.0.1:8765/api/v1`. Close Anki to use the configured remote MCP. Use the same AnkiWeb collection on both paths. AnkiConnect v1 reports when synchronization finishes or requires a decision in Anki. The Toolkit waits for completion before collection work and synchronizes immediately after each write.
 
-Set the remote fallback with `chc config set mcp.anki.url <url>`. ChatGPT Web is outside Anki distribution.
+The remote fallback defaults to `https://anki.shadowsnexus.com/mcp`. Override it with `chc config set mcp.anki.remote.url <url>`, or change the default loopback endpoint with `chc config set mcp.anki.local.url <url>`. The remote MCP can use OAuth. ChatGPT Web is outside Anki distribution.
 
 ## Japanese Sentence Cards
 

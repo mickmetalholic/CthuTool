@@ -3,6 +3,14 @@
 Use only the section relevant to the current task. Check that operation's live
 help before execution, particularly on older installations.
 
+## Doctor
+
+- Run `chc doctor --json` to inspect configuration, connections, updates,
+  installed Toolkit plugins, Dotfiles and shell completion.
+- Use `--offline` when network checks are unavailable or unwanted.
+- Distinguish warnings and available updates from failures in the diagnostic
+  summary. Follow the suggested operation only when the user authorizes repair.
+
 ## Saved CLI settings
 
 - Use `chc config list --json` or `chc config list <namespace> --json` to
@@ -11,12 +19,15 @@ help before execution, particularly on older installations.
 - `chc config set <key> <value>` and `chc config unset <key>` change saved
   settings. Run them only for an authorized key and value, then verify with
   `get`. Do not echo credential values into reports.
-- All settings use `chc config set <key> [value]`. Omit the value for a
-  human-operated prompt; use explicit values for automation. Dotfiles binding
+- Use `chc config get notion.token` to check `NOTION_TOKEN` in the environment.
+  The entry is read-only and reports presence without showing the secret.
+- Writable settings use `chc config set <key> [value]`. Omit the value for a
+  human-operated selection or text prompt with the current non-secret value as
+  its default. Use explicit values for automation. Dotfiles binding
   supports `set dotfiles.source <checkout> --host <id>` and
   `set dotfiles.host <id>`. Obsidian API keys use a masked prompt or `--stdin`.
 
-Use `chc config menu` for interactive human configuration in a terminal. For
+Use `chc config` for interactive human configuration in a terminal. For
 automation, call the direct subcommands.
 
 ## Dotfiles
@@ -56,20 +67,19 @@ automation, call the direct subcommands.
 
 ## CLI source
 
-- Inspect `chc config source status --json` for the active path, source kind
+- Inspect `chc config get chc.source --json` for the active path, source kind
   (`main`, `worktree`, `managed`), and available selectors.
-- For an authorized CLI update, use `chc config source update --check --json` first,
-  then `chc config source update --json --no-interactive` if an update is available.
+- For an authorized CLI update, use `chc update --check --json` first,
+  then `chc update --json --no-interactive` if an update is available.
   Verify the resulting source status. Preserve the existing repository/ref
   unless the user selected another one.
-- For authorized switching, use `chc config source use <selector> --json --no-interactive`.
+- For authorized switching, use `chc config set chc.source <selector> --json --no-interactive`.
   `local` selects the registered main checkout, `remote` the managed checkout,
   `.` the current checkout, and `worktree:<id>` a live listed worktree.
   An explicit checkout path is also accepted. Successful selection of `.`, a
   path, or a worktree id automatically remembers its owning main checkout, even
   when already active. Switching to `remote` retains that anchor for a later
-  `use local`; failed switches preserve the previous record. `list` and `status`
-  are read-only. No separate registration step is needed.
+  `chc config set chc.source local`; failed switches preserve the previous record. `config list` and `config get` are read-only. No separate registration step is needed.
 - Switching relinks global npm state. It does not build source changes or
   update Git. Selecting an absent managed source can install it. A local/worktree
   source may be dirty; updates still reject unsafe tracked changes or divergence.
@@ -116,8 +126,8 @@ automation, call the direct subcommands.
 
 ## Shell completion
 
-- `chc config completion powershell` or `chc config completion zsh` prints an adapter.
-- `chc config completion status <shell>` inspects persistent configuration.
-- Authorized `enable <shell>` / `disable <shell>` changes shell configuration.
-  Verify with status. Do not evaluate generated adapters or edit profiles during
+- `chc completion powershell` or `chc completion zsh` prints an adapter.
+- `chc config get completion.<shell>` inspects persistent configuration.
+- Authorized `chc config set completion.<shell> true|false` changes shell configuration.
+  Verify with `config get`. Do not evaluate generated adapters or edit profiles during
   an inspection request. Other shells have no managed adapter in this CLI.

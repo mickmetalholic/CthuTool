@@ -42,18 +42,30 @@ as a standalone MCP. Targets using `feedback: markdown` do not need it.
 
 Anki workflows prefer the active local collection through `anki-local`. Start
 Anki Desktop with an add-on version that exposes AnkiConnect v1 on
-`127.0.0.1:8765`. Set `CTHU_ANKICONNECT_API_KEY` in the host process environment
-if the add-on requires a key. Use the same AnkiWeb collection for local and
-remote access. Configure the remote fallback with
-`chc config set mcp.anki.url <url>`.
+`127.0.0.1:8765` without API key authentication. The default local URL is
+`http://127.0.0.1:8765/api/v1`. Use
+`chc config set mcp.anki.local.url <url>` to change the loopback endpoint.
+Use the same AnkiWeb collection for local and remote access. The remote
+fallback defaults to `https://anki.shadowsnexus.com/mcp`. Override it with
+`chc config set mcp.anki.remote.url <url>`.
+The old `mcp.anki.url` setting is read for compatibility and migrated on the
+next Anki configuration write.
 
-The five Anki targets ship both connections. An absent loopback listener or an
-unavailable local tool uses the Toolkit's remote `anki` MCP. A running add-on
+The five Anki targets ship the local and remote connections. An absent
+loopback listener or an unavailable local
+tool uses the Toolkit's remote `anki` MCP when available. A running add-on
 without v1 needs an update or an explicit choice to use remote. The local MCP
 waits for a verified collection sync before accessing notes and immediately
 after each write. A native sync prompt pauses the operation until resolved.
 The English and Japanese card skills report the note IDs, stored fields, and
 synchronization status in the conversation.
+
+For an OAuth-protected remote endpoint, ChatGPT Desktop and Antigravity use
+native MCP OAuth. Hermes, Claude Work and Code, and DeepSeek Harness retain the
+tool allowlist in the local stdio adapter, which uses the pinned
+`mcp-remote` OAuth client through npm when the endpoint returns HTTP 401.
+Complete the browser sign-in and allow the loopback callback in the OAuth
+provider. No Anki API key is managed by CHC.
 
 Obsidian uses the native Streamable HTTP MCP endpoint for the five local
 Toolkit targets, including Claude Work and Code. Enable **Local REST API with

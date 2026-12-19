@@ -5,8 +5,11 @@ import {
   ankiUrlKey,
   ankiUrlSetup,
   chcConfigPath,
+  defaultAnkiLocalUrl,
+  defaultAnkiRemoteUrl,
   obsidianApiKey,
   obsidianUrlKey,
+  readAnkiLocalUrl,
   readAnkiUrl,
   readConfig,
 } from './chc-config-store';
@@ -133,6 +136,7 @@ export type ToolkitPlan = {
       serverName: string;
       appMessages?: 'deny' | 'approve' | 'allow';
       claudeCode?: boolean;
+      env?: Record<string, string>;
     }
   >;
   hooks: { name: string; entry: string; feedback: string }[];
@@ -348,7 +352,9 @@ export async function readToolkitRelease(
           ]);
           if (mcp.transport !== 'streamable-http')
             throw new Error('transport must be streamable-http');
-          const anki = mcp.urlConfigKey === ankiUrlKey;
+          const anki =
+            mcp.urlConfigKey === ankiUrlKey ||
+            mcp.urlConfigKey === 'mcp.anki.url';
           const obsidian = mcp.urlConfigKey === obsidianUrlKey;
           const configured = anki || obsidian;
           const hosted =
@@ -659,11 +665,19 @@ export async function planToolkitTarget(
     skill.targets.includes(target),
   );
   const mcp = release.mcp.filter((server) => server.targets.includes(target));
-  const bindingNames = new Set(mcp.map(({ name }) => name));
   if (target === 'chatgpt-web' && mcp.length)
     throw new Error(
-      `${target} binding adapter is unavailable for ${[...bindingNames].join(', ')}`,
+      `${target} binding adapter is unavailable for ${mcp.map(({ name }) => name).join(', ')}`,
     );
+  let remoteAnkiUrl: string | undefined;
+  if (mcp.some(({ urlConfigKey }) => urlConfigKey === ankiUrlKey)) {
+    try {
+      remoteAnkiUrl = (await readAnkiUrl(paths.home)) ?? defaultAnkiRemoteUrl;
+    } catch {
+      throw new Error(`Invalid ${ankiUrlKey}. Run ${ankiUrlSetup}.`);
+    }
+  }
+  const bindingNames = new Set(mcp.map(({ name }) => name));
   const files: Record<string, Uint8Array> = {};
   const skills: ToolkitPlan['skills'] = [];
   const hooks: ToolkitPlan['hooks'] = [];
@@ -701,6 +715,10 @@ export async function planToolkitTarget(
       appMessages,
       claudeCode,
     };
+    if (name === 'anki-local') {
+      const url = (await readAnkiLocalUrl(paths.home)) ?? defaultAnkiLocalUrl;
+      stdioBindings[name].env = { CTHU_TOOLKIT_ANKI_LOCAL_URL: url };
+    }
   }
 
   for (const { name, directory, feedback, resources } of selectedToolkitHooks(
@@ -834,15 +852,8 @@ export async function planToolkitTarget(
       };
       continue;
     }
-    const required = `${target} MCP ${name} requires ${urlConfigKey}. Run ${ankiUrlSetup}.`;
-    let url: string | undefined;
-    try {
-      url = await readAnkiUrl(paths.home);
-    } catch {
-      throw new Error(required);
-    }
-    if (!url) throw new Error(required);
-    mcpBindings[name] = { url, enabledTools };
+    if (!remoteAnkiUrl) throw new Error(`Run ${ankiUrlSetup}.`);
+    mcpBindings[name] = { url: remoteAnkiUrl, enabledTools };
   }
   if (
     release.icon &&

@@ -1,11 +1,16 @@
 import { isCancel, select } from '@clack/prompts';
 import { defineCommand, runCommand } from 'citty';
+import pc from 'picocolors';
 import {
   type ConfigKey,
+  cliSourceKey,
+  completionKeys,
   configLabels,
+  notionTokenKey,
   readChcConfig,
 } from '../domain/chc-config';
 import {
+  ankiLocalUrlKey,
   ankiUrlKey,
   obsidianApiKey,
   obsidianUrlKey,
@@ -13,45 +18,53 @@ import {
 import { cliContractArgs } from '../runtime/cli-context';
 import { createCliError } from '../runtime/cli-error';
 import { runObservedCliCommand } from '../runtime/command-diagnostics';
+import {
+  configPromptInput,
+  withConfigPromptInput,
+} from '../runtime/config-prompt-input';
 import { processOutput, writeCommandError } from '../runtime/output';
 import { terminalText } from '../runtime/terminal-text';
 import type { AnyCommandDef } from './command-discovery';
-import { supportedCompletionShells } from './completion.command';
-import { formatConfigTable } from './config-output';
 
 type Choice = { value: string; label: string; hint?: string };
 type MenuInteraction = {
-  choose: (message: string, options: Choice[]) => Promise<string | undefined>;
+  choose: (
+    message: string,
+    options: Choice[],
+    escapeAction?: 'back' | 'exit',
+  ) => Promise<string | undefined>;
   show: (message: string) => void;
 };
 const interaction: MenuInteraction = {
-  async choose(message, options) {
-    const answer = await select({ message, options });
+  async choose(message, options, escapeAction = 'back') {
+    const answer = await select({
+      message: `${message} (${escapeAction === 'exit' ? 'Esc to exit' : 'Esc to go back'})`,
+      input: configPromptInput(),
+      options,
+    });
     return isCancel(answer) ? undefined : answer;
   },
   show: (message) => process.stdout.write(`${message}\n`),
 };
 
-const back = { value: 'back', label: 'Back' };
-type ScalarKey = Exclude<
-  ConfigKey,
-  'dotfiles.source' | 'dotfiles.host' | typeof obsidianApiKey
->;
+type ScalarKey =
+  | typeof ankiLocalUrlKey
+  | typeof ankiUrlKey
+  | typeof obsidianUrlKey;
 type Execute = (args: string[]) => Promise<boolean>;
+const requiredSettings = [
+  'dotfiles.host',
+  notionTokenKey,
+  obsidianApiKey,
+] as const;
 
 export async function runConfigMenu(
   execute: Execute,
   ui: MenuInteraction = interaction,
   readSettings = readChcConfig,
 ): Promise<void> {
-  async function showSettings(keys: ConfigKey[], detail = false) {
-    const entries = await readSettings(keys);
-    ui.show(formatConfigTable(entries, { detail }));
-  }
-
   async function editSetting(key: ScalarKey) {
     while (true) {
-      await showSettings([key], true);
       const action = await ui.choose(configLabels[key], [
         { value: 'set', label: 'Change value' },
         {
@@ -59,7 +72,6 @@ export async function runConfigMenu(
           label: 'Clear saved value',
           hint: 'Use the default if available',
         },
-        back,
       ]);
       if (action === 'unset') {
         await execute(['unset', key]);
@@ -71,9 +83,19 @@ export async function runConfigMenu(
     }
   }
 
+  async function anki() {
+    while (true) {
+      const key = await ui.choose('Anki', [
+        { value: ankiLocalUrlKey, label: configLabels[ankiLocalUrlKey] },
+        { value: ankiUrlKey, label: configLabels[ankiUrlKey] },
+      ]);
+      if (!key) return;
+      await editSetting(key as ScalarKey);
+    }
+  }
+
   async function obsidian() {
     while (true) {
-      await showSettings([obsidianUrlKey, obsidianApiKey]);
       const action = await ui.choose('Obsidian', [
         { value: obsidianUrlKey, label: configLabels[obsidianUrlKey] },
         {
@@ -81,9 +103,8 @@ export async function runConfigMenu(
           label: 'Set API key',
           hint: 'Enter or replace the API key securely',
         },
-        back,
       ]);
-      if (!action || action === 'back') return;
+      if (!action) return;
       if (action === obsidianApiKey) await execute(['set', obsidianApiKey]);
       else await editSetting(action as ScalarKey);
     }
@@ -91,95 +112,114 @@ export async function runConfigMenu(
 
   async function dotfiles() {
     while (true) {
-      await showSettings(['dotfiles.source', 'dotfiles.host']);
-      const choice = await ui.choose('Dotfiles', [
-        { value: 'dotfiles.source', label: 'Change checkout' },
-        { value: 'dotfiles.host', label: 'Choose published host' },
-        back,
-      ]);
-      if (!choice || choice === 'back') return;
+      const [token] = await readSettings([notionTokenKey]);
+      const tokenStatus =
+        token.source === 'Environment'
+          ? pc.green('configured')
+          : token.source === 'Unavailable'
+            ? pc.yellow('unavailable')
+            : pc.yellow('not set');
+      const choice = await ui.choose(
+        `Dotfiles · Notion token ${tokenStatus} (read-only)`,
+        [
+          { value: 'dotfiles.source', label: 'Change checkout' },
+          { value: 'dotfiles.host', label: 'Choose published host' },
+        ],
+      );
+      if (!choice) return;
       await execute(['set', choice]);
-    }
-  }
-
-  async function settings() {
-    while (true) {
-      const action = await ui.choose('Configuration settings', [
-        { value: 'anki', label: 'Anki' },
-        { value: 'obsidian', label: 'Obsidian' },
-        { value: 'dotfiles', label: 'Dotfiles' },
-        back,
-      ]);
-      if (action === 'anki') await editSetting(ankiUrlKey);
-      else if (action === 'obsidian') await obsidian();
-      else if (action === 'dotfiles') await dotfiles();
-      else return;
     }
   }
 
   async function source() {
     while (true) {
-      await execute(['source', 'status']);
-      const choice = await ui.choose('CLI source', [
-        { value: 'use', label: 'Switch source' },
-        { value: 'check', label: 'Check for updates' },
-        { value: 'update', label: 'Update current source' },
-        back,
+      const key = await ui.choose('CHC source', [
+        { value: cliSourceKey, label: 'Active checkout' },
       ]);
-      if (choice === 'check') await execute(['source', 'update', '--check']);
-      else if (choice === 'use' || choice === 'update') {
-        if (await execute(['source', choice])) {
-          // The running CLI may now differ from the globally linked source.
-          ui.show(
-            'Source operation complete. Open chc config menu again from the active CLI.',
-          );
-          return true;
-        }
-      } else return false;
+      if (!key) return false;
+      if (await execute(['set', cliSourceKey])) {
+        // A successful switch may change the globally linked executable.
+        ui.show(
+          'Source operation complete. Open chc config again from the active CLI.',
+        );
+        return true;
+      }
     }
   }
 
   async function completion() {
     while (true) {
-      for (const shell of supportedCompletionShells)
-        await execute(['completion', 'status', shell]);
-      const shell = await ui.choose('Shell completion', [
-        { value: 'powershell', label: 'PowerShell' },
-        { value: 'zsh', label: 'zsh' },
-        back,
+      const key = await ui.choose('Shell completion', [
+        ...completionKeys.map((key) => ({
+          value: key,
+          label: configLabels[key],
+        })),
       ]);
-      if (!shell || shell === 'back') return;
-      const action = await ui.choose(`${shell} completion`, [
-        { value: 'enable', label: 'Enable' },
-        { value: 'disable', label: 'Disable' },
-        back,
-      ]);
-      if (action === 'enable' || action === 'disable')
-        await execute(['completion', action, shell]);
+      if (!key) return;
+      await execute(['set', key]);
     }
   }
 
   while (true) {
-    const choice = await ui.choose('CHC Configuration', [
-      {
-        value: 'settings',
-        label: 'Configuration settings',
-        hint: 'Anki, Obsidian, Dotfiles',
-      },
-      {
-        value: 'source',
-        label: 'CLI source',
-        hint: 'View, switch, or update CHC',
-      },
-      {
-        value: 'completion',
-        label: 'Shell completion',
-        hint: 'PowerShell and zsh',
-      },
-      { value: 'exit', label: 'Exit' },
-    ]);
+    const required = await readSettings(requiredSettings);
+    const missing = required.filter(({ source }) => source === 'Unset').length;
+    const unavailable = required.filter(
+      ({ source }) => source === 'Unavailable',
+    ).length;
+    const notice = [
+      missing
+        ? `${missing} required ${missing === 1 ? 'setting' : 'settings'} missing`
+        : undefined,
+      unavailable ? `${unavailable} unavailable` : undefined,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    const settingLabel = (
+      category: string,
+      ...settings: [ConfigKey, string][]
+    ) => {
+      const labels = [category];
+      for (const [key, name] of settings) {
+        const source = required.find((entry) => entry.key === key)?.source;
+        if (source === 'Unset') labels.push(pc.yellow(`${name} not set`));
+        if (source === 'Unavailable')
+          labels.push(pc.yellow(`${name} unavailable`));
+      }
+      return labels.join(' · ');
+    };
+    const choice = await ui.choose(
+      notice ? `CHC Configuration · ${pc.yellow(notice)}` : 'CHC Configuration',
+      [
+        {
+          value: 'source',
+          label: 'CHC source',
+          hint: 'Choose the checkout used by CHC',
+        },
+        {
+          value: 'completion',
+          label: 'Shell completion',
+          hint: 'PowerShell and zsh',
+        },
+        {
+          value: 'dotfiles',
+          label: settingLabel(
+            'Dotfiles',
+            ['dotfiles.host', 'Host'],
+            [notionTokenKey, 'Notion token'],
+          ),
+        },
+        { value: 'anki', label: 'Anki' },
+        {
+          value: 'obsidian',
+          label: settingLabel('Obsidian', [obsidianApiKey, 'API key']),
+        },
+      ],
+      'exit',
+    );
     try {
-      if (choice === 'settings') await settings();
+      if (choice === 'anki') await anki();
+      else if (choice === 'obsidian') await obsidian();
+      else if (choice === 'dotfiles') await dotfiles();
       else if (choice === 'completion') await completion();
       else if (choice === 'source') {
         if (await source()) return;
@@ -200,26 +240,24 @@ export function createConfigMenuCommand(resolveConfig: () => AnyCommandDef) {
     },
     args: cliContractArgs,
     run: ({ args }) =>
-      runObservedCliCommand(
-        args,
-        { command: 'config', subcommand: 'menu' },
-        async (scope) => {
-          if (
-            !scope.context.interactive ||
-            scope.context.json ||
-            scope.context.quiet ||
-            !process.stdout.isTTY
-          ) {
-            const error = createCliError(
-              'invalid_option',
-              'chc config menu requires an interactive terminal. Use chc config --help for direct commands.',
-            );
-            scope.fail(error);
-            writeCommandError(scope.context, processOutput, error);
-            process.exitCode = error.exitCode;
-            return;
-          }
-          await runConfigMenu(async (rawArgs) => {
+      runObservedCliCommand(args, { command: 'config' }, async (scope) => {
+        if (
+          !scope.context.interactive ||
+          scope.context.json ||
+          scope.context.quiet ||
+          !process.stdout.isTTY
+        ) {
+          const error = createCliError(
+            'invalid_option',
+            'chc config requires an interactive terminal. Use chc config list to view settings or chc config --help for direct commands.',
+          );
+          scope.fail(error);
+          writeCommandError(scope.context, processOutput, error);
+          process.exitCode = error.exitCode;
+          return;
+        }
+        await withConfigPromptInput(() =>
+          runConfigMenu(async (rawArgs) => {
             process.exitCode = 0;
             try {
               await runCommand(resolveConfig(), { rawArgs });
@@ -227,8 +265,8 @@ export function createConfigMenuCommand(resolveConfig: () => AnyCommandDef) {
             } finally {
               process.exitCode = 0;
             }
-          });
-        },
-      ),
+          }),
+        );
+      }),
   });
 }

@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { defineCommand } from 'citty';
 import {
@@ -28,6 +27,7 @@ import {
   inspectClaudeCodeToolkit,
 } from '../infra/ai-toolkit-claude-code';
 import {
+  readToolkitRecord as readOptionalRecord,
   toolkitJson,
   toolkitMissing,
   writeToolkitFile,
@@ -38,6 +38,7 @@ import {
   isDshDesktopToolkitInstalled,
   type ToolkitOutcome,
   type ToolkitSurfaceOutcome,
+  toolkitPathsFor,
 } from '../infra/ai-toolkit-installers';
 import { cliContractArgs } from '../runtime/cli-context';
 import { createCliError } from '../runtime/cli-error';
@@ -71,23 +72,6 @@ type ToolkitReport = Omit<
     };
   };
 
-function pathsFor(profile: string): ToolkitPaths {
-  const home = homedir();
-  return {
-    home,
-    state: join(home, '.cthutool', 'ai-toolkit'),
-    claudeRoot:
-      process.platform === 'win32'
-        ? join(
-            process.env.ProgramFiles || 'C:\\Program Files',
-            'Claude',
-            'org-plugins',
-          )
-        : null,
-    dshProfile: profile,
-  };
-}
-
 function publicPlan({
   files: _files,
   directory: _directory,
@@ -117,15 +101,6 @@ function redactMcpDetails(detail: string, plan?: ToolkitPlan) {
 
 function resultPath(state: string, target: string) {
   return join(state, 'results', `${target}.json`);
-}
-
-async function readOptionalRecord(path: string) {
-  try {
-    return toolkitRecord(JSON.parse(await readFile(path, 'utf8')));
-  } catch (error) {
-    if (toolkitMissing(error)) return undefined;
-    throw error;
-  }
 }
 
 async function chatgptUpdateFor(plan: ToolkitPlan, state: string) {
@@ -276,7 +251,7 @@ export function createAiToolkitCommand(
     inspectCode?: (paths: ToolkitPaths) => Promise<ClaudeCodeOutcome>;
   } = {
     source: () => join(getCliRuntimeRoot(), 'ai-toolkit'),
-    paths: pathsFor,
+    paths: toolkitPathsFor,
     install: installToolkitTarget,
   },
 ) {

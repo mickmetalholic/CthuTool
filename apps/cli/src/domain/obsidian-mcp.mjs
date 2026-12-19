@@ -225,7 +225,7 @@ async function readReply(response, id) {
   return message;
 }
 
-export async function checkObsidianConnection(settings, apiKey) {
+export async function checkObsidianConnection(settings, apiKey, signal) {
   const key = validateObsidianApiKey(apiKey);
   const url = normalizeObsidianUrl(settings.url);
   const secure = url.startsWith('https:');
@@ -242,7 +242,9 @@ export async function checkObsidianConnection(settings, apiKey) {
           // Use a direct loopback connection even when the host has proxy settings.
           agent: false,
           ...(secure ? { rejectUnauthorized: true } : {}),
-          signal: AbortSignal.timeout(30_000),
+          signal: signal
+            ? AbortSignal.any([signal, AbortSignal.timeout(30_000)])
+            : AbortSignal.timeout(30_000),
           headers: {
             Authorization: `Bearer ${key}`,
             Accept: 'application/json, text/event-stream',

@@ -147,17 +147,19 @@ describe('shell completion command', () => {
     expect(lines((await runCli(['__complete', ''])).out)).toEqual([
       'ai-toolkit',
       'config',
+      'doctor',
       'dotfiles',
       'scripts',
+      'update',
     ]);
     expect(lines((await runCli(['__complete', 'co'])).out)).toEqual(['config']);
+    expect(lines((await runCli(['__complete', 'doctor', '--'])).out)).toEqual(
+      expect.arrayContaining(['--details', '--offline', '--json']),
+    );
     expect(lines((await runCli(['__complete', 'config', ''])).out)).toEqual([
-      'completion',
       'get',
       'list',
-      'menu',
       'set',
-      'source',
       'unset',
     ]);
     for (const name of [
@@ -170,7 +172,13 @@ describe('shell completion command', () => {
     ]) {
       expect(lines((await runCli(['__complete', name, ''])).out)).toEqual([]);
     }
-    for (const alias of ['dotfiles', 'obsidian'])
+    for (const alias of [
+      'dotfiles',
+      'obsidian',
+      'source',
+      'completion',
+      'menu',
+    ])
       expect(
         lines((await runCli(['__complete', 'config', alias, ''])).out),
       ).toEqual([]);
@@ -185,33 +193,22 @@ describe('shell completion command', () => {
     );
     expect(
       lines(
+        (await runCli(['__complete', 'config', 'set', 'chc.source', ''])).out,
+      ),
+    ).toEqual(expect.arrayContaining(['.', 'local', 'remote']));
+    expect(
+      lines(
         (
           await runCli([
             '__complete',
             'config',
-            'completion',
-            '__cthutool_empty_completion_word__',
+            'set',
+            'completion.powershell',
+            '',
           ])
         ).out,
       ),
-    ).toEqual(['disable', 'enable', 'powershell', 'status', 'zsh']);
-    expect(
-      lines((await runCli(['__complete', 'config', 'completion'])).out),
-    ).toEqual(['completion']);
-    expect(
-      lines((await runCli(['__complete', 'config', 'source', ''])).out),
-    ).toEqual(['status', 'update', 'use']);
-    expect(
-      lines((await runCli(['__complete', 'config', 'source', 'use', ''])).out),
-    ).toEqual(expect.arrayContaining(['.', 'local', 'remote']));
-    for (const action of ['enable', 'disable', 'status']) {
-      expect(
-        lines(
-          (await runCli(['__complete', 'config', 'completion', action, '']))
-            .out,
-        ),
-      ).toEqual(['powershell', 'zsh']);
-    }
+    ).toEqual(['false', 'true']);
     expect(
       lines(
         (await runCli(['__complete', 'ai-toolkit', 'distribute', '--'])).out,

@@ -45,7 +45,7 @@ The repository SHALL provide Bash and PowerShell installers that can be executed
 - **AND** it creates `~/.cthutool/bin/chc.cmd` and puts that directory first on the user `PATH`
 - **AND** the launcher uses a compatible Node 24 from `PATH`, with the install-time Node as a fallback
 - **AND** a later Node 24 upgrade does not move the CLI package link
-- **AND** `chc config source use` relinks that fixed package instead of a Node-version-specific global package
+- **AND** `chc config set chc.source` relinks that fixed package instead of a Node-version-specific global package
 
 #### Scenario: Existing Windows launcher is unrelated
 
@@ -123,7 +123,7 @@ Remote managed install and update flows SHALL use a managed source checkout cont
 - **THEN** the install flow fails before global installation with a clear missing-bundle message
 
 ### Requirement: CLI Lifecycle Commands
-The CLI SHALL provide canonical lifecycle entry points for viewing the installed CLI version, inspecting installation state, and safely updating the checkout that provides the running `chc` command. The discoverable interface SHALL use `chc --version` for version-only output, `chc config source status` for installation diagnostics, and `chc config source update` for managed and local-linked updates, while retaining `chc version`, `chc status`, and `chc update` as undiscoverable compatibility aliases.
+The CLI SHALL provide canonical lifecycle entry points for viewing the installed CLI version, inspecting installation state, and safely updating the checkout that provides the running `chc` command. The discoverable interface SHALL use `chc --version` for version-only output, `chc config get chc.source` for source and installation diagnostics, and `chc update` for managed and local-linked updates, while retaining old version, status, and source group routes as compatibility aliases.
 
 #### Scenario: Version flag
 - **WHEN** a user runs `chc --version`
@@ -142,11 +142,11 @@ The CLI SHALL provide canonical lifecycle entry points for viewing the installed
 
 #### Scenario: Consolidated command discovery
 - **WHEN** a user views top-level help or requests top-level shell completion candidates
-- **THEN** the discoverable lifecycle interface includes `config`, which exposes `source`
-- **AND** the top-level `source`, `status`, `update`, and legacy `version` subcommands are hidden compatibility aliases
+- **THEN** the discoverable lifecycle interface includes `config` and `update`
+- **AND** the top-level `source`, `status`, and `version` subcommands are hidden compatibility aliases
 
-#### Scenario: Status command
-- **WHEN** a user runs `chc config source status`
+#### Scenario: Source configuration
+- **WHEN** a user runs `chc config get chc.source`
 - **THEN** stdout reports CLI installation state including version, installation mode, actual source checkout directory, repository URL, ref, commit when available, and committed bundle presence
 
 #### Scenario: Legacy status command
@@ -156,12 +156,12 @@ The CLI SHALL provide canonical lifecycle entry points for viewing the installed
 
 #### Scenario: Local checkout status detection
 - **WHEN** the globally installed CLI resolves to a local checkout outside the default managed source directory
-- **THEN** `chc config source status` reports `mode: local`
+- **THEN** `chc config get chc.source --json` reports `installationStatus.mode: local`
 - **AND** it inspects that checkout for repository, ref, commit, and bundle state
 
 #### Scenario: Remote managed status detection
 - **WHEN** the globally installed CLI resolves to the default managed source directory
-- **THEN** `chc config source status` reports `mode: remote`
+- **THEN** `chc config get chc.source --json` reports `installationStatus.mode: remote`
 - **AND** it inspects the managed checkout for repository, ref, commit, and bundle state
 
 #### Scenario: Explicit status directory override
@@ -182,7 +182,7 @@ The CLI SHALL provide canonical lifecycle entry points for viewing the installed
 - **AND** the installed `chc` command can invoke it directly
 
 #### Scenario: Default managed update with available changes
-- **WHEN** a user runs `chc config source update`
+- **WHEN** a user runs `chc update`
 - **AND** the running command resolves to the default managed checkout
 - **AND** that checkout's resolved origin and installed ref differ from the safe remote target
 - **THEN** the command updates that managed checkout to the exact planned target
@@ -190,34 +190,34 @@ The CLI SHALL provide canonical lifecycle entry points for viewing the installed
 - **AND** reinstalls the root package globally without running dependency installation or CLI build commands
 
 #### Scenario: Default managed update already current
-- **WHEN** a user runs `chc config source update`
+- **WHEN** a user runs `chc update`
 - **AND** the running command resolves to the default managed checkout already at its resolved target
 - **THEN** the command exits successfully as already current
 - **AND** does not check out files or reinstall the root package globally
 
 #### Scenario: Default local-linked update is blocked
-- **WHEN** a user runs `chc config source update` from a linked local checkout with tracked changes or a divergent branch
+- **WHEN** a user runs `chc update` from a linked local checkout with tracked changes or a divergent branch
 - **THEN** the command blocks before checkout mutation and preserves the local work
 - **AND** it does not mutate the managed checkout or relink the global command
 
 #### Scenario: Default local-linked update with available changes
-- **WHEN** a user runs `chc config source update` without an install-directory override
+- **WHEN** a user runs `chc update` without an install-directory override
 - **AND** the running command resolves to a clean local Git checkout outside the default managed source directory with a newer safe remote target
 - **THEN** the command fetches and fast-forwards that same checkout to the exact planned target
 - **AND** it verifies the committed CLI bundle without changing the default managed checkout or reinstalling the global command
 
 #### Scenario: Update availability check
-- **WHEN** a user runs `chc config source update --check` from the default managed installation
+- **WHEN** a user runs `chc update --check` from the default managed installation
 - **THEN** the command reports whether an update is required for that actual installed source
 - **AND** does not clone, check out, pull, or globally install the package
 
 #### Scenario: Local-linked update availability check is blocked
-- **WHEN** a user runs `chc config source update --check` from a local source directory that is not a Git checkout
+- **WHEN** a user runs `chc update --check` from a local source directory that is not a Git checkout
 - **THEN** the command reports the unsafe local source with an actionable failure
 - **AND** it does not clone over that directory or mutate the managed checkout
 
 #### Scenario: Local-linked update availability check
-- **WHEN** a user runs `chc config source update --check` without an install-directory override from a local-linked installation
+- **WHEN** a user runs `chc update --check` without an install-directory override from a local-linked installation
 - **THEN** the command checks the linked checkout's remote target and reports `update_available` or `up_to_date`
 - **AND** it does not check out files, mutate the managed checkout, or reinstall the global command
 
@@ -227,22 +227,22 @@ The CLI SHALL provide canonical lifecycle entry points for viewing the installed
 - **AND** it preserves the symbolic branch, exact tag, or detached commit currently selected by the installation
 
 #### Scenario: Update overrides
-- **WHEN** a user runs `chc config source update --repo <url> --ref <ref> --install-dir <path>`
+- **WHEN** a user runs `chc update --repo <url> --ref <ref> --install-dir <path>`
 - **THEN** the command uses the provided repository URL, Git ref, and checkout directory
 - **AND** treats the explicit install directory as authorization to apply the same preflight safety and no-op detection outside the default managed source
 
 #### Scenario: Update JSON success
-- **WHEN** a managed, linked local, or explicitly targeted `chc config source update --json` succeeds or is already current
-- **THEN** stdout contains exactly one JSON object with `ok: true`, `command: "source update"`, and structured result status and identity details
+- **WHEN** a managed, linked local, or explicitly targeted `chc update --json` succeeds or is already current
+- **THEN** stdout contains exactly one JSON object with `ok: true`, `command: "update"`, and structured result status and identity details
 
 #### Scenario: Legacy update command
-- **WHEN** a user runs `chc update` with any supported update flags
-- **THEN** the CLI performs the same update, check, or failure behavior as `chc config source update`
-- **AND** the alias remains absent from root help and shell completion
-- **AND** a successful JSON response retains `command: "update"`
+- **WHEN** a user runs `chc source update` or `chc config source update` with supported update flags
+- **THEN** the CLI performs the same update, check, or failure behavior as `chc update`
+- **AND** the alias remains absent from public help and shell completion
+- **AND** a successful JSON response retains `command: "source update"`
 
 #### Scenario: Update failure
-- **WHEN** source selection, preflight safety, Git, committed-bundle verification, or global install fails during `chc config source update`
+- **WHEN** source selection, preflight safety, Git, committed-bundle verification, or global install fails during `chc update`
 - **THEN** the command exits non-zero
 - **AND** reports an `update_failed` command error with the failed phase and bounded redacted recovery context
 
@@ -275,13 +275,13 @@ The repository SHALL document the public and local CLI install flows, lightweigh
 
 #### Scenario: Lifecycle commands documented
 - **WHEN** a user reads the CLI installation documentation
-- **THEN** it shows `chc --version`, `chc config source status`, and `chc config source update` as the canonical lifecycle entry points
+- **THEN** it shows `chc --version`, `chc config get chc.source`, and `chc update` as the canonical lifecycle entry points
 - **AND** it does not present `chc version`, `chc status`, or `chc update` as canonical commands
 - **AND** it identifies the top-level subcommands as temporary compatibility aliases when migration guidance is relevant
 
 #### Scenario: Update documented
 - **WHEN** a user reads the CLI installation documentation
-- **THEN** it shows `chc config source update` as the update path after the first install
+- **THEN** it shows `chc update` as the update path after the first install
 
 ### Requirement: Managed Update Safety
 Managed checkout install and update flows SHALL preserve local work, validate the selected target, and complete safety checks before mutating checkout files or reinstalling the global command.
@@ -312,7 +312,7 @@ Managed checkout install and update flows SHALL preserve local work, validate th
 - **AND** it does not relink the global command
 
 ### Requirement: Local Update Documentation
-The repository SHALL explain how `chc config source update` updates its actual linked checkout in both managed and local modes, and when local CLI source edits require rebuilding the committed bundle.
+The repository SHALL explain how `chc update` updates its actual linked checkout in both managed and local modes, and when local CLI source edits require rebuilding the committed bundle.
 
 #### Scenario: Local-linked update guidance
 - **WHEN** a developer reads CLI lifecycle documentation

@@ -3,7 +3,7 @@ import { createInterface } from 'node:readline';
 import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 
-const endpoint = 'http://127.0.0.1:8765/api/v1';
+const defaultEndpoint = 'http://127.0.0.1:8765/api/v1';
 const protocol = '2025-06-18';
 const readMethods = [
   'decks.list', 'noteTypes.list', 'noteTypes.get', 'notes.search',
@@ -49,17 +49,20 @@ const tools = [
   },
 ];
 
-function localClient(fetchFn) {
+function localClient(fetchFn, endpoint) {
+  const url = new URL(endpoint);
+  if (
+    url.protocol !== 'http:' ||
+    !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) ||
+    url.username || url.password || url.search || url.hash
+  ) throw new Error('Local Anki requires a loopback HTTP endpoint.');
   let id = 0;
   return async (method, params = {}, timeout = 5000) => {
     const requestId = ++id;
-    const response = await fetchFn(endpoint, {
+    const response = await fetchFn(url.href, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        ...(process.env.CTHU_ANKICONNECT_API_KEY
-          ? { Authorization: `Bearer ${process.env.CTHU_ANKICONNECT_API_KEY}` }
-          : {}),
       },
       body: JSON.stringify({ jsonrpc: '2.0', id: requestId, method, params }),
       redirect: 'error',
@@ -85,10 +88,11 @@ function localClient(fetchFn) {
 
 export function createLocalAnki({
   fetchFn = fetch,
+  endpoint = process.env.CTHU_TOOLKIT_ANKI_LOCAL_URL || defaultEndpoint,
   pollDelay = 500,
   pollLimit = 60,
 } = {}) {
-  const request = localClient(fetchFn);
+  const request = localClient(fetchFn, endpoint);
   let active;
 
   async function sync(operation) {

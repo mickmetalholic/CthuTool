@@ -10,61 +10,73 @@ Install `chc` from [CLI Tool](/client/cli/) before using these commands.
 ```bash
 chc --help
 chc --version
-chc config source status
-chc config source update --check
-chc config source update
-chc config source update --ref v0.1.0
+chc config get chc.source
+chc update --check
+chc update
+chc update --ref v0.1.0
 ```
 
-Use `chc --version` for the lightweight version-only check. `chc config source status` includes that version, reports the detected `local` or `remote` installation mode, and presents source and installation details in a grouped, TTY-aware summary. Local mode includes the checked-out commit's absolute committer time and bounded subject. In `--json` mode these are optional `commitTime` and `commitMessage` fields. `chc config source status --install-dir <path>` overrides automatic source detection.
+Use `chc --version` for the lightweight version-only check. `chc config get chc.source` includes that version, reports the detected `local` or `remote` installation mode, and presents source and installation details in a grouped, TTY-aware summary. Local mode includes the checked-out commit's absolute committer time and bounded subject. In `--json` mode they are fields of `result.installationStatus`. `chc status --install-dir <path>` overrides automatic source detection.
 
-The older `chc source`, `chc completion`, `chc status` and `chc update` forms remain undiscoverable
-compatibility aliases. They preserve their existing flags and JSON `command`
-values while new usage moves under `chc config source`.
+Legacy source, completion, and status commands remain callable for compatibility. Use `chc config get/set` for configuration and `chc update` for updates.
+
+## Doctor
+
+```bash
+chc doctor
+chc doctor --details
+chc doctor --offline
+chc doctor --json
+```
+
+Doctor combines installation and update checks, configuration, Anki/Obsidian/Notion connectivity, Toolkit plugin versions, Dotfiles and completion. It reports warnings, updates, failures and skipped checks with remediation guidance. Offline mode skips network probes and remote update planning. The command does not apply updates or change settings.
 
 ## Configuration
 
 ```bash
 chc config
-chc config menu
+chc config list
 chc config list mcp
-chc config get mcp.anki.url
-chc config set mcp.anki.url <url>
+chc config get mcp.anki.remote.url
+chc config set mcp.anki.local.url <url>
+chc config set mcp.anki.remote.url <url>
 chc config set dotfiles.host <id>
 chc config set mcp.obsidian.local.apiKey
 ```
 
 The configuration table shows effective values and their sources. In a terminal,
 the menu lets you change settings, inspect and switch CLI sources, or manage
-shell completion. Direct subcommands are available for scripting.
+shell completion. Press Esc to go back or exit from the root menu. Direct
+subcommands are available for scripting.
+`chc config get notion.token` checks the presence of `NOTION_TOKEN` in the
+environment. The entry is read-only and never displays the token itself.
 
 ## Source
 
 ```bash
-chc config source status
-chc config source use local
-chc config source use .
-chc config source use worktree:<id>
-chc config source use remote
-chc config source update
-chc config source use /path/to/CthuTool
+chc config get chc.source
+chc config set chc.source local
+chc config set chc.source .
+chc config set chc.source worktree:<id>
+chc config set chc.source remote
+chc update
+chc config set chc.source /path/to/CthuTool
 ```
 
-`source status` marks the active runtime, reports `main`, `worktree`, and
+`chc config get chc.source` marks the active runtime, reports `main`, `worktree`, and
 `managed` source kinds, and includes installation diagnostics. The compatible
 installation modes remain `local` and `remote`. The `local` selector means the
 registered main checkout;
 `remote` means `~/.cthutool/source/CthuTool`; `.` selects the checkout containing
 the current directory; worktree ids come from the live Git worktree catalog.
-Explicit `--install-dir`, `--repo`, or `--ref` shows only the selected
-installation's diagnostics. `source list` remains a hidden inventory-only
+The legacy `chc source status` accepts explicit installation overrides. `source list` remains a hidden inventory-only
 compatibility alias.
 
-`source use .`, `source use <path>`, and `source use worktree:<id>` automatically
+`chc config set chc.source .`, `chc config set chc.source <path>`, and `chc config set chc.source worktree:<id>` automatically
 remember the owning main checkout after a successful selection, including when
 the selected source is already active. Switching to `remote` preserves that
-local anchor so `source use local` can return to it from any directory. Failed
-switches keep the previous record; `source status` is read-only.
+local anchor so `chc config set chc.source local` can return to it from any directory. Failed
+switches keep the previous record; `chc config get chc.source` is read-only.
 No separate registration command is needed.
 
 Local/worktree switches only validate the CthuTool package and committed bundle
@@ -72,7 +84,7 @@ before relinking global npm state. They allow dirty worktrees and never mutate
 Git or build the bundle. Selecting `remote` automatically creates the managed
 checkout through the safe managed install flow when its path is absent. An
 existing valid checkout is only relinked and remains updateable through
-`chc config source update`. An existing invalid path is not overwritten automatically;
+`chc update`. An existing invalid path is not overwritten automatically;
 repair or move it before selecting `remote` again.
 
 Switch away before deleting the active worktree. If the linked worktree is
@@ -82,12 +94,12 @@ PowerShell remote installer documented in [CLI Tool](/client/cli/).
 ## Update
 
 ```bash
-chc config source update --check
-chc config source update
-chc config source update --quiet
-chc config source update --verbose
-chc config source update --json
-chc config source update --check --json
+chc update --check
+chc update
+chc update --quiet
+chc update --verbose
+chc update --json
+chc update --check --json
 ```
 
 `--check` reports `install_required`, `update_available`, or `up_to_date`
@@ -117,21 +129,20 @@ In JSON mode, stdout is reserved for the JSON response. Human warnings and diagn
 
 ## Shell Completion
 
-Run `chc config completion` to show the registered `powershell`, `zsh`, `enable`,
-`disable`, and `status` operations without changing a profile.
+Run `chc config list completion` to see the current shell profile state. Set either Boolean key to enable or disable its managed profile block.
 
 ```powershell
-chc config completion powershell
-chc config completion enable powershell
-chc config completion status powershell
-chc config completion disable powershell
+chc completion powershell
+chc config set completion.powershell true
+chc config get completion.powershell
+chc config set completion.powershell false
 ```
 
 ```zsh
-chc config completion enable zsh
-chc config completion status zsh
-chc config completion disable zsh
-source <(chc config completion zsh)
+chc config set completion.zsh true
+chc config get completion.zsh
+chc config set completion.zsh false
+source <(chc completion zsh)
 ```
 
 The Bash installer enables zsh completion automatically when zsh is the user's login shell. The PowerShell installer enables PowerShell completion automatically.

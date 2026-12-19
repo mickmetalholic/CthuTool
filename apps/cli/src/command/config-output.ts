@@ -1,13 +1,21 @@
+import { homedir } from 'node:os';
 import pc from 'picocolors';
-import type { ConfigEntry } from '../domain/chc-config';
+import { type ConfigEntry, cliSourceKey } from '../domain/chc-config';
 import {
   displayWidth,
   terminalText,
   wrapTerminalText,
 } from '../runtime/terminal-text';
+import {
+  presentCliSourceCandidate,
+  sourcePresentationDescription,
+} from './source-presentation';
 
 const groupTitles: Readonly<Record<string, string>> = {
+  chc: 'CHC',
+  completion: 'Shell completion',
   dotfiles: 'Dotfiles',
+  notion: 'Notion',
   mcp: 'MCP',
 };
 
@@ -15,6 +23,7 @@ const indicators: Record<ConfigEntry['source'], string> = {
   Saved: '●',
   Default: '○',
   System: '◆',
+  Environment: '◆',
   Unset: '–',
   Unavailable: '!',
 };
@@ -37,7 +46,11 @@ function groupEntries(entries: readonly ConfigEntry[]) {
   return [...groups];
 }
 
-type FormatOptions = { columns?: number; color?: boolean; detail?: boolean };
+type FormatOptions = {
+  columns?: number;
+  color?: boolean;
+  detail?: boolean;
+};
 type Style = (value: string) => string;
 const plain: Style = (value) => value;
 
@@ -65,8 +78,9 @@ export function formatConfigTable(
   const wide = valueWidth >= 24;
   const tones = {
     Saved: c.green,
-    Default: c.dim,
+    Default: c.gray,
     System: c.cyan,
+    Environment: c.cyan,
     Unset: c.dim,
     Unavailable: c.yellow,
   };
@@ -123,7 +137,10 @@ export function formatConfigTable(
     for (const [settingIndex, entry] of settings.entries()) {
       const source = sourceLabel(entry.source);
       const sourceStyle = tones[entry.source];
-      const valueStyle = entry.value === null ? sourceStyle : plain;
+      const valueStyle =
+        entry.value === null || entry.source === 'Default'
+          ? sourceStyle
+          : plain;
       if (wide) {
         const values = valueLines(entry).flatMap((value) =>
           wrapTerminalText(value, valueWidth),
@@ -160,14 +177,83 @@ export function formatConfigTable(
   const detail = options.detail ? entries[0] : undefined;
   if (detail?.location) {
     const location = terminalText(detail.location);
-    lines.push('', c.bold('Source file'));
+    lines.push(
+      '',
+      c.bold(
+        detail.key === cliSourceKey
+          ? 'Checkout'
+          : detail.key.startsWith('completion.')
+            ? 'Shell profile'
+            : detail.readOnly
+              ? 'Environment variable (read-only)'
+              : 'Source file',
+      ),
+    );
     lines.push(
       ...wrapTerminalText(location, width - 2).map((line) => `  ${line}`),
     );
   }
+  if (detail?.sourceInventory) {
+    const { active, candidates, warnings } = detail.sourceInventory;
+    const description = [
+      active.branch,
+      active.commit?.slice(0, 12),
+      active.dirty === undefined ? undefined : active.dirty ? 'dirty' : 'clean',
+      active.bundlePresent ? 'bundle present' : 'bundle missing',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    lines.push(
+      ...wrapTerminalText(terminalText(description), width - 2).map(
+        (line) => `  ${line}`,
+      ),
+      '',
+      c.bold('Available sources'),
+    );
+    for (const candidate of candidates) {
+      const item = presentCliSourceCandidate(candidate, homedir());
+      const label = `${item.selector} · ${sourcePresentationDescription(item)}`;
+      lines.push(
+        ...wrapTerminalText(terminalText(label), width - 2).map(
+          (line) => `  ${line}`,
+        ),
+      );
+      lines.push(
+        ...wrapTerminalText(terminalText(item.displayPath), width - 4).map(
+          (line) => `    ${line}`,
+        ),
+      );
+    }
+    for (const warning of warnings)
+      lines.push(
+        ...wrapTerminalText(terminalText(warning), width - 2).map((line) =>
+          c.yellow(`  ${line}`),
+        ),
+      );
+  }
+  if (detail?.installationStatus) {
+    const status = detail.installationStatus;
+    lines.push('', c.bold('Installation'));
+    for (const value of [
+      `Version  ${status.version}`,
+      `Mode  ${status.mode} · ${status.sourceKind}`,
+      `Repository  ${status.repo}`,
+      `Bundle  ${status.bundlePath}`,
+      [status.commitTime, status.commitMessage].filter(Boolean).join(' · '),
+    ].filter(Boolean)) {
+      lines.push(
+        ...wrapTerminalText(terminalText(value), width - 2).map(
+          (line) => `  ${line}`,
+        ),
+      );
+    }
+  }
   const hints = new Set(
     entries
-      .filter((entry) => entry === detail || entry.value === null)
+      .filter(
+        (entry) =>
+          entry.value === null || (entry === detail && !entry.readOnly),
+      )
       .map(({ configure }) => configure),
   );
   if (hints.size) {

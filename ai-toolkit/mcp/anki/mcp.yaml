@@ -1,5 +1,5 @@
 transport: streamable-http
-urlConfigKey: mcp.anki.url
+urlConfigKey: mcp.anki.remote.url
 enabledTools:
   - get_api_version
   - get_sync_status

@@ -11,8 +11,11 @@ import { dirname, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { normalizeObsidianUrl } from './obsidian-mcp.mjs';
 
-export const ankiUrlKey = 'mcp.anki.url';
+export const ankiUrlKey = 'mcp.anki.remote.url';
 export const ankiUrlSetup = `chc config set ${ankiUrlKey} <url>`;
+export const defaultAnkiRemoteUrl = 'https://anki.shadowsnexus.com/mcp';
+export const ankiLocalUrlKey = 'mcp.anki.local.url';
+export const defaultAnkiLocalUrl = 'http://127.0.0.1:8765/api/v1';
 export const obsidianUrlKey = 'mcp.obsidian.local.url';
 export const obsidianApiKey = 'mcp.obsidian.local.apiKey';
 
@@ -70,8 +73,65 @@ function validateAnkiUrl(value: unknown): string {
 export async function readAnkiUrl(home: string): Promise<string | undefined> {
   const config = await readConfig(chcConfigPath(home));
   if (!config) return undefined;
-  const { url } = ankiEntries(mcpEntries(config));
+  const anki = ankiEntries(mcpEntries(config));
+  const url = subsection(anki, 'remote').url ?? anki.url;
   return url === undefined ? undefined : validateAnkiUrl(url);
+}
+
+function normalizeAnkiLocalUrl(value: unknown): string {
+  const url = typeof value === 'string' ? URL.parse(value.trim()) : null;
+  if (
+    !url ||
+    url.protocol !== 'http:' ||
+    !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash
+  )
+    throw new Error(
+      `${ankiLocalUrlKey} requires a loopback HTTP URL without credentials, a query, or a fragment.`,
+    );
+  if (url.pathname === '/') url.pathname = '/api/v1';
+  return url.href;
+}
+
+export async function readAnkiLocalUrl(
+  home: string,
+): Promise<string | undefined> {
+  const config = await readConfig(chcConfigPath(home));
+  const anki = ankiEntries(mcpEntries(config ?? {}));
+  const { url } = subsection(anki, 'local');
+  return url === undefined ? undefined : normalizeAnkiLocalUrl(url);
+}
+
+async function updateAnkiSetting(
+  home: string,
+  connection: 'local' | 'remote',
+  url?: string,
+) {
+  await updateConfig(home, (current) => {
+    const mcp = mcpEntries(current);
+    const anki = { ...ankiEntries(mcp) };
+    const legacy = Object.hasOwn(anki, 'url');
+    if (legacy) {
+      const remote = subsection(anki, 'remote');
+      if (remote.url === undefined) anki.remote = { ...remote, url: anki.url };
+      delete anki.url;
+    }
+    const section = subsection(anki, connection);
+    if (url === undefined && !Object.hasOwn(section, 'url') && !legacy) return;
+    const next = updated(section, 'url', url);
+    if (Object.keys(next).length) anki[connection] = next;
+    else delete anki[connection];
+    const nextMcp = { ...mcp };
+    if (Object.keys(anki).length) nextMcp.anki = anki;
+    else delete nextMcp.anki;
+    const nextConfig = { ...current };
+    if (Object.keys(nextMcp).length) nextConfig.mcp = nextMcp;
+    else delete nextConfig.mcp;
+    return nextConfig;
+  });
 }
 
 export async function updateAnkiUrl(
@@ -79,12 +139,15 @@ export async function updateAnkiUrl(
   value?: string,
 ): Promise<void> {
   const url = value === undefined ? undefined : validateAnkiUrl(value);
-  await updateConfig(home, (current) => {
-    const mcp = mcpEntries(current);
-    const anki = { ...ankiEntries(mcp) };
-    if (url === undefined && !Object.hasOwn(anki, 'url')) return;
-    return { ...current, mcp: { ...mcp, anki: updated(anki, 'url', url) } };
-  });
+  await updateAnkiSetting(home, 'remote', url);
+}
+
+export async function updateAnkiLocalUrl(home: string, value?: string) {
+  await updateAnkiSetting(
+    home,
+    'local',
+    value === undefined ? undefined : normalizeAnkiLocalUrl(value),
+  );
 }
 
 function subsection(parent: Record<string, unknown>, key: string) {

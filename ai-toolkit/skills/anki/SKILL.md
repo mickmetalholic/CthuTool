@@ -9,7 +9,9 @@ Use the Anki tools from Cthu AI Toolkit. Hosts may prefix the tool names.
 Use `anki_local_begin` at the start of each request when it is available.
 It selects the active local profile and verifies a collection sync before use.
 If it reports `unavailable` or the host does not expose the local tool, use the
-Toolkit's remote `anki` MCP and the remote preflight below.
+Toolkit's remote `anki` MCP and the remote preflight below, if available.
+If remote needs OAuth authorization or cannot connect, tell the user to
+start Anki Desktop or authorize the remote MCP.
 If local preflight reports a profile, respond only for that collection. If it
 reports `blocked`, `pending`, `waiting_for_user`, or `unverified`, resolve
 that condition on the local connection. An explicit request for remote may

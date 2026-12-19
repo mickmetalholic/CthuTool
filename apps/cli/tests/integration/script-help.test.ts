@@ -85,7 +85,7 @@ describe('selected script help', () => {
   test('keeps generic help for scripts without optional metadata', async () => {
     const result = await runHelp(['scripts', 'run', 'hello-world', '--help']);
     expect(result.code).toBe(0);
-    expect(result.out).toContain('USAGE scripts run');
+    expect(result.out).toContain('USAGE chc scripts run');
     expect(result.out).not.toContain('Hello from bundled script');
     expect(result.out).not.toContain('SCRIPT OPTIONS');
   });

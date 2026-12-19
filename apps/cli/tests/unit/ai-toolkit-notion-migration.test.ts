@@ -14,7 +14,10 @@ import {
   buildToolkitPackage,
   claudeCodePluginDirectory,
 } from '../../src/domain/ai-toolkit-package';
-import { updateAnkiUrl } from '../../src/domain/chc-config-store';
+import {
+  updateAnkiLocalUrl,
+  updateAnkiUrl,
+} from '../../src/domain/chc-config-store';
 
 const planToolkitTarget: typeof planTarget = (
   release,
@@ -137,6 +140,7 @@ test('Notion skills and review panel follow host capabilities', async () => {
 test('the five Anki hosts package both the local and remote connection', async () => {
   home = await mkdtemp(join(tmpdir(), 'cthu-local-anki-toolkit-'));
   await updateAnkiUrl(home, 'https://anki.example.invalid/mcp');
+  await updateAnkiLocalUrl(home, 'http://127.0.0.1:8766/');
   const paths: ToolkitPaths = {
     home,
     state: join(home, 'state'),
@@ -164,7 +168,11 @@ test('the five Anki hosts package both the local and remote connection', async (
         (entry: { config?: { serverName?: string } }) =>
           entry.config?.serverName === 'anki-local',
       )?.config;
-      expect(local).toMatchObject({ transport: 'stdio', command: 'node' });
+      expect(local).toMatchObject({
+        transport: 'stdio',
+        command: 'node',
+        env: { CTHU_TOOLKIT_ANKI_LOCAL_URL: 'http://127.0.0.1:8766/api/v1' },
+      });
       const mcp = Bun.spawnSync(['node', ...local.args], {
         stdin: Buffer.from('{"jsonrpc":"2.0","id":1,"method":"tools/list"}\n'),
       });
@@ -185,7 +193,10 @@ test('the five Anki hosts package both the local and remote connection', async (
     const config = JSON.parse(
       await readFile(join(plan.directory, configPath), 'utf8'),
     );
-    expect(config.mcpServers['anki-local']).toMatchObject({ command: 'node' });
+    expect(config.mcpServers['anki-local']).toMatchObject({
+      command: 'node',
+      env: { CTHU_TOOLKIT_ANKI_LOCAL_URL: 'http://127.0.0.1:8766/api/v1' },
+    });
     if (target === 'claude-3p') {
       const code = JSON.parse(
         await readFile(
@@ -193,7 +204,22 @@ test('the five Anki hosts package both the local and remote connection', async (
           'utf8',
         ),
       );
-      expect(code.mcpServers['anki-local']).toMatchObject({ command: 'node' });
+      expect(code.mcpServers['anki-local']).toMatchObject({
+        command: 'node',
+        env: { CTHU_TOOLKIT_ANKI_LOCAL_URL: 'http://127.0.0.1:8766/api/v1' },
+      });
     }
+  }
+  await updateAnkiUrl(home);
+  for (const target of toolkitTargets) {
+    const plan = await planToolkitTarget(release, target, paths);
+    if (target !== 'chatgpt-web') {
+      expect(plan.mcpBindings.anki.url).toBe(
+        'https://anki.shadowsnexus.com/mcp',
+      );
+      expect(plan.bindings).toContain('anki-local');
+      expect(plan.skills.map(({ name }) => name)).toContain('anki');
+    } else expect(plan.bindings).not.toContain('anki');
+    await buildToolkitPackage(plan, source);
   }
 });

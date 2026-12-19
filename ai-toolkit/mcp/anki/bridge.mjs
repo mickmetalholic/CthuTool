@@ -1,6 +1,7 @@
-import { readFile } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import { access, readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { Readable } from 'node:stream';
 
@@ -9,26 +10,86 @@ const lifetime = new AbortController();
 process.stdin.once('end', () => lifetime.abort());
 
 const protocol = '2025-06-18';
-const setting = 'mcp.anki.url';
+const setting = 'mcp.anki.remote.url';
+const defaultEndpoint = 'https://anki.shadowsnexus.com/mcp';
 const tools = new Set(JSON.parse(process.env.CTHU_TOOLKIT_ANKI_TOOLS ?? '[]'));
 let endpoint;
 let upstreamProtocol;
 let sessionId;
+let oauth;
 
 async function ankiUrl() {
   try {
     const path = join(homedir(), '.cthutool', 'config.json');
     const config = JSON.parse(await readFile(path, 'utf8'));
-    const address = config.mcp?.anki?.url;
+    const address = config.mcp?.anki?.remote?.url ?? config.mcp?.anki?.url ?? defaultEndpoint;
     if (typeof address === 'string' && /^https:\/\//i.test(address.trim())) {
       const url = new URL(address.trim());
       if (!url.username && !url.password && !url.search && !url.hash)
         return url.href;
     }
-  } catch {
+  } catch (error) {
+    if (error.code === 'ENOENT') return defaultEndpoint;
     // The local setup command can repair missing or invalid configuration.
   }
   throw new Error(`Set the Anki MCP address with chc config set ${setting} <url>.`);
+}
+
+async function startOAuthProxy() {
+  const args = [
+    '--yes', 'mcp-remote@0.1.44', endpoint,
+    '--transport', 'http-only', '--auth-timeout', '120',
+  ];
+  let command = 'npx';
+  if (process.platform === 'win32') {
+    const nodeDirectories = [
+      dirname(process.execPath),
+      ...(process.env.PATH ?? '').split(delimiter).filter(Boolean),
+    ];
+    let npxScript;
+    for (const directory of nodeDirectories) {
+      const script = join(directory, 'node_modules', 'npm', 'bin', 'npx-cli.js');
+      try {
+        await access(script);
+        npxScript = script;
+        break;
+      } catch {
+        // Continue to the next Node installation.
+      }
+    }
+    if (!npxScript) throw new Error('Install Node.js with npm to authorize remote Anki.');
+    command = process.execPath;
+    args.unshift(npxScript);
+  }
+  const child = spawn(command, args, {
+    stdio: ['pipe', 'pipe', 'ignore'],
+    signal: lifetime.signal,
+    windowsHide: true,
+  });
+  let failed = false;
+  child.on('error', () => { failed = true; });
+  child.stdin.on('error', () => { failed = true; });
+  const lines = createInterface({ input: child.stdout });
+  const replies = lines[Symbol.asyncIterator]();
+  return {
+    async forward(message) {
+      if (failed || child.exitCode !== null)
+        throw new Error('Remote Anki OAuth connection closed. Reconnect to authorize again.');
+      child.stdin.write(`${JSON.stringify(message)}\n`);
+      if (!Object.hasOwn(message, 'id')) return;
+      while (true) {
+        const next = await replies.next();
+        if (next.done) break;
+        const reply = JSON.parse(next.value);
+        if (reply.id === message.id) return reply;
+      }
+      throw new Error('Remote Anki OAuth authorization did not complete. Reconnect and complete the browser sign-in.');
+    },
+    close() {
+      lines.close();
+      child.kill();
+    },
+  };
 }
 
 async function readEventReply(response, id) {
@@ -51,6 +112,7 @@ async function readEventReply(response, id) {
 }
 
 async function forward(message) {
+  if (oauth) return oauth.forward(message);
   const headers = {
     Accept: 'application/json, text/event-stream',
     'Content-Type': 'application/json',
@@ -66,7 +128,10 @@ async function forward(message) {
   });
   if (!response.ok || !Object.hasOwn(message, 'id')) {
     await response.body?.cancel();
-    if (!response.ok) throw new Error(`Anki MCP returned HTTP ${response.status}.`);
+    if (!response.ok) throw Object.assign(
+      new Error(`Anki MCP returned HTTP ${response.status}.`),
+      { status: response.status },
+    );
     return;
   }
   sessionId = response.headers.get('mcp-session-id') ?? sessionId;
@@ -96,14 +161,24 @@ async function dispatch(message) {
   if (method === 'initialize') {
     if (tools.size === 0) throw new Error('The Cthu AI Toolkit Anki tool allowlist is empty.');
     endpoint = await ankiUrl();
+    oauth?.close();
+    oauth = undefined;
     upstreamProtocol = undefined;
     sessionId = undefined;
-    const reply = await forward({
+    const initialize = {
       jsonrpc: '2.0',
       id,
       method,
       params: { protocolVersion: protocol, capabilities: {}, clientInfo: { name: 'cthu-toolkit-anki', version: '1.0.0' } },
-    });
+    };
+    let reply;
+    try {
+      reply = await forward(initialize);
+    } catch (error) {
+      if (error.status !== 401) throw error;
+      oauth = await startOAuthProxy();
+      reply = await forward(initialize);
+    }
     if (reply.error) return reply;
     const { protocolVersion, capabilities } = reply.result;
     if (typeof protocolVersion !== 'string' || !capabilities?.tools)

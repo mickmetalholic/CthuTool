@@ -1,10 +1,12 @@
-import { execFile } from 'node:child_process';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { homedir, platform } from 'node:os';
-import { dirname, join } from 'node:path';
-import { promisify } from 'node:util';
 import { defineCommand } from 'citty';
 import { getCompletionCandidates } from '../domain/completion-candidates';
+import {
+  type CompletionShell,
+  isCompletionShell,
+  readCompletionProfile,
+  setCompletionProfile,
+  supportedCompletionShells,
+} from '../infra/shell-completion-profile';
 import { createCliError } from '../runtime/cli-error';
 import { runObservedCliCommand } from '../runtime/command-diagnostics';
 import {
@@ -17,30 +19,7 @@ import {
 
 type RootCommandResolver = () => AnyCommandDef;
 type CompletionProfileAction = 'enable' | 'disable' | 'status';
-export const supportedCompletionShells = ['powershell', 'zsh'] as const;
-type CompletionShell = (typeof supportedCompletionShells)[number];
-
 const emptyCompletionWord = '__cthutool_empty_completion_word__';
-const powershellProfileEnv = 'CHC_COMPLETION_POWERSHELL_PROFILE';
-const zshProfileEnv = 'CHC_COMPLETION_ZSH_PROFILE';
-const powershellCompletionLoadLine =
-  'chc completion powershell | Out-String | Invoke-Expression';
-const powershellCompletionReloadHint = `Restart PowerShell to load it, or run: ${powershellCompletionLoadLine}`;
-const legacyPowerShellCompletionComment = '# CthuTool CLI completion';
-const completionStartMarker = '# >>> cthutool chc completion >>>';
-const completionEndMarker = '# <<< cthutool chc completion <<<';
-const powershellCompletionBlock = `${completionStartMarker}
-${powershellCompletionLoadLine}
-${completionEndMarker}`;
-const zshCompletionLoadLine = 'source <(chc completion zsh)';
-const zshCompletionBlock = `${completionStartMarker}
-if (( ! $+functions[compdef] )); then
-  autoload -Uz compinit
-  compinit
-fi
-${zshCompletionLoadLine}
-${completionEndMarker}`;
-const execFileAsync = promisify(execFile);
 
 const powershellScript = `Register-ArgumentCompleter -Native -CommandName chc -ScriptBlock {
   param($wordToComplete, $commandAst, $cursorPosition)
@@ -72,197 +51,6 @@ const completionShellScripts: Record<CompletionShell, string> = {
   powershell: powershellScript,
   zsh: zshScript,
 };
-
-function isCompletionShell(value: string): value is CompletionShell {
-  return supportedCompletionShells.some((shell) => shell === value);
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-function removeManagedCompletionBlock(content: string): {
-  readonly content: string;
-  readonly removed: boolean;
-} {
-  const pattern = new RegExp(
-    `${escapeRegExp(completionStartMarker)}\\r?\\n[\\s\\S]*?\\r?\\n${escapeRegExp(completionEndMarker)}\\r?\\n?`,
-    'g',
-  );
-  const nextContent = content.replace(pattern, '');
-  return { content: nextContent, removed: nextContent !== content };
-}
-
-function removeLegacyCompletionBlock(content: string): string {
-  const legacyBlockPattern = new RegExp(
-    `${escapeRegExp(legacyPowerShellCompletionComment)}\\r?\\n${escapeRegExp(powershellCompletionLoadLine)}\\r?\\n?`,
-    'g',
-  );
-  return content.replace(legacyBlockPattern, '');
-}
-
-function removeLegacyZshCompletionLine(content: string): string {
-  const legacyLinePattern = new RegExp(
-    `^${escapeRegExp(zshCompletionLoadLine)}\\r?\\n?`,
-    'gm',
-  );
-  return content.replace(legacyLinePattern, '');
-}
-
-async function readTextIfExists(path: string): Promise<string> {
-  try {
-    return await readFile(path, 'utf8');
-  } catch (error) {
-    if (
-      error &&
-      typeof error === 'object' &&
-      'code' in error &&
-      error.code === 'ENOENT'
-    ) {
-      return '';
-    }
-    throw error;
-  }
-}
-
-async function resolvePowerShellProfilePath(): Promise<string> {
-  const override = process.env[powershellProfileEnv]?.trim();
-  if (override) {
-    return override;
-  }
-
-  for (const executable of ['pwsh', 'powershell']) {
-    try {
-      const { stdout } = await execFileAsync(executable, [
-        '-NoProfile',
-        '-NonInteractive',
-        '-Command',
-        '$PROFILE.CurrentUserCurrentHost',
-      ]);
-      const profilePath = stdout.trim();
-      if (profilePath.length > 0) {
-        return profilePath;
-      }
-    } catch {}
-  }
-
-  if (platform() === 'win32') {
-    return join(
-      process.env.USERPROFILE || homedir(),
-      'Documents',
-      'PowerShell',
-      'Microsoft.PowerShell_profile.ps1',
-    );
-  }
-
-  return join(
-    homedir(),
-    '.config',
-    'powershell',
-    'Microsoft.PowerShell_profile.ps1',
-  );
-}
-
-function resolveZshProfilePath(): string {
-  const override = process.env[zshProfileEnv]?.trim();
-  if (override) {
-    return override;
-  }
-
-  const zdotdir = process.env.ZDOTDIR?.trim();
-  return join(zdotdir || homedir(), '.zshrc');
-}
-
-async function handlePowerShellProfileAction(
-  action: CompletionProfileAction,
-): Promise<void> {
-  const profilePath = await resolvePowerShellProfilePath();
-  const content = await readTextIfExists(profilePath);
-  const installed =
-    content.includes(completionStartMarker) &&
-    content.includes(completionEndMarker);
-
-  if (action === 'status') {
-    process.stdout.write(
-      `PowerShell completion ${installed ? 'enabled' : 'disabled'}: ${profilePath}\n`,
-    );
-    if (installed) {
-      process.stdout.write(`${powershellCompletionReloadHint}\n`);
-    }
-    process.exitCode = 0;
-    return;
-  }
-
-  if (action === 'disable') {
-    const cleaned = removeManagedCompletionBlock(content);
-    if (cleaned.removed) {
-      await writeFile(profilePath, cleaned.content);
-    }
-    process.stdout.write(`PowerShell completion disabled: ${profilePath}\n`);
-    process.exitCode = 0;
-    return;
-  }
-
-  const cleaned = removeManagedCompletionBlock(content);
-  const migratedContent = removeLegacyCompletionBlock(cleaned.content);
-  const prefix =
-    migratedContent.length === 0 || migratedContent.endsWith('\n')
-      ? migratedContent
-      : `${migratedContent}\n`;
-  await mkdir(dirname(profilePath), { recursive: true });
-  await writeFile(profilePath, `${prefix}${powershellCompletionBlock}\n`);
-  process.stdout.write(
-    `PowerShell completion ${installed ? 'already enabled' : 'enabled'}: ${profilePath}\n`,
-  );
-  process.stdout.write(`${powershellCompletionReloadHint}\n`);
-  process.exitCode = 0;
-}
-
-async function handleZshProfileAction(
-  action: CompletionProfileAction,
-): Promise<void> {
-  const profilePath = resolveZshProfilePath();
-  const content = await readTextIfExists(profilePath);
-  const installed =
-    content.includes(completionStartMarker) &&
-    content.includes(completionEndMarker);
-  const reloadHint = `Restart zsh to load it, or run: source ${profilePath}`;
-
-  if (action === 'status') {
-    process.stdout.write(
-      `zsh completion ${installed ? 'enabled' : 'disabled'}: ${profilePath}\n`,
-    );
-    if (installed) {
-      process.stdout.write(`${reloadHint}\n`);
-    }
-    process.exitCode = 0;
-    return;
-  }
-
-  if (action === 'disable') {
-    const cleaned = removeManagedCompletionBlock(content);
-    if (cleaned.removed) {
-      await writeFile(profilePath, cleaned.content);
-    }
-    process.stdout.write(`zsh completion disabled: ${profilePath}\n`);
-    process.exitCode = 0;
-    return;
-  }
-
-  const cleaned = removeManagedCompletionBlock(content);
-  const migratedContent = removeLegacyZshCompletionLine(cleaned.content);
-  const prefix =
-    migratedContent.length === 0 || migratedContent.endsWith('\n')
-      ? migratedContent
-      : `${migratedContent}\n`;
-  await mkdir(dirname(profilePath), { recursive: true });
-  await writeFile(profilePath, `${prefix}${zshCompletionBlock}\n`);
-  process.stdout.write(
-    `zsh completion ${installed ? 'already enabled' : 'enabled'}: ${profilePath}\n`,
-  );
-  process.stdout.write(`${reloadHint}\n`);
-  process.exitCode = 0;
-}
 
 function createCompletionShellCommand(shell: CompletionShell) {
   return defineCommand({
@@ -313,11 +101,21 @@ function createCompletionProfileCommand(action: CompletionProfileAction) {
             return;
           }
           try {
-            if (shell === 'powershell') {
-              await handlePowerShellProfileAction(action);
-            } else {
-              await handleZshProfileAction(action);
-            }
+            const state =
+              action === 'status'
+                ? await readCompletionProfile(shell)
+                : await setCompletionProfile(shell, action === 'enable');
+            const label = shell === 'powershell' ? 'PowerShell' : 'zsh';
+            const status = state.enabled
+              ? 'previouslyEnabled' in state && state.previouslyEnabled
+                ? 'already enabled'
+                : 'enabled'
+              : 'disabled';
+            process.stdout.write(
+              `${label} completion ${status}: ${state.path}\n`,
+            );
+            if (state.enabled) process.stdout.write(`${state.reloadHint}\n`);
+            process.exitCode = 0;
           } catch (error) {
             const cliError = createCliError(
               'invalid_option',

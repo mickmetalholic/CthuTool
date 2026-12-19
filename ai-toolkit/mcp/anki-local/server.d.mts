@@ -2,6 +2,7 @@ type LocalArguments = Record<string, unknown>;
 
 export function createLocalAnki(options?: {
   fetchFn?: (url: string, options: RequestInit) => Promise<Response>;
+  endpoint?: string;
   pollDelay?: number;
   pollLimit?: number;
 }): {

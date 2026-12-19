@@ -74,22 +74,21 @@ Update an installed CLI in place:
 
 ```bash
 chc --version
-chc config source status
-chc config source update --check
-chc config source update
-chc config source update --ref v0.1.0
+chc config get chc.source
+chc update --check
+chc update
+chc update --ref v0.1.0
 ```
 
-Use `chc --version` for the lightweight version-only check. `chc config source status`
+Use `chc --version` for the lightweight version-only check. `chc config get chc.source`
 includes that version, automatically detects whether the running command is
 linked to a local checkout or the default remote managed checkout, and reports
 that source as `mode: local` or `mode: remote`. Human output groups source and
 installation details with TTY-aware color and plain-text fallback. Local mode
 also shows the checked-out commit's absolute committer time and bounded subject;
-`--json` exposes them as optional `commitTime` and `commitMessage` fields. Use
-`--install-dir` only to inspect a different checkout explicitly.
+`--json` exposes them in `result.installationStatus` as optional `commitTime` and `commitMessage` fields. Use the legacy `chc status --install-dir <path>` to inspect a different checkout explicitly.
 
-`chc config source update --check` resolves the selected remote ref and reports
+`chc update --check` resolves the selected remote ref and reports
 `install_required`, `update_available`, or `up_to_date` without changing
 checkout files or the global installation. For the running managed or local
 source, the repository and ref default to the checkout's existing origin and symbolic
@@ -114,10 +113,10 @@ automatically stashes, resets, cleans, or rebases local work. Use output modes
 as needed:
 
 ```bash
-chc config source update --quiet
-chc config source update --verbose
-chc config source update --json
-chc config source update --check --json
+chc update --quiet
+chc update --verbose
+chc update --json
+chc update --check --json
 ```
 
 `--verbose` writes bounded Git and npm diagnostics to stderr. JSON mode keeps
@@ -130,27 +129,26 @@ CLI does not install a periodic or shell-startup background checker.
 List and switch the checkout that supplies the global `chc` runtime bundle:
 
 ```bash
-chc config source status
-chc config source use local
-chc config source use .
-chc config source use worktree:<id>
-chc config source use remote
-chc config source update
-chc config source use /path/to/CthuTool
+chc config get chc.source
+chc config set chc.source local
+chc config set chc.source .
+chc config set chc.source worktree:<id>
+chc config set chc.source remote
+chc update
+chc config set chc.source /path/to/CthuTool
 ```
 
 `mode` remains `local` or `remote` for compatibility. Source output additionally
-reports `sourceKind: main`, `worktree`, or `managed`; `source status` combines
+reports `sourceKind: main`, `worktree`, or `managed`; `chc config get chc.source` combines
 installation diagnostics with available source selectors from
-`git worktree list --porcelain`. An explicit `--install-dir`, `--repo`, or `--ref`
-shows only that installation's diagnostics. `source list` remains a hidden
+`git worktree list --porcelain`. The legacy `chc source status` accepts `--install-dir`, `--repo`, or `--ref` for explicit diagnostics. `source list` remains a hidden
 compatibility alias for inventory-only output.
 
-`source use .`, `source use <path>`, and `source use worktree:<id>` automatically
+`chc config set chc.source .`, `chc config set chc.source <path>`, and `chc config set chc.source worktree:<id>` automatically
 remember the owning main checkout after a successful selection, including when
 the selected source is already active. Switching to `remote` preserves that
-local anchor so `source use local` can return to it from any directory. Failed
-switches keep the previous record; `source status` is read-only.
+local anchor so `chc config set chc.source local` can return to it from any directory. Failed
+switches keep the previous record; `chc config get chc.source` is read-only.
 No separate registration command is needed.
 
 Switching to a main checkout or worktree validates `package.json` and
@@ -159,18 +157,17 @@ selected path. It deliberately does not fetch, pull, checkout, stash, reset, or
 build, and an explicitly selected dirty worktree is allowed. Refresh the bundle
 with `pnpm --filter @cthutool/cli dev` before testing source changes.
 
-`chc config source use remote` automatically installs the managed checkout through the
+`chc config set chc.source remote` automatically installs the managed checkout through the
 safe managed flow when its path is absent. An existing valid checkout is only
-relinked and is updated separately with `chc config source update`; an existing invalid
+relinked and is updated separately with `chc update`; an existing invalid
 path is not overwritten, so repair or move it before retrying. Switch to `local`
 or `remote` before deleting an active worktree. If the worktree is already gone
 and `chc` cannot start, recover with the public Bash or PowerShell remote
 installer from the Installation Contract section.
 
-The older `chc source`, `chc completion`, `chc status` and `chc update` forms remain accepted as undiscoverable
-compatibility aliases during migration. They preserve their existing flags and
-JSON `command` values; new usage should prefer `chc config source status` and `chc config
-source update`.
+The older `chc source`, `chc completion`, `chc status`, and nested `chc config source`,
+`chc config completion`, and `chc config menu` forms remain callable for compatibility.
+Use `chc config get/set` for settings and `chc update` for updates.
 
 ## Shell Completion
 
@@ -182,25 +179,23 @@ completion automatically. Skip automatic setup by setting
 Manage completion explicitly when needed:
 
 ```bash
-chc config completion
-chc config completion enable zsh
-chc config completion status zsh
-chc config completion disable zsh
-source <(chc config completion zsh)
+chc config list completion
+chc config set completion.zsh true
+chc config get completion.zsh
+chc config set completion.zsh false
+source <(chc completion zsh)
 ```
 
 ```powershell
-chc config completion enable powershell
-chc config completion status powershell
-chc config completion disable powershell
-chc config completion powershell | Out-String | Invoke-Expression
+chc config set completion.powershell true
+chc config get completion.powershell
+chc config set completion.powershell false
+chc completion powershell | Out-String | Invoke-Expression
 ```
 
 The global or locally linked `chc` command must be available before loading
 either completion adapter. Managed profile blocks retain the compatible
-`chc completion <shell>` loader so they work with older checkouts. Bare `chc config completion` prints the registered
-`powershell`, `zsh`, `enable`, `disable`, and `status` child commands without
-changing a shell profile.
+`chc completion <shell>` loader so they work with older checkouts. `chc config get completion.<shell>` reads the managed profile state, and `chc config set completion.<shell> true|false` changes it.
 
 ## Bundled Scripts
 
@@ -264,32 +259,57 @@ MOBI files, PDFs nested in ZIP/RAR archives, loose image directories,
 deduplication, metadata lookup, and library-specific naming are preprocessing
 or organization concerns outside this command.
 
+## Doctor
+
+```text
+chc doctor
+chc doctor --details
+chc doctor --offline
+chc doctor --json
+```
+
+Doctor reports CHC installation health, update availability, configuration,
+Anki/Obsidian/Notion connections, Toolkit plugins, Dotfiles and completion.
+Updates and warnings include actionable guidance; failures produce exit code
+1, while warnings and available updates alone produce exit code 0. Offline
+mode skips connection probes, remote update planning and planned software
+health checks that might use the network. It still inspects local settings,
+plugin inventories, the Dotfiles snapshot and prerequisites.
+
+The command verifies MCP connectivity without invoking Anki sync or write
+tools. A remote OAuth challenge indicates that the host needs to authorize;
+ChatGPT Web and Claude Work use local publication and sync receipts as evidence.
+
 ## User configuration
 
-Run `chc config` for a table of supported settings, their effective values, and
+Run `chc config list` for a table of supported settings, their effective values, and
 where those values come from. The table includes unset settings and shows how
-to configure them. It reads the Dotfiles binding and MCP settings for Anki and Obsidian from their respective owners.
+to configure them. It reads the active CLI source, shell profiles, Dotfiles binding, and MCP settings from their authoritative owners.
 
 ```text
 chc config
+chc config list
 chc config list mcp
-chc config get mcp.anki.url
+chc config get mcp.anki.remote.url
 chc config list --json
-chc config menu
 ```
 
-Open `chc config menu` in an interactive terminal to select settings, inspect
-CLI sources, and manage shell completion. Changes use the same commands and
-validation as direct invocations. A successful CLI source switch or update
-closes the menu so the next invocation runs the active CLI.
+Open `chc config` in an interactive terminal to select settings, inspect
+CLI sources, and manage shell completion. Press Esc to return to the parent menu
+or exit from the root menu. Changes use the same commands and
+validation as direct invocations. A successful CLI source switch closes the menu so the next invocation runs the active CLI.
 
-Use `chc config set <key> [value]` for every configurable setting. Omit the
-value in a terminal to be prompted. For example:
+The read-only `notion.token` entry checks whether `NOTION_TOKEN` is available in
+the environment. It reports credential presence without printing the token.
+
+Use `chc config set <key> [value]` for every writable setting. Omit the
+value in a terminal to choose a supported option or enter a value. Text prompts show the current value as a placeholder and accept it when submitted empty. For example:
 
 ```shell
 chc config set dotfiles.source "<checkout>" --host <id>
 chc config set dotfiles.host <id>
-chc config set mcp.anki.url <url>
+chc config set mcp.anki.local.url <url>
+chc config set mcp.anki.remote.url <url>
 chc config set mcp.obsidian.local.apiKey
 ```
 
@@ -299,7 +319,7 @@ option, and the interactive workflow asks before changing an existing source.
 Enter the Obsidian API key using the masked prompt or pass it through
 `--stdin`. Existing config bind and auth invocations remain available for
 older scripts.
-Use `chc config source status` and `chc config source use <selector>` to manage the CLI source.
+Use `chc config get chc.source` and `chc config set chc.source <selector>` to manage the CLI source.
 
 ## Cthu AI Toolkit
 
@@ -399,20 +419,25 @@ one of the skills in the new package.
 
 ### Anki in the Toolkit
 
-The `anki` skill and MCP use the current user's saved
-`mcp.anki.url` in `~/.cthutool/config.json`.
+The `anki` skill prefers the local AnkiConnect v1 collection at
+`http://127.0.0.1:8765/api/v1`, configurable with
+`mcp.anki.local.url`. The remote MCP defaults to
+`https://anki.shadowsnexus.com/mcp`; override it with
+`mcp.anki.remote.url` in `~/.cthutool/config.json`.
 
 ```text
-chc config set mcp.anki.url <Anki-MCP-HTTPS-URL>
+chc config set mcp.anki.remote.url <Anki-MCP-HTTPS-URL>
 chc ai-toolkit distribute --dry-run
 chc ai-toolkit distribute
 ```
 
-If the address is missing, distribution reports the setting for the affected
-targets. ChatGPT Desktop and Antigravity put the address in local plugin
+Both connections are distributed using their default or saved addresses.
+ChatGPT Desktop and Antigravity put the remote address in local plugin
 configuration. Hermes, Claude Desktop 3P, and DeepSeek Harness use a bundled
 stdio adapter that reads the current user's saved address at runtime, so
-`node` must be on the host's PATH. All five expose the same allowlist.
+`node` must be on the host's PATH. When remote OAuth is required, the adapter
+uses `mcp-remote` through npm for browser-based authorization; the other two
+hosts use native OAuth. All five expose the same allowlist.
 Invoke the Toolkit's `anki` skill in the target host to work with its bundled
 connection. ChatGPT Web has no Anki content in this release.
 

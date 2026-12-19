@@ -19,14 +19,16 @@ installation. Install or switch sources only when that repair is authorized.
 
 | User's goal | Command family |
 | --- | --- |
-| Inspect or change saved CLI settings | `chc config` |
-| Open the human-operated configuration menu | `chc config menu` |
+| Inspect or change CLI settings | `chc config list/get/set/unset` |
+| Open the human-operated configuration menu | `chc config` |
+| Diagnose configuration, connections, updates, and plugins | `chc doctor` |
 | Bind a host, check software, manage home files, or publish a Notion plan snapshot | `chc dotfiles` |
 | Preview, distribute, or inspect Cthu AI Toolkit releases | `chc ai-toolkit` |
-| Inspect, switch, or update the CLI source | `chc config source` |
-| Configure local Obsidian MCP | `chc config` |
+| Inspect or switch CLI source | `chc config get/set chc.source` |
+| Update CHC | `chc update` |
+| Configure local Obsidian MCP | `chc config set` |
 | Discover/run a bundled script or convert comics | `chc scripts` |
-| Generate or manage PowerShell/zsh completion | `chc config completion` |
+| Manage PowerShell/zsh completion | `chc config get/set completion.<shell>` |
 
 Read the relevant section of [workflows](references/workflows.md) for operational
 details. Do not load unrelated sections or substitute deprecated root aliases.

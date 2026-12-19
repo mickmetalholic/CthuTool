@@ -46,7 +46,6 @@ describe('command discovery registry', () => {
         'source',
         'completion',
         'status',
-        'update',
         'version',
       ]),
     );
@@ -79,45 +78,46 @@ describe('command discovery registry', () => {
     ).resolves.toEqual(['--details', '--dry-run', '--dsh-profile']);
   });
 
-  test('nested completion candidates match public child registrations', async () => {
-    const config = getCommandRegistration(rootCommand, 'config');
-    const completion = getCommandRegistration(
-      config?.command ?? rootCommand,
-      'completion',
-    );
-    expect(completion).toBeDefined();
-    const childNames = (
-      getCommandRegistrations(completion?.command ?? rootCommand) ?? []
-    )
-      .filter((registration) => registration.visibility === 'public')
-      .map((registration) => registration.name)
-      .sort();
-
+  test('configuration exposes only list, get, set, and unset', async () => {
     await expect(
-      getCompletionCandidates({
-        rootCommand,
-        words: ['config', 'completion', ''],
-      }),
-    ).resolves.toEqual(childNames);
+      getCompletionCandidates({ rootCommand, words: ['config', ''] }),
+    ).resolves.toEqual(['get', 'list', 'set', 'unset']);
+    const config = getCommandRegistration(rootCommand, 'config');
+    for (const name of ['source', 'completion', 'menu']) {
+      expect(
+        getCommandRegistration(config?.command ?? rootCommand, name)
+          ?.visibility,
+      ).toBe('compat');
+      await expect(
+        getCompletionCandidates({ rootCommand, words: ['config', name, ''] }),
+      ).resolves.toEqual([]);
+    }
   });
 
-  test('source completion owns public lifecycle operations', async () => {
-    const config = getCommandRegistration(rootCommand, 'config');
-    const source = getCommandRegistration(
-      config?.command ?? rootCommand,
-      'source',
-    );
-
+  test('configuration key and value completion follows the selected setting', async () => {
     await expect(
       getCompletionCandidates({
         rootCommand,
-        words: ['config', 'source', ''],
+        words: ['config', 'set', 'chc.'],
       }),
-    ).resolves.toEqual(['status', 'update', 'use']);
-    expect(
-      getCommandRegistrations(source?.command ?? rootCommand)
-        ?.filter((registration) => registration.visibility === 'public')
-        .map((registration) => registration.name),
-    ).toEqual(['status', 'use', 'update']);
+    ).resolves.toEqual(['chc.source']);
+    await expect(
+      getCompletionCandidates({
+        rootCommand,
+        words: ['config', 'set', 'chc.source', ''],
+      }),
+    ).resolves.toEqual(expect.arrayContaining(['.', 'local', 'remote']));
+    await expect(
+      getCompletionCandidates({
+        rootCommand,
+        words: ['config', 'set', 'completion.zsh', ''],
+      }),
+    ).resolves.toEqual(['false', 'true']);
+    await expect(
+      getCompletionCandidates({
+        rootCommand,
+        words: ['config', 'set', 'mcp.anki.remote.url', ''],
+      }),
+    ).resolves.toEqual([]);
   });
 });

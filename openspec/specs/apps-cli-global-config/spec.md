@@ -8,18 +8,19 @@ Let local CHC users discover supported settings, inspect the value and source cu
 
 ### Requirement: Global configuration lists effective settings
 
-The CLI SHALL expose `chc config` and `chc config list [namespace]` as read-only configuration views. The default human view SHALL present a table with the configuration key, effective value, and source, including registered keys with unset values. The inventory SHALL cover the Dotfiles source and host, the Anki MCP URL and Obsidian local MCP settings including the endpoint and credential status. The CLI SHALL provide `chc config get <key>` and support the shared single-result JSON contract for reads. The active CLI source, Shell completion profile state, Notion credentials, legacy Codex plugin sources, and Toolkit install receipts SHALL stay outside this inventory.
+The CLI SHALL expose `chc config list [namespace]` as the read-only configuration view. The default human view SHALL present a table with the configuration key, effective value, and source, including registered keys with unset values. The inventory SHALL cover the active CLI source, managed PowerShell and zsh completion, the Dotfiles source and host, the local and remote Anki URLs, Obsidian local MCP settings including the endpoint and credential status, and the read-only Notion token presence check. The CLI SHALL provide `chc config get <key>` and support the shared single-result JSON contract for reads. Raw credentials, legacy Codex plugin sources, and Toolkit install receipts SHALL stay outside this inventory.
 
 #### Scenario: Viewing settings with mixed sources
 
-- **WHEN** a user runs `chc config` from any working directory
+- **WHEN** a user runs `chc config list` from any working directory
 - **THEN** CHC shows all registered keys with the effective value and source, identifies unset or unavailable entries, and offers the update command when a value needs setup
 - **AND** long values are readable without losing any content
+- **AND** terminals that support color display default values in gray
 - **AND** the command does not install tools, contact a remote service, or modify configuration
 
 #### Scenario: Reading a namespace or key
 
-- **WHEN** a user runs `chc config list mcp --json` or `chc config get mcp.anki.url --json`
+- **WHEN** a user runs `chc config list mcp --json` or `chc config get mcp.anki.remote.url --json`
 - **THEN** CHC returns one structured result containing the selected key, effective value or unset state, and provenance, with no table text on stdout
 
 #### Scenario: An existing settings provider cannot be read
@@ -27,9 +28,16 @@ The CLI SHALL expose `chc config` and `chc config list [namespace]` as read-only
 - **WHEN** one subsystem's saved settings are invalid or the provider is unavailable
 - **THEN** the table reports the issue for those settings and still shows values from the other readable subsystems
 
+#### Scenario: Checking the Notion token
+
+- **WHEN** a user reads `notion.token`
+- **THEN** CHC reports whether the inherited `NOTION_TOKEN` environment variable contains a non-empty token, without disclosing its value or contacting Notion
+- **AND** the key is read-only, and `set` and `unset` reject it without changing the environment or local configuration
+- **AND** the interactive Dotfiles configuration displays the token status and the root menu includes a missing token in the required settings notice
+
 ### Requirement: Global configuration reuses existing update workflows
 
-The CLI SHALL expose Dotfiles binding and Obsidian MCP configuration through the `chc config` command. The `chc config source` command group SHALL continue to own CLI source selection and inspection. Existing settings SHALL continue to use their current authoritative storage, validation, and update workflows. The generic `set` and `unset` commands SHALL accept only supported keys and validated values. The `set` command SHALL dispatch supported keys through the existing subsystem workflows.
+The CLI SHALL expose Dotfiles binding and Obsidian MCP configuration through the `chc config` command. The configuration service SHALL derive `chc.source` from the active runtime and `completion.powershell` and `completion.zsh` from the managed shell profile blocks. Its setters SHALL invoke the existing source switch and profile workflows without duplicating values in CHC configuration storage. Existing settings SHALL continue to use their current authoritative storage, validation, and update workflows. The generic `set` and `unset` commands SHALL accept only supported keys and validated values. The `set` command SHALL dispatch supported keys through the existing subsystem workflows.
 
 #### Scenario: Updating an existing subsystem setting
 
@@ -42,50 +50,59 @@ The CLI SHALL expose Dotfiles binding and Obsidian MCP configuration through the
 - **WHEN** a user sets an unknown key, provides an invalid value, or supplies options incompatible with the selected key
 - **THEN** CHC reports the issue and leaves the current settings unchanged
 
-### Requirement: CHC persists the Anki MCP address per user
+### Requirement: CHC persists local and remote Anki addresses per user
 
-`chc config set mcp.anki.url <url>` SHALL save an absolute HTTPS endpoint without embedded credentials to the current OS user's CHC configuration. `chc config unset mcp.anki.url` SHALL clear that value without removing other settings. Config writes SHALL validate input before saving it and preserve the previous valid store on a failed write. Anki endpoint selection in this release SHALL use this persisted value.
+`mcp.anki.local.url` SHALL default to `http://127.0.0.1:8765/api/v1` and accept a loopback HTTP endpoint. `mcp.anki.remote.url` SHALL default to `https://anki.shadowsnexus.com/mcp` and accept an absolute HTTPS endpoint without embedded credentials. Both SHALL use the current OS user's CHC configuration, and setting or unsetting one SHALL preserve the other. The original `mcp.anki.url` SHALL remain a compatibility alias and its saved value SHALL migrate on the next Anki configuration write. CHC SHALL expose no Anki API key setting.
 
 #### Scenario: Saving the URL for later distribution
 
-- **WHEN** a user sets a valid Anki URL and runs CHC again from a different checkout or working directory under the same OS user
-- **THEN** `chc config get mcp.anki.url` shows the saved value and its local source
+- **WHEN** a user sets a valid local or remote Anki URL and runs CHC again from a different checkout or working directory under the same OS user
+- **THEN** `chc config get` shows the saved value and its local source
 - **AND** the setter has not modified any installed plugin
 
 #### Scenario: Clearing a saved URL
 
-- **WHEN** a user unsets `mcp.anki.url`
-- **THEN** the table shows it as unset and the next ChatGPT Desktop distribution treats the address as missing
+- **WHEN** a user unsets `mcp.anki.remote.url` or `mcp.anki.local.url`
+- **THEN** the selected setting returns to its default and its persisted override is removed
+- **AND** the next distribution supports both Anki connections without saved addresses
 - **AND** other settings and the current installation remain intact
 
-### Requirement: Configuration hub and interactive menu
+### Requirement: Unified interactive configuration and command discovery
 
-The CLI SHALL expose source management and shell completion as public operations
-under `chc config source` and `chc config completion`. Existing top-level
-`chc source` and `chc completion` invocations SHALL remain callable as hidden
-compatibility aliases. The configuration inventory and JSON result contracts
-SHALL retain their existing scope and shapes.
+Bare `chc config` SHALL open the interactive menu. The public subcommands SHALL
+be `list`, `get`, `set`, and `unset`. `chc update` SHALL be the public CLI update
+and check command. The previous `chc config menu`, `chc config source`, and
+`chc config completion` routes and top-level source and completion aliases
+SHALL remain callable for compatibility.
 
 #### Scenario: Discovering the configuration hub
 
-- **WHEN** a user runs `chc --help` or requests root completion
-- **THEN** config, dotfiles, ai-toolkit, and scripts are public
-- **AND** source and completion are discoverable under config
-- **AND** the human configuration listing links to the menu and management commands
+- **WHEN** a user runs `chc --help`, `chc config --help`, or requests shell completion
+- **THEN** `config` and `update` are public root commands
+- **AND** config exposes `list`, `get`, `set`, and `unset`
+- **AND** completion offers registered keys and supported source and Boolean values
 
 #### Scenario: Managing configuration interactively
 
-- **WHEN** a user runs `chc config menu` in an interactive terminal
-- **THEN** the menu offers settings, CLI source, Shell completion, and exit
-- **AND** it shows current effective settings or status before offering changes
-- **AND** selected actions reuse the existing configuration and lifecycle commands
-- **AND** Obsidian authentication uses the existing masked credential prompt
-- **AND** after a successful source switch or update the menu exits so a fresh process can use the active CLI
+- **WHEN** a user runs `chc config` in an interactive terminal
+- **THEN** the menu offers CHC source, Shell completion, Dotfiles, Anki, and Obsidian
+- **AND** each category opens a setting selector, including categories with a single setting
+- **AND** Esc returns to the parent menu and exits when pressed at the root
+- **AND** the root menu reports how many feature-required settings are missing or unavailable and marks the corresponding categories, refreshing the notice after edits
+- **AND** the menu reuses the unified setters, displaying current values in the input or selection prompt and read-only token status in the Dotfiles menu
+- **AND** a successful source switch exits the menu so a fresh process can use the active CLI
 
-#### Scenario: Running the menu without an interactive terminal
+#### Scenario: Running configuration without an interactive terminal
 
-- **WHEN** the menu is invoked without an interactive terminal or with JSON, quiet, or non-interactive options
-- **THEN** it returns a clear command error without prompting or mutating settings
+- **WHEN** bare `chc config` is invoked without an interactive terminal or with JSON, quiet, or non-interactive options
+- **THEN** it reports an actionable error directing the caller to `chc config list` or the direct commands without changing settings
+
+#### Scenario: Inspecting and changing a managed setting
+
+- **WHEN** a user gets or sets `chc.source`, `completion.powershell`, or `completion.zsh`
+- **THEN** CHC reads or updates the actual runtime source or managed shell profile
+- **AND** `chc.source` accepts existing selectors and paths, and completion keys accept `true` or `false`
+- **AND** only the existing source registry or shell profile is updated as appropriate
 
 ### Requirement: Obsidian local MCP settings and endpoint-scoped authentication
 
@@ -118,9 +135,8 @@ The configuration inventory SHALL exclude Vault paths and certificate settings.
 
 ### Requirement: Unified configuration setters
 
-The CLI SHALL expose `chc config set <key> [value]` for all registered configuration keys.
-Omitting a value in an interactive terminal SHALL open the corresponding text, host
-selection, or secure credential prompt. Non-interactive callers SHALL supply explicit
+The CLI SHALL expose `chc config set <key> [value]` for all writable configuration keys.
+Omitting a value in an interactive terminal SHALL open a selection prompt for enumerable values, including CLI source, completion switches, and published hosts, with the current option selected when available. Free-form values SHALL use a text prompt with the effective non-secret value displayed as a placeholder and accepted on empty submission. Credentials SHALL use a masked prompt displaying the configuration status. Non-interactive callers SHALL supply explicit
 values or `--stdin` for the MCP API key. Source and host setters SHALL apply the
 existing Dotfiles binding validation and migration workflow. The interactive menu SHALL
 invoke the same setters. The older `chc config dotfiles bind` and
@@ -128,7 +144,7 @@ invoke the same setters. The older `chc config dotfiles bind` and
 
 #### Scenario: Configuring a regular value or secret
 
-- **WHEN** a user runs `chc config set mcp.anki.url <url>` or
+- **WHEN** a user runs `chc config set mcp.anki.remote.url <url>` or
   `chc config set mcp.obsidian.local.apiKey`
 - **THEN** CHC validates and persists the selected setting using its existing storage
 - **AND** a credential is accepted only through a masked prompt or standard input

@@ -11,9 +11,19 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { toolkitRecord } from '../domain/ai-toolkit';
 
 export function toolkitMissing(error: unknown) {
   return (error as NodeJS.ErrnoException).code === 'ENOENT';
+}
+
+export async function readToolkitRecord(path: string) {
+  try {
+    return toolkitRecord(JSON.parse(await readFile(path, 'utf8')));
+  } catch (error) {
+    if (toolkitMissing(error)) return undefined;
+    throw error;
+  }
 }
 
 export async function writeToolkitFile(

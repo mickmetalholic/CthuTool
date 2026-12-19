@@ -11,6 +11,7 @@ import {
   createInternalCompleteCommand,
 } from './completion.command';
 import { configCommand } from './config.command';
+import { doctorCommand } from './doctor.command';
 import { dotfilesCommand } from './dotfiles.command';
 import { normalizeScriptsArgs, scriptsCommand } from './run-scripts.command';
 import {
@@ -26,6 +27,12 @@ const rootCommandRegistrations: readonly CliCommandRegistration[] = [
   {
     name: 'config',
     command: configCommand,
+    visibility: 'public',
+    bareBehavior: 'run',
+  },
+  {
+    name: 'doctor',
+    command: doctorCommand,
     visibility: 'public',
     bareBehavior: 'run',
   },
@@ -56,7 +63,7 @@ const rootCommandRegistrations: readonly CliCommandRegistration[] = [
   {
     name: 'update',
     command: updateCommand,
-    visibility: 'compat',
+    visibility: 'public',
     bareBehavior: 'run',
   },
   {

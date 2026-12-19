@@ -1,4 +1,5 @@
 import { access, chmod, cp, mkdir, readFile, stat } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import { basename, dirname, isAbsolute, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parse } from 'yaml';
@@ -62,7 +63,30 @@ export type Run = (
   cwd?: string,
 ) => Promise<CommandResult>;
 
-export function hostRunner(home: string, environment?: NodeJS.ProcessEnv): Run {
+export function toolkitPathsFor(
+  profile: string,
+  home = homedir(),
+): ToolkitPaths {
+  return {
+    home,
+    state: join(home, '.cthutool', 'ai-toolkit'),
+    claudeRoot:
+      process.platform === 'win32'
+        ? join(
+            process.env.ProgramFiles || 'C:\\Program Files',
+            'Claude',
+            'org-plugins',
+          )
+        : null,
+    dshProfile: profile,
+  };
+}
+
+export function hostRunner(
+  home: string,
+  environment?: NodeJS.ProcessEnv,
+  timeoutMs?: number,
+): Run {
   const system = createDotfilesSystem(home);
   return async (command, args, cwd) => {
     if (
@@ -85,13 +109,13 @@ export function hostRunner(home: string, environment?: NodeJS.ProcessEnv): Run {
           '-EncodedCommand',
           Buffer.from(script, 'utf16le').toString('base64'),
         ],
-        { cwd, env: environment },
+        { cwd, env: environment, timeoutMs },
       );
     }
     const executable =
       command === 'npm' ? command : await system.which(command);
     if (!executable) throw new Error(`Could not find ${command} on PATH`);
-    return system.run(executable, args, { cwd, env: environment });
+    return system.run(executable, args, { cwd, env: environment, timeoutMs });
   };
 }
 
@@ -110,7 +134,7 @@ async function requireSuccess(
   return result.stdout;
 }
 
-function inventoryEntry(stdout: string, id: string) {
+export function inventoryEntry(stdout: string, id: string) {
   const result: unknown = JSON.parse(stdout);
   const rows = Array.isArray(result) ? result : toolkitRecord(result)?.plugins;
   if (!Array.isArray(rows))
@@ -323,7 +347,7 @@ async function installHermes(
   };
 }
 
-async function readDshDesktopToolkit(paths: ToolkitPaths, id: string) {
+export async function readDshDesktopToolkit(paths: ToolkitPaths, id: string) {
   const root = join(
     process.env.DSH_HOME || join(paths.home, '.dsh'),
     'profiles',

@@ -19,7 +19,7 @@ describe('root command', () => {
     expect(Object.keys(subCommands ?? {})).not.toContain('opencode');
   });
 
-  test('exposes source and completion under config', () => {
+  test('retains source and completion as compatibility routes', () => {
     const config = getCommandRegistration(rootCommand, 'config');
     for (const name of ['source', 'completion']) {
       const nested = getCommandRegistration(
@@ -27,13 +27,13 @@ describe('root command', () => {
         name,
       );
       const alias = getCommandRegistration(rootCommand, name);
-      expect(nested?.visibility).toBe('public');
+      expect(nested?.visibility).toBe('compat');
       expect(alias?.visibility).toBe('compat');
       expect(nested?.command).toBe(alias?.command);
     }
   });
 
-  test('keeps lifecycle aliases executable but discovers them under source', async () => {
+  test('exposes update as the lifecycle command and keeps legacy aliases', async () => {
     const rootRegistrations = getCommandRegistrations(rootCommand) ?? [];
     const config = getCommandRegistration(rootCommand, 'config');
     const source = getCommandRegistration(
@@ -48,7 +48,7 @@ describe('root command', () => {
       'compat',
     );
     expect(getCommandRegistration(rootCommand, 'update')?.visibility).toBe(
-      'compat',
+      'public',
     );
     expect(rootRegistrations.map((registration) => registration.name)).toEqual(
       expect.arrayContaining(['status', 'update']),

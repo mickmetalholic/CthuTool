@@ -8,7 +8,7 @@ Connect users of Cthu AI Toolkit to Anki and keep collection operations coordina
 
 ### Requirement: Prefer the local Anki collection
 
-The Toolkit SHALL package `anki-local` on the same five targets as the remote `anki` MCP. The skill SHALL prefer AnkiConnect v1 on loopback and choose the remote connection when the local listener is absent or local tooling is unavailable. An explicit remote request MAY select the remote connection at the beginning of the operation.
+The Toolkit SHALL package `anki-local` on the same five targets that support the remote `anki` MCP. The local connection SHALL use the configured loopback URL or its default and SHALL require no API key. The skill SHALL prefer AnkiConnect v1 on loopback and choose the configured remote connection when the local listener is absent or local tooling is unavailable. An explicit remote request MAY select the remote connection at the beginning of the operation.
 
 #### Scenario: Anki is open on an intended local profile
 
@@ -19,7 +19,8 @@ The Toolkit SHALL package `anki-local` on the same five targets as the remote `a
 #### Scenario: The local service is unreachable
 
 - **WHEN** the loopback listener is absent during the initial probe
-- **THEN** the skill SHALL use the remote MCP for the entire operation and apply its existing synchronization checks
+- **THEN** the skill SHALL use the configured remote MCP for the entire operation and apply its existing synchronization checks
+- **AND** if the remote connection is absent, the skill SHALL request local Anki availability or remote setup
 
 #### Scenario: Local synchronization requires intervention
 
@@ -35,7 +36,7 @@ The Toolkit SHALL package `anki-local` on the same five targets as the remote `a
 
 ### Requirement: Local Toolkit targets package the Anki binding and skill
 
-The Toolkit SHALL distribute the `anki` MCP and its companion skill to ChatGPT Desktop, Antigravity, Hermes, Claude Desktop 3P, and DeepSeek Harness. The MCP SHALL use the user's saved `mcp.anki.url` and expose its configured tool allowlist on each target. ChatGPT Desktop and Antigravity SHALL materialize the address in generated local MCP configuration. Hermes, Claude Desktop 3P, and DeepSeek Harness SHALL use a local stdio adapter that reads the address at runtime and enforces the allowlist for discovery and calls. Tracked Toolkit source, previews, routine output, receipts, and the ChatGPT Web package SHALL exclude the resolved address.
+The Toolkit SHALL distribute the Anki skill and local and remote MCPs to ChatGPT Desktop, Antigravity, Hermes, Claude Desktop 3P, and DeepSeek Harness using effective addresses, including the default remote endpoint. All five SHALL expose the configured tool allowlist. ChatGPT Desktop and Antigravity SHALL use native HTTP MCP OAuth support. Hermes, Claude Desktop 3P, and DeepSeek Harness SHALL use the local allowlisted stdio adapter, initiating browser OAuth through an OAuth-capable MCP client if HTTP initialization requires authorization. Tracked source SHALL exclude user-specific remote address overrides; previews, routine output, receipts, and the ChatGPT Web package SHALL exclude the resolved remote address.
 
 #### Scenario: The ChatGPT Desktop plugin discovers its bundled Anki tools
 
@@ -43,10 +44,11 @@ The Toolkit SHALL distribute the `anki` MCP and its companion skill to ChatGPT D
 - **THEN** ChatGPT Desktop can load the plugin's `anki` skill and its bundled remote Anki tools at the configured endpoint
 - **AND** the plugin exposes the allowlisted connection, sync, query, note creation and editing, tag, and card move tools
 
-#### Scenario: The local address is missing
+#### Scenario: The remote address uses its default or is invalid
 
-- **WHEN** distribution or its preview plans the Anki MCP with an unset or invalid `mcp.anki.url`
-- **THEN** the CLI reports which key to set for each affected target and leaves that target's artifacts and installation untouched
+- **WHEN** distribution or its preview plans the Toolkit without a saved remote Anki URL
+- **THEN** the remote binding uses `https://anki.shadowsnexus.com/mcp` while the local binding is also distributed
+- **AND** an invalid saved remote address is reported before artifacts or installation are changed
 - **AND** the ChatGPT Web target has no Anki configuration dependency
 
 #### Scenario: The user changes the address
@@ -58,7 +60,8 @@ The Toolkit SHALL distribute the `anki` MCP and its companion skill to ChatGPT D
 #### Scenario: Other targets and existing plugins retain their configuration
 
 - **WHEN** the Toolkit plans all targets or installs alongside existing plugins
-- **THEN** the `anki` skill and binding appear in the five local packages and are absent from ChatGPT Web
+- **THEN** the Anki skill and local binding appear in the five local packages and the configured remote binding is included
+- **AND** Anki is absent from the ChatGPT Web package
 - **AND** the configuration and installation of `cthu-codex`, `cthu-chat`, and the user-level `anki_shadowsnexus` connection remain intact
 
 ### Requirement: Anki operations establish a synchronized starting point

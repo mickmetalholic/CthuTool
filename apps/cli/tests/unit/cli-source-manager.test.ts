@@ -480,7 +480,7 @@ describe('CLI source manager', () => {
         }),
       );
       expect(inventory.warnings.join('\n')).toContain(
-        'chc config source use <path>',
+        'chc config set chc.source <path>',
       );
       expect(inventory.warnings.join('\n')).not.toContain('source register');
     } finally {

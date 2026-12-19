@@ -25,4 +25,5 @@ export function storeObsidianCredential(
 export function checkObsidianConnection(
   settings: Pick<ObsidianLocalSettings, 'url'>,
   apiKey: string,
+  signal?: AbortSignal,
 ): Promise<void>;

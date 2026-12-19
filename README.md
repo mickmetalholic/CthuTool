@@ -130,21 +130,21 @@ After the first install, update from the CLI:
 
 ```bash
 chc --version
-chc config source status
-chc config source update --check
-chc config source update
-chc config source update --ref v0.1.0
+chc config get chc.source
+chc update --check
+chc update
+chc update --ref v0.1.0
 ```
 
-Use `chc --version` for the lightweight version-only check. `chc config source status`
+Use `chc --version` for the lightweight version-only check. `chc config get chc.source`
 includes that version together with the detected installation mode and source
-checkout diagnostics. `chc config source update --check` and `chc config source update`
+checkout diagnostics. `chc update --check` and `chc update`
 follow the checkout that provides the running command, using its existing
 origin and checked-out branch, exact tag, or commit. A safe update reports the
 planned commit, validates the committed bundle before checkout, and skips the
 global reinstall when already current.
 
-When `chc config source status` reports `mode: local`, the command follows that
+When `chc config get chc.source` reports `mode: local`, the command follows that
 development checkout. Default update/check commands fetch its remote and a safe
 update fast-forwards that checkout without changing the separate managed
 checkout or reinstalling the global command. Unrelated untracked local files
@@ -157,35 +157,32 @@ select another source with `--install-dir`, `--repo`, and `--ref`; a successful
 apply relinks the global command to that directory. Update checks are explicit;
 the CLI does not run a periodic background checker.
 
-The older `chc status` and `chc update` forms remain accepted as undiscoverable
-compatibility aliases during migration; new scripts and documentation should use
-the `chc config source` forms.
+The older `chc status` and `chc source` forms remain callable for compatibility.
+Use `chc config get chc.source` to inspect the runtime and `chc update` to update it.
 
 Switch between an existing local checkout, its Git worktrees, and the managed
 remote checkout without updating Git state:
 
 ```bash
-chc config source status
-chc config source use local
-chc config source use .
-chc config source use worktree:<id>
-chc config source use remote
-chc config source update
+chc config get chc.source
+chc config set chc.source local
+chc config set chc.source .
+chc config set chc.source worktree:<id>
+chc config set chc.source remote
+chc update
 ```
 
-`source status` reports every candidate, marks the active source, and gives
-detailed installation diagnostics. An explicit source override shows only that
-installation's diagnostics. `source list` remains a hidden inventory-only
+`chc config get chc.source` reports every candidate, marks the active source, and gives
+detailed installation diagnostics. For explicit installation overrides, the legacy `chc status` command remains available. `source list` remains a hidden inventory-only
 compatibility alias. Source switching validates the committed CLI bundle and relinks
 the global npm package, but it does not build, fetch, check out, or require a
-clean development worktree. Successful `chc config source use .`, `use <path>`, or
-`use worktree:<id>` automatically remembers the owning main checkout, including
-when already active. Selecting `remote` keeps that anchor for `use local`;
+clean development worktree. Successful `chc config set chc.source .`, `set chc.source <path>`, or
+`set chc.source worktree:<id>` automatically remembers the owning main checkout, including
+when already active. Selecting `remote` keeps that anchor for `chc config set chc.source local`;
 failed switches preserve the previous record. `status` is read-only.
 If the managed checkout is absent, selecting `remote` creates it through the
 safe managed install flow. An
-existing valid remote is only relinked; update it separately with `chc config source
-update`. An existing invalid managed path is never overwritten automatically,
+existing valid remote is only relinked; update it separately with `chc update`. An existing invalid managed path is never overwritten automatically,
 so repair or move it before retrying. Switch away before removing an active
 worktree; if `chc` can no longer start after its linked worktree was removed,
 rerun the public Bash or PowerShell remote installer above.
@@ -194,15 +191,20 @@ Discover command groups and bundled scripts directly from the CLI:
 
 ```bash
 chc config
-chc config menu
-chc config completion
+chc config list
+chc doctor
+chc config list completion
 chc scripts
 chc scripts list
 chc scripts run convert-to-cbz --input ./samples
 ```
 
-`chc config completion` lists the `powershell`, `zsh`, `enable`, `disable`, and
-`status` operations. `chc scripts` shows `list`, `run`, and an
+`chc config` opens the interactive configuration menu. `chc config list` shows
+all settings, and `chc config set <key> [value]` updates a setting. Shell
+completion uses `completion.powershell` and `completion.zsh` Boolean values.
+`chc doctor` checks CHC, configuration, connection health, Toolkit plugin
+versions, updates, Dotfiles and shell profiles without applying repairs.
+`chc scripts` shows `list`, `run`, and an
 `AVAILABLE SCRIPTS` catalog. Existing `chc scripts <id>` and
 `chc scripts --script <id>` forms remain supported as shorthand for
 `chc scripts run <id>`.

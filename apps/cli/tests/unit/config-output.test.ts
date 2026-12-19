@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { stripVTControlCharacters } from 'node:util';
+import pc from 'picocolors';
 import { formatConfigTable } from '../../src/command/config-output';
 import type { ConfigEntry } from '../../src/domain/chc-config';
 import { displayWidth } from '../../src/runtime/terminal-text';
@@ -25,12 +26,12 @@ const entries: ConfigEntry[] = [
     configure: 'chc config set mcp.obsidian.local.url <url>',
   },
   {
-    key: 'mcp.anki.url',
+    key: 'mcp.anki.remote.url',
     value: null,
     source: 'Unavailable',
     issue: 'Could not read this setting',
     location: 'C:\\Users\\Example\\.cthutool\\config.json',
-    configure: 'chc config set mcp.anki.url <url>',
+    configure: 'chc config set mcp.anki.remote.url <url>',
   },
 ];
 
@@ -77,5 +78,20 @@ test('config table stacks values in narrow terminals and keeps details readable'
   expect(detail).toContain(
     'Source file\n  C:\\Users\\Example\\.cthutool\\config.json',
   );
-  expect(detail).toContain('chc config set mcp.anki.url <url>');
+  expect(detail).toContain('chc config set mcp.anki.remote.url <url>');
+});
+
+test('default values use gray in the wide and compact configuration tables', () => {
+  const entry: ConfigEntry = { ...entries[2], source: 'Default' };
+  const gray = pc.createColors(true).gray;
+  const value = String(entry.value);
+  expect(formatConfigTable([entry], { columns: 100, color: true })).toContain(
+    gray(value),
+  );
+  expect(formatConfigTable([entry], { columns: 42, color: true })).toContain(
+    gray(`  ${value}`),
+  );
+  expect(formatConfigTable([entry], { columns: 100, color: false })).toContain(
+    value,
+  );
 });

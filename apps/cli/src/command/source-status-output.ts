@@ -133,7 +133,7 @@ export function renderSourceStatus(
     if (alternatives.length > 0) {
       lines.push(
         '',
-        `  ${colors.dim('Switch: chc config source use <selector>')}`,
+        `  ${colors.dim('Switch: chc config set chc.source <selector>')}`,
       );
     }
   }

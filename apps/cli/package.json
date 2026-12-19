@@ -14,7 +14,7 @@
     "lint": "biome check ."
   },
   "dependencies": {
-    "@clack/prompts": "^0.8.2",
+    "@clack/prompts": "^1.5.1",
     "archiver": "^7.0.1",
     "citty": "^0.1.6",
     "cli-progress": "^3.12.0",

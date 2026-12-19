@@ -356,7 +356,7 @@ describe('global bin', () => {
           '\n  scripts     Discover, list, and run bundled scripts under apps/cli/src/scripts/<id>/.',
         );
         expect(plain).not.toContain('\n  self-update');
-        expect(plain).not.toContain('\n  update');
+        expect(plain).toContain('\n  update');
         expect(plain).not.toContain('version');
         expect(plain).not.toContain('__complete');
         expect(plain).not.toContain('\n  source ');

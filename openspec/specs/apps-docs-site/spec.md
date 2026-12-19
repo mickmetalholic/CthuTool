@@ -116,12 +116,12 @@ The docs site SHALL document how users install, inspect, safely update, switch, 
 
 #### Scenario: Reader updates managed CLI tooling
 - **WHEN** a reader needs to update a default remote managed installation
-- **THEN** the documentation presents `chc config source update --check` and `chc config source update` as source-aware managed update commands
+- **THEN** the documentation presents `chc update --check` and `chc update` as source-aware managed update commands
 - **AND** explains that repository and ref defaults follow the installed managed checkout
 
 #### Scenario: Reader updates local-linked CLI tooling
 - **WHEN** a reader uses a local-linked installation
-- **THEN** the documentation explains that default `chc config source update` checks and fast-forwards the linked local checkout without mutating the managed checkout or relinking the global command
+- **THEN** the documentation explains that default `chc update` checks and fast-forwards the linked local checkout without mutating the managed checkout or relinking the global command
 - **AND** shows that locally edited CLI source still requires a committed-bundle rebuild
 - **AND** shows how to restore the global command to remote managed mode explicitly
 

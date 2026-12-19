@@ -1,33 +1,71 @@
 import { homedir } from 'node:os';
 import { installedSource, readBinding } from '../infra/dotfiles/source';
 import { createDotfilesSystem } from '../infra/dotfiles/system';
+import { readCompletionProfile } from '../infra/shell-completion-profile';
 import {
+  ankiLocalUrlKey,
   ankiUrlKey,
   ankiUrlSetup,
   chcConfigPath,
+  defaultAnkiLocalUrl,
+  defaultAnkiRemoteUrl,
   obsidianApiKey,
   obsidianUrlKey,
+  readAnkiLocalUrl,
   readAnkiUrl,
   readConfig,
 } from './chc-config-store';
 import {
+  type CliSourceInventory,
+  discoverCliSources,
+} from './cli-source-manager';
+import { notionTokenEnv } from './dotfiles/auth';
+import {
   obsidianLocalSettings,
   readObsidianCredential,
 } from './obsidian-mcp.mjs';
+import {
+  type CliInstallationStatus,
+  getCliInstallationStatus,
+  redactSelfUpdateText,
+} from './self-update-manager';
+
+export const cliSourceKey = 'chc.source';
+export const notionTokenKey = 'notion.token';
+export const completionShells = {
+  'completion.powershell': 'powershell',
+  'completion.zsh': 'zsh',
+} as const;
+export const completionKeys = Object.keys(
+  completionShells,
+) as (keyof typeof completionShells)[];
 
 export const configHints = {
+  [cliSourceKey]: `chc config set ${cliSourceKey} <selector>`,
+  'completion.powershell': 'chc config set completion.powershell <true|false>',
+  'completion.zsh': 'chc config set completion.zsh <true|false>',
   'dotfiles.source': 'chc config set dotfiles.source <checkout>',
   'dotfiles.host': 'chc config set dotfiles.host <id>',
+  [notionTokenKey]: `Set ${notionTokenEnv} in your environment`,
+  [ankiLocalUrlKey]: `chc config set ${ankiLocalUrlKey} <url>`,
   [ankiUrlKey]: ankiUrlSetup,
   [obsidianUrlKey]: `chc config set ${obsidianUrlKey} <url>`,
   [obsidianApiKey]: `chc config set ${obsidianApiKey}`,
 } as const;
 export type ConfigKey = keyof typeof configHints;
 export const configKeys = Object.keys(configHints) as ConfigKey[];
+export const settableConfigKeys = configKeys.filter(
+  (key) => key !== notionTokenKey,
+);
 export const configLabels: Record<ConfigKey, string> = {
+  [cliSourceKey]: 'CHC source',
+  'completion.powershell': 'PowerShell completion',
+  'completion.zsh': 'zsh completion',
   'dotfiles.source': 'CthuTool checkout',
   'dotfiles.host': 'Published host',
-  [ankiUrlKey]: 'Anki MCP URL',
+  [notionTokenKey]: 'Notion API token',
+  [ankiLocalUrlKey]: 'Local Anki URL',
+  [ankiUrlKey]: 'Remote Anki MCP URL',
   [obsidianUrlKey]: 'Local Obsidian MCP URL',
   [obsidianApiKey]: 'Obsidian Local REST API key',
 };
@@ -35,9 +73,18 @@ export const configLabels: Record<ConfigKey, string> = {
 type ConfigValue = string | boolean;
 type ConfigState = {
   value: ConfigValue | null;
-  source: 'Saved' | 'Default' | 'System' | 'Unset' | 'Unavailable';
+  source:
+    | 'Saved'
+    | 'Default'
+    | 'System'
+    | 'Environment'
+    | 'Unset'
+    | 'Unavailable';
   location?: string;
   issue?: string;
+  readOnly?: true;
+  sourceInventory?: CliSourceInventory;
+  installationStatus?: CliInstallationStatus;
 };
 export type ConfigEntry = ConfigState & { key: ConfigKey; configure: string };
 
@@ -68,6 +115,41 @@ export async function readChcConfig(
   const home = homedir();
   const providers: Provider[] = [
     {
+      keys: [cliSourceKey],
+      async read() {
+        const inventory = await discoverCliSources();
+        const status = await getCliInstallationStatus({
+          installDir: inventory.active.path,
+        }).catch(() => undefined);
+        const installationStatus = status && {
+          ...status,
+          repo: redactSelfUpdateText(status.repo),
+        };
+        return {
+          [cliSourceKey]: {
+            value: inventory.active.id,
+            source: 'System',
+            location: inventory.active.path,
+            sourceInventory: inventory,
+            installationStatus,
+          },
+        };
+      },
+    },
+    ...completionKeys.map<Provider>((key) => ({
+      keys: [key],
+      async read() {
+        const profile = await readCompletionProfile(completionShells[key]);
+        return {
+          [key]: {
+            value: profile.enabled,
+            source: 'System',
+            location: profile.path,
+          },
+        };
+      },
+    })),
+    {
       keys: ['dotfiles.source', 'dotfiles.host'],
       async read() {
         const binding = await readBinding(createDotfilesSystem(home));
@@ -80,10 +162,38 @@ export async function readChcConfig(
       },
     },
     {
+      keys: [notionTokenKey],
+      read() {
+        const configured = Boolean(process.env[notionTokenEnv]?.trim());
+        return {
+          [notionTokenKey]: {
+            value: configured ? 'Configured' : null,
+            source: configured ? 'Environment' : 'Unset',
+            location: notionTokenEnv,
+            readOnly: true,
+          },
+        };
+      },
+    },
+    {
+      keys: [ankiLocalUrlKey],
+      async read() {
+        const url = await readAnkiLocalUrl(home);
+        return {
+          [ankiLocalUrlKey]: url
+            ? saved(url, chcConfigPath(home))
+            : { source: 'Default', value: defaultAnkiLocalUrl },
+        };
+      },
+    },
+    {
       keys: [ankiUrlKey],
       async read() {
+        const url = await readAnkiUrl(home);
         return {
-          [ankiUrlKey]: saved(await readAnkiUrl(home), chcConfigPath(home)),
+          [ankiUrlKey]: url
+            ? saved(url, chcConfigPath(home))
+            : { source: 'Default', value: defaultAnkiRemoteUrl },
         };
       },
     },

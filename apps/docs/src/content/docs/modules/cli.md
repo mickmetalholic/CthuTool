@@ -8,7 +8,7 @@ The CLI exposes the `chc` command for client-side workflows.
 ## What It Does
 
 - installs globally from the repository package
-- updates itself through `chc config source update`
+- updates itself through `chc update`
 - manages shell completion
 - runs bundled scripts such as `convert-to-cbz`
 - manages repository-owned Codex config assets

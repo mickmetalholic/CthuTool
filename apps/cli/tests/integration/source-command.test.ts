@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -29,6 +31,66 @@ async function runCli(
 }
 
 describe('source command', () => {
+  test('config get and set expose the actual CLI source using the existing selector workflow', async () => {
+    const home = await mkdtemp(join(tmpdir(), 'chc-source-config-'));
+    const env = { HOME: home, USERPROFILE: home };
+    try {
+      const current = await runCli(
+        ['config', 'get', 'chc.source', '--json'],
+        env,
+      );
+      expect(current.code).toBe(0);
+      const entry = JSON.parse(current.out).result;
+      expect(entry).toMatchObject({
+        key: 'chc.source',
+        source: 'System',
+        value: entry.sourceInventory.active.id,
+        location: entry.sourceInventory.active.path,
+        installationStatus: { bundlePresent: true },
+      });
+      const selected = await runCli(
+        ['config', 'set', 'chc.source', '.', '--json'],
+        env,
+      );
+      expect(selected.code).toBe(0);
+      expect(JSON.parse(selected.out)).toMatchObject({
+        ok: true,
+        command: 'config set',
+        result: {
+          key: 'chc.source',
+          updated: true,
+          status: 'already_active',
+          selected: { id: entry.value },
+        },
+      });
+      expect(
+        JSON.parse(
+          (
+            await runCli(
+              [
+                'config',
+                'set',
+                'chc.source',
+                'worktree:does-not-exist',
+                '--json',
+              ],
+              env,
+            )
+          ).out,
+        ),
+      ).toMatchObject({ ok: false, error: { code: 'source_unavailable' } });
+      expect(
+        JSON.parse(
+          (await runCli(['config', 'set', 'chc.source', '--json'], env)).out,
+        ),
+      ).toMatchObject({
+        ok: false,
+        error: { code: 'missing_required_argument' },
+      });
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  });
   test('prints the registered source operations for a bare group', async () => {
     const bare = await runCli(['config', 'source']);
     const explicit = await runCli(['config', 'source', '--help']);
@@ -163,7 +225,7 @@ describe('source command', () => {
     expect(human.code).toBe(0);
     expect(human.out).toContain('CthuTool');
     expect(human.out).toContain('Other sources');
-    expect(human.out).toContain('Switch: chc config source use <selector>');
+    expect(human.out).toContain('Switch: chc config set chc.source <selector>');
     expect(human.out).not.toContain('CthuTool sources');
     const sourceId = JSON.parse(canonical.out).status.sourceId as string;
     expect(human.out.split(sourceId)).toHaveLength(2);

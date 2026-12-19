@@ -111,12 +111,12 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
               : {}),
           },
         ]),
-        ...stdio.map(([name, { entry }]) => [
+        ...stdio.map(([name, { entry, env }]) => [
           name,
           {
             command: 'node',
             args: [`./${entry}`],
-            env: { CTHU_TOOLKIT_TARGET: plan.target },
+            env: { CTHU_TOOLKIT_TARGET: plan.target, ...env },
           },
         ]),
       ]);
@@ -190,12 +190,13 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
                 headers: bearerHeaders(`\${${hermesObsidianKeyEnv}}`),
               },
             ]),
-            ...stdio.map(([name, { entry }]) => [
+            ...stdio.map(([name, { entry, env }]) => [
               name,
               {
                 type: 'stdio',
                 command: 'node',
                 args: [`\${PLUGIN_ROOT}/${entry}`],
+                ...(env ? { env } : {}),
               },
             ]),
           ]),
@@ -239,11 +240,12 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
                   : { enabledTools }),
               },
             ]),
-            ...stdio.map(([, { entry, serverName, tool }]) => [
+            ...stdio.map(([, { entry, serverName, tool, env }]) => [
               serverName,
               {
                 command: 'node',
                 args: [`\${PLUGIN_ROOT}/${entry}`],
+                ...(env ? { env } : {}),
                 ...(tool ? { tools: { [tool]: { eager: true } } } : {}),
               },
             ]),
@@ -289,12 +291,13 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
               { type: 'http', url: binding.url, oauth: true },
             ]),
             ...claudeBearerMcp,
-            ...stdio.map(([name, { entry }]) => [
+            ...stdio.map(([name, { entry, env }]) => [
               name,
               {
                 type: 'stdio',
                 command: 'node',
                 args: [`\${CLAUDE_PLUGIN_ROOT}/${entry}`],
+                ...(env ? { env } : {}),
               },
             ]),
           ]),
@@ -417,7 +420,7 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
               })),
               ...stdio
                 .filter(([, { tool }]) => !tool)
-                .map(([name, { entry }]) => ({
+                .map(([name, { entry, env }]) => ({
                   id: `${plan.pluginId}-mcp-${name}`,
                   name: '@deepseek-ai/dsh-mcp-client',
                   config: {
@@ -425,6 +428,7 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
                     serverName: name,
                     command: 'node',
                     args: embeddedStdioModule(files[entry]),
+                    ...(env ? { env } : {}),
                   },
                 })),
             ],
@@ -493,12 +497,13 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
                 },
               ]),
               ...claudeBearerMcp,
-              ...codeStdio.map(([name, { entry }]) => [
+              ...codeStdio.map(([name, { entry, env }]) => [
                 name,
                 {
                   type: 'stdio',
                   command: 'node',
                   args: [`\${CLAUDE_PLUGIN_ROOT}/${entry}`],
+                  ...(env ? { env } : {}),
                 },
               ]),
             ]),
