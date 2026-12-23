@@ -113,6 +113,40 @@ test('configuration dashboard preserves required-setting notices and read-only t
       ?.rows.map((row) => row.id),
   ).toEqual(['dotfiles.host']);
 });
+
+test('Obsidian settings require either endpoint and count a missing pair once', () => {
+  const local: ConfigEntry = {
+    key: 'mcp.obsidian.local.apiKey',
+    source: 'Unset',
+    value: null,
+    configure: '',
+  };
+  const remote: ConfigEntry = {
+    key: 'mcp.obsidian.remote.apiKey',
+    source: 'Unset',
+    value: null,
+    configure: '',
+  };
+  const missing = configDashboard([local, remote]);
+  expect(
+    missing.summary?.some((line) => line.text.includes('1 required missing')),
+  ).toBe(true);
+  expect(
+    missing.sections.find((section) => section.id === 'Obsidian')?.marker,
+  ).toBe('!');
+  for (const entries of [
+    [{ ...local, source: 'Saved' as const, value: 'Configured' }, remote],
+    [local, { ...remote, source: 'Saved' as const, value: 'Configured' }],
+  ]) {
+    const view = configDashboard(entries);
+    expect(
+      view.summary?.some((line) => line.text.includes('required missing')),
+    ).toBe(false);
+    expect(
+      view.sections.find((section) => section.id === 'Obsidian')?.marker,
+    ).toBeUndefined();
+  }
+});
 test('Esc cancels selection, text, and credential prompts', async () => {
   for (const kind of ['select', 'text', 'password']) {
     const input = new PassThrough();

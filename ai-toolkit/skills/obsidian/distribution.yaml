@@ -5,4 +5,4 @@ targets:
   hermes: true
   claude-3p: true
   deepseek-harness: true
-requires: [obsidian]
+requiresAny: [obsidian, obsidian-remote]

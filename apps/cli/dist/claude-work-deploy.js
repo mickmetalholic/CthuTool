@@ -6962,8 +6962,8 @@ var require_public_api = __commonJS((exports) => {
 });
 
 // src/claude-work-deploy.ts
-import { lstat as lstat3, readFile as readFile5 } from "node:fs/promises";
-import { basename, dirname as dirname4, isAbsolute as isAbsolute3, join as join5 } from "node:path";
+import { lstat as lstat4, readFile as readFile5 } from "node:fs/promises";
+import { basename as basename2, dirname as dirname5, isAbsolute as isAbsolute3, join as join6 } from "node:path";
 
 // src/domain/ai-toolkit.ts
 import { lstat, readdir, readFile as readFile3, realpath, stat } from "node:fs/promises";
@@ -7602,7 +7602,12 @@ async function readToolkitRelease(root) {
   const sourceRoot = await realpath(root);
   const [skills, mcp, hooks] = await Promise.all([
     readDistributions(sourceRoot, "skills", async (name, directory, targets, definition) => {
-      rejectUnknownFields(definition, ["targets", "resources", "requires"]);
+      rejectUnknownFields(definition, [
+        "targets",
+        "resources",
+        "requires",
+        "requiresAny"
+      ]);
       const description = await readComponentFile(directory, "SKILL.md").then((skill) => skillDescription(skill, name)).catch(() => {
         return;
       });
@@ -7612,7 +7617,8 @@ async function readToolkitRelease(root) {
         description,
         targets,
         resources: strings(definition.resources ?? [], "resources"),
-        requires: strings(definition.requires ?? [], "requires")
+        requires: strings(definition.requires ?? [], "requires"),
+        requiresAny: strings(definition.requiresAny ?? [], "requiresAny")
       };
     }),
     readDistributions(sourceRoot, "mcp", async (name, directory, targets, definition) => {
@@ -7858,11 +7864,29 @@ async function addHookCompanion(root, name, target, files) {
 async function planToolkitTarget(release, target, paths, readObsidianKey = readObsidianCredential) {
   const selections = release.skills.filter((skill) => skill.targets.includes(target));
   const selectedMcp = release.mcp.filter((server) => server.targets.includes(target));
-  const remoteObsidian = selectedMcp.some((server) => server.urlConfigKey === obsidianRemoteUrlKey) ? obsidianRemoteSettings(await readConfig(chcConfigPath(paths.home))) : undefined;
-  const remoteObsidianKey = remoteObsidian ? await readObsidianKey(paths.home, remoteObsidian).catch(() => {
-    return;
-  }) : undefined;
-  const mcp = selectedMcp.filter((server) => server.urlConfigKey !== obsidianRemoteUrlKey || remoteObsidian?.configuredUrl || Boolean(remoteObsidianKey));
+  const obsidianServers = selectedMcp.filter((server) => server.urlConfigKey === obsidianUrlKey || server.urlConfigKey === obsidianRemoteUrlKey);
+  const obsidianBindings = {};
+  if (obsidianServers.length) {
+    const config = await readConfig(chcConfigPath(paths.home));
+    for (const server of obsidianServers) {
+      try {
+        const settings = server.urlConfigKey === obsidianRemoteUrlKey ? obsidianRemoteSettings(config) : obsidianLocalSettings(config);
+        const apiKey = await readObsidianKey(paths.home, settings);
+        if (apiKey)
+          obsidianBindings[server.name] = {
+            url: settings.url,
+            enabledTools: server.enabledTools,
+            auth: "bearer",
+            apiKey
+          };
+      } catch {}
+    }
+    if (!Object.keys(obsidianBindings).length) {
+      const commands = obsidianServers.map((server) => `chc config set ${server.urlConfigKey === obsidianRemoteUrlKey ? obsidianRemoteApiKey : obsidianApiKey}`);
+      throw new Error(`${target} requires at least one configured Obsidian MCP. Run ${commands.join(" or ")}.`);
+    }
+  }
+  const mcp = selectedMcp.filter((server) => !obsidianServers.includes(server) || Object.hasOwn(obsidianBindings, server.name));
   if (target === "chatgpt-web" && mcp.length)
     throw new Error(`${target} binding adapter is unavailable for ${mcp.map(({ name }) => name).join(", ")}`);
   let remoteAnkiUrl;
@@ -7939,11 +7963,19 @@ async function planToolkitTarget(release, target, paths, readObsidianKey = readO
       throw new Error(`${target} hook ${name} (${feedback}): ${error instanceof Error ? error.message : String(error)}`, { cause: error });
     }
   }
-  for (const { directory: directory2, name, requires, resources } of selections) {
+  for (const {
+    directory: directory2,
+    name,
+    requires,
+    requiresAny,
+    resources
+  } of selections) {
     for (const binding of requires) {
       if (!bindingNames.has(binding))
         throw new Error(`${target} has no ${binding} binding for ${name}`);
     }
+    if (requiresAny.length && !requiresAny.some((binding) => bindingNames.has(binding)))
+      throw new Error(`${target} has none of ${requiresAny.join(", ")} required for ${name}`);
     try {
       const skill = await readComponentFile(directory2, "SKILL.md");
       skills.push({
@@ -7977,22 +8009,7 @@ async function planToolkitTarget(release, target, paths, readObsidianKey = readO
       continue;
     }
     if (urlConfigKey === obsidianUrlKey || urlConfigKey === obsidianRemoteUrlKey) {
-      const settings = urlConfigKey === obsidianRemoteUrlKey ? remoteObsidian : obsidianLocalSettings(await readConfig(chcConfigPath(paths.home)));
-      const key = urlConfigKey === obsidianRemoteUrlKey ? obsidianRemoteApiKey : obsidianApiKey;
-      const required = `${target} MCP ${name} requires ${key}. Run chc config set ${key}.`;
-      if (!settings)
-        throw new Error(required);
-      const apiKey = urlConfigKey === obsidianRemoteUrlKey ? remoteObsidianKey : await readObsidianKey(paths.home, settings).catch(() => {
-        throw new Error(required);
-      });
-      if (!apiKey)
-        throw new Error(required);
-      mcpBindings[name] = {
-        url: settings.url,
-        enabledTools,
-        auth: "bearer",
-        apiKey
-      };
+      mcpBindings[name] = obsidianBindings[name];
       continue;
     }
     if (!remoteAnkiUrl)
@@ -8012,7 +8029,7 @@ async function planToolkitTarget(release, target, paths, readObsidianKey = readO
   };
   const pluginId = target === "chatgpt-desktop" || target === "chatgpt-web" ? pluginIds[target] : toolkitId;
   if (target === "claude-3p" && skills.length && !paths.claudeRoot)
-    throw new Error("The Claude 3P deployment target requires Windows");
+    throw new Error("The Claude 3P deployment target requires Windows or macOS");
   const parent = resolve2(paths.state, "artifacts", release.version, target);
   const directory = target === "chatgpt-desktop" ? join3(parent, "codex", "plugins", pluginId) : join3(parent, pluginId);
   const artifacts = {
@@ -8118,10 +8135,15 @@ async function replaceToolkitDirectory(target, populate, stagingParent = dirname
       await rm2(work, { recursive: true, force: true });
   }
 }
-async function deployToolkitDirectory(source, destination) {
-  if (await toolkitDirectoryMatches(destination, await toolkitFiles(source)))
+async function deployToolkitDirectory(source, destination, prepare) {
+  if (await toolkitDirectoryMatches(destination, await toolkitFiles(source))) {
+    await prepare?.(destination);
     return;
-  return replaceToolkitDirectory(destination, (staging) => cp(source, staging, { recursive: true }), dirname3(dirname3(destination)));
+  }
+  return replaceToolkitDirectory(destination, async (staging) => {
+    await cp(source, staging, { recursive: true });
+    await prepare?.(staging);
+  }, dirname3(dirname3(destination)));
 }
 async function toolkitFiles(root, prefix = "") {
   const files = new Map;
@@ -8188,24 +8210,115 @@ async function updateToolkitFiles(source, destination, manifest, id) {
   }
 }
 
+// src/infra/claude-work-directory.ts
+import { execFile } from "node:child_process";
+import { chmod, chown, lstat as lstat3, mkdir as mkdir4, readdir as readdir3 } from "node:fs/promises";
+import { basename, dirname as dirname4, join as join5 } from "node:path";
+import { promisify } from "node:util";
+var execute = promisify(execFile);
+var macClaudeWorkRoot = "/Library/Application Support/Claude/org-plugins";
+function claudeWorkRoot(platform = process.platform) {
+  if (platform === "win32")
+    return join5(process.env.ProgramFiles || "C:\\Program Files", "Claude", "org-plugins");
+  if (platform === "darwin")
+    return macClaudeWorkRoot;
+  return null;
+}
+function administratorRequired() {
+  return Object.assign(new Error("Administrator access is required for Claude Work."), { code: "EACCES" });
+}
+async function protectMacPath(path, change, directoryOnly = false, reader) {
+  const info = await lstat3(path);
+  if (!info.isDirectory() && (directoryOnly || !info.isFile()))
+    throw new Error(`Expected an ordinary Claude plugin file or directory: ${path}`);
+  const privateConfig = info.isFile() && basename(path) === ".mcp.json";
+  if (change) {
+    await chown(path, 0, 0);
+    await chmod(path, privateConfig ? 384 : info.isDirectory() || info.mode & 73 ? 493 : 420);
+    if (privateConfig) {
+      await execute("/bin/chmod", ["-N", path]);
+      if (reader)
+        await execute("/bin/chmod", [
+          "+a",
+          `user:${reader} allow read,readattr,readextattr,readsecurity`,
+          path
+        ]);
+    }
+  } else if (info.uid !== 0 || (info.mode & 18) !== 0 || privateConfig && (info.mode & 63) !== 0) {
+    throw administratorRequired();
+  }
+  return info.isDirectory();
+}
+async function protectMacTree(path, change, reader) {
+  if (await protectMacPath(path, change, false, reader)) {
+    for (const entry of await readdir3(path))
+      await protectMacTree(join5(path, entry), change, reader);
+  }
+}
+async function deployMacClaudeWork(source, destination, readerUid = process.getuid?.()) {
+  const root = macClaudeWorkRoot;
+  if (destination !== join5(root, toolkitId))
+    throw new Error("Unexpected macOS Claude Work destination.");
+  const administrative = process.geteuid?.() === 0;
+  let reader;
+  if (administrative && readerUid !== undefined && readerUid !== 0) {
+    if (!Number.isSafeInteger(readerUid) || readerUid < 0)
+      throw new Error("Invalid desktop user UID.");
+    reader = (await execute("/usr/bin/id", ["-nu", String(readerUid)])).stdout.trim();
+    if (!/^[a-zA-Z0-9_.-]+$/.test(reader))
+      throw new Error("Could not resolve the desktop user.");
+  }
+  for (const directory of [dirname4(root), root]) {
+    try {
+      await protectMacPath(directory, administrative, true);
+    } catch (error) {
+      if (!toolkitMissing(error))
+        throw error;
+      if (!administrative)
+        throw administratorRequired();
+      await mkdir4(directory, { mode: 493 });
+      await protectMacPath(directory, true, true);
+    }
+  }
+  try {
+    await protectMacPath(destination, false, true);
+    if (!administrative)
+      await protectMacTree(destination, false);
+  } catch (error) {
+    if (!toolkitMissing(error) && !(administrative && error.code === "EACCES"))
+      throw error;
+    if (!administrative)
+      throw administratorRequired();
+  }
+  await deployToolkitDirectory(source, destination, administrative ? (staging) => protectMacTree(staging, true, reader) : undefined);
+}
+
 // src/claude-work-deploy.ts
 async function deploy() {
   const [encoded, programFiles] = process.argv.slice(2);
-  if (process.platform !== "win32" || !encoded || !programFiles || !isAbsolute3(programFiles))
+  if (!encoded || process.platform !== "darwin" && (process.platform !== "win32" || !programFiles || !isAbsolute3(programFiles)))
     throw new Error("Invalid Claude Work deployment request.");
   const request = JSON.parse(Buffer.from(encoded, "base64").toString("utf8"));
   const { source, version } = request;
-  if (typeof source !== "string" || !isAbsolute3(source) || !isToolkitReleaseVersion(version) || basename(source) !== toolkitId || basename(dirname4(source)) !== "claude-3p" || basename(dirname4(dirname4(source))) !== version || basename(dirname4(dirname4(dirname4(source)))) !== "artifacts")
+  if (typeof source !== "string" || !isAbsolute3(source) || !isToolkitReleaseVersion(version) || basename2(source) !== toolkitId || basename2(dirname5(source)) !== "claude-3p" || basename2(dirname5(dirname5(source))) !== version || basename2(dirname5(dirname5(dirname5(source)))) !== "artifacts")
     throw new Error("Invalid staged Toolkit directory.");
-  const manifest = JSON.parse(await readFile5(join5(source, ".claude-plugin", "plugin.json"), "utf8"));
+  const manifest = JSON.parse(await readFile5(join6(source, ".claude-plugin", "plugin.json"), "utf8"));
   if (manifest.name !== toolkitId || manifest.version !== version)
     throw new Error("Unexpected Toolkit manifest.");
-  const claude = join5(programFiles, "Claude");
-  const root = join5(claude, "org-plugins");
-  const destination = join5(root, toolkitId);
+  if (process.platform === "darwin") {
+    if (process.geteuid?.() !== 0)
+      throw new Error("Administrator access is required.");
+    if (!Number.isSafeInteger(request.readerUid) || request.readerUid < 1)
+      throw new Error("Invalid desktop user UID.");
+    await deployMacClaudeWork(source, join6(macClaudeWorkRoot, toolkitId), request.readerUid);
+    return;
+  }
+  const claude = join6(programFiles, "Claude");
+  const root = join6(claude, "org-plugins");
+  const destination = join6(root, toolkitId);
   for (const directory of [programFiles, claude, root, destination]) {
     try {
-      if (!(await lstat3(directory)).isDirectory())
+      if (!(await lstat4(directory)).isDirectory())
         throw new Error("Expected an ordinary Claude plugin directory.");
     } catch (error) {
       if (!toolkitMissing(error))

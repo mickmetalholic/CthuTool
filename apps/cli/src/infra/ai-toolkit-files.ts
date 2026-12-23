@@ -83,12 +83,18 @@ export async function replaceToolkitDirectory(
 export async function deployToolkitDirectory(
   source: string,
   destination: string,
+  prepare?: (directory: string) => Promise<void>,
 ) {
-  if (await toolkitDirectoryMatches(destination, await toolkitFiles(source)))
+  if (await toolkitDirectoryMatches(destination, await toolkitFiles(source))) {
+    await prepare?.(destination);
     return;
+  }
   return replaceToolkitDirectory(
     destination,
-    (staging) => cp(source, staging, { recursive: true }),
+    async (staging) => {
+      await cp(source, staging, { recursive: true });
+      await prepare?.(staging);
+    },
     dirname(dirname(destination)),
   );
 }

@@ -14,7 +14,9 @@ import {
   cliSourceKey,
   completionKeys,
   configLabels,
+  hasObsidianCredential,
   notionTokenKey,
+  obsidianCredentialKeys,
 } from '../domain/chc-config';
 import {
   ankiLocalUrlKey,
@@ -61,11 +63,7 @@ const categories: { label: string; keys: readonly ConfigKey[] }[] = [
     ],
   },
 ];
-const required = new Set<ConfigKey>([
-  'dotfiles.host',
-  notionTokenKey,
-  obsidianApiKey,
-]);
+const required = new Set<ConfigKey>(['dotfiles.host', notionTokenKey]);
 const resettable = new Set<ConfigKey>([
   ankiLocalUrlKey,
   ankiUrlKey,
@@ -509,10 +507,13 @@ export function promptConfigValue(
   });
 }
 
-function setting(entry: ConfigEntry, remoteConfigured: boolean): DashboardRow {
+function setting(
+  entry: ConfigEntry,
+  obsidianConfigured: boolean,
+): DashboardRow {
   const missing =
     (required.has(entry.key) ||
-      (remoteConfigured && entry.key === obsidianRemoteApiKey)) &&
+      (!obsidianConfigured && obsidianCredentialKeys.has(entry.key))) &&
     entry.source === 'Unset';
   const unavailable = entry.source === 'Unavailable';
   const value =
@@ -545,6 +546,14 @@ function setting(entry: ConfigEntry, remoteConfigured: boolean): DashboardRow {
         ? [{ text: `Location · ${entry.location}`, tone: 'muted' as const }]
         : []),
       ...(entry.issue ? [{ text: entry.issue, tone: 'yellow' as const }] : []),
+      ...(!obsidianConfigured && obsidianCredentialKeys.has(entry.key)
+        ? [
+            {
+              text: 'Configure either local or remote Obsidian MCP.',
+              tone: 'yellow' as const,
+            },
+          ]
+        : []),
       ...(entry.sourceInventory
         ? [
             { text: '' },
@@ -571,15 +580,18 @@ function setting(entry: ConfigEntry, remoteConfigured: boolean): DashboardRow {
 export function configDashboard(
   entries: readonly ConfigEntry[],
 ): DashboardView {
-  const remoteConfigured = entries.some(
-    (entry) => entry.key === obsidianRemoteUrlKey && entry.source === 'Saved',
-  );
-  const missing = entries.filter(
-    (entry) =>
-      (required.has(entry.key) ||
-        (remoteConfigured && entry.key === obsidianRemoteApiKey)) &&
-      entry.source === 'Unset',
-  ).length;
+  const obsidianConfigured = hasObsidianCredential(entries);
+  const missing =
+    entries.filter(
+      (entry) => required.has(entry.key) && entry.source === 'Unset',
+    ).length +
+    (!obsidianConfigured &&
+    entries.some(
+      (entry) =>
+        obsidianCredentialKeys.has(entry.key) && entry.source === 'Unset',
+    )
+      ? 1
+      : 0);
   const unavailable = entries.filter(
     (entry) => entry.source === 'Unavailable',
   ).length;
@@ -598,7 +610,7 @@ export function configDashboard(
     sections: categories.map((category) => {
       const rows = entries
         .filter((entry) => category.keys.includes(entry.key))
-        .map((entry) => setting(entry, remoteConfigured));
+        .map((entry) => setting(entry, obsidianConfigured));
       return {
         id: category.label,
         label: category.label,

@@ -65,6 +65,7 @@ type ToolkitSkill = {
   targets: ToolkitTarget[];
   resources: string[];
   requires: string[];
+  requiresAny: string[];
 };
 
 type ToolkitMcp = {
@@ -276,7 +277,12 @@ export async function readToolkitRelease(
       sourceRoot,
       'skills',
       async (name, directory, targets, definition) => {
-        rejectUnknownFields(definition, ['targets', 'resources', 'requires']);
+        rejectUnknownFields(definition, [
+          'targets',
+          'resources',
+          'requires',
+          'requiresAny',
+        ]);
         const description = await readComponentFile(directory, 'SKILL.md')
           .then((skill) => skillDescription(skill, name))
           .catch(() => undefined);
@@ -287,6 +293,7 @@ export async function readToolkitRelease(
           targets,
           resources: strings(definition.resources ?? [], 'resources'),
           requires: strings(definition.requires ?? [], 'requires'),
+          requiresAny: strings(definition.requiresAny ?? [], 'requiresAny'),
         };
       },
     ),
@@ -706,19 +713,46 @@ export async function planToolkitTarget(
   const selectedMcp = release.mcp.filter((server) =>
     server.targets.includes(target),
   );
-  const remoteObsidian = selectedMcp.some(
-    (server) => server.urlConfigKey === obsidianRemoteUrlKey,
-  )
-    ? obsidianRemoteSettings(await readConfig(chcConfigPath(paths.home)))
-    : undefined;
-  const remoteObsidianKey = remoteObsidian
-    ? await readObsidianKey(paths.home, remoteObsidian).catch(() => undefined)
-    : undefined;
+  const obsidianServers = selectedMcp.filter(
+    (server) =>
+      server.urlConfigKey === obsidianUrlKey ||
+      server.urlConfigKey === obsidianRemoteUrlKey,
+  );
+  const obsidianBindings: Record<string, ToolkitMcpBinding> = {};
+  if (obsidianServers.length) {
+    const config = await readConfig(chcConfigPath(paths.home));
+    for (const server of obsidianServers) {
+      try {
+        const settings =
+          server.urlConfigKey === obsidianRemoteUrlKey
+            ? obsidianRemoteSettings(config)
+            : obsidianLocalSettings(config);
+        const apiKey = await readObsidianKey(paths.home, settings);
+        if (apiKey)
+          obsidianBindings[server.name] = {
+            url: settings.url,
+            enabledTools: server.enabledTools,
+            auth: 'bearer',
+            apiKey,
+          };
+      } catch {
+        // The other endpoint may still be configured and usable.
+      }
+    }
+    if (!Object.keys(obsidianBindings).length) {
+      const commands = obsidianServers.map(
+        (server) =>
+          `chc config set ${server.urlConfigKey === obsidianRemoteUrlKey ? obsidianRemoteApiKey : obsidianApiKey}`,
+      );
+      throw new Error(
+        `${target} requires at least one configured Obsidian MCP. Run ${commands.join(' or ')}.`,
+      );
+    }
+  }
   const mcp = selectedMcp.filter(
     (server) =>
-      server.urlConfigKey !== obsidianRemoteUrlKey ||
-      remoteObsidian?.configuredUrl ||
-      Boolean(remoteObsidianKey),
+      !obsidianServers.includes(server) ||
+      Object.hasOwn(obsidianBindings, server.name),
   );
   if (target === 'chatgpt-web' && mcp.length)
     throw new Error(
@@ -836,11 +870,24 @@ export async function planToolkitTarget(
     }
   }
 
-  for (const { directory, name, requires, resources } of selections) {
+  for (const {
+    directory,
+    name,
+    requires,
+    requiresAny,
+    resources,
+  } of selections) {
     for (const binding of requires) {
       if (!bindingNames.has(binding))
         throw new Error(`${target} has no ${binding} binding for ${name}`);
     }
+    if (
+      requiresAny.length &&
+      !requiresAny.some((binding) => bindingNames.has(binding))
+    )
+      throw new Error(
+        `${target} has none of ${requiresAny.join(', ')} required for ${name}`,
+      );
     try {
       const skill = await readComponentFile(directory, 'SKILL.md');
       skills.push({
@@ -884,29 +931,7 @@ export async function planToolkitTarget(
       urlConfigKey === obsidianUrlKey ||
       urlConfigKey === obsidianRemoteUrlKey
     ) {
-      const settings =
-        urlConfigKey === obsidianRemoteUrlKey
-          ? remoteObsidian
-          : obsidianLocalSettings(await readConfig(chcConfigPath(paths.home)));
-      const key =
-        urlConfigKey === obsidianRemoteUrlKey
-          ? obsidianRemoteApiKey
-          : obsidianApiKey;
-      const required = `${target} MCP ${name} requires ${key}. Run chc config set ${key}.`;
-      if (!settings) throw new Error(required);
-      const apiKey =
-        urlConfigKey === obsidianRemoteUrlKey
-          ? remoteObsidianKey
-          : await readObsidianKey(paths.home, settings).catch(() => {
-              throw new Error(required);
-            });
-      if (!apiKey) throw new Error(required);
-      mcpBindings[name] = {
-        url: settings.url,
-        enabledTools,
-        auth: 'bearer',
-        apiKey,
-      };
+      mcpBindings[name] = obsidianBindings[name];
       continue;
     }
     if (!remoteAnkiUrl) throw new Error(`Run ${ankiUrlSetup}.`);
@@ -938,7 +963,9 @@ export async function planToolkitTarget(
       ? pluginIds[target]
       : toolkitId;
   if (target === 'claude-3p' && skills.length && !paths.claudeRoot)
-    throw new Error('The Claude 3P deployment target requires Windows');
+    throw new Error(
+      'The Claude 3P deployment target requires Windows or macOS',
+    );
   const parent = resolve(paths.state, 'artifacts', release.version, target);
   const directory =
     target === 'chatgpt-desktop'

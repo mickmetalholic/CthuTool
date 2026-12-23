@@ -4,6 +4,7 @@ import { promisify } from 'node:util';
 import { type ToolkitPlan, toolkitId } from '../domain/ai-toolkit';
 import { getCliRuntimeRoot } from '../domain/self-update-manager';
 import { deployToolkitDirectory } from './ai-toolkit-files';
+import { claudeWorkRoot, deployMacClaudeWork } from './claude-work-directory';
 
 const execute = promisify(execFile);
 const quotePowerShell = (value: string) => `'${value.replaceAll("'", "''")}'`;
@@ -11,14 +12,21 @@ const encodedCommand = (value: string) =>
   Buffer.from(value, 'utf16le').toString('base64');
 
 export function isClaudeWorkProtectedDestination(destination: string) {
-  if (process.platform !== 'win32') return false;
-  const expected = join(
-    process.env.ProgramFiles || 'C:\\Program Files',
-    'Claude',
-    'org-plugins',
-    toolkitId,
-  );
-  return resolve(destination).toLowerCase() === resolve(expected).toLowerCase();
+  const root = claudeWorkRoot();
+  if (!root) return false;
+  const expected = join(root, toolkitId);
+  return process.platform === 'win32'
+    ? resolve(destination).toLowerCase() === resolve(expected).toLowerCase()
+    : resolve(destination) === expected;
+}
+
+async function deployWorkDirectory(source: string, destination: string) {
+  if (
+    process.platform === 'darwin' &&
+    isClaudeWorkProtectedDestination(destination)
+  )
+    return deployMacClaudeWork(source, destination);
+  return deployToolkitDirectory(source, destination);
 }
 
 export async function deployClaudeWork(
@@ -26,7 +34,7 @@ export async function deployClaudeWork(
   allowElevation: boolean,
   reportProgress?: (message: string) => void,
   operations = {
-    deploy: deployToolkitDirectory,
+    deploy: deployWorkDirectory,
     elevate: elevateClaudeWorkDeployment,
     isProtected: isClaudeWorkProtectedDestination,
   },
@@ -61,6 +69,41 @@ export async function elevateClaudeWorkDeployment(plan: ToolkitPlan) {
     'dist',
     'claude-work-deploy.js',
   );
+  const payload = Buffer.from(
+    JSON.stringify({
+      source: plan.directory,
+      version: plan.version,
+      readerUid: process.platform === 'darwin' ? process.getuid?.() : undefined,
+    }),
+  ).toString('base64');
+  if (process.platform === 'darwin') {
+    // Use the system authentication dialog without elevating CHC, Code, or the TUI.
+    const script = [
+      'on run argv',
+      'set deployCommand to "/usr/bin/env -u NODE_OPTIONS -u NODE_PATH " & quoted form of (item 1 of argv) & " " & quoted form of (item 2 of argv) & " " & quoted form of (item 3 of argv)',
+      'do shell script deployCommand with administrator privileges',
+      'end run',
+    ].join('\n');
+    try {
+      await execute('/usr/bin/osascript', [
+        '-e',
+        script,
+        process.execPath,
+        helper,
+        payload,
+      ]);
+    } catch (error) {
+      if (/\(-128\)/.test(String((error as { stderr?: unknown }).stderr ?? '')))
+        throw new Error(
+          'Administrator approval was declined. Retry Claude Work when ready.',
+        );
+      throw new Error(
+        'Administrator deployment failed. Check the Claude Work organization plugin directory and retry.',
+      );
+    }
+    await deployWorkDirectory(plan.directory, plan.destination);
+    return;
+  }
   const powershell = join(
     process.env.SystemRoot || 'C:\\Windows',
     'System32',
@@ -68,9 +111,6 @@ export async function elevateClaudeWorkDeployment(plan: ToolkitPlan) {
     'v1.0',
     'powershell.exe',
   );
-  const payload = Buffer.from(
-    JSON.stringify({ source: plan.directory, version: plan.version }),
-  ).toString('base64');
   const script = [
     "$ErrorActionPreference='Stop'",
     'Remove-Item Env:NODE_OPTIONS,Env:NODE_PATH -ErrorAction SilentlyContinue',
@@ -109,5 +149,5 @@ export async function elevateClaudeWorkDeployment(plan: ToolkitPlan) {
     );
   }
   // The ordinary process verifies the resulting contents before reporting success.
-  await deployToolkitDirectory(plan.directory, plan.destination);
+  await deployWorkDirectory(plan.directory, plan.destination);
 }

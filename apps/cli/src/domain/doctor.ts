@@ -18,7 +18,9 @@ import {
   configHints,
   configKeys,
   configLabels,
+  hasObsidianCredential,
   notionTokenKey,
+  obsidianCredentialKeys,
   readChcConfig,
 } from './chc-config';
 import {
@@ -129,9 +131,9 @@ function configFinding(
       group,
       key,
       name,
-      'warning',
+      obsidianCredentialKeys.has(key) ? 'skipped' : 'warning',
       'Not configured',
-      configHints[key],
+      obsidianCredentialKeys.has(key) ? undefined : configHints[key],
     );
   if (typeof entry.value === 'boolean')
     return finding(
@@ -621,10 +623,12 @@ export async function runDoctor(
     obsidianUrlKey,
     obsidianApiKey,
     obsidianRemoteUrlKey,
+    obsidianRemoteApiKey,
     notionTokenKey,
   ] as const;
   for (const key of configChecks)
     pending('Configuration', key, configLabels[key]);
+  pending('Configuration', 'obsidian.configuration', 'Obsidian MCP');
   for (const [id, name] of [
     ['anki.local', 'Local Anki'],
     ['anki.remote', 'Remote Anki'],
@@ -706,16 +710,22 @@ export async function runDoctor(
         installed.bundlePresent ? undefined : 'chc update',
         `${installed.installDir}${installed.commit ? ` · ${installed.commit.slice(0, 12)}` : ''}${installed.dirty ? ' · Dirty checkout' : ''}`,
       );
-  const configurationKeys: ConfigKey[] = [
-    ...configChecks,
-    ...(entries.get(obsidianRemoteUrlKey)?.source === 'Saved' ||
-    entries.get(obsidianRemoteApiKey)?.source === 'Saved'
-      ? ([obsidianRemoteApiKey] as const)
-      : []),
+  const obsidianConfigured = hasObsidianCredential(entries.values());
+  const configuration = [
+    ...configChecks.map((key) => configFinding(key, entries)),
+    finding(
+      'Configuration',
+      'obsidian.configuration',
+      'Obsidian MCP',
+      obsidianConfigured ? 'ok' : 'warning',
+      obsidianConfigured
+        ? 'At least one endpoint configured'
+        : 'Configure at least one endpoint',
+      obsidianConfigured
+        ? undefined
+        : `${configHints[obsidianApiKey]} or ${configHints[obsidianRemoteApiKey]}`,
+    ),
   ];
-  const configuration = configurationKeys.map((key) =>
-    configFinding(key, entries),
-  );
   const shell = completionKeys.map((key) =>
     configFinding(key, entries, 'Shell'),
   );

@@ -6,12 +6,19 @@ import { hermesBearerKeyEnv } from '../domain/ai-toolkit-package';
 import { toolkitMissing, writeToolkitFile } from './ai-toolkit-files';
 
 export async function configureHermesToolkitCredential(plan: ToolkitPlan) {
-  const credentials = Object.entries(plan.mcpBindings)
-    .filter(([, binding]) => binding.auth === 'bearer' && binding.apiKey)
-    .map(
-      ([name, binding]) => [hermesBearerKeyEnv(name), binding.apiKey!] as const,
-    );
+  const credentials = Object.entries(plan.mcpBindings).flatMap(
+    ([name, binding]) =>
+      binding.auth === 'bearer' && binding.apiKey
+        ? [[hermesBearerKeyEnv(name), binding.apiKey] as const]
+        : [],
+  );
   if (!credentials.length) return;
+  const assignments = new Map(credentials);
+  const managed = new Set(assignments.keys());
+  if (plan.mcpBindings.obsidian || plan.mcpBindings['obsidian-remote']) {
+    managed.add(hermesBearerKeyEnv('obsidian'));
+    managed.add(hermesBearerKeyEnv('obsidian-remote'));
+  }
 
   const expectedPath = join(dirname(dirname(plan.destination)), '.env');
   let path = expectedPath;
@@ -24,24 +31,31 @@ export async function configureHermesToolkitCredential(plan: ToolkitPlan) {
   }
   const eol = original.includes('\r\n') ? '\r\n' : '\n';
   const lines = original.split(/\r?\n/);
-  const settings = credentials.map(
-    ([key]) => new RegExp(`^\\s*(?:export\\s+)?${key}\\s*=`),
-  );
-  const assignments = credentials.map(([key, value]) => `${key}=${value}`);
+  const settings = [...managed].map((key) => ({
+    key,
+    pattern: new RegExp(`^\\s*(?:export\\s+)?${key}\\s*=`),
+  }));
   if (
-    settings.every((setting, index) => {
-      const matches = lines.filter((line) => setting.test(line));
-      return matches.length === 1 && matches[0] === assignments[index];
+    settings.every(({ key, pattern }) => {
+      const matches = lines.filter((line) => pattern.test(line));
+      return assignments.has(key)
+        ? matches.length === 1 &&
+            matches[0] === `${key}=${assignments.get(key)}`
+        : matches.length === 0;
     })
   )
     return;
   const retained = lines.filter(
-    (line) => !settings.some((setting) => setting.test(line)),
+    (line) => !settings.some(({ pattern }) => pattern.test(line)),
   );
   if (retained.at(-1) === '') retained.pop();
   await writeToolkitFile(
     path,
-    [...retained, ...assignments, ''].join(eol),
+    [
+      ...retained,
+      ...credentials.map(([key, value]) => `${key}=${value}`),
+      '',
+    ].join(eol),
     0o600,
   );
 }

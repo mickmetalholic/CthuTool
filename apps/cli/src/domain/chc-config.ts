@@ -105,6 +105,18 @@ type ConfigState = {
 };
 export type ConfigEntry = ConfigState & { key: ConfigKey; configure: string };
 
+export const obsidianCredentialKeys = new Set<ConfigKey>([
+  obsidianApiKey,
+  obsidianRemoteApiKey,
+]);
+
+export function hasObsidianCredential(entries: Iterable<ConfigEntry>) {
+  for (const entry of entries)
+    if (obsidianCredentialKeys.has(entry.key) && entry.source === 'Saved')
+      return true;
+  return false;
+}
+
 const unavailable = (issue: string): ConfigState => ({
   source: 'Unavailable',
   value: null,

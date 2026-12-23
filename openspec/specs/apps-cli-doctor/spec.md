@@ -35,7 +35,7 @@ Doctor SHALL reuse the configuration providers, source-aware update planning, Do
 - **WHEN** Doctor checks configured Anki, Obsidian, and Notion integrations
 - **THEN** it verifies local AnkiConnect v1, remote MCP initialization and read-only tool discovery, Obsidian MCP authentication, and the Notion token and data source permissions
 
-- **AND** it checks remote Obsidian MCP authentication when a remote URL is configured
+- **AND** it checks each configured Obsidian MCP connection and reports whether at least one endpoint has an API key for Toolkit distribution
 - **AND** it distinguishes an OAuth challenge from a verified remote connection
 - **AND** it uses bounded connection requests and reports failures without exposing credentials
 

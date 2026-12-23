@@ -27,6 +27,7 @@ import {
   configureHermesToolkitCredential,
   configureHermesToolkitMcp,
 } from './ai-toolkit-hermes-mcp';
+import { claudeWorkRoot } from './claude-work-directory';
 import { deployClaudeWork } from './claude-work-elevation';
 import { createCodexConfigPaths } from './codex-config-paths';
 import { configureCodexToolkitMcpPolicy } from './codex-toolkit-mcp-policy';
@@ -70,14 +71,7 @@ export function toolkitPathsFor(
   return {
     home,
     state: join(home, '.cthutool', 'ai-toolkit'),
-    claudeRoot:
-      process.platform === 'win32'
-        ? join(
-            process.env.ProgramFiles || 'C:\\Program Files',
-            'Claude',
-            'org-plugins',
-          )
-        : null,
+    claudeRoot: claudeWorkRoot(),
     dshProfile: profile,
   };
 }

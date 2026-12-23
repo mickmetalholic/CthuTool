@@ -8,7 +8,7 @@ Distribute Cthu AI Toolkit as a versioned plugin across supported AI tools. Each
 
 ### Requirement: Manifest controls toolkit contents
 
-The toolkit SHALL derive the contents of the `chatgpt-desktop`, `chatgpt-web`, `antigravity`, `hermes`, `claude-3p`, and `deepseek-harness` packages from per-skill, per-MCP, and per-hook declarations. A declaration beside `SKILL.md` SHALL specify explicit target keys and MAY list packaged resources and required logical tool bindings. A standalone MCP server SHALL have its own definition and explicit target declaration under `ai-toolkit/mcp/<id>/`. A hook SHALL select targets in `ai-toolkit/hooks/<id>/distribution.yaml` and MAY select a companion MCP by ID for each target. A companion MCP SHALL have its own definition and derive its package placement from the selecting hook. For each selected package, the planner SHALL include the selected standalone servers and the selected hook's companion servers in the host's native format. It SHALL check that required skill bindings, hook adapters, companion servers, and resources are available for their targets. `toolkit.yaml` SHALL declare the Toolkit version.
+The toolkit SHALL derive the contents of the `chatgpt-desktop`, `chatgpt-web`, `antigravity`, `hermes`, `claude-3p`, and `deepseek-harness` packages from per-skill, per-MCP, and per-hook declarations. A declaration beside `SKILL.md` SHALL specify explicit target keys and MAY list packaged resources, required logical tool bindings, and alternative bindings (`requiresAny`, at least one must be included). A standalone MCP server SHALL have its own definition and explicit target declaration under `ai-toolkit/mcp/<id>/`. A hook SHALL select targets in `ai-toolkit/hooks/<id>/distribution.yaml` and MAY select a companion MCP by ID for each target. A companion MCP SHALL have its own definition and derive its package placement from the selecting hook. For each selected package, the planner SHALL include the selected standalone servers and the selected hook's companion servers in the host's native format. It SHALL check that required skill bindings, hook adapters, companion servers, and resources are available for their targets. `toolkit.yaml` SHALL declare the Toolkit version.
 
 #### Scenario: A checkout or npm installation resolves the Toolkit source
 
@@ -127,7 +127,7 @@ The CLI SHALL expose `chc ai-toolkit distribute` with optional `--target <name|a
 
 #### Scenario: Claude Work requests elevation only when required
 
-- **WHEN** interactive distribution on Windows cannot copy the Claude Work package to the standard protected organization plugin directory due to insufficient permissions
+- **WHEN** interactive distribution on Windows or macOS cannot deploy the Claude Work package to the standard protected organization plugin directory due to insufficient permissions
 - **THEN** the CLI requests administrator approval for the Work deployment alone while its main terminal stays open
 - **AND** the resulting files are verified before reporting pending sync
 - **AND** if approval is declined or deployment fails, Work reports failure and independent targets and Claude Code continue
@@ -182,7 +182,7 @@ The toolkit SHALL use the target's supported plugin format and installation or p
 
 #### Scenario: Claude 3P loads the deployed plugin
 
-- **WHEN** the Claude 3P target is deployed with the required Windows permissions
+- **WHEN** the Claude 3P target is deployed with the required Windows or macOS permissions
 - **THEN** the toolkit is staged for automatic installation from Claude's organization plugin directory
 - **AND** distribution records pending sync until there is evidence that the client loaded it
 
@@ -213,14 +213,15 @@ The toolkit SHALL use the same plugin identity for successive releases on a targ
 - **THEN** the client uses the newer package under the same plugin identity
 - **AND** repeating distribution of the same release leaves one toolkit installation or account plugin for that target
 
-### Requirement: Native local Obsidian MCP distribution
+### Requirement: Native Obsidian MCP distribution
 
-When an API key is available for the default or explicitly configured remote
-Obsidian URL, the Toolkit SHALL also distribute an `obsidian-remote` native
-Streamable HTTP connection to the five supported local hosts, using its
-separately stored bearer key. An untouched default URL without a key SHALL be
-omitted from distribution. An explicitly saved remote URL SHALL require its
-key. Hermes SHALL use a distinct environment variable for each bearer credential.
+The five supported local hosts SHALL receive native Streamable HTTP connections
+for the local `obsidian` endpoint, `obsidian-remote`, or both, using separately
+stored endpoint-scoped bearer keys. An endpoint without a readable key SHALL be
+omitted if the other endpoint is configured. At least one configured endpoint
+SHALL be required. The shared Obsidian skill SHALL prefer the local connection
+when available and fall back to the remote connection before work begins.
+Hermes SHALL use a distinct environment variable for each bearer credential.
 
 The Toolkit SHALL declare Obsidian as a Streamable HTTP MCP server with an
 endpoint and API key supplied by CHC configuration. The five local targets
@@ -236,10 +237,16 @@ within the open Vault SHALL be directed by the applicable skill.
 - **THEN** the local target receives its native URL and bearer header configuration
 - **AND** CHC packages no Obsidian bridge script or Vault directory
 
-#### Scenario: A required credential is missing
+#### Scenario: Remote-only Obsidian
 
-- **WHEN** distribution selects Obsidian and the configured endpoint has no readable credential
-- **THEN** CHC reports the required API key configuration command for that target
+- **WHEN** only remote Obsidian has a readable credential
+- **THEN** the five local packages include `obsidian-remote` and all Obsidian-dependent skills
+- **AND** the local `obsidian` MCP is omitted
+
+#### Scenario: Both credentials are missing
+
+- **WHEN** distribution selects Obsidian and neither endpoint has a readable credential
+- **THEN** CHC reports the local and remote API key configuration commands for that target
 - **AND** the previous installed plugin is preserved
 
 #### Scenario: Re-distributing an updated credential

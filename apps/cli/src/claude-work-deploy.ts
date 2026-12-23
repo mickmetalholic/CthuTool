@@ -5,15 +5,20 @@ import {
   deployToolkitDirectory,
   toolkitMissing,
 } from './infra/ai-toolkit-files';
+import {
+  deployMacClaudeWork,
+  macClaudeWorkRoot,
+} from './infra/claude-work-directory';
 
 // This entry point is launched elevated only for the Claude Work directory copy.
 async function deploy() {
   const [encoded, programFiles] = process.argv.slice(2);
   if (
-    process.platform !== 'win32' ||
     !encoded ||
-    !programFiles ||
-    !isAbsolute(programFiles)
+    (process.platform !== 'darwin' &&
+      (process.platform !== 'win32' ||
+        !programFiles ||
+        !isAbsolute(programFiles)))
   )
     throw new Error('Invalid Claude Work deployment request.');
   const request = JSON.parse(Buffer.from(encoded, 'base64').toString('utf8'));
@@ -33,6 +38,18 @@ async function deploy() {
   );
   if (manifest.name !== toolkitId || manifest.version !== version)
     throw new Error('Unexpected Toolkit manifest.');
+  if (process.platform === 'darwin') {
+    if (process.geteuid?.() !== 0)
+      throw new Error('Administrator access is required.');
+    if (!Number.isSafeInteger(request.readerUid) || request.readerUid < 1)
+      throw new Error('Invalid desktop user UID.');
+    await deployMacClaudeWork(
+      source,
+      join(macClaudeWorkRoot, toolkitId),
+      request.readerUid,
+    );
+    return;
+  }
   const claude = join(programFiles, 'Claude');
   const root = join(claude, 'org-plugins');
   const destination = join(root, toolkitId);

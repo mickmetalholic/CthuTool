@@ -193,8 +193,8 @@ describe('Cthu AI Toolkit', () => {
       'references/emby.md',
       'references/import.md',
       'references/library-map.md',
-      'scripts/Nas.Common.ps1',
-      'scripts/import-nas.ps1',
+      'scripts/nas-import-paths.mjs',
+      'scripts/import-nas.mjs',
       'scripts/search-nas.mjs',
     ];
     for (const target of toolkitTargets) {
@@ -237,9 +237,120 @@ describe('Cthu AI Toolkit', () => {
       home,
       'https://alternative.example.invalid/mcp/',
     );
+    const localOnly = await planToolkitTarget(
+      release,
+      'chatgpt-desktop',
+      paths,
+    );
+    expect(localOnly.bindings).toContain('obsidian');
+    expect(localOnly.bindings).not.toContain('obsidian-remote');
+  });
+
+  test('remote-only Obsidian includes all dependent skills and native MCP packages on each local target', async () => {
+    const release = await readToolkitRelease(source);
+    const remoteKey = 'fixture-remote-obsidian-key';
+    const url = 'https://obsidian-mcp.shadowsnexus.com/mcp/';
+    const headers = { Authorization: `Bearer ${remoteKey}` };
+    for (const target of toolkitTargets.filter(
+      (target) => target !== 'chatgpt-web',
+    )) {
+      const plan = await planTarget(
+        release,
+        target,
+        paths,
+        async (_home, settings) => {
+          if ('remote' in settings) return remoteKey;
+          throw new Error('Local key unavailable');
+        },
+      );
+      expect(plan.bindings).toContain('obsidian-remote');
+      expect(plan.bindings).not.toContain('obsidian');
+      expect(plan.mcpBindings['obsidian-remote']).toMatchObject({
+        url,
+        auth: 'bearer',
+        apiKey: remoteKey,
+      });
+      for (const name of ['obsidian', ...obsidianCoachSkills])
+        expect(plan.skills.some((skill) => skill.name === name)).toBe(true);
+      await buildToolkitPackage(plan, source);
+      if (target === 'deepseek-harness') {
+        const config = parseYaml(
+          await readFile(join(plan.directory, 'cordis.patch.yml'), 'utf8'),
+        );
+        const servers = config[0].insert.map(
+          (entry: { config?: { serverName?: string } }) => entry.config,
+        );
+        expect(
+          servers.find(
+            (entry: { serverName?: string }) =>
+              entry?.serverName === 'obsidian',
+          ),
+        ).toBeUndefined();
+        expect(
+          servers.find(
+            (entry: { serverName?: string }) =>
+              entry?.serverName === 'obsidian-remote',
+          ),
+        ).toMatchObject({ url, headers });
+        continue;
+      }
+      const file =
+        target === 'antigravity'
+          ? 'mcp_config.json'
+          : target === 'hermes'
+            ? 'mcp.json'
+            : '.mcp.json';
+      const config = JSON.parse(
+        await readFile(join(plan.directory, file), 'utf8'),
+      );
+      expect(config.mcpServers.obsidian).toBeUndefined();
+      const binding = config.mcpServers['obsidian-remote'];
+      if (target === 'chatgpt-desktop')
+        expect(binding).toEqual({ url, http_headers: headers });
+      if (target === 'antigravity')
+        expect(binding).toEqual({ serverUrl: url, headers });
+      if (target === 'hermes') {
+        expect(binding).toEqual({
+          type: 'streamable-http',
+          url,
+          headers: {
+            Authorization: `Bearer \${CTHU_TOOLKIT_OBSIDIAN_REMOTE_API_KEY}`,
+          },
+        });
+        const envPath = join(home, '.hermes', '.env');
+        const both = await planTarget(
+          release,
+          target,
+          paths,
+          async (_home, settings) =>
+            'remote' in settings ? remoteKey : fixtureObsidianKey,
+        );
+        await mkdir(dirname(envPath), { recursive: true });
+        await writeFile(envPath, 'OTHER_SETTING=preserve\n');
+        await configureHermesToolkitCredential(both);
+        expect(await readFile(envPath, 'utf8')).toContain(
+          `${hermesObsidianKeyEnv}=${fixtureObsidianKey}`,
+        );
+        await configureHermesToolkitCredential(plan);
+        expect(await readFile(envPath, 'utf8')).toBe(
+          `OTHER_SETTING=preserve\nCTHU_TOOLKIT_OBSIDIAN_REMOTE_API_KEY=${remoteKey}\n`,
+        );
+      }
+      if (target === 'claude-3p') {
+        expect(binding).toEqual({ type: 'http', url, headers });
+        const code = JSON.parse(
+          await readFile(
+            join(claudeCodePluginDirectory(plan), '.mcp.json'),
+            'utf8',
+          ),
+        );
+        expect(code.mcpServers.obsidian).toBeUndefined();
+        expect(code.mcpServers['obsidian-remote']).toEqual(binding);
+      }
+    }
     await expect(
-      planToolkitTarget(release, 'chatgpt-desktop', paths),
-    ).rejects.toThrow('mcp.obsidian.remote.apiKey');
+      planTarget(release, 'chatgpt-desktop', paths, async () => undefined),
+    ).rejects.toThrow('chc config set mcp.obsidian.remote.apiKey');
   });
   test('packages native Obsidian HTTP MCP for every local target and excludes it from ChatGPT Web', async () => {
     const url = 'http://127.0.0.1:27125/mcp/';

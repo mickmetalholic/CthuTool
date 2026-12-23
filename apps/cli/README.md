@@ -411,10 +411,12 @@ and publications remain in place.
   failure can fall back to the [documented global plugin directory](https://antigravity.google/docs/plugins#manual-plugin-installation).
 - **Claude Desktop (3P)** uses one `claude-3p` target for **Work** and **Code**.
   Both packages contain the same selected skills and the MCP servers supported by
-  each surface. When an ordinary copy into the Windows organization plugin
-  directory fails due to permissions, interactive distribution requests UAC
-  approval for the Work deployment while the dashboard stays in the current
-  terminal. Unattended distribution requires sufficient permissions in advance.
+  each surface. Work uses the system organization plugin directory on Windows
+  (`C:\Program Files\Claude\org-plugins`) and macOS
+  (`/Library/Application Support/Claude/org-plugins`). Interactive distribution
+  requests system administrator approval only when Work deployment requires it,
+  while the dashboard stays in the current terminal. Unattended distribution
+  requires sufficient permissions in advance.
   If approval is declined, Work reports a failure and the remaining installs
   continue. The CLI reports pending sync after deployment.
   Code uses a local Toolkit marketplace under
@@ -550,11 +552,13 @@ and bearer authentication into local Toolkit plugins so each host connects
 directly to Obsidian. See the [Cthu AI Toolkit setup guide](../../ai-toolkit/README.md)
 for connection settings and the Vault's `state/` directory.
 
-The optional remote MCP endpoint defaults to
+The remote MCP endpoint defaults to
 `https://obsidian-mcp.shadowsnexus.com/mcp/`. Run
 `chc config set mcp.obsidian.remote.apiKey` to enable it, or set
 `mcp.obsidian.remote.url` to override the HTTPS address. Run
-`chc ai-toolkit distribute` to install the configured connections. Use
+`chc ai-toolkit distribute` to install the configured connections. At least one
+local or remote API key is required; either connection can be used independently.
+The skill prefers local and falls back to remote before starting work. Use
 `chc doctor` to check authentication and connectivity.
 
 ## Local Development

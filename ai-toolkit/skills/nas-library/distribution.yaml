@@ -10,6 +10,6 @@ resources:
   - references/emby.md
   - references/import.md
   - references/library-map.md
-  - scripts/Nas.Common.ps1
-  - scripts/import-nas.ps1
+  - scripts/nas-import-paths.mjs
+  - scripts/import-nas.mjs
   - scripts/search-nas.mjs

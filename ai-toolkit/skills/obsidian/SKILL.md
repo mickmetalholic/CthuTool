@@ -5,9 +5,10 @@ description: Access Obsidian notes through the Cthu AI Toolkit MCP connections. 
 
 # Obsidian
 
-Select the `obsidian` MCP connection first by calling `vault_list` at the vault
-root. If the tool is unavailable or the connection fails before work starts,
-try `obsidian-remote` when configured. A successful root listing selects the
+The Toolkit may provide `obsidian` (local), `obsidian-remote`, or both. If the
+local connection is available, call its `vault_list` at the vault root first.
+When the local tool is absent or the connection fails before work starts,
+call `vault_list` on `obsidian-remote` when configured. A successful root listing selects the
 connection for the entire request. Host tool names may include a server prefix.
 If neither connects, ask the user to open Obsidian or configure the remote
 connection with `chc config`.

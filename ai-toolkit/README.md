@@ -67,9 +67,10 @@ tool allowlist in the local stdio adapter, which uses the pinned
 Complete the browser sign-in and allow the loopback callback in the OAuth
 provider. No Anki API key is managed by CHC.
 
-Obsidian uses the native Streamable HTTP MCP endpoint for the five local
-Toolkit targets, including Claude Work and Code. Enable **Local REST API with
-MCP** in the open Vault and enable its HTTP server on the loopback interface.
+Obsidian uses native Streamable HTTP MCP connections for the five local Toolkit
+targets, including Claude Work and Code. Configure at least one of local or
+remote MCP. For local access, enable **Local REST API with MCP** in the open
+Vault and enable its HTTP server on the loopback interface.
 
 ```shell
 chc config set mcp.obsidian.local.apiKey
@@ -91,7 +92,7 @@ If the URL or API key changes, configure the new value and run
 `chc config list mcp` to check credential status. For HTTPS loopback URLs, the
 certificate must be trusted by the host.
 
-The optional remote endpoint defaults to
+The remote endpoint defaults to
 `https://obsidian-mcp.shadowsnexus.com/mcp/`. Configure its API key to enable
 the connection, or override the HTTPS URL for a different service:
 
@@ -101,9 +102,11 @@ chc ai-toolkit distribute
 ```
 
 The key is validated against the remote endpoint and stored separately from the
-local key. Distribution adds `obsidian-remote` alongside `obsidian` when a key
-is available for the remote address. Explicitly configured URLs require their
-own key. `chc config unset mcp.obsidian.remote.url` restores the default address.
+local key. Distribution includes only connections with a readable credential.
+Remote-only installations include `obsidian-remote`; local-only installations
+include `obsidian`; both are included when both keys are available. An endpoint
+without a key is omitted as long as the other endpoint has one. `chc config unset
+mcp.obsidian.remote.url` restores the default address.
 Both connections use the same Vault only if their servers
 actually serve the same Vault. `chc doctor` checks configured connections.
 

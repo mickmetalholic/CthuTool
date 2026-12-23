@@ -16,9 +16,9 @@
 
 ## 无覆盖复制助手
 
-脚本需要 Windows PowerShell 7.2 或更新版本（命令为 pwsh），只支持文件级 Copy。文件夹先只读展开成逐文件清单；不使用目录通配符或执行时重新扩展来源。它不做自动分类，不直接导入 Calibre，不删除原文件。
+Windows 和 macOS 均使用 Node.js 运行复制助手，只支持文件级 Copy。文件夹先只读展开成逐文件清单；不使用目录通配符或执行时重新扩展来源。它不做自动分类，不直接导入 Calibre，不删除原文件。Windows 使用现有 SMB 连接。macOS 先通过 Finder 挂载 `smb://KAELTHAS/<共享名>`；助手从系统挂载表解析真实挂载目录（不假定 `/Volumes` 下的名称）。
 
-JSON 计划结构如下；Bytes 和 LastWriteTimeUtc 由生成计划时的实时 Get-Item 得到，不手填猜测。
+JSON 计划结构如下；Bytes 和 LastWriteTimeUtc 由生成计划时读取的文件实时属性得到，不手填猜测。Windows 可用 `Get-Item`，macOS 可用 Node.js 的 `stat`（`mtime.toISOString()`）。
 
 ~~~json
 {
@@ -35,25 +35,25 @@ JSON 计划结构如下；Bytes 和 LastWriteTimeUtc 由生成计划时的实时
 }
 ~~~
 
-可选 SourceSha256 可绑定已计算的源文件哈希。计划路径必须在本地，Destination 必须位于实际存在的 \\KAELTHAS 共享下；路径检查还会拒绝其他 UNC 主机和重解析点。
+可选 SourceSha256 可绑定已计算的源文件哈希。计划路径必须在本地，Destination 在两个平台均使用规范的 `\\KAELTHAS\共享名\文件路径`，不把猜测的挂载路径写进计划。Source 是起始设备的实际本地绝对路径（macOS 如 `/Users/yuans/Downloads/example.pdf`），NAS 来源使用同样的规范 UNC 路径。路径检查会拒绝其他服务器、链接、重解析点和排除目录。
 
 先预检（无 NAS 写入）：
 
-~~~powershell
-pwsh -NoProfile -File <skill-dir>\scripts\import-nas.ps1 -PlanPath <local-plan.json>
+~~~sh
+node "<skill-dir>/scripts/import-nas.mjs" --plan-path "<local-plan.json>"
 ~~~
 
 把预检的逐项映射、NewDirectories、冲突和总量展示给用户。所有项目就绪后，记录该版 PlanSha256，等待用户确认。
 
 用户明确确认后：
 
-~~~powershell
-pwsh -NoProfile -File <skill-dir>\scripts\import-nas.ps1 -PlanPath <local-plan.json> -Execute -ConfirmedPlanSha256 <approved-plan-sha256>
+~~~sh
+node "<skill-dir>/scripts/import-nas.mjs" --plan-path "<local-plan.json>" --execute --confirmed-plan-sha256 "<approved-plan-sha256>"
 ~~~
 
 PlanSha256 绑定计划内容，源大小和修改时间绑定源快照，SourceSha256 可进一步绑定内容。参数仅表明调用者遵守了确认流程，不具有人类授权验证能力。
 
-脚本先完成整批预检，有冲突或来源变化则整批不写。执行中每项再检查，写到目标旁的 .nas-copy-<随机值>.partial 临时文件；校验大小和 SHA-256 后无覆盖改名为最终文件。目录只在执行阶段创建。遇到故障立即停，报告已完成项目、失败路径及可能残留，不删除或自动覆盖；续做前重新盘点剩余项目并按变化更新计划。
+脚本先完成整批预检，有冲突或来源变化则整批不写。执行中每项再检查，写到目标旁的 `.nas-copy-<随机值>.partial` 临时文件；校验大小和 SHA-256 后通过无覆盖硬链接发布，SMB 不支持硬链接时使用排他创建的复制方式，最终再次核验。目录只在执行阶段创建。遇到故障立即停，报告已完成项目、失败路径及可能残留，不删除未核验文件或自动覆盖；续做前重新盘点剩余项目并按变化更新计划。
 
 同名冲突先另行只读比对 SHA-256，不能用文件名/大小证明重复。若相同，建议跳过并在计划列明；若不同，保留两份并提出清晰版本名，等待确认。不要通过自动加 (1) 掩盖未决冲突。
 

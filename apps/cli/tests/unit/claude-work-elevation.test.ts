@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { type ToolkitPlan, toolkitId } from '../../src/domain/ai-toolkit';
+import { claudeWorkRoot } from '../../src/infra/claude-work-directory';
 import { deployClaudeWork } from '../../src/infra/claude-work-elevation';
 
 const plan = {
@@ -11,6 +12,13 @@ const plan = {
   directory: 'source',
   destination: 'destination',
 } as ToolkitPlan;
+
+test('Claude Work provisions the documented macOS organization plugin root', () => {
+  expect(claudeWorkRoot('darwin')).toBe(
+    '/Library/Application Support/Claude/org-plugins',
+  );
+  expect(claudeWorkRoot('linux')).toBeNull();
+});
 
 test('Claude Work attempts ordinary deployment before requesting elevation', async () => {
   const calls: string[] = [];

@@ -89,11 +89,13 @@ automation, call the direct subcommands.
 
 ## Obsidian MCP
 
-The optional remote service defaults to `https://obsidian-mcp.shadowsnexus.com/mcp/`.
+The remote service defaults to `https://obsidian-mcp.shadowsnexus.com/mcp/`.
 Set `mcp.obsidian.remote.url` to override the HTTPS endpoint and use
 `chc config set mcp.obsidian.remote.apiKey` to enable it. Keys are
-validated and stored per endpoint. Redistribute to add `obsidian-remote` to
-the supported hosts. Use `chc doctor` to check both connections.
+validated and stored per endpoint. Redistribute to include each configured
+connection; at least one local or remote API key is sufficient. The Obsidian
+skill prefers local and falls back to remote before starting work. Use
+`chc doctor` to check both connections.
 
 - Use `chc config set mcp.obsidian.local.apiKey` in a terminal to enter the Local REST API
   key. The local plugin HTTP server must be enabled. The default endpoint is
