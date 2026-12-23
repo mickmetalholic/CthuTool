@@ -12,4 +12,4 @@ resources:
   - references/library-map.md
   - scripts/Nas.Common.ps1
   - scripts/import-nas.ps1
-  - scripts/search-nas.ps1
+  - scripts/search-nas.mjs

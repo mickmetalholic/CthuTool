@@ -195,7 +195,7 @@ describe('Cthu AI Toolkit', () => {
       'references/library-map.md',
       'scripts/Nas.Common.ps1',
       'scripts/import-nas.ps1',
-      'scripts/search-nas.ps1',
+      'scripts/search-nas.mjs',
     ];
     for (const target of toolkitTargets) {
       const plan = await planToolkitTarget(release, target, paths);
