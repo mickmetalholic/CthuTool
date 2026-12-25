@@ -213,6 +213,28 @@ The toolkit SHALL use the same plugin identity for successive releases on a targ
 - **THEN** the client uses the newer package under the same plugin identity
 - **AND** repeating distribution of the same release leaves one toolkit installation or account plugin for that target
 
+### Requirement: Optional Logseq graphs
+
+CHC SHALL distribute each configured Logseq graph independently to the five local targets,
+including Claude Work and Code. The shared skill SHALL respect the selected graph and
+SHALL NOT redirect a failed operation to another graph. ChatGPT Web SHALL receive
+neither Logseq skills nor connections.
+
+#### Scenario: Selecting optional connections
+
+- **WHEN** a skill declares `whenAny` MCP names
+- **THEN** each name SHALL be declared for the selected target and at least one SHALL be bound for the skill to be packaged
+- **AND** missing remote Logseq credentials SHALL omit just the corresponding connections and dependent skills
+- **AND** each remote graph SHALL use its own bearer credential, with separate Hermes profile variables and redacted reports
+
+#### Scenario: Local Logseq files
+
+- **WHEN** CHC resolves a local graph directory
+- **THEN** it SHALL package a graph-specific stdio MCP without retrieving that graph's bearer credential
+- **AND** the server SHALL restrict edits to Markdown pages and dated journals, preview by default, compare versions, and back up replaced or deleted files
+- **AND** restoration SHALL require a missing note and its own deletion backup
+- **AND** an unavailable local graph SHALL NOT redirect a tool call to HTTPS
+
 ### Requirement: Native Obsidian MCP distribution
 
 The five supported local hosts SHALL receive native Streamable HTTP connections

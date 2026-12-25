@@ -10,6 +10,7 @@ import {
   toolkitTargetLabels,
   toolkitTargets,
 } from './ai-toolkit';
+import { readBearerCredential } from './bearer-mcp.mjs';
 import {
   type ConfigEntry,
   type ConfigKey,
@@ -42,6 +43,13 @@ import {
   type PlanEntry,
   resolvePlan,
 } from './dotfiles/model';
+import {
+  checkLogseqConnection,
+  type LogseqServer,
+  localGraph,
+  logseqServers,
+  logseqSettings,
+} from './logseq-mcp';
 import {
   checkObsidianConnection,
   obsidianLocalSettings,
@@ -125,6 +133,18 @@ function configFinding(
       'Could not read setting',
       configHints[key],
       entry?.issue,
+    );
+  if (
+    entry.source === 'Unset' &&
+    logseqServers.some((server) => server.apiKey === key)
+  )
+    return finding(
+      group,
+      key,
+      name,
+      'skipped',
+      'Optional MCP not configured',
+      configHints[key],
     );
   if (entry.source === 'Unset')
     return finding(
@@ -400,6 +420,82 @@ async function diagnoseObsidian(
   }
 }
 
+async function diagnoseLogseq(
+  entries: Map<ConfigKey, ConfigEntry>,
+  offline: boolean,
+  system: DotfilesSystem,
+  server: LogseqServer,
+) {
+  const id = `logseq.${server.profile}`;
+  try {
+    const root = await localGraph(
+      server,
+      await readConfig(chcConfigPath(system.home)),
+      system.home,
+    );
+    if (root)
+      return finding(
+        'Connections',
+        id,
+        server.label,
+        'ok',
+        `Local Markdown · ${root}`,
+      );
+  } catch {
+    return finding(
+      'Connections',
+      id,
+      server.label,
+      'error',
+      'Local graph unavailable or ambiguous',
+      configHints[server.localKey],
+    );
+  }
+  if (offline) return skippedConnection(id, server.label, true);
+  if (entries.get(server.apiKey)?.source !== 'Saved')
+    return skippedConnection(id, server.label, false, 'API key not available');
+  try {
+    const settings = logseqSettings(
+      server,
+      await readConfig(chcConfigPath(system.home)),
+    );
+    const key = await readBearerCredential(system.home, settings);
+    if (!key)
+      return skippedConnection(
+        id,
+        server.label,
+        false,
+        'API key not available',
+      );
+    const tools = await checkLogseqConnection(
+      server,
+      settings.url,
+      key,
+      AbortSignal.timeout(10_000),
+    );
+    return finding(
+      'Connections',
+      id,
+      server.label,
+      'ok',
+      `MCP authenticated · ${tools.length} tools`,
+    );
+  } catch (error) {
+    const rejected =
+      error instanceof Error && error.message.includes('rejected the API key');
+    return finding(
+      'Connections',
+      id,
+      server.label,
+      'warning',
+      rejected ? 'API key rejected' : 'MCP handshake or tool discovery failed',
+      rejected
+        ? configHints[server.apiKey]
+        : `Check ${server.urlKey} and the Logseq MCP service.`,
+    );
+  }
+}
+
 async function diagnoseNotion(
   entries: Map<ConfigKey, ConfigEntry>,
   offline: boolean,
@@ -624,6 +720,11 @@ export async function runDoctor(
     obsidianApiKey,
     obsidianRemoteUrlKey,
     obsidianRemoteApiKey,
+    ...logseqServers.flatMap((server) => [
+      server.localKey,
+      server.urlKey,
+      server.apiKey,
+    ]),
     notionTokenKey,
   ] as const;
   for (const key of configChecks)
@@ -634,6 +735,10 @@ export async function runDoctor(
     ['anki.remote', 'Remote Anki'],
     ['obsidian', 'Obsidian'],
     ['obsidian.remote', 'Obsidian Remote'],
+    ...logseqServers.map((server) => [
+      `logseq.${server.profile}`,
+      server.label,
+    ]),
     ['notion', 'Notion'],
   ])
     pending('Connections', id, name);
@@ -678,6 +783,7 @@ export async function runDoctor(
     entries.get(ankiLocalUrlKey)?.value,
     entries.get(obsidianUrlKey)?.value,
     entries.get(obsidianRemoteUrlKey)?.value,
+    ...logseqServers.map((server) => entries.get(server.urlKey)?.value),
     process.env.NOTION_TOKEN,
   ].filter((value): value is string => typeof value === 'string' && !!value);
   const redact = (value: string) =>
@@ -735,56 +841,67 @@ export async function runDoctor(
     ...configuration,
     ...shell,
   ]);
-  const [update, anki, obsidian, obsidianRemote, notion, toolkit, dotfiles] =
-    await Promise.all([
-      track(diagnoseUpdate(system, offline)),
-      track(
-        diagnoseAnki(entries, offline, system, (check) => publish([check])),
+  const [
+    update,
+    anki,
+    obsidian,
+    obsidianRemote,
+    logseq,
+    notion,
+    toolkit,
+    dotfiles,
+  ] = await Promise.all([
+    track(diagnoseUpdate(system, offline)),
+    track(diagnoseAnki(entries, offline, system, (check) => publish([check]))),
+    track(diagnoseObsidian(entries, offline, system)),
+    track(diagnoseObsidian(entries, offline, system, true)),
+    Promise.all(
+      logseqServers.map((server) =>
+        track(diagnoseLogseq(entries, offline, system, server)),
       ),
-      track(diagnoseObsidian(entries, offline, system)),
-      track(diagnoseObsidian(entries, offline, system, true)),
-      track(diagnoseNotion(entries, offline, system)),
-      track(
-        (async () => {
-          try {
-            const release = await readToolkitRelease(
-              join(getCliRuntimeRoot(), 'ai-toolkit'),
-            );
-            const source = finding(
+    ),
+    track(diagnoseNotion(entries, offline, system)),
+    track(
+      (async () => {
+        try {
+          const release = await readToolkitRelease(
+            join(getCliRuntimeRoot(), 'ai-toolkit'),
+          );
+          const source = finding(
+            'AI Toolkit',
+            'toolkit.release',
+            'Source release',
+            'ok',
+            release.version,
+          );
+          publish([source]);
+          return [
+            source,
+            ...(await diagnoseToolkit(release, system, undefined, (check) =>
+              publish([check]),
+            )),
+          ];
+        } catch {
+          for (const [key, item] of items)
+            if (item.group === 'AI Toolkit' && item.status === 'pending')
+              items.delete(key);
+          return [
+            finding(
               'AI Toolkit',
               'toolkit.release',
               'Source release',
-              'ok',
-              release.version,
-            );
-            publish([source]);
-            return [
-              source,
-              ...(await diagnoseToolkit(release, system, undefined, (check) =>
-                publish([check]),
-              )),
-            ];
-          } catch {
-            for (const [key, item] of items)
-              if (item.group === 'AI Toolkit' && item.status === 'pending')
-                items.delete(key);
-            return [
-              finding(
-                'AI Toolkit',
-                'toolkit.release',
-                'Source release',
-                'error',
-                'Release could not be read',
-                'chc ai-toolkit status --details',
-              ),
-            ];
-          }
-        })(),
-      ),
-      track(
-        diagnoseDotfiles(entries, offline, system, (check) => publish([check])),
-      ),
-    ]);
+              'error',
+              'Release could not be read',
+              'chc ai-toolkit status --details',
+            ),
+          ];
+        }
+      })(),
+    ),
+    track(
+      diagnoseDotfiles(entries, offline, system, (check) => publish([check])),
+    ),
+  ]);
   const checks = [
     installation,
     finding('CHC', 'chc.runtime', 'Node.js', 'ok', process.version),
@@ -793,6 +910,7 @@ export async function runDoctor(
     ...anki,
     obsidian,
     obsidianRemote,
+    ...logseq,
     notion,
     ...toolkit,
     ...dotfiles,

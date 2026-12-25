@@ -1,0 +1,244 @@
+import { afterEach, beforeEach, expect, test } from 'bun:test';
+import {
+  link,
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { callLocal } from '../../../../ai-toolkit/logseq/local.mjs';
+import { configDashboard, configEditor } from '../../src/command/config-tui';
+import {
+  chcConfigPath,
+  readConfig,
+  updateLogseqPath,
+  updateLogseqUrl,
+} from '../../src/domain/chc-config-store';
+import {
+  localGraph,
+  localSetting,
+  logseqLocation,
+  logseqServers,
+} from '../../src/domain/logseq-mcp';
+
+let home: string;
+let root: string;
+const [reading, tech] = logseqServers;
+async function graph(folder: string) {
+  for (const sub of ['pages', 'journals'])
+    await mkdir(join(folder, sub), { recursive: true });
+  return realpath(folder);
+}
+beforeEach(async () => {
+  home = await mkdtemp(join(tmpdir(), 'chc-logseq-'));
+  root = await graph(join(home, 'OneDrive', '应用', 'logseq', 'reading'));
+});
+afterEach(async () => {
+  await rm(home, { recursive: true, force: true });
+});
+const path = 'pages/测试___Book.md';
+const call = async <N extends string>(
+  name: N,
+  args: Record<string, unknown> = {},
+) =>
+  (await callLocal({ graph: 'reading', root, home }, name, args)) as N extends
+    | 'search_graph'
+    | 'list_notes'
+    ? unknown[]
+    : Record<string, unknown>;
+
+test('OneDrive defaults are muted placeholders until explicitly overridden', async () => {
+  const mac = join(
+    home,
+    'Library',
+    'CloudStorage',
+    'OneDrive-Personal',
+    '应用',
+    'logseq',
+    'tech-learning',
+  );
+  const win = join(home, 'Mapped OneDrive', '应用', 'logseq', 'tech-learning');
+  expect(
+    await logseqLocation(tech, undefined, home, 'win32', {
+      OneDrive: join(home, 'Mapped OneDrive'),
+    }),
+  ).toEqual({ setting: win, root: undefined });
+  expect(await logseqLocation(tech, undefined, home, 'darwin')).toEqual({
+    setting: mac,
+    root: undefined,
+  });
+  expect(
+    localSetting(tech, {
+      mcp: { logseq: { techLearning: { localPath: 'auto' } } },
+    }),
+  ).toBeUndefined();
+  const entry = {
+    key: tech.localKey,
+    source: 'Default' as const,
+    value: mac,
+    configure: 'set',
+  };
+  const rows = configDashboard([entry]).sections.flatMap(
+    (section) => section.rows,
+  );
+  expect(rows[0]).toMatchObject({
+    value: mac,
+    tone: 'muted',
+    valueSourceTone: 'muted',
+  });
+  expect(configEditor(entry)).toMatchObject({
+    current: mac,
+    usePlaceholder: true,
+  });
+  expect(configEditor({ ...entry, source: 'Saved' })).toMatchObject({
+    current: mac,
+    usePlaceholder: false,
+  });
+});
+
+test('Windows and macOS select the correct OneDrive graph and reject ambiguous defaults', async () => {
+  const mac = await graph(
+    join(
+      home,
+      'Library',
+      'CloudStorage',
+      'OneDrive-Personal',
+      'Apps',
+      'logseq',
+      'tech-learning',
+    ),
+  );
+  const drive = join(home, 'D drive');
+  const win = await graph(join(drive, '应用', 'logseq', 'tech-learning'));
+  expect(await localGraph(reading, undefined, home, 'win32')).toBe(root);
+  expect(await localGraph(tech, undefined, home, 'win32')).toBeUndefined();
+  expect(
+    await localGraph(tech, undefined, home, 'win32', {
+      OneDriveConsumer: drive,
+    }),
+  ).toBe(win);
+  expect(await localGraph(tech, undefined, home, 'darwin')).toBe(mac);
+  expect(await localGraph(reading, undefined, home, 'darwin')).toBe(root);
+  expect(await localGraph(reading, undefined, home, 'linux')).toBeUndefined();
+  await graph(join(home, 'OneDrive', 'Apps', 'logseq', 'reading'));
+  await expect(localGraph(reading, undefined, home, 'win32')).rejects.toThrow(
+    'Multiple',
+  );
+});
+test('explicit setting survives URL edits and never falls back to another graph or HTTPS', async () => {
+  const config = () => readConfig(chcConfigPath(home));
+  await updateLogseqPath(home, tech, 'remote');
+  await updateLogseqPath(home, reading, root);
+  await updateLogseqUrl(home, reading, 'https://example.org');
+  expect(
+    await localGraph(tech, await config(), home, 'darwin'),
+  ).toBeUndefined();
+  expect(await localGraph(reading, await config(), home, 'linux')).toBe(root);
+  await rm(join(root, 'journals'), { recursive: true, maxRetries: 3 });
+  await expect(
+    localGraph(reading, await config(), home, 'win32'),
+  ).rejects.toThrow();
+  await expect(call('list_notes')).rejects.toThrow();
+  await updateLogseqPath(home, reading);
+  expect(await config()).toMatchObject({
+    mcp: {
+      logseq: {
+        reading: { url: 'https://example.org/mcp' },
+        techLearning: { localPath: 'remote' },
+      },
+    },
+  });
+});
+test('version checks, preview, backup, delete and restore use exact Markdown', async () => {
+  const original = '\uFEFF- 初始\r\n';
+  const file = join(root, path);
+  const absent = await call('read_note', { path });
+  const create = { path, markdown: original, version: absent.version };
+  expect(await call('write_note', create)).toMatchObject({ status: 'preview' });
+  expect(await call('list_notes')).toEqual([]);
+  const saved = await call('write_note', { ...create, dry_run: false });
+  expect(saved).toMatchObject({ status: 'saved_locally', cloud: 'unverified' });
+  expect(await readFile(file, 'utf8')).toBe(original);
+  expect(await call('write_note', { ...create, dry_run: false })).toEqual({
+    error: 'conflict',
+  });
+  await writeFile(file, '- other editor');
+  expect(
+    await call('delete_note', { path, version: saved.version, dry_run: false }),
+  ).toEqual({ error: 'conflict' });
+  const current = await call('read_note', { path });
+  const edited = await call('write_note', {
+    ...create,
+    version: current.version,
+    dry_run: false,
+  });
+  expect(edited.backup_id).toBeTruthy();
+  const del = { path, version: edited.version };
+  await call('delete_note', del);
+  expect(await readFile(file, 'utf8')).toBe(original);
+  const deleted = await call('delete_note', { ...del, dry_run: false });
+  const after = await call('read_note', { path });
+  expect(after.backup_ids).toEqual([deleted.backup_id]);
+  const restore = {
+    path,
+    version: after.version,
+    backup_id: deleted.backup_id,
+  };
+  expect(await call('restore_note', restore)).toMatchObject({
+    markdown: original,
+    status: 'preview',
+  });
+  await call('restore_note', { ...restore, dry_run: false });
+  expect(await readFile(file, 'utf8')).toBe(original);
+  expect(await call('restore_note', { ...restore, dry_run: false })).toEqual({
+    error: 'conflict',
+  });
+});
+test('literal search, UUID block lookup, journal append and unsafe inputs', async () => {
+  const id = 'aabbccdd-0000-0000-0000-000000000001';
+  await writeFile(join(root, path), `- 示例\n  id:: ${id}\n  - child\n- next`);
+  expect(
+    await call('search_graph', { method: 'literal', query: '示例' }),
+  ).toEqual([{ path, line: 1, excerpt: '- 示例' }]);
+  const block = await call('read_graph_data', {
+    target_type: 'block',
+    query: `测试/Book|${id}`,
+  });
+  expect(block.markdown).toBe(`- 示例\n  id:: ${id}\n  - child`);
+  const journal = 'journals/2026_12_25.md';
+  const { version } = await call('read_note', { path: journal });
+  await call('mutate_graph', {
+    path: journal,
+    version,
+    action: 'append_journal',
+    target: '',
+    payload: { markdown_body: '- 今天' },
+    dry_run: false,
+  });
+  expect(await readFile(join(root, journal), 'utf8')).toBe('- 今天');
+  for (const bad of [
+    'pages/../file.md',
+    'journals/test.md',
+    'pages/.hidden.md',
+    'pages/CON.md',
+    'pages/a:b.md',
+    'pages/a\\b.md',
+    'assets/f.md',
+    '/pages/f.md',
+  ])
+    await expect(call('read_note', { path: bad })).rejects.toThrow();
+  await expect(
+    call('delete_note', { path, version, dry_run: 'false' }),
+  ).rejects.toThrow();
+  await link(join(root, path), join(home, 'external.md'));
+  await expect(call('read_note', { path })).rejects.toThrow();
+  await rm(join(root, 'pages'), { recursive: true, maxRetries: 3 });
+  await mkdir(join(home, 'outside'));
+  await symlink(join(home, 'outside'), join(root, 'pages'), 'junction');
+  await expect(call('list_notes')).rejects.toThrow();
+});

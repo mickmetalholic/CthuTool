@@ -13,6 +13,7 @@ import {
 import { configCommand } from './config.command';
 import { doctorCommand } from './doctor.command';
 import { dotfilesCommand } from './dotfiles.command';
+import { logseqCommand } from './logseq.command';
 import { obsidianCommand } from './obsidian.command';
 import { normalizeScriptsArgs, scriptsCommand } from './run-scripts.command';
 import {
@@ -40,6 +41,12 @@ const rootCommandRegistrations: readonly CliCommandRegistration[] = [
   {
     name: 'dotfiles',
     command: dotfilesCommand,
+    visibility: 'public',
+    bareBehavior: 'help',
+  },
+  {
+    name: 'logseq',
+    command: logseqCommand,
     visibility: 'public',
     bareBehavior: 'help',
   },

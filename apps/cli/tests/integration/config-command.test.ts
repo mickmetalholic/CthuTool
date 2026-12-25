@@ -5,6 +5,7 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  realpath,
   rm,
   writeFile,
 } from 'node:fs/promises';
@@ -39,7 +40,11 @@ beforeEach(async () => {
     CHC_COMPLETION_ZSH_PROFILE: join(home, '.zshrc'),
   };
   for (const key of Object.keys(environment)) {
-    if (['PATH', 'NOTION_TOKEN'].includes(key.toUpperCase()))
+    if (
+      ['PATH', 'NOTION_TOKEN', 'ONEDRIVE', 'ONEDRIVECONSUMER'].includes(
+        key.toUpperCase(),
+      )
+    )
       delete environment[key];
   }
   environment.PATH = home;
@@ -183,12 +188,118 @@ test('config list displays values, sources, and unavailable settings', async () 
   ).toEqual([
     'mcp.anki.local.url',
     'mcp.anki.remote.url',
+    'mcp.logseq.reading.apiKey',
+    'mcp.logseq.reading.localPath',
+    'mcp.logseq.reading.url',
+    'mcp.logseq.techLearning.apiKey',
+    'mcp.logseq.techLearning.localPath',
+    'mcp.logseq.techLearning.url',
     'mcp.obsidian.local.apiKey',
     'mcp.obsidian.local.url',
     'mcp.obsidian.remote.apiKey',
     'mcp.obsidian.remote.url',
   ]);
   await expect(access(join(home, '.cthutool'))).rejects.toThrow();
+});
+
+test('Logseq endpoints have independent HTTPS defaults and never accept positional secrets', async () => {
+  const reading = 'mcp.logseq.reading';
+  const tech = 'mcp.logseq.techLearning';
+  const list = await run('config', 'list', 'mcp.logseq', '--json');
+  expect(list.code).toBe(0);
+  expect(list.out).toContain('https://logseq-reading-mcp.shadowsnexus.com/mcp');
+  expect(list.out).toContain(
+    'https://logseq-tech-learning-mcp.shadowsnexus.com/mcp',
+  );
+  const invalid = await run(
+    'config',
+    'set',
+    `${reading}.apiKey`,
+    'fixture-hidden-token',
+    '--json',
+  );
+  expect(invalid.code).toBe(1);
+  expect(invalid.out + invalid.err).not.toContain('fixture-hidden-token');
+  for (const url of [
+    'http://localhost:1234/mcp',
+    'https://user:pass@notes.invalid/mcp',
+    'https://notes.invalid/mcp?key=fixture',
+  ]) {
+    expect((await run('config', 'set', `${reading}.url`, url)).code).toBe(1);
+  }
+  expect(
+    (
+      await run(
+        'config',
+        'set',
+        `${tech}.url`,
+        'https://test.example.invalid/mcp',
+      )
+    ).code,
+  ).toBe(0);
+  expect((await run('config', 'get', `${reading}.url`)).out).toContain(
+    'logseq-reading-mcp',
+  );
+  expect((await run('config', 'get', `${tech}.url`)).out).toContain(
+    'test.example.invalid',
+  );
+  expect((await run('config', 'unset', `${tech}.url`)).code).toBe(0);
+  expect((await run('config', 'get', `${tech}.url`)).out).toContain(
+    'logseq-tech-learning-mcp',
+  );
+});
+
+test('Local Logseq settings are independently managed by config and reported by status', async () => {
+  const key = 'mcp.logseq.reading.localPath';
+  const graph = join(home, 'OneDrive', '应用', 'logseq', 'reading');
+  const getPath = async () =>
+    JSON.parse((await run('config', 'get', key, '--json')).out).result;
+  const expected =
+    process.platform === 'win32'
+      ? graph
+      : process.platform === 'darwin'
+        ? join(
+            home,
+            'Library',
+            'CloudStorage',
+            'OneDrive-Personal',
+            '应用',
+            'logseq',
+            'reading',
+          )
+        : 'remote';
+  expect(await getPath()).toMatchObject({ source: 'Default', value: expected });
+  expect((await run('config', 'set', key, 'auto')).code).toBe(1);
+  await mkdir(join(graph, 'pages'), { recursive: true });
+  await mkdir(join(graph, 'journals'));
+  const resolvedDefault =
+    process.platform === 'darwin' || process.platform === 'win32'
+      ? await realpath(graph)
+      : 'remote';
+  expect(await getPath()).toMatchObject({
+    source: 'Default',
+    value: resolvedDefault,
+  });
+  expect((await run('config', 'set', key, './reading')).code).toBe(1);
+  expect((await run('config', 'set', key, graph)).code).toBe(0);
+  expect(await getPath()).toMatchObject({ source: 'Saved', value: graph });
+  expect(
+    (await run('config', 'set', 'mcp.logseq.techLearning.localPath', 'remote'))
+      .code,
+  ).toBe(0);
+  const status = await run('logseq', 'status', '--json');
+  expect(JSON.parse(status.out)).toMatchObject([
+    { graph: 'reading', mode: 'local' },
+    { graph: 'tech-learning', mode: 'remote' },
+  ]);
+  expect((await run('config', 'unset', key)).code).toBe(0);
+  expect(await getPath()).toMatchObject({
+    source: 'Default',
+    value: resolvedDefault,
+  });
+  expect(
+    (await run('config', 'get', 'mcp.logseq.techLearning.localPath')).out,
+  ).toContain('remote');
 });
 
 test('config validates and persists the Anki address without editing an installed plugin', async () => {
@@ -349,6 +460,8 @@ test('doctor offline reports all diagnostic groups without modifying configurati
     expect.arrayContaining([
       expect.objectContaining({ id: 'chc.update', status: 'skipped' }),
       expect.objectContaining({ id: 'anki.remote', status: 'skipped' }),
+      expect.objectContaining({ id: 'logseq.reading', status: 'skipped' }),
+      expect.objectContaining({ id: 'logseq.techLearning', status: 'skipped' }),
       expect.objectContaining({ id: 'notion', status: 'skipped' }),
       expect.objectContaining({ id: 'notion.token', status: 'ok' }),
       expect.objectContaining({ id: 'toolkit.chatgpt-web' }),

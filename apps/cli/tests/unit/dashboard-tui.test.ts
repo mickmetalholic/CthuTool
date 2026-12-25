@@ -80,6 +80,12 @@ test('doctor, config and distribution dashboards support mouse selection and Esc
           source: 'Default',
           configure: 'chc config set mcp.anki.local.url',
         },
+        {
+          key: 'mcp.logseq.reading.localPath',
+          value: 'C:/OneDrive/应用/logseq/reading',
+          source: 'Default',
+          configure: 'chc config set mcp.logseq.reading.localPath',
+        },
       ]),
       distributionDashboard(
         toolkitTargets,
@@ -106,8 +112,12 @@ test('doctor, config and distribution dashboards support mouse selection and Esc
         { dryRun: false, details: false, done: true },
       ),
     ];
+    // Resolve the executable first so Windows command shims don't truncate the renderer script.
+    const node = spawnSync('node', ['-p', 'process.execPath'], {
+      encoding: 'utf8',
+    }).stdout.trim();
     const result = spawnSync(
-      'node',
+      node,
       [
         '--experimental-ffi',
         '--disable-warning=ExperimentalWarning',
@@ -210,6 +220,11 @@ test('doctor, config and distribution dashboards support mouse selection and Esc
         check('↑↓ Items');
         await click('Obsidian');
         check('↑↓ Groups');
+        await arrow('up');
+        check('Logseq Reading local graph');
+        checkSourceColor('Default', 8);
+        checkSourceColor('OneDrive', 8);
+        checkWrapped('C:/OneDrive/应用/logseq/reading');
         await arrow('up');
         check('Remote Anki MCP URL');
         await arrow('right');

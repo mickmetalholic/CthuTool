@@ -1,0 +1,451 @@
+// Shared by CHC and the self-contained stdio server in each local plugin.
+import { createHash, randomUUID } from 'node:crypto';
+import {
+  lstat,
+  mkdir,
+  open,
+  readdir,
+  realpath,
+  rename,
+  unlink,
+} from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { isAbsolute, join } from 'node:path';
+import { createInterface } from 'node:readline';
+
+const limit = 1024 * 1024;
+const folders = ['pages', 'journals'];
+const hash = (...parts) =>
+  createHash('sha256').update(JSON.stringify(parts)).digest('hex');
+const missing = (error) => error.code === 'ENOENT';
+const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
+function valid(path) {
+  return (
+    typeof path === 'string' &&
+    /^(?:pages\/[^./\\:\x00-\x1f][^/\\:\x00-\x1f]*|journals\/\d{4}_\d{2}_\d{2})\.md$/.test(
+      path,
+    ) &&
+    !/\/(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(path) &&
+    Buffer.byteLength(path.split('/')[1]) <= 255
+  );
+}
+async function directory(path) {
+  if (!(await lstat(path)).isDirectory())
+    throw new Error('Expected a directory without symlinks: ' + path);
+}
+export async function validateGraph(root) {
+  if (!root || !isAbsolute(root)) throw new Error('Missing local graph path');
+  await directory(root);
+  const canonical = await realpath(root);
+  for (const folder of folders) await directory(join(canonical, folder));
+  return canonical;
+}
+async function read(file) {
+  let meta;
+  try {
+    meta = await lstat(file);
+  } catch (error) {
+    if (missing(error)) return null;
+    throw error;
+  }
+  if (!meta.isFile() || meta.nlink !== 1 || meta.size > limit)
+    throw new Error('Unsafe or oversized file');
+  const handle = await open(file, 'r');
+  try {
+    const actual = await handle.stat();
+    if (
+      actual.ino !== meta.ino ||
+      actual.dev !== meta.dev ||
+      actual.nlink !== 1 ||
+      actual.size > limit
+    )
+      throw new Error('File changed');
+    const bytes = await handle.readFile();
+    if (bytes.length !== actual.size || bytes.includes(0))
+      throw new Error('Invalid Markdown');
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
+      bytes,
+    );
+  } finally {
+    await handle.close();
+  }
+}
+async function save(file, markdown) {
+  const handle = await open(file, 'wx', 0o600);
+  try {
+    await handle.writeFile(markdown);
+    await handle.sync();
+  } catch (error) {
+    await handle.close();
+    await unlink(file);
+    throw error;
+  }
+  await handle.close();
+}
+async function paths(root) {
+  const names = [];
+  for (const folder of folders) {
+    for (const entry of await readdir(join(root, folder), {
+      withFileTypes: true,
+    })) {
+      const path = folder + '/' + entry.name;
+      if (entry.isFile() && valid(path)) names.push(path);
+    }
+  }
+  return names.sort();
+}
+async function search(root, query) {
+  if (!query.trim()) throw new Error('Empty query');
+  const needle = query.toLowerCase();
+  const hits = [];
+  for (const path of await paths(root)) {
+    const text = await read(join(root, path));
+    if (text === null) continue;
+    for (const [i, line] of text.split(/\r?\n/).entries()) {
+      const index = line.toLowerCase().indexOf(needle);
+      if (index < 0) continue;
+      hits.push({
+        path,
+        line: i + 1,
+        excerpt: line.slice(Math.max(0, index - 80), index + 240),
+      });
+      if (hits.length === 50) return hits;
+    }
+  }
+  return hits;
+}
+function findBlock(markdown, id) {
+  if (!uuid.test(id)) throw new Error('Invalid block UUID');
+  const lines = markdown.split(/\r?\n/);
+  const index = lines.findIndex(
+    (line) => line.trim().toLowerCase() === 'id:: ' + id.toLowerCase(),
+  );
+  if (index < 0) throw new Error('Block not found');
+  let start = index;
+  const bullet = /^([ \t]*)-(?:\s|$)/;
+  while (start >= 0 && !bullet.test(lines[start])) start--;
+  if (start < 0) throw new Error('Block not found');
+  const indent = lines[start].match(bullet)[1].length;
+  let end = index + 1;
+  while (end < lines.length) {
+    const next = lines[end].match(bullet);
+    if (next && next[1].length <= indent) break;
+    end++;
+  }
+  return { line: start + 1, markdown: lines.slice(start, end).join('\n') };
+}
+async function lookup(root, { target_type, query }) {
+  const i = target_type === 'block' ? query.lastIndexOf('|') : -1;
+  const title = i < 0 ? query : query.slice(0, i);
+  const stem = title.replaceAll('/', '___').normalize().toLowerCase();
+  const matches = (await paths(root)).filter(
+    (name) =>
+      name.split('/')[1].slice(0, -3).normalize().toLowerCase() === stem,
+  );
+  if (matches.length !== 1)
+    throw new Error('Use list_notes and read_note to select the exact file');
+  const path = matches[0];
+  const markdown = await read(join(root, path));
+  if (markdown === null) throw new Error('Note no longer available');
+  return {
+    path,
+    ...(target_type === 'block'
+      ? findBlock(markdown, query.slice(i + 1))
+      : { markdown }),
+  };
+}
+
+async function change(root, graph, home, name, args) {
+  const { path, version, backup_id } = args;
+  if (!valid(path)) throw new Error('Invalid note path');
+  const file = join(root, path);
+  const store = join(
+    home,
+    '.cthutool',
+    'logseq-backups',
+    graph,
+    hash(root, path),
+  );
+  const stamp = (text) => hash(graph, root, path, text);
+  const backupFile = (id) => join(store, id + '.md');
+  const deleted = join(store, 'deleted');
+  const before = await read(file);
+  if (name === 'read_note') {
+    const result = {
+      path,
+      exists: before !== null,
+      markdown: before,
+      version: stamp(before),
+    };
+    if (before === null) {
+      let ids = [];
+      try {
+        ids = await readdir(deleted);
+      } catch (error) {
+        if (!missing(error)) throw error;
+      }
+      result.backup_ids = ids.filter((id) => uuid.test(id));
+    }
+    return result;
+  }
+  if (stamp(before) !== version) return { error: 'conflict' };
+  const deleting = name === 'delete_note';
+  let next = args.markdown;
+  if (deleting) {
+    if (before === null) throw new Error('Missing note');
+    next = null;
+  } else if (name === 'restore_note') {
+    if (before !== null || !uuid.test(backup_id))
+      throw new Error('Invalid restore');
+    if ((await read(join(deleted, backup_id))) !== path)
+      throw new Error('Unknown deletion');
+    next = await read(backupFile(backup_id));
+  } else if (name === 'mutate_graph') {
+    const body = args.payload?.markdown_body;
+    if (
+      !path.startsWith('journals/') ||
+      args.target !== '' ||
+      typeof body !== 'string' ||
+      !body.trim()
+    )
+      throw new Error('Invalid journal append');
+    const newline = before?.includes('\r\n') ? '\r\n' : '\n';
+    next =
+      (before ?? '') + (before && !before.endsWith('\n') ? newline : '') + body;
+  }
+  if (
+    !deleting &&
+    (typeof next !== 'string' ||
+      !next.trim() ||
+      next.includes('\0') ||
+      Buffer.byteLength(next) > limit ||
+      Buffer.from(next).toString() !== next)
+  )
+    throw new Error('Invalid Markdown');
+  if (args.dry_run !== false)
+    return { status: 'preview', path, version, markdown: next };
+  await mkdir(store, { recursive: true, mode: 0o700 });
+  const lock = join(store, 'writer.lock');
+  const handle = await open(lock, 'wx', 0o600);
+  let temp;
+  const id = before === null ? undefined : randomUUID();
+  try {
+    if ((await validateGraph(root)) !== root || (await read(file)) !== before)
+      return { error: 'conflict' };
+    if (id) await save(backupFile(id), before);
+    if (deleting) {
+      await mkdir(deleted, { recursive: true, mode: 0o700 });
+      await save(join(deleted, id), path);
+    } else if (before !== null) {
+      const staging = join(
+        root,
+        path.split('/')[0],
+        '.chc-' + randomUUID() + '.tmp',
+      );
+      await save(staging, next);
+      temp = staging;
+    }
+    // Check again after staging. External editors and OneDrive do not share our lock.
+    if ((await validateGraph(root)) !== root || (await read(file)) !== before)
+      return { error: 'conflict' };
+    if (deleting) await unlink(file);
+    else if (temp) {
+      await rename(temp, file);
+      temp = undefined;
+    } else await save(file, next);
+    if ((await read(file)) !== next)
+      return { error: 'outcome_unknown', backup_id: id };
+    return {
+      status: deleting ? 'deleted_locally' : 'saved_locally',
+      path,
+      cloud: 'unverified',
+      version: stamp(next),
+      backup_id: id,
+    };
+  } finally {
+    await handle.close();
+    await unlink(lock);
+    if (temp) await unlink(temp);
+  }
+}
+
+const string = { type: 'string' };
+const dry_run = { type: 'boolean', default: true };
+const edit = { path: string, version: string, dry_run };
+function tool(name, description, properties) {
+  return {
+    name,
+    description,
+    inputSchema: {
+      type: 'object',
+      properties,
+      required: Object.keys(properties).filter((key) => key !== 'dry_run'),
+      additionalProperties: false,
+    },
+  };
+}
+export const localTools = [
+  tool('list_notes', 'List Markdown paths in pages and journals.', {}),
+  tool(
+    'read_note',
+    'Read exact Markdown and version before editing. Missing notes include deletion backup IDs.',
+    { path: string },
+  ),
+  tool(
+    'read_graph_data',
+    'Look up a filename title or Title|UUID. Namespaces use / or ___.',
+    { target_type: { type: 'string', enum: ['page', 'block'] }, query: string },
+  ),
+  tool(
+    'search_graph',
+    'Search literal text, up to 50 lines. May download OneDrive files.',
+    { method: { type: 'string', enum: ['literal'] }, query: string },
+  ),
+  tool(
+    'write_note',
+    'Create or replace Markdown. Pass read_note version. Only dry_run=false commits.',
+    { ...edit, markdown: string },
+  ),
+  tool(
+    'delete_note',
+    'Back up and remove one note. Deletion may sync. Only dry_run=false commits.',
+    edit,
+  ),
+  tool(
+    'restore_note',
+    'Restore a deleted note only when missing. Use read_note backup_ids. Only dry_run=false commits.',
+    { ...edit, backup_id: string },
+  ),
+  tool(
+    'mutate_graph',
+    'Append markdown_body to a dated journal. Use empty target. Only dry_run=false commits.',
+    {
+      ...edit,
+      action: { type: 'string', enum: ['append_journal'] },
+      target: string,
+      payload: {
+        type: 'object',
+        required: ['markdown_body'],
+        properties: { markdown_body: string },
+        additionalProperties: false,
+      },
+    },
+  ),
+];
+function check(schema, args) {
+  if (!args || typeof args !== 'object' || Array.isArray(args))
+    throw new Error('Expected arguments');
+  for (const key of schema.required)
+    if (!Object.hasOwn(args, key)) throw new Error('Missing ' + key);
+  for (const [key, value] of Object.entries(args)) {
+    if (!Object.hasOwn(schema.properties, key))
+      throw new Error('Unexpected argument');
+    const field = schema.properties[key];
+    if (
+      typeof value !== field.type ||
+      (field.enum && !field.enum.includes(value))
+    )
+      throw new Error('Invalid ' + key);
+    if (field.type === 'object') check(field, value);
+  }
+}
+export async function callLocal(
+  { graph, root, home = homedir() },
+  name,
+  args = {},
+) {
+  if (!['reading', 'tech-learning'].includes(graph))
+    throw new Error('Invalid graph');
+  const spec = localTools.find((t) => t.name === name);
+  if (!spec) throw new Error('Unknown local tool');
+  check(spec.inputSchema, args);
+  if ((await validateGraph(root)) !== root)
+    throw new Error('Graph location changed');
+  switch (name) {
+    case 'list_notes':
+      return paths(root);
+    case 'search_graph':
+      return search(root, args.query);
+    case 'read_graph_data':
+      return lookup(root, args);
+    default:
+      return change(root, graph, home, name, args);
+  }
+}
+
+async function reply(options, request) {
+  const { method, params } = request;
+  if (method === 'initialize') {
+    const versions = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
+    return {
+      result: {
+        protocolVersion: versions.includes(params?.protocolVersion)
+          ? params.protocolVersion
+          : versions[0],
+        capabilities: { tools: {} },
+        serverInfo: { name: 'logseq-' + options.graph, version: '1.0.0' },
+        instructions:
+          'Local Markdown only. Read the note before edits. Preview first and commit only authorized changes. Re-read on conflicts or uncertain outcomes. Cloud sync is unverified.',
+      },
+    };
+  }
+  if (method === 'ping') return { result: {} };
+  if (method === 'tools/list') return { result: { tools: localTools } };
+  if (method !== 'tools/call')
+    return { error: { code: -32601, message: 'Method not found' } };
+  if (!params || typeof params.name !== 'string')
+    return { error: { code: -32602, message: 'Invalid tool request' } };
+  let value;
+  try {
+    value = await callLocal(options, params.name, params.arguments);
+  } catch (error) {
+    value = {
+      error: error.code
+        ? 'Local file unavailable. Check the note before retrying.'
+        : error.message,
+    };
+  }
+  return {
+    result: {
+      content: [{ type: 'text', text: JSON.stringify(value) }],
+      isError: Boolean(value.error),
+    },
+  };
+}
+
+export async function serveLogseq(options) {
+  const lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
+  for await (const line of lines) {
+    let req;
+    try {
+      req = JSON.parse(line);
+    } catch {
+      process.stdout.write(
+        JSON.stringify({
+          jsonrpc: '2.0',
+          id: null,
+          error: { code: -32700, message: 'Parse error' },
+        }) + '\n',
+      );
+      continue;
+    }
+    if (!req || req.jsonrpc !== '2.0' || typeof req.method !== 'string') {
+      process.stdout.write(
+        JSON.stringify({
+          jsonrpc: '2.0',
+          id: null,
+          error: { code: -32600, message: 'Invalid request' },
+        }) + '\n',
+      );
+      continue;
+    }
+    if (!Object.hasOwn(req, 'id')) continue;
+    process.stdout.write(
+      JSON.stringify({
+        jsonrpc: '2.0',
+        id: req.id,
+        ...(await reply(options, req)),
+      }) + '\n',
+    );
+  }
+}

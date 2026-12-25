@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { isMap, parseDocument } from 'yaml';
 import type { ToolkitPlan } from '../domain/ai-toolkit';
 import { hermesBearerKeyEnv } from '../domain/ai-toolkit-package';
+import { logseqServers } from '../domain/logseq-mcp';
 import { toolkitMissing, writeToolkitFile } from './ai-toolkit-files';
 
 export async function configureHermesToolkitCredential(plan: ToolkitPlan) {
@@ -12,9 +13,10 @@ export async function configureHermesToolkitCredential(plan: ToolkitPlan) {
         ? [[hermesBearerKeyEnv(name), binding.apiKey] as const]
         : [],
   );
-  if (!credentials.length) return;
   const assignments = new Map(credentials);
   const managed = new Set(assignments.keys());
+  for (const server of logseqServers)
+    managed.add(hermesBearerKeyEnv(server.name));
   if (plan.mcpBindings.obsidian || plan.mcpBindings['obsidian-remote']) {
     managed.add(hermesBearerKeyEnv('obsidian'));
     managed.add(hermesBearerKeyEnv('obsidian-remote'));

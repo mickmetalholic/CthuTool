@@ -1,0 +1,39 @@
+---
+name: logseq
+description: Search and maintain Logseq pages, blocks and journals in the Reading and Tech Learning graphs. Use for Logseq requests, reading notes, or technical study notes when the intended destination is Logseq.
+---
+
+# Logseq
+
+Choose the graph from the user's explicit choice, page reference, or task.
+
+| Connection | Scope |
+| --- | --- |
+| `logseq-reading` | Books, articles, highlights and reading notes |
+| `logseq-tech-learning` | Technical study notes, programming concepts, courses and labs |
+
+For a technical book or another ambiguous destination, confirm the graph before
+writing. Search both graphs only when requested and label each result with its
+graph. Never redirect a failed operation to the other graph. If the selected
+server is missing, explain which connection needs configuring in CHC and ask
+the user to reload the plugin after distribution.
+
+Local servers edit the machine's OneDrive Markdown files. Use literal search,
+filename titles and stored block IDs. Read the exact path with `read_note`,
+preview edits with its version, then use `dry_run: false` for authorized commits.
+After a conflict, read again and reconcile. Keep the deletion backup ID.
+A local save does not confirm cloud sync. Never switch to HTTPS on a local error.
+
+Inspect the selected server's available tools and input schemas first. Host
+prefixes can vary. Use its read-only search and page or block lookup capabilities
+to resolve the actual title and block UUID. Read the parent and relevant siblings
+before editing. Distinguish a missing page from an unavailable graph or incomplete
+search. Cite the graph, page title and block link or UUID when available.
+
+For writes, follow the user's requested scope. Check for an existing matching
+block, preserve nesting, properties and references, and prefer targeted changes.
+Confirm the exact targets before bulk changes, deletion or moving notes across
+graphs. After a change, read it back on the same connection. If a write times
+out, inspect that graph before retrying to avoid duplicates. Report the graph
+and verified changes. When a needed capability is absent, give a draft or
+describe the pending operation.

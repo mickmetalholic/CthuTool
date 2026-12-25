@@ -526,6 +526,69 @@ Redistributing a previous Toolkit release restores its package. When rolling
 back to an installer that predates Hermes hook registration, also remove the
 Toolkit hook entry in the Hermes profile.
 
+### Logseq MCP
+
+Run `chc logseq status` to see the effective paths for Reading and Tech Learning.
+Unset paths appear in gray in `chc config` and as placeholders in the editor.
+On Windows CHC checks the OneDriveConsumer
+and OneDrive environment variables and `~/OneDrive`. On macOS it checks
+`~/Library/CloudStorage/OneDrive-Personal` and `~/OneDrive`. Under those roots
+it looks for `应用/logseq/<graph>` or `Apps/logseq/<graph>`, where the graph is
+`reading` or `tech-learning`. Both `pages` and `journals` must be directories.
+An ambiguous match or an invalid explicit directory stops distribution.
+
+```powershell
+chc logseq status
+chc config set mcp.logseq.reading.localPath "$env:OneDrive\应用\logseq\reading"
+chc config set mcp.logseq.techLearning.localPath remote
+chc config unset mcp.logseq.techLearning.localPath
+```
+
+An absolute graph directory selects local Markdown. Use `remote` to force HTTPS.
+Reset restores the platform default. A missing default graph uses
+its remote endpoint if a credential is configured. Distribution packages one
+stdio server per local graph and pins the resolved directory. Redistribute on
+each computer after a route change and reload the client. A running local
+server never retries an operation over HTTPS. Keep generated packages private.
+
+For a standalone MCP client use `chc logseq mcp --graph reading` or
+`chc logseq mcp --graph tech-learning`. These commands and `logseq call`
+require a local graph. To call a local tool directly, pipe JSON on stdin.
+
+```shell
+echo '{"path":"pages/Example.md"}' | chc logseq call --graph reading --tool read_note
+```
+
+The local server reads UTF-8 Markdown up to 1 MiB, finds pages by filename
+and blocks by stored UUID, searches literal text, and supports journal appends.
+It does not run Plumber indexing or background jobs. Read before writing.
+Edits, deletes and restores default to preview and require the exact version
+and `dry_run: false` to commit. Backups live in `~/.cthutool/logseq-backups`.
+Use `read_note` on the missing path to get deletion IDs for `restore_note`.
+Local saves do not verify OneDrive sync. Avoid concurrent edits and keep
+the graphs available offline to avoid downloads during full-text search.
+
+For remote graphs, paste each token at its own masked prompt.
+
+```shell
+chc config list mcp.logseq
+chc config set mcp.logseq.reading.apiKey
+chc config set mcp.logseq.techLearning.apiKey
+chc doctor
+chc ai-toolkit distribute
+```
+
+For automation, use `--stdin` on the key command. CHC verifies MCP initialization
+and lists the available tools before saving each key in the system credential
+store. These checks do not invoke graph tools. To use a custom endpoint, set
+`mcp.logseq.reading.url` or `mcp.logseq.techLearning.url` before saving the
+key. Each key belongs to one graph and URL. To remove a graph completely,
+set its localPath to `remote`, unset the key for that URL and
+redistribute to remove that connection from managed installations.
+
+Local plugin configurations can contain bearer headers. Keep generated
+artifacts private. Hermes uses separate profile environment variables.
+
 ### Obsidian MCP
 
 To install the repository's Obsidian Enhancer plugin into a Vault:

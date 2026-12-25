@@ -11,6 +11,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { toolkitRecord } from '../domain/ai-toolkit';
 
 export function toolkitMissing(error: unknown) {
@@ -45,6 +46,25 @@ export function toolkitJson(value: unknown) {
   return `${JSON.stringify(value, null, 2)}\n`;
 }
 
+// Windows scanners can briefly hold a handle on a just-written plugin tree.
+async function renameToolkitDirectory(source: string, destination: string) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await rename(source, destination);
+      return;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (
+        process.platform !== 'win32' ||
+        attempt >= 5 ||
+        (code !== 'EPERM' && code !== 'EBUSY')
+      )
+        throw error;
+      await delay(20 * 2 ** attempt);
+    }
+  }
+}
+
 export async function replaceToolkitDirectory(
   target: string,
   populate: (directory: string) => Promise<unknown>,
@@ -59,16 +79,16 @@ export async function replaceToolkitDirectory(
     await mkdir(next);
     await populate(next);
     try {
-      await rename(target, previous);
+      await renameToolkitDirectory(target, previous);
       backedUp = true;
     } catch (error) {
       if (!toolkitMissing(error)) throw error;
     }
     try {
-      await rename(next, target);
+      await renameToolkitDirectory(next, target);
     } catch (error) {
       if (backedUp) {
-        await rename(previous, target);
+        await renameToolkitDirectory(previous, target);
         backedUp = false;
       }
       throw error;

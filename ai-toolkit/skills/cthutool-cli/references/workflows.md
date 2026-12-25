@@ -87,6 +87,17 @@ automation, call the direct subcommands.
 - A checkout must have its built runtime bundle. Switch away before removing
   an active worktree. Do not silently select a different source if it is missing.
 
+## Logseq MCP
+
+Use `chc logseq status` to check each local OneDrive graph before distribution.
+The `mcp.logseq.reading.localPath` and `mcp.logseq.techLearning.localPath`
+settings accept an absolute graph directory or `remote`. Reset shows the default OneDrive path in gray.
+A local connection needs no token. For a missing remote credential, have the user run `chc config set mcp.logseq.reading.apiKey`
+or `chc config set mcp.logseq.techLearning.apiKey` at a masked terminal prompt.
+Use `chc doctor` to verify authentication and tool discovery, then run
+`chc ai-toolkit distribute` to refresh the selected local plugins. Keep keys
+out of chat, command arguments and reports.
+
 ## Obsidian MCP
 
 The remote service defaults to `https://obsidian-mcp.shadowsnexus.com/mcp/`.

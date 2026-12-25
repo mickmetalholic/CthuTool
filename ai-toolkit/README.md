@@ -67,6 +67,17 @@ tool allowlist in the local stdio adapter, which uses the pinned
 Complete the browser sign-in and allow the loopback callback in the OAuth
 provider. No Anki API key is managed by CHC.
 
+Logseq selects a transport per graph on the five local targets, including
+Claude Work and Code. Run `chc logseq status` before distributing. A detected
+OneDrive graph or configured local directory uses a standalone stdio server
+with no bearer credential. HTTPS requires the corresponding graph's key.
+Redistribute after changing the selection. The shared `logseq` skill declares
+`whenAny: [logseq-reading, logseq-tech-learning]` in its distribution file.
+CHC includes it when at least one of those bindings is present. An unconfigured
+graph is omitted. ChatGPT Web receives neither the skill nor the connections.
+The skill routes requests by graph and keeps failed operations on their original
+graph. See the CLI README for setup and credential handling.
+
 Obsidian uses native Streamable HTTP MCP connections for the five local Toolkit
 targets, including Claude Work and Code. Configure at least one of local or
 remote MCP. For local access, enable **Local REST API with MCP** in the open

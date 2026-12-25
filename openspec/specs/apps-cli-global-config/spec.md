@@ -169,6 +169,21 @@ invoke the same setters. The older `chc config dotfiles bind` and
 - **THEN** CHC validates and persists the selected setting using its existing storage
 - **AND** a credential is accepted only through a masked prompt or standard input
 
+#### Scenario: Selecting a local Logseq graph
+
+- **WHEN** a user sets `mcp.logseq.reading.localPath` or `mcp.logseq.techLearning.localPath`
+- **THEN** CHC SHALL accept an absolute graph directory or `remote` independently of HTTPS settings
+- **AND** the default SHALL discover OneDrive on Windows and macOS, accepting either 应用 or Apps and rejecting ambiguous matches
+- **AND** unset paths SHALL show the platform-specific default in gray as an editor placeholder without persisting it
+- **AND** `chc logseq status` SHALL show the selected route for each graph without credentials
+
+#### Scenario: Saving a Logseq credential
+
+- **WHEN** a user sets `mcp.logseq.reading.apiKey` or `mcp.logseq.techLearning.apiKey`
+- **THEN** CHC SHALL verify authentication and tool discovery before replacing the stored credential
+- **AND** it SHALL scope credentials to the graph and effective HTTPS URL and expose only their status
+- **AND** unsetting a graph's URL SHALL restore its default endpoint
+
 #### Scenario: Configuring the Dotfiles binding
 
 - **WHEN** a user sets `dotfiles.source` or `dotfiles.host`

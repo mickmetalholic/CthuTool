@@ -39,6 +39,17 @@ Doctor SHALL reuse the configuration providers, source-aware update planning, Do
 - **AND** it distinguishes an OAuth challenge from a verified remote connection
 - **AND** it uses bounded connection requests and reports failures without exposing credentials
 
+#### Scenario: Checking Logseq graphs independently
+
+- **WHEN** a local graph is selected
+- **THEN** Doctor SHALL validate its directory even offline and skip its HTTPS probe
+
+#### Scenario: Checking remote Logseq authentication
+
+- **WHEN** Doctor runs online with a saved remote Logseq key
+- **THEN** it SHALL initialize that graph's MCP connection and report the discovered tool count without invoking a tool
+- **AND** it SHALL skip unconfigured graphs and offline probes without exposing credentials
+
 #### Scenario: Checking Toolkit installations
 
 - **WHEN** Doctor inspects the configured Toolkit release

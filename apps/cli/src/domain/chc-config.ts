@@ -2,6 +2,7 @@ import { homedir } from 'node:os';
 import { installedSource, readBinding } from '../infra/dotfiles/source';
 import { createDotfilesSystem } from '../infra/dotfiles/system';
 import { readCompletionProfile } from '../infra/shell-completion-profile';
+import { readBearerCredential } from './bearer-mcp.mjs';
 import {
   ankiLocalUrlKey,
   ankiUrlKey,
@@ -26,6 +27,12 @@ import {
 } from './cli-source-manager';
 import { notionTokenEnv } from './dotfiles/auth';
 import {
+  localSetting,
+  logseqLocation,
+  logseqServers,
+  logseqSettings,
+} from './logseq-mcp';
+import {
   obsidianLocalSettings,
   obsidianRemoteSettings,
   readObsidianCredential,
@@ -49,6 +56,7 @@ export function completionKeyForPlatform(
 }
 export const completionKeys = [completionKeyForPlatform()];
 
+const [reading, techLearning] = logseqServers;
 export const configHints = {
   [cliSourceKey]: `chc config set ${cliSourceKey} <selector>`,
   'completion.powershell': 'chc config set completion.powershell <true|false>',
@@ -58,6 +66,12 @@ export const configHints = {
   [notionTokenKey]: `Set ${notionTokenEnv} in your environment`,
   [ankiLocalUrlKey]: `chc config set ${ankiLocalUrlKey} <url>`,
   [ankiUrlKey]: ankiUrlSetup,
+  [reading.localKey]: `chc config set ${reading.localKey} <path|remote>`,
+  [reading.urlKey]: `chc config set ${reading.urlKey} <url>`,
+  [reading.apiKey]: `chc config set ${reading.apiKey}`,
+  [techLearning.localKey]: `chc config set ${techLearning.localKey} <path|remote>`,
+  [techLearning.urlKey]: `chc config set ${techLearning.urlKey} <url>`,
+  [techLearning.apiKey]: `chc config set ${techLearning.apiKey}`,
   [obsidianUrlKey]: `chc config set ${obsidianUrlKey} <url>`,
   [obsidianApiKey]: `chc config set ${obsidianApiKey}`,
   [obsidianRemoteUrlKey]: `chc config set ${obsidianRemoteUrlKey} <url>`,
@@ -72,6 +86,12 @@ export const settableConfigKeys = configKeys.filter(
   (key) => key !== notionTokenKey,
 );
 export const configLabels: Record<ConfigKey, string> = {
+  [reading.localKey]: `${reading.label} local graph`,
+  [reading.urlKey]: `${reading.label} MCP URL`,
+  [reading.apiKey]: `${reading.label} API key`,
+  [techLearning.localKey]: `${techLearning.label} local graph`,
+  [techLearning.urlKey]: `${techLearning.label} MCP URL`,
+  [techLearning.apiKey]: `${techLearning.label} API key`,
   [cliSourceKey]: 'CHC source',
   'completion.powershell': 'PowerShell completion',
   'completion.zsh': 'zsh completion',
@@ -242,6 +262,46 @@ export async function readChcConfig(
         };
       },
     },
+    ...logseqServers.map(
+      (server): Provider => ({
+        keys: [server.localKey],
+        async read() {
+          const location = chcConfigPath(home);
+          const path = localSetting(server, await readConfig(location));
+          return {
+            [server.localKey]: path
+              ? saved(path, location)
+              : {
+                  source: 'Default',
+                  value: (await logseqLocation(server, undefined, home))
+                    .setting,
+                },
+          };
+        },
+      }),
+    ),
+    ...logseqServers.map(
+      (server): Provider => ({
+        keys: [server.urlKey, server.apiKey],
+        async read() {
+          const location = chcConfigPath(home);
+          const settings = logseqSettings(server, await readConfig(location));
+          const credential = keys.includes(server.apiKey)
+            ? await readBearerCredential(home, settings, true)
+                .then((present) => saved(present ? 'Configured' : undefined))
+                .catch(() =>
+                  unavailable('Could not access the system credential store'),
+                )
+            : saved(undefined);
+          return {
+            [server.urlKey]: settings.configuredUrl
+              ? saved(settings.url, location)
+              : { source: 'Default', value: settings.url },
+            [server.apiKey]: credential,
+          };
+        },
+      }),
+    ),
     {
       keys: [obsidianRemoteUrlKey, obsidianRemoteApiKey],
       async read() {

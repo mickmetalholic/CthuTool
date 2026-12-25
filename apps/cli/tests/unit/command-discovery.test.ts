@@ -67,6 +67,7 @@ describe('command discovery registry', () => {
     expect(bareHelpNames).toEqual([
       'ai-toolkit',
       'dotfiles',
+      'logseq',
       'obsidian',
       'scripts',
     ]);

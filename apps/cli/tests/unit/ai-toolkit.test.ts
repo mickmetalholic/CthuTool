@@ -46,8 +46,10 @@ import {
 import {
   chcConfigPath,
   updateAnkiUrl,
+  updateLogseqPath,
   updateObsidianRemoteUrl,
 } from '../../src/domain/chc-config-store';
+import { logseqServers } from '../../src/domain/logseq-mcp';
 import {
   configureHermesToolkitCredential,
   configureHermesToolkitMcp,
@@ -81,7 +83,7 @@ const planToolkitTarget: typeof planTarget = (
   paths,
   readKey = async (_home, settings) =>
     'remote' in settings ? undefined : fixtureObsidianKey,
-) => planTarget(release, target, paths, readKey);
+) => planTarget(release, target, paths, readKey, async () => undefined);
 
 let home: string;
 let paths: ToolkitPaths;
@@ -132,6 +134,7 @@ async function fixtureSource() {
     'cthutool-cli',
     'english-story-retelling',
     'nas-library',
+    'logseq',
     'notion',
     'notion-manage',
     'notion-review-notes',
@@ -141,6 +144,8 @@ async function fixtureSource() {
     await rm(join(fixture, 'skills', name), { recursive: true });
   await rm(join(fixture, 'mcp/notion-review'), { recursive: true });
   await rm(join(fixture, 'mcp/anki-local'), { recursive: true });
+  await rm(join(fixture, 'mcp/logseq-reading'), { recursive: true });
+  await rm(join(fixture, 'mcp/logseq-tech-learning'), { recursive: true });
   await rm(join(fixture, 'mcp/obsidian'), { recursive: true });
   await rm(join(fixture, 'mcp/obsidian-remote'), { recursive: true });
   const ankiDistribution = join(fixture, 'skills/anki/distribution.yaml');
@@ -212,6 +217,239 @@ describe('Cthu AI Toolkit', () => {
           );
       }
     }
+  });
+
+  test('Logseq MCP profiles distribute independently with their shared skill and isolated credentials', async () => {
+    const release = await readToolkitRelease(source);
+    const reading = 'logseq-reading';
+    const tech = 'logseq-tech-learning';
+    const keys = new Map([
+      [reading, 'fixture-reading-token'],
+      [tech, 'fixture-tech-token'],
+    ]);
+    const planFor = (target: TargetName, configured: string[]) =>
+      planTarget(
+        release,
+        target,
+        paths,
+        async (_home, settings) =>
+          'remote' in settings ? undefined : fixtureObsidianKey,
+        async (_home, settings) =>
+          configured.includes(settings.service)
+            ? keys.get(settings.service)
+            : undefined,
+      );
+    for (const selected of [[], [reading], [tech], [reading, tech]]) {
+      const plan = await planFor('chatgpt-desktop', selected);
+      expect(
+        plan.bindings.filter((name) => name.startsWith('logseq-')).sort(),
+      ).toEqual(selected);
+      expect(plan.skills.some((skill) => skill.name === 'logseq')).toBe(
+        selected.length > 0,
+      );
+      expect(Boolean(plan.files['skills/logseq/agents/openai.yaml'])).toBe(
+        selected.length > 0,
+      );
+    }
+    const web = await planFor('chatgpt-web', [reading, tech]);
+    expect(web.bindings.some((name) => name.startsWith('logseq-'))).toBe(false);
+    expect(web.skills.some((skill) => skill.name === 'logseq')).toBe(false);
+    for (const target of toolkitTargets.filter(
+      (target) => target !== 'chatgpt-web',
+    )) {
+      const plan = await planFor(target, [reading, tech]);
+      await buildToolkitPackage(plan, source);
+      const file =
+        target === 'deepseek-harness'
+          ? 'cordis.patch.yml'
+          : target === 'hermes'
+            ? 'mcp.json'
+            : target === 'antigravity'
+              ? 'mcp_config.json'
+              : '.mcp.json';
+      const raw = await readFile(join(plan.directory, file), 'utf8');
+      const native =
+        target === 'deepseek-harness'
+          ? Object.fromEntries(
+              parseYaml(raw)[0].insert.map(
+                (item: { config: { serverName?: string } }) => [
+                  item.config?.serverName,
+                  item.config,
+                ],
+              ),
+            )
+          : JSON.parse(raw).mcpServers;
+      for (const [name, token] of keys) {
+        const url = `https://${name}-mcp.shadowsnexus.com/mcp`;
+        expect(plan.mcpBindings[name]).toMatchObject({
+          url,
+          apiKey: token,
+          auth: 'bearer',
+        });
+        const binding = native[name];
+        expect(binding.url ?? binding.serverUrl).toBe(url);
+        const expected =
+          target === 'hermes'
+            ? '$' +
+              '{CTHU_TOOLKIT_' +
+              name.toUpperCase().replaceAll('-', '_') +
+              '_API_KEY}'
+            : token;
+        expect((binding.headers ?? binding.http_headers).Authorization).toBe(
+          `Bearer ${expected}`,
+        );
+        if (target === 'claude-3p') {
+          const code = JSON.parse(
+            await readFile(
+              join(claudeCodePluginDirectory(plan), '.mcp.json'),
+              'utf8',
+            ),
+          );
+          expect(code.mcpServers[name]).toEqual(binding);
+        }
+        if (target === 'hermes') expect(raw).not.toContain(token);
+      }
+      if (target === 'hermes') {
+        await configureHermesToolkitCredential(plan);
+        const envPath = join(home, '.hermes', '.env');
+        expect(await readFile(envPath, 'utf8')).toContain(
+          'CTHU_TOOLKIT_LOGSEQ_READING_API_KEY=fixture-reading-token',
+        );
+        await configureHermesToolkitCredential(await planFor(target, [tech]));
+        const env = await readFile(envPath, 'utf8');
+        expect(env).not.toContain('fixture-reading-token');
+        expect(env).toContain(
+          'CTHU_TOOLKIT_LOGSEQ_TECH_LEARNING_API_KEY=fixture-tech-token',
+        );
+      }
+    }
+  });
+
+  test('Local Logseq stdio runs without the graph credential alongside the other remote graph', async () => {
+    const release = await readToolkitRelease(source);
+    const root = join(home, 'My OneDrive', '应用', 'logseq', 'reading');
+    for (const sub of ['pages', 'journals'])
+      await mkdir(join(root, sub), { recursive: true });
+    await writeFile(join(root, 'pages', 'Book.md'), '- Local');
+    await updateLogseqPath(home, logseqServers[0], root);
+    const requests: string[] = [];
+    for (const target of toolkitTargets.filter((t) => t !== 'chatgpt-web')) {
+      const plan = await planTarget(
+        release,
+        target,
+        paths,
+        async () => fixtureObsidianKey,
+        async (_, settings) => {
+          requests.push(settings.service);
+          return 'fixture-tech-key';
+        },
+      );
+      const entry = plan.stdioBindings['logseq-reading'].entry;
+      expect(plan.mcpBindings['logseq-reading']).toBeUndefined();
+      expect(plan.mcpBindings['logseq-tech-learning'].apiKey).toBe(
+        'fixture-tech-key',
+      );
+      expect(plan.skills.some((s) => s.name === 'logseq')).toBe(true);
+      await buildToolkitPackage(plan, source);
+      const file =
+        target === 'deepseek-harness'
+          ? 'cordis.patch.yml'
+          : target === 'hermes'
+            ? 'mcp.json'
+            : target === 'antigravity'
+              ? 'mcp_config.json'
+              : '.mcp.json';
+      const raw = await readFile(join(plan.directory, file), 'utf8');
+      const local =
+        target === 'deepseek-harness'
+          ? parseYaml(raw)[0].insert.find(
+              (item: { config: { serverName?: string } }) =>
+                item.config?.serverName === 'logseq-reading',
+            ).config
+          : JSON.parse(raw).mcpServers['logseq-reading'];
+      expect(local.command).toBe('node');
+      expect(local.url).toBeUndefined();
+      expect(JSON.stringify(local)).not.toContain('fixture-tech-key');
+      if (target === 'chatgpt-desktop' || target === 'deepseek-harness') {
+        const input = `${[
+          {
+            id: 1,
+            method: 'initialize',
+            params: { protocolVersion: '2025-06-18' },
+          },
+          { method: 'notifications/initialized' },
+          { id: 2, method: 'tools/list' },
+          {
+            id: 3,
+            method: 'tools/call',
+            params: {
+              name: 'read_note',
+              arguments: { path: 'pages/Book.md' },
+            },
+          },
+        ]
+          .map((row) => JSON.stringify({ jsonrpc: '2.0', ...row }))
+          .join('\n')}\n`;
+        const child = spawnSync(
+          'node',
+          target === 'deepseek-harness'
+            ? local.args
+            : [join(plan.directory, entry)],
+          { input, encoding: 'utf8', cwd: home, windowsHide: true },
+        );
+        expect(child.stderr).toBe('');
+        expect(child.status).toBe(0);
+        const reply = child.stdout
+          .trim()
+          .split(/\r?\n/)
+          .map((line) => JSON.parse(line));
+        expect(reply.length).toBe(3);
+        expect(reply[0].result.serverInfo.name).toBe('logseq-reading');
+        expect(reply[1].result.tools.length).toBe(8);
+        expect(JSON.parse(reply[2].result.content[0].text).markdown).toBe(
+          '- Local',
+        );
+      }
+    }
+    expect([...new Set(requests)]).toEqual(['logseq-tech-learning']);
+    await rm(root, { recursive: true });
+    await expect(
+      planTarget(
+        release,
+        'chatgpt-desktop',
+        paths,
+        async () => fixtureObsidianKey,
+        async () => 'do-not-fallback',
+      ),
+    ).rejects.toThrow();
+  });
+
+  test('Logseq never borrows credentials from Obsidian or the other graph', async () => {
+    const release = await readToolkitRelease(source);
+    const plan = await planTarget(
+      release,
+      'chatgpt-desktop',
+      paths,
+      async (_home, settings) =>
+        'remote' in settings ? 'remote-only' : undefined,
+      async (_home, settings) => {
+        if (settings.service === 'logseq-reading')
+          throw new Error('Keychain unavailable');
+        return 'tech-only';
+      },
+    );
+    expect(plan.mcpBindings['logseq-reading']).toBeUndefined();
+    expect(plan.mcpBindings['logseq-tech-learning'].apiKey).toBe('tech-only');
+    expect(plan.mcpBindings['obsidian-remote'].apiKey).toBe('remote-only');
+    await expect(
+      planTarget(
+        release,
+        'chatgpt-desktop',
+        paths,
+        async () => undefined,
+        async () => 'other-key',
+      ),
+    ).rejects.toThrow('at least one configured Obsidian MCP');
   });
 
   test('the default remote Obsidian connection is optional until its key is configured', async () => {
@@ -688,9 +926,23 @@ describe('Cthu AI Toolkit', () => {
     expect(status).toContain('anki-create-japanese-card');
     expect(status).toContain('language-coach');
     expect(status).toMatch(
-      /MCP \(Work\)\s+anki · anki-local · notion · notion-review · obsidian/,
+      /MCP \(Work\)\s+anki \u00b7 anki-local \u00b7 logseq-reading/,
     );
-    expect(status).toMatch(/MCP \(Code\)\s+anki · anki-local · obsidian/);
+    expect(status).toMatch(
+      /MCP \(Code\)\s+anki \u00b7 anki-local \u00b7 logseq-reading/,
+    );
+    const claude = toolkitStatusView(rows, { release }).agents[1];
+    expect(claude.mcp).toContain('notion-review');
+    expect(claude.codeMcp).not.toContain('notion-review');
+    for (const name of [
+      'logseq-reading',
+      'logseq-tech-learning',
+      'obsidian',
+      'obsidian-remote',
+    ]) {
+      expect(claude.mcp).toContain(name);
+      expect(claude.codeMcp).toContain(name);
+    }
     for (const columns of [16, 30, 60, 104, 120, 144]) {
       for (const color of [false, true]) {
         const rendered = stripVTControlCharacters(
@@ -799,7 +1051,7 @@ describe('Cthu AI Toolkit', () => {
           await click('MCP 0');
           assert.ok(frame().includes('No items'));
           await click('Claude Desktop');
-          await click('MCP 6');
+          await click('MCP ' + view.agents.find((agent) => agent.target === 'claude-3p').mcp.length);
           assert.ok(frame().includes('Work'));
           assert.ok(frame().includes('Code'));
           assert.ok(frame().includes('notion-review'));

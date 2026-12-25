@@ -10,6 +10,12 @@ import {
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import {
+  type LogseqServer,
+  localGraph,
+  localSetting,
+  normalizeLogseqUrl,
+} from './logseq-mcp';
+import {
   normalizeObsidianRemoteUrl,
   normalizeObsidianUrl,
 } from './obsidian-mcp.mjs';
@@ -243,6 +249,55 @@ export async function updateObsidianRemoteUrl(home: string, value?: string) {
     const nextMcp = { ...mcp };
     if (Object.keys(next).length) nextMcp.obsidian = next;
     else delete nextMcp.obsidian;
+    const result = { ...current };
+    if (Object.keys(nextMcp).length) result.mcp = nextMcp;
+    else delete result.mcp;
+    return result;
+  });
+}
+
+export async function updateLogseqUrl(
+  home: string,
+  server: LogseqServer,
+  value?: string,
+) {
+  const url = value === undefined ? undefined : normalizeLogseqUrl(value);
+  return updateLogseqField(home, server, 'url', url);
+}
+
+export async function updateLogseqPath(
+  home: string,
+  server: LogseqServer,
+  value?: string,
+) {
+  const config = {
+    mcp: { logseq: { [server.profile]: { localPath: value } } },
+  };
+  const path = localSetting(server, config);
+  if (value !== undefined && path === undefined)
+    throw new Error(
+      `Use chc config unset ${server.localKey} to restore the default OneDrive path.`,
+    );
+  if (path) await localGraph(server, config, home);
+  return updateLogseqField(home, server, 'localPath', path);
+}
+
+function updateLogseqField(
+  home: string,
+  server: LogseqServer,
+  field: 'url' | 'localPath',
+  value?: string,
+) {
+  return updateConfig(home, (current) => {
+    const mcp = mcpEntries(current);
+    const logseq = subsection(mcp, 'logseq');
+    const profile = updated(subsection(logseq, server.profile), field, value);
+    const next = { ...logseq };
+    if (Object.keys(profile).length) next[server.profile] = profile;
+    else delete next[server.profile];
+    const nextMcp = { ...mcp };
+    if (Object.keys(next).length) nextMcp.logseq = next;
+    else delete nextMcp.logseq;
     const result = { ...current };
     if (Object.keys(nextMcp).length) result.mcp = nextMcp;
     else delete result.mcp;

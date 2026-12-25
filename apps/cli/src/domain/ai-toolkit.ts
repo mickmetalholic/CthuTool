@@ -1,6 +1,7 @@
 import { lstat, readdir, readFile, realpath, stat } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { parse } from 'yaml';
+import { readBearerCredential } from './bearer-mcp.mjs';
 import {
   ankiUrlKey,
   ankiUrlSetup,
@@ -15,6 +16,12 @@ import {
   readAnkiUrl,
   readConfig,
 } from './chc-config-store';
+import {
+  type LogseqServer,
+  localGraph,
+  logseqServers,
+  logseqSettings,
+} from './logseq-mcp';
 import {
   type ObsidianLocalSettings,
   type ObsidianRemoteSettings,
@@ -66,6 +73,7 @@ type ToolkitSkill = {
   resources: string[];
   requires: string[];
   requiresAny: string[];
+  whenAny: string[];
 };
 
 type ToolkitMcp = {
@@ -81,7 +89,8 @@ type ToolkitMcp = {
   urlConfigKey?:
     | typeof ankiUrlKey
     | typeof obsidianUrlKey
-    | typeof obsidianRemoteUrlKey;
+    | typeof obsidianRemoteUrlKey
+    | LogseqServer['urlKey'];
   url?: string;
   auth?: 'oauth' | 'bearer';
   enabledTools: string[];
@@ -282,6 +291,7 @@ export async function readToolkitRelease(
           'resources',
           'requires',
           'requiresAny',
+          'whenAny',
         ]);
         const description = await readComponentFile(directory, 'SKILL.md')
           .then((skill) => skillDescription(skill, name))
@@ -294,6 +304,7 @@ export async function readToolkitRelease(
           resources: strings(definition.resources ?? [], 'resources'),
           requires: strings(definition.requires ?? [], 'requires'),
           requiresAny: strings(definition.requiresAny ?? [], 'requiresAny'),
+          whenAny: strings(definition.whenAny ?? [], 'whenAny'),
         };
       },
     ),
@@ -381,7 +392,11 @@ export async function readToolkitRelease(
             mcp.urlConfigKey === obsidianRemoteUrlKey
               ? obsidianRemoteApiKey
               : obsidianApiKey;
-          const configured = anki || obsidian;
+          const logseq = logseqServers.find(
+            (server) =>
+              server.name === name || server.urlKey === mcp.urlConfigKey,
+          );
+          const configured = anki || obsidian || Boolean(logseq);
           const hosted =
             typeof mcp.url === 'string' &&
             /^https:\/\/[^\s/]+(?:\/[^\s]*)?$/.test(mcp.url);
@@ -401,7 +416,19 @@ export async function readToolkitRelease(
             throw new Error(
               'Obsidian MCP requires bearer authentication using its API key',
             );
-          if (!obsidian && mcp.apiKeyConfigKey !== undefined)
+          if (
+            logseq &&
+            (name !== logseq.name ||
+              mcp.urlConfigKey !== logseq.urlKey ||
+              mcp.auth !== 'bearer' ||
+              mcp.apiKeyConfigKey !== logseq.apiKey)
+          )
+            throw new Error(
+              'Logseq MCP requires matching server, URL, and bearer credential keys',
+            );
+          if (logseq && targets.includes('chatgpt-web'))
+            throw new Error('Logseq MCP is unavailable on ChatGPT Web');
+          if (!obsidian && !logseq && mcp.apiKeyConfigKey !== undefined)
             throw new Error('Unsupported MCP API key source');
           if (obsidian && targets.includes('chatgpt-web'))
             throw new Error('Obsidian MCP is unavailable on ChatGPT Web');
@@ -417,23 +444,25 @@ export async function readToolkitRelease(
           const enabledTools = strings(mcp.enabledTools ?? [], 'enabledTools');
           if (
             (anki && !enabledTools.length) ||
-            ((hosted || obsidian) && enabledTools.length) ||
+            ((hosted || obsidian || logseq) && enabledTools.length) ||
             enabledTools.some((tool) => !/^[a-zA-Z0-9_-]+$/.test(tool))
           )
             throw new Error('enabledTools must match the MCP URL source');
           return {
             name,
             targets,
-            ...(obsidian
-              ? {
-                  urlConfigKey: mcp.urlConfigKey as
-                    | typeof obsidianUrlKey
-                    | typeof obsidianRemoteUrlKey,
-                  auth: 'bearer' as const,
-                }
-              : anki
-                ? { urlConfigKey: ankiUrlKey }
-                : { url: mcp.url as string, auth: 'oauth' as const }),
+            ...(logseq
+              ? { urlConfigKey: logseq.urlKey, auth: 'bearer' as const }
+              : obsidian
+                ? {
+                    urlConfigKey: mcp.urlConfigKey as
+                      | typeof obsidianUrlKey
+                      | typeof obsidianRemoteUrlKey,
+                    auth: 'bearer' as const,
+                  }
+                : anki
+                  ? { urlConfigKey: ankiUrlKey }
+                  : { url: mcp.url as string, auth: 'oauth' as const }),
             enabledTools,
           };
         } catch (error) {
@@ -706,6 +735,10 @@ export async function planToolkitTarget(
     home: string,
     settings: ObsidianLocalSettings | ObsidianRemoteSettings,
   ) => Promise<string | undefined> = readObsidianCredential,
+  readLogseqKey: (
+    home: string,
+    settings: ReturnType<typeof logseqSettings>,
+  ) => Promise<string | undefined> = readBearerCredential,
 ): Promise<ToolkitPlan> {
   const selections = release.skills.filter((skill) =>
     skill.targets.includes(target),
@@ -718,9 +751,14 @@ export async function planToolkitTarget(
       server.urlConfigKey === obsidianUrlKey ||
       server.urlConfigKey === obsidianRemoteUrlKey,
   );
-  const obsidianBindings: Record<string, ToolkitMcpBinding> = {};
+  const bearerBindings: Record<string, ToolkitMcpBinding> = {};
+  const bearerServers = selectedMcp.filter(
+    (server) => server.auth === 'bearer',
+  );
+  const config = bearerServers.length
+    ? await readConfig(chcConfigPath(paths.home))
+    : undefined;
   if (obsidianServers.length) {
-    const config = await readConfig(chcConfigPath(paths.home));
     for (const server of obsidianServers) {
       try {
         const settings =
@@ -729,7 +767,7 @@ export async function planToolkitTarget(
             : obsidianLocalSettings(config);
         const apiKey = await readObsidianKey(paths.home, settings);
         if (apiKey)
-          obsidianBindings[server.name] = {
+          bearerBindings[server.name] = {
             url: settings.url,
             enabledTools: server.enabledTools,
             auth: 'bearer',
@@ -739,7 +777,11 @@ export async function planToolkitTarget(
         // The other endpoint may still be configured and usable.
       }
     }
-    if (!Object.keys(obsidianBindings).length) {
+    if (
+      !obsidianServers.some((server) =>
+        Object.hasOwn(bearerBindings, server.name),
+      )
+    ) {
       const commands = obsidianServers.map(
         (server) =>
           `chc config set ${server.urlConfigKey === obsidianRemoteUrlKey ? obsidianRemoteApiKey : obsidianApiKey}`,
@@ -749,10 +791,38 @@ export async function planToolkitTarget(
       );
     }
   }
+  const localBindings = new Map<string, { root: string; graph: string }>();
+  for (const server of bearerServers) {
+    const logseq = logseqServers.find(
+      (item) => item.urlKey === server.urlConfigKey,
+    );
+    if (!logseq) continue;
+    const root = await localGraph(logseq, config, paths.home);
+    if (root) {
+      if ([...localBindings.values()].some((binding) => binding.root === root))
+        throw new Error('Logseq graphs must use different local directories.');
+      localBindings.set(server.name, { root, graph: logseq.graph });
+      continue;
+    }
+    try {
+      const settings = logseqSettings(logseq, config);
+      const apiKey = await readLogseqKey(paths.home, settings);
+      if (apiKey)
+        bearerBindings[server.name] = {
+          url: settings.url,
+          auth: 'bearer',
+          apiKey,
+          enabledTools: server.enabledTools,
+        };
+    } catch {
+      // A locked credential store or invalid optional endpoint is reported by chc doctor.
+    }
+  }
   const mcp = selectedMcp.filter(
     (server) =>
-      !obsidianServers.includes(server) ||
-      Object.hasOwn(obsidianBindings, server.name),
+      server.auth !== 'bearer' ||
+      localBindings.has(server.name) ||
+      Object.hasOwn(bearerBindings, server.name),
   );
   if (target === 'chatgpt-web' && mcp.length)
     throw new Error(
@@ -771,6 +841,15 @@ export async function planToolkitTarget(
   const skills: ToolkitPlan['skills'] = [];
   const hooks: ToolkitPlan['hooks'] = [];
   const stdioBindings: ToolkitPlan['stdioBindings'] = {};
+  for (const [name, options] of localBindings) {
+    const entry = `mcp/${name}/local.mjs`;
+    const source = await readComponentFile(release.root, 'logseq/local.mjs');
+    files[entry] = Buffer.concat([
+      source,
+      Buffer.from(`\nawait serveLogseq(${JSON.stringify(options)});\n`),
+    ]);
+    stdioBindings[name] = { entry, serverName: name };
+  }
 
   for (const {
     name,
@@ -875,8 +954,17 @@ export async function planToolkitTarget(
     name,
     requires,
     requiresAny,
+    whenAny,
     resources,
   } of selections) {
+    for (const binding of whenAny) {
+      if (!selectedMcp.some((server) => server.name === binding))
+        throw new Error(
+          `${target} has no declared ${binding} conditional MCP for ${name}`,
+        );
+    }
+    if (whenAny.length && !whenAny.some((binding) => bindingNames.has(binding)))
+      continue;
     for (const binding of requires) {
       if (!bindingNames.has(binding))
         throw new Error(`${target} has no ${binding} binding for ${name}`);
@@ -914,24 +1002,14 @@ export async function planToolkitTarget(
     }
   }
   const mcpBindings: Record<string, ToolkitMcpBinding> = {};
-  for (const {
-    name,
-    entry,
-    urlConfigKey,
-    url: hostedUrl,
-    auth,
-    enabledTools,
-  } of mcp) {
-    if (entry) continue;
+  for (const { name, entry, url: hostedUrl, auth, enabledTools } of mcp) {
+    if (entry || localBindings.has(name)) continue;
     if (hostedUrl) {
       mcpBindings[name] = { url: hostedUrl, enabledTools, auth };
       continue;
     }
-    if (
-      urlConfigKey === obsidianUrlKey ||
-      urlConfigKey === obsidianRemoteUrlKey
-    ) {
-      mcpBindings[name] = obsidianBindings[name];
+    if (auth === 'bearer') {
+      mcpBindings[name] = bearerBindings[name];
       continue;
     }
     if (!remoteAnkiUrl) throw new Error(`Run ${ankiUrlSetup}.`);

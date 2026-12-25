@@ -27,6 +27,7 @@ import {
   obsidianUrlKey,
   obsidianVaultKey,
 } from '../domain/chc-config-store';
+import { logseqServers } from '../domain/logseq-mcp';
 import {
   displayWidth,
   terminalText,
@@ -53,6 +54,14 @@ const categories: { label: string; keys: readonly ConfigKey[] }[] = [
   { label: 'Notion', keys: [notionTokenKey] },
   { label: 'Anki', keys: [ankiLocalUrlKey, ankiUrlKey] },
   {
+    label: 'Logseq',
+    keys: logseqServers.flatMap((server) => [
+      server.localKey,
+      server.urlKey,
+      server.apiKey,
+    ]),
+  },
+  {
     label: 'Obsidian',
     keys: [
       obsidianVaultKey,
@@ -65,6 +74,11 @@ const categories: { label: string; keys: readonly ConfigKey[] }[] = [
 ];
 const required = new Set<ConfigKey>(['dotfiles.host', notionTokenKey]);
 const resettable = new Set<ConfigKey>([
+  ...logseqServers.flatMap((server) => [
+    server.localKey,
+    server.urlKey,
+    server.apiKey,
+  ]),
   ankiLocalUrlKey,
   ankiUrlKey,
   obsidianUrlKey,
@@ -84,6 +98,7 @@ export type ConfigEditor = {
   title: string;
   description?: string;
   secret?: boolean;
+  secretLimit?: number;
   current?: string;
   usePlaceholder?: boolean;
   choices?: { value: string; label: string }[];
@@ -354,7 +369,8 @@ export function promptConfigValue(
     const insertSecret = (value: string) => {
       // Keep an overlong input invalid instead of silently truncating a key
       // into a different, potentially valid credential.
-      const inserted = value.slice(0, Math.max(0, 1025 - secret.length));
+      const limit = editor.secretLimit ?? 1024;
+      const inserted = value.slice(0, Math.max(0, limit + 1 - secret.length));
       secret = secret.slice(0, caret) + inserted + secret.slice(caret);
       caret += inserted.length;
       updateMask();

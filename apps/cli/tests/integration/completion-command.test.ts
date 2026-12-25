@@ -149,6 +149,7 @@ describe('shell completion command', () => {
       'config',
       'doctor',
       'dotfiles',
+      'logseq',
       'obsidian',
       'scripts',
       'update',
