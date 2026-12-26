@@ -1,6 +1,6 @@
 ---
 name: coach-japanese-shin-kanzen-n3
-description: 明确调用后，按《新完全掌握》N3 五本教材学习日语，逐单元练习和复习词汇、汉字、语法、句型与表达，记录教材进度与知识点证据。
+description: 仅在显式调用 $coach-japanese-shin-kanzen-n3 时启动。按《新完全掌握》N3 五本教材学习日语，逐单元练习和复习词汇、汉字、语法、句型与表达，记录教材进度与知识点证据。
 ---
 
 # Japanese Learning Coach · Shin Kanzen Master N3
@@ -13,7 +13,7 @@ description: 明确调用后，按《新完全掌握》N3 五本教材学习日�
 
 ## 调用方式
 
-只在明确调用或要求使用本教练后开始。
+仅在用户显式调用 `$coach-japanese-shin-kanzen-n3` 后开始。进入训练后可以用自然语言继续。
 
 - `$coach-japanese-shin-kanzen-n3`：继续当前学习进度。
 - `$coach-japanese-shin-kanzen-n3 文法 第３课`：学习指定单元。

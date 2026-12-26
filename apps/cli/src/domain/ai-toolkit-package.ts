@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { strToU8, unzipSync, type Zippable, zipSync } from 'fflate';
-import { stringify as yaml } from 'yaml';
+import { parse, stringify as yaml } from 'yaml';
 import {
   replaceToolkitDirectory,
   toolkitDirectoryMatches,
@@ -68,6 +68,19 @@ export function removedChatgptSkillPaths(
     },
   });
   return [...removed].sort();
+}
+
+function skillCatalog(plan: ToolkitPlan) {
+  return plan.skills.map(({ name, description }) => {
+    const metadata = plan.files[`skills/${name}/agents/openai.yaml`];
+    const policy = metadata
+      ? parse(new TextDecoder().decode(metadata))?.policy
+      : undefined;
+    const { allow_implicit_invocation: modelInvocable = true } = policy ?? {};
+    if (typeof modelInvocable !== 'boolean')
+      throw new Error(`Invalid allow_implicit_invocation for ${name}`);
+    return { name, description, modelInvocable };
+  });
 }
 
 export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
@@ -371,10 +384,7 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
         ],
         dsh: { bundle: { patch: './cordis.patch.yml' } },
       });
-      add(
-        'catalog.json',
-        plan.skills.map(({ name, description }) => ({ name, description })),
-      );
+      add('catalog.json', skillCatalog(plan));
       const bridge = localMcp.length
         ? (await readBridge()).toString('utf8')
         : '';

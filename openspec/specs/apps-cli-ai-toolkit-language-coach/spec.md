@@ -6,26 +6,26 @@ Help users improve their written English during normal conversations and preserv
 
 ## Requirements
 
-### Requirement: Toolkit routes coaching once per English user turn
+### Requirement: Toolkit routes feedback once per explicit request
 
-The Toolkit SHALL apply the same local detection and correction rules on its coaching targets. It SHALL examine the latest user-authored prompt, keep the original task intact, and request coaching at most once for the turn.
+The Toolkit SHALL request English feedback only on a direct correction request in the current user turn. It SHALL preserve the main task, keep language training separately opt-in, and present feedback at most once for that turn.
 
-#### Scenario: English prose and English-dominant mixed prose qualify
+#### Scenario: Explicit English feedback
 
-- **WHEN** the user submits English prose or English prose with a few non-English placeholder words
-- **THEN** the host receives coaching instructions before processing the requested task
-- **AND** feedback preserves the intended meaning, covers meaningful grammar, idiom, or style improvements, and leaves already natural wording unchanged
-- **AND** the host continues to answer the original request
+- **WHEN** the user asks to correct their English or check their English grammar in English or Chinese
+- **THEN** coaching covers the requested wording and preserves intent
+- **AND** the host continues answering the original request
 
-#### Scenario: Non-prose and non-English prompts stay silent
+#### Scenario: Ordinary conversation
 
-- **WHEN** the prompt is empty, malformed, Chinese-dominant, or consists only of commands, code, or code-like identifiers
-- **THEN** the coach gives no feedback and the host continues processing the prompt normally
+- **WHEN** the user requests a code review, translation, explanation or other task without asking for English correction
+- **THEN** the hook stays silent regardless of the language or length of the prompt
 
-#### Scenario: A short trailing request follows pasted content
+#### Scenario: Quoted requests and pasted material
 
-- **WHEN** a long pasted body is followed by a much shorter user-authored request
-- **THEN** the coach evaluates the trailing request for English prose and ignores a trivial acknowledgement
+- **WHEN** only a quoted example, command or code block requests a correction
+- **THEN** the hook stays silent
+- **AND** a separate direct request after pasted text qualifies
 
 #### Scenario: A turn involves multiple model invocations
 

@@ -1,13 +1,17 @@
 import { stripVTControlCharacters } from 'node:util';
 import pc from 'picocolors';
 import {
-  selectedToolkitHooks,
+  planToolkitTarget,
+  type ToolkitPaths,
   type ToolkitRelease,
   type ToolkitTarget,
   toolkitName,
   toolkitRecord,
   toolkitTargetLabels,
+  toolkitTargets,
 } from '../domain/ai-toolkit';
+import { readBearerCredential } from '../domain/bearer-mcp.mjs';
+import { readObsidianCredential } from '../domain/obsidian-mcp.mjs';
 import { processOutput } from '../runtime/output';
 import {
   displayWidth,
@@ -57,7 +61,72 @@ export type StatusRow = {
   target: ToolkitTarget;
   result: Record<string, unknown>;
 };
-export type StatusSource = { release: ToolkitRelease } | { error: string };
+type Contents = {
+  skills: { name: string; description?: string }[];
+  mcp: string[];
+  hooks: string[];
+  codeMcp?: string[];
+};
+type StatusSource =
+  | { version: string; plans: Map<ToolkitTarget, Contents | { error: string }> }
+  | { error: string };
+
+// Only check credential presence. Reuse each lookup across targets and discard
+// private bindings, paths and generated files before constructing the view.
+export async function toolkitStatusSource(
+  release: ToolkitRelease,
+  paths: ToolkitPaths,
+  planner: typeof planToolkitTarget = planToolkitTarget,
+): Promise<StatusSource> {
+  const plans = new Map<ToolkitTarget, Contents | { error: string }>();
+  const checked = new Map<string, Promise<string | undefined>>();
+  function configured(id: string, check: () => Promise<true | undefined>) {
+    let pending = checked.get(id);
+    if (!pending) {
+      pending = check().then((present) => (present ? 'configured' : undefined));
+      checked.set(id, pending);
+    }
+    return pending;
+  }
+  for (const target of toolkitTargets) {
+    try {
+      const plan = await planner(
+        release,
+        target,
+        paths,
+        (home, settings) =>
+          configured(`obsidian:${settings.url}`, () =>
+            readObsidianCredential(home, settings, true),
+          ),
+        (home, settings) =>
+          configured(`${settings.service}:${settings.url}`, () =>
+            readBearerCredential(home, settings, true),
+          ),
+      );
+      const codeMcp =
+        target === 'claude-3p'
+          ? plan.bindings.filter((name) => {
+              const server = release.mcp.find((entry) => entry.name === name);
+              return server?.auth !== 'oauth' && server?.claudeCode !== false;
+            })
+          : undefined;
+      plans.set(target, {
+        codeMcp: codeMcp?.length !== plan.bindings.length ? codeMcp : undefined,
+        skills: plan.skills.map(({ name, description }) => ({
+          name,
+          description,
+        })),
+        mcp: plan.bindings,
+        hooks: plan.hooks.map(({ name }) => name),
+      });
+    } catch (error) {
+      plans.set(target, {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+  return { version: release.version, plans };
+}
 export type DistributionRow = Record<string, unknown> & {
   target: ToolkitTarget;
   status: string;
@@ -282,7 +351,7 @@ export function toolkitStatusView(
   source: StatusSource,
   details = false,
 ) {
-  const release = 'release' in source ? source.release : undefined;
+  const current = 'plans' in source ? source : undefined;
   const agents = rows.map(({ target, result }) => {
     const status = String(result.status);
     const [label, tone] = statusLabel(status);
@@ -290,46 +359,49 @@ export function toolkitStatusView(
       typeof result.version === 'string'
         ? terminalText(result.version)
         : undefined;
-    const skills = (release?.skills ?? [])
-      .filter((skill) => skill.targets.includes(target))
-      .map(({ name, description }) => ({ name, description }));
-    const selectedHooks = release ? selectedToolkitHooks(release, target) : [];
-    const hooks = selectedHooks.map(({ name }) => name);
-    const servers = (release?.mcp ?? []).filter((server) =>
-      server.targets.includes(target),
-    );
-    const companions = selectedHooks
-      .map(({ feedback }) => feedback)
-      .filter((feedback) => feedback !== 'markdown');
-    const mcp = [
-      ...new Set([...servers.map(({ name }) => name), ...companions]),
-    ];
-    const codeMcp =
-      target === 'claude-3p'
-        ? [
-            ...new Set([
-              ...servers
-                .filter(
-                  (server) =>
-                    server.auth !== 'oauth' && server.claudeCode !== false,
-                )
-                .map(({ name }) => name),
-              ...companions,
-            ]),
-          ]
-        : undefined;
+    const plan = current?.plans.get(target);
+    const planError = plan && 'error' in plan ? plan.error : undefined;
+    const contents = plan && 'skills' in plan ? plan : undefined;
+    const { skills = [], mcp = [], hooks = [], codeMcp } = contents ?? {};
     const hasContents = skills.length > 0 || mcp.length > 0 || hooks.length > 0;
     const pending =
       status.startsWith('pending_') &&
-      (!release || (hasContents && result.version === release.version));
+      (!current || (hasContents && result.version === current.version));
     const fields: string[] = [];
+    if (Array.isArray(result.skills)) {
+      const saved = result.skills
+        .map((item) =>
+          typeof item === 'string' ? item : toolkitRecord(item)?.name,
+        )
+        .filter((name): name is string => typeof name === 'string');
+      fields.push(
+        `Recorded skills (${saved.length})  ${saved.map(terminalText).join(', ') || 'None'}`,
+      );
+    } else if (status !== 'not_distributed') {
+      fields.push('Recorded skill list unavailable');
+    }
+    for (const [key, group] of [
+      ['bindings', 'MCP'],
+      ['hooks', 'hooks'],
+    ] as const) {
+      const names = result[key];
+      if (Array.isArray(names))
+        fields.push(
+          `Recorded ${group}  ${
+            names
+              .filter((name) => typeof name === 'string')
+              .map(terminalText)
+              .join(', ') || 'None'
+          }`,
+        );
+    }
     if (target === 'claude-3p') {
       fields.push(...claudeSurfaceFields(result, details, false));
     } else if (
       (pending || status === 'failed' || details) &&
       typeof result.detail === 'string'
     ) {
-      fields.push(result.detail);
+      fields.unshift(result.detail);
     }
     if (
       (details || (pending && status !== 'pending_sync')) &&
@@ -347,7 +419,8 @@ export function toolkitStatusView(
       version,
       skills,
       mcp,
-      codeMcp: codeMcp?.length !== mcp.length ? codeMcp : undefined,
+      planError,
+      codeMcp,
       hooks,
       hasContents,
       fields,
@@ -355,7 +428,7 @@ export function toolkitStatusView(
   });
   return {
     agents,
-    releaseVersion: release?.version,
+    releaseVersion: current?.version,
     error: 'error' in source ? source.error : undefined,
   };
 }
@@ -382,7 +455,7 @@ export function formatToolkitStatus(
     body: [
       ...wrapTerminalText(
         view.releaseVersion
-          ? 'Current package contents · Last recorded distribution'
+          ? 'Current plan · Last recorded distribution'
           : 'Last recorded distribution',
         width - 4,
       ).map(c.dim),
@@ -413,7 +486,20 @@ export function formatToolkitStatus(
     } = agent;
     const resultLabel = `${label}${version ? ` · ${version}` : ''}`;
     const header = cardHeader(name, resultLabel, innerWidth, c.bold, c[tone]);
-    if (view.releaseVersion && hasContents) {
+    if (view.releaseVersion)
+      body.push(
+        ...wrapTerminalText(
+          `Current plan · ${view.releaseVersion}`,
+          innerWidth,
+        ).map(c.dim),
+      );
+    if (agent.planError) {
+      body.push(
+        ...wrapTerminalText(terminalText(agent.planError), innerWidth).map(
+          c.yellow,
+        ),
+      );
+    } else if (view.releaseVersion && hasContents) {
       const groups: [string, string[]][] = [
         ['Skills', skills.map(({ name }) => name)],
         ['MCP', mcp],
@@ -485,7 +571,10 @@ export function formatToolkitStatus(
       );
     }
 
-    const footer = fields.flatMap((field) =>
+    const history = fields.length
+      ? ['Last recorded distribution', ...fields]
+      : [];
+    const footer = history.flatMap((field) =>
       field
         .split(/\r?\n/)
         .flatMap((line) => wrapTerminalText(terminalText(line), innerWidth)),

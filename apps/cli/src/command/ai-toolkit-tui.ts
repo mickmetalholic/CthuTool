@@ -408,19 +408,25 @@ export function mountToolkitStatus(
       }
       if (!agent.fields.length && !view.error)
         line('No additional details.', palette.muted);
+    } else if (agent.planError) {
+      line('Current plan unavailable', palette.muted);
+      line(agent.planError, palette.yellow);
     } else if (!view.releaseVersion) {
       line('Package contents unavailable', palette.muted);
       if (view.error) line(view.error, palette.yellow);
-    } else if (page === 'mcp' && agent.codeMcp) {
-      line(`Work · ${agent.mcp.length}`, palette.accent);
-      list(agent.mcp.map((name) => ({ name })));
-      line('');
-      line(`Code · ${agent.codeMcp.length}`, palette.accent);
-      list(agent.codeMcp.map((name) => ({ name })));
-    } else if (page === 'skills') {
-      list(agent.skills);
     } else {
-      list(agent[page].map((name) => ({ name })));
+      line(`Current plan · ${view.releaseVersion}`, palette.muted);
+      if (page === 'mcp' && agent.codeMcp) {
+        line(`Work · ${agent.mcp.length}`, palette.accent);
+        list(agent.mcp.map((name) => ({ name })));
+        line('');
+        line(`Code · ${agent.codeMcp.length}`, palette.accent);
+        list(agent.codeMcp.map((name) => ({ name })));
+      } else if (page === 'skills') {
+        list(agent.skills);
+      } else {
+        list(agent[page].map((name) => ({ name })));
+      }
     }
     const footer = new ui.BoxRenderable(renderer, {
       height: 1,

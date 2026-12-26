@@ -10,6 +10,11 @@ Distribute Cthu AI Toolkit as a versioned plugin across supported AI tools. Each
 
 The toolkit SHALL derive the contents of the `chatgpt-desktop`, `chatgpt-web`, `antigravity`, `hermes`, `claude-3p`, and `deepseek-harness` packages from per-skill, per-MCP, and per-hook declarations. A declaration beside `SKILL.md` SHALL specify explicit target keys and MAY list packaged resources, required logical tool bindings, and alternative bindings (`requiresAny`, at least one must be included). A standalone MCP server SHALL have its own definition and explicit target declaration under `ai-toolkit/mcp/<id>/`. A hook SHALL select targets in `ai-toolkit/hooks/<id>/distribution.yaml` and MAY select a companion MCP by ID for each target. A companion MCP SHALL have its own definition and derive its package placement from the selecting hook. For each selected package, the planner SHALL include the selected standalone servers and the selected hook's companion servers in the host's native format. It SHALL check that required skill bindings, hook adapters, companion servers, and resources are available for their targets. `toolkit.yaml` SHALL declare the Toolkit version.
 
+#### Scenario: DeepSeek skill invocation policy
+
+- **WHEN** the Toolkit registers a packaged skill in DeepSeek Harness
+- **THEN** it SHALL honor the packaged implicit invocation policy, default to allowing automatic use for skills without that setting, and retain explicit user access
+
 #### Scenario: A checkout or npm installation resolves the Toolkit source
 
 - **WHEN** `chc ai-toolkit` plans a distribution from a repository checkout or installed npm package
@@ -148,7 +153,8 @@ The CLI SHALL expose `chc ai-toolkit distribute` with optional `--target <name|a
 #### Scenario: Status shows current package content beside saved results
 
 - **WHEN** a user runs `chc ai-toolkit status` in human-readable mode
-- **THEN** the CLI shows one entry per target with the last recorded result, its version, and the names of the skills, MCP servers, and hooks selected by the current source release
+- **THEN** the CLI SHALL distinguish the last recorded distribution and its saved component names from the current package plan, resolving conditional skill and server selection with the distribution planner
+- **AND** missing historical inventories and blocked target plans SHALL be labeled separately without exposing credentials
 - **AND** noninteractive human-readable output summarizes recorded results and presents width-adaptive terminal cards for the targets
 - **AND** Claude Work and Code list their respective MCP servers when their selections differ
 - **AND** pending actions for the current release and recorded failures display their details, and `--details` also shows saved artifact and destination paths

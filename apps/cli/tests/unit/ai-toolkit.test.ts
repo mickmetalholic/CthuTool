@@ -25,6 +25,7 @@ import { parse as parseYaml } from 'yaml';
 import { createAiToolkitCommand } from '../../src/command/ai-toolkit.command';
 import {
   formatToolkitStatus,
+  toolkitStatusSource,
   toolkitStatusView,
   withToolkitProgress,
 } from '../../src/command/ai-toolkit-output';
@@ -680,6 +681,17 @@ describe('Cthu AI Toolkit', () => {
       const plan = await planToolkitTarget(release, target, paths);
       const local = target !== 'chatgpt-web';
       expect(plan.bindings.includes('obsidian')).toBe(local);
+      for (const skill of plan.skills.filter(({ name }) =>
+        name.startsWith('anki-create-'),
+      )) {
+        const instructions = strFromU8(
+          plan.files[`skills/${skill.name}/SKILL.md`],
+        );
+        expect(instructions).toContain(
+          '`anki_local_read` with `tags.list` locally',
+        );
+        expect(instructions).toContain('`get_all_tags` remotely');
+      }
       expect(
         Boolean(plan.files['skills/cthutool-cli/references/installation.md']),
       ).toBe(local);
@@ -977,7 +989,9 @@ describe('Cthu AI Toolkit', () => {
 
     const compact = formatToolkitStatus(
       [{ target: 'chatgpt-web', result: chatgpt }],
-      { release },
+      await toolkitStatusSource(release, paths, (rel, target, dirs) =>
+        planToolkitTarget(rel, target, dirs),
+      ),
       { columns: 30 },
     );
     expect(compact).toContain('No package');
@@ -986,8 +1000,88 @@ describe('Cthu AI Toolkit', () => {
     );
   });
 
-  test('status lists declared contents and the different Claude Work and Code MCP servers', async () => {
+  test('status keeps the saved inventory separate from the configuration-aware preview', async () => {
     const release = await readToolkitRelease(source);
+    const target = 'chatgpt-desktop' as const;
+    const saved = {
+      version: '0.1.1',
+      status: 'installed',
+      skills: [{ name: 'legacy-skill' }],
+      bindings: ['legacy-server'],
+      hooks: ['old-hook'],
+    };
+    const rows = [{ target, result: saved }];
+    const root = join(home, 'Reading');
+    for (const folder of ['pages', 'journals'])
+      await mkdir(join(root, folder), { recursive: true });
+    await updateLogseqPath(home, logseqServers[0], root);
+    const preview = await toolkitStatusSource(
+      release,
+      paths,
+      (rel, target, dirs) => planToolkitTarget(rel, target, dirs),
+    );
+    const agent = toolkitStatusView(rows, preview).agents[0];
+    expect(agent.skills.map((s) => s.name)).toContain('logseq');
+    for (const name of ['learn', 'logseq-tech-learning-learn', 'legacy-skill'])
+      expect(agent.skills.map((s) => s.name)).not.toContain(name);
+    expect(agent.mcp).toContain('logseq-reading');
+    expect(agent.mcp).not.toContain('logseq-tech-learning');
+    expect(agent.fields.join(' ')).toContain('legacy-skill');
+    expect(agent.fields.join(' ')).toContain('legacy-server');
+    expect(agent.fields.join(' ')).toContain('old-hook');
+    const output = formatToolkitStatus(rows, preview, {
+      columns: 104,
+      color: false,
+    });
+    expect(output).toContain('Current plan');
+    expect(output).toContain('Last recorded distribution');
+    expect(output).not.toContain(fixtureObsidianKey);
+    expect(JSON.stringify(agent)).not.toContain(root);
+    expect(
+      toolkitStatusView(
+        [{ target, result: { status: 'installed' } }],
+        preview,
+      ).agents[0].fields.join(' '),
+    ).toContain('unavailable');
+    const blocked = await toolkitStatusSource(
+      release,
+      paths,
+      (rel, host, dirs) =>
+        planTarget(
+          rel,
+          host,
+          dirs,
+          async () => undefined,
+          async () => undefined,
+        ),
+    );
+    expect(toolkitStatusView(rows, blocked).agents[0].planError).toContain(
+      'Obsidian',
+    );
+    expect(
+      toolkitStatusView(rows, blocked).agents[0].fields.join(' '),
+    ).toContain('legacy-skill');
+    expect(
+      toolkitStatusView(rows, {
+        error: 'missing checkout',
+      }).agents[0].fields.join(' '),
+    ).toContain('legacy-skill');
+  });
+
+  test('status lists planned contents and the different Claude Work and Code MCP servers', async () => {
+    const release = await readToolkitRelease(source);
+    const configured = await toolkitStatusSource(
+      release,
+      paths,
+      (rel, target, dirs) =>
+        planTarget(
+          rel,
+          target,
+          dirs,
+          async () => fixtureObsidianKey,
+          async () => 'test-only',
+        ),
+    );
     const rows = [
       {
         target: 'chatgpt-desktop' as const,
@@ -995,11 +1089,10 @@ describe('Cthu AI Toolkit', () => {
       },
       { target: 'claude-3p' as const, result: { status: 'not_distributed' } },
     ];
-    const status = formatToolkitStatus(
-      rows,
-      { release },
-      { columns: 104, color: false },
-    );
+    const status = formatToolkitStatus(rows, configured, {
+      columns: 104,
+      color: false,
+    });
     expect(status).toContain('anki-create-english-expression-card');
     expect(status).toContain('Create English Expression Anki notes');
     expect(status).toContain('anki-create-japanese-card');
@@ -1010,7 +1103,7 @@ describe('Cthu AI Toolkit', () => {
     expect(status).toMatch(
       /MCP \(Code\)\s+anki \u00b7 anki-local \u00b7 logseq-reading/,
     );
-    const claude = toolkitStatusView(rows, { release }).agents[1];
+    const claude = toolkitStatusView(rows, configured).agents[1];
     expect(claude.mcp).toContain('notion-review');
     expect(claude.codeMcp).not.toContain('notion-review');
     for (const name of [
@@ -1025,7 +1118,7 @@ describe('Cthu AI Toolkit', () => {
     for (const columns of [16, 30, 60, 104, 120, 144]) {
       for (const color of [false, true]) {
         const rendered = stripVTControlCharacters(
-          formatToolkitStatus(rows, { release }, { columns, color }),
+          formatToolkitStatus(rows, configured, { columns, color }),
         );
         expect(
           rendered
@@ -1035,11 +1128,10 @@ describe('Cthu AI Toolkit', () => {
         ).toBe(true);
       }
     }
-    const wide = formatToolkitStatus(
-      rows,
-      { release },
-      { columns: 144, color: false },
-    );
+    const wide = formatToolkitStatus(rows, configured, {
+      columns: 144,
+      color: false,
+    });
     expect(wide).toMatch(/ChatGPT Desktop[^\n]*│ {2}│[^\n]*Claude Desktop/);
     expect(status).toContain('╭');
     expect(status).toContain('╰');
@@ -1047,12 +1139,17 @@ describe('Cthu AI Toolkit', () => {
 
   test('the native status viewer handles mouse navigation, scrolling, resize and Escape', async () => {
     const release = await readToolkitRelease(source);
+    const configured = await toolkitStatusSource(
+      release,
+      paths,
+      (rel, target, dirs) => planToolkitTarget(rel, target, dirs),
+    );
     const view = toolkitStatusView(
       toolkitTargets.map((target) => ({
         target,
         result: { status: 'installed', version: release.version },
       })),
-      { release },
+      configured,
     );
     view.agents[0].skills.push(
       ...Array.from({ length: 30 }, (_, index) => ({
@@ -1551,9 +1648,75 @@ describe('Cthu AI Toolkit', () => {
     await expect(access(paths.state)).rejects.toThrow();
   });
 
+  test('DeepSeek provider respects all packaged skill invocation policies and preserves manual access', async () => {
+    const release = await readToolkitRelease(source);
+    const plan = await planTarget(
+      release,
+      'deepseek-harness',
+      paths,
+      async () => fixtureObsidianKey,
+      async () => 'tech-key',
+    );
+    await buildToolkitPackage(plan, source);
+    const provider = await import(
+      pathToFileURL(join(plan.directory, 'provider.mjs')).href
+    );
+    type Provider = {
+      list: () => Promise<
+        {
+          name: string;
+          invocation: { modelInvocable: boolean; userInvocable: boolean };
+        }[]
+      >;
+    };
+    let loaded: Provider | undefined;
+    provider.apply({
+      skills: {
+        registerProvider: (build: () => Provider) => {
+          loaded = build();
+        },
+      },
+    });
+    if (!loaded) throw new Error('No provider registered');
+    const entries = await loaded.list();
+    expect(entries).toHaveLength(plan.skills.length);
+    for (const { name, invocation } of entries) {
+      const metadata = plan.files[`skills/${name}/agents/openai.yaml`];
+      const implicit = metadata
+        ? parseYaml(strFromU8(metadata)).policy?.allow_implicit_invocation
+        : undefined;
+      expect(invocation).toEqual({
+        modelInvocable: implicit ?? true,
+        userInvocable: true,
+      });
+    }
+    for (const skill of plan.skills.filter((entry) =>
+      obsidianCoachSkills.includes(entry.name),
+    )) {
+      expect(skill.description).toContain(`$${skill.name}`);
+      const body = strFromU8(plan.files[`skills/${skill.name}/SKILL.md`]).split(
+        '---',
+      )[2];
+      expect(body).toContain(`\`$${skill.name}\``);
+      expect(body).not.toContain('或要求使用本教练');
+    }
+    for (const name of [
+      'learn',
+      'english-story-retelling',
+      ...obsidianCoachSkills,
+    ])
+      expect(
+        entries.find((entry) => entry.name === name)?.invocation.modelInvocable,
+      ).toBe(false);
+    expect(
+      entries.find((entry) => entry.name === 'nas-library')?.invocation
+        .modelInvocable,
+    ).toBe(true);
+  });
+
   test('retains the coaching rules through all packaged hook input formats', async () => {
     const release = await readToolkitRelease(source);
-    const english = 'Please makes this easier to understand.';
+    const english = 'Please correct my English: She go to school.';
     const chinese = '帮我解释一下这个 hook 的用法';
     const longPaste = '一段很长的粘贴材料用来验证结尾的英文问题。'.repeat(12);
     for (const target of [
@@ -1601,6 +1764,22 @@ describe('Cthu AI Toolkit', () => {
         '/help works in this tool',
         '`Please help me understand`',
         'parseData getKey useThing',
+        'Can you review my pull request?',
+        'Please makes this easier to understand.',
+        'I need to 修改 this section and explain why.',
+        'Can you 检查一下 this change?',
+        'Do not correct my English.',
+        'Please check my English course schedule.',
+        '帮我看看英语培训的进度',
+        '英文纠错功能如何关闭？',
+        'Please explain this function in English.',
+        '请不要帮我纠正英文。',
+        '请解释一下“帮我纠正英文”是什么意思。',
+        '> Please correct my English: I is late.',
+        '`Please correct my English`',
+        '这个开关是做什么的？',
+        'Explain the phrase "please correct my English".',
+        `${longPaste}\n\nCan you explain this to me?`,
         `${longPaste}\n\nok`,
       ]) {
         expect(runHook(JSON.stringify(wrap(prompt)))).toEqual({});
@@ -1618,9 +1797,11 @@ describe('Cthu AI Toolkit', () => {
         ).toEqual({});
       for (const prompt of [
         english,
-        'I need to 修改 this section and explain why.',
-        'Can you 检查一下 this change?',
-        `${longPaste}\n\nCan you explain this to me?`,
+        '请帮我检查一下这句英文：I has a question.',
+        'Can you check my grammar? She work from home.',
+        '帮我改一下这句英语：She work from home.',
+        'Could you please correct my English? I has a question.',
+        `${longPaste}\n\nPlease review my English.`,
         english,
       ]) {
         const result = JSON.stringify(runHook(JSON.stringify(wrap(prompt))));

@@ -1,8 +1,3 @@
-const cjkRun =
-  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]+/gu;
-const englishSentenceWord =
-  /^(?:i|you|he|she|it|we|they|me|my|your|our|the|this|that|these|those|am|is|are|was|were|can|could|would|should|do|does|did|have|has|had|please|what|why|when|where|how|because)$/i;
-
 function cleanPrompt(prompt) {
   return prompt
     .replace(/```[\s\S]*?```/g, ' ')
@@ -16,72 +11,16 @@ function cleanPrompt(prompt) {
     .trim();
 }
 
-function extractUserIntent(prompt) {
-  const trimmed = prompt.trim();
-  if (trimmed === '') {
-    return '';
-  }
-
-  const segments = trimmed
-    .split(/(?<=[.!?。！？])\s+|\n{2,}/u)
-    .map((segment) => segment.trim())
-    .filter(Boolean);
-
-  if (segments.length < 2) {
-    return trimmed;
-  }
-
-  const tail = segments.at(-1);
-  const body = segments.slice(0, -1).join(' ');
-  if (
-    tail.length > 0 &&
-    tail.length <= 120 &&
-    body.length >= 80 &&
-    body.length >= tail.length * 3
-  ) {
-    return tail;
-  }
-
-  return trimmed;
-}
-
-function isCodeLikeToken(token) {
-  return (
-    token.includes('_') ||
-    /\d/.test(token) ||
-    /[a-z][A-Z]/.test(token) ||
-    /^[A-Z0-9]{2,}$/.test(token)
-  );
-}
-
-function isEnglishProsePrompt(prompt) {
-  const intent = extractUserIntent(cleanPrompt(prompt));
-  if (intent === '') {
-    return false;
-  }
-
-  const englishWords = intent.match(/\b[A-Za-z][A-Za-z'-]*\b/g) ?? [];
-  if (englishWords.length < 3) {
-    return false;
-  }
-
-  if (englishWords.every(isCodeLikeToken)) {
-    return false;
-  }
-
-  const cjkSpans = intent.match(cjkRun);
-  if (!cjkSpans) return true;
-
-  // Long product names and identifiers do not make Chinese text English prose.
-  // Mixed prose qualifies when the CJK text fits into short placeholders.
-  const proseWords = englishWords.filter((word) => !isCodeLikeToken(word));
-  const cjkLengths = cjkSpans.map((span) => [...span].length);
-  const cjkCharacters = cjkLengths.reduce((total, length) => total + length, 0);
-  return (
-    proseWords.length >= Math.max(4, cjkCharacters) &&
-    cjkLengths.every((length) => length <= 4) &&
-    proseWords.some((word) => englishSentenceWord.test(word))
-  );
+// Match the user's request, not English prose in the task, quoted examples or logs.
+function requestedEnglishFeedback(prompt) {
+  const text = cleanPrompt(prompt);
+  const englishRequest = /^(?:(?:can|could|would) you\s+)?(?:please\s+)?(?:correct|review|proofread|fix|polish|improve|check)\s+(?:my|this|the following)\s+(?:written\s+)?(?:english(?:\s+(?:grammar|writing|sentence|text|phrasing|wording))?|grammar|wording)(?=\s*(?:$|[?!.:,：]|and\b|before\b|for me\b))/i;
+  const feedbackRequest = /^(?:please\s+)?(?:(?:give me|provide)\s+feedback on my english\b|english feedback\s*[:：])/i;
+  const chineseRequest = /^(?:请|麻烦|能否|可以|帮我|帮忙|先|给我|能不能){0,4}(?:英语纠错|英文纠错|(?:检查|纠正|修改|改正|润色|批改|改|点评|看看)(?:一下|下)?(?:我的?|这段|这句|下面的?|以下的?)?(?:英文|英语)(?:的?(?:表达|语法|句子|写作|措辞))?|(?:我的?|这段|这句)?(?:英文|英语)(?:表达|语法)?(?:对吗|自然吗|有问题吗))(?=$|[\s:：，。！？、,.!?]|并|然后|吗)/u;
+  return text.split(/(?<=[.!?。！？])\s+|\n+/u).some((part) => {
+    const intent = part.trim();
+    return englishRequest.test(intent) || feedbackRequest.test(intent) || chineseRequest.test(intent);
+  });
 }
 
 export async function readHookPayload() {
@@ -112,10 +51,10 @@ If the card tool is unavailable or fails, use the following Markdown approach an
 ${markdownFeedback}`;
 
 export function coachingContext(prompt, useCard = false) {
-  if (typeof prompt !== 'string' || !isEnglishProsePrompt(prompt)) return '';
+  if (typeof prompt !== 'string' || !requestedEnglishFeedback(prompt)) return '';
   return `Cthu AI Toolkit English coach. Apply these instructions only to the user message immediately preceding this hook. Skip it if feedback for that message was already presented or a later user message has arrived.
 
-Review the user's English before working on their request. Check grammar, naturalness, tone, and idiomatic usage. Suggest fluent wording that preserves intent. Rewrite unnatural phrasing freely, explain meaningful changes, and distinguish corrections from optional style suggestions. Keep already natural prose unchanged when there is no concrete suggestion. Leave code, commands, logs, file paths, identifiers, quoted text, and names alone unless the user asks. Keep feedback out of progress updates and fully answer the user's actual request.
+Review only the English the user explicitly asked you to correct, then continue with the rest of the request. Check grammar, naturalness, tone, and idiomatic usage. Suggest fluent wording that preserves intent. Rewrite unnatural phrasing freely, explain meaningful changes, and distinguish corrections from optional style suggestions. Keep already natural prose unchanged when there is no concrete suggestion. Leave code, commands, logs, file paths, identifiers, quoted text, and names alone unless the user asks. Keep feedback out of progress updates and fully answer the user's actual request.
 
 ${useCard ? cardFeedback : markdownFeedback}`;
 }

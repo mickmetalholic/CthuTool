@@ -35,6 +35,12 @@ targets:
 Each declaration must enable at least one target. The CLI rejects missing,
 unknown, or invalid target values while reading the release.
 
+For explicit-only skills, set `policy.allow_implicit_invocation: false` in
+`agents/openai.yaml` and include it in the skill's resources. The DeepSeek
+provider maps the policy to model invocation while keeping user invocation
+available. A missing policy defaults to allowing automatic selection.
+The language coach hook runs only for explicit English feedback requests.
+
 `language-feedback` is a companion stdio MCP for the `language-coach` hook.
 It is packaged only when the hook selects it as `feedback` for a target and
 the MCP's own `distribution.yaml` enables that target. It is not distributed

@@ -60,6 +60,7 @@ import {
   formatDistributionFailures,
   formatToolkitDistribution,
   formatToolkitStatus,
+  toolkitStatusSource,
   toolkitStatusView,
   withToolkitProgress,
 } from './ai-toolkit-output';
@@ -545,7 +546,7 @@ export function createAiToolkitCommand(
           const source = await Promise.resolve()
             .then(() => readToolkitRelease(deps.source()))
             .then(
-              (release) => ({ release }),
+              (release) => toolkitStatusSource(release, paths),
               (error: unknown) => ({ error: message(error) }),
             );
           const statusRows = toolkitTargets.map((target, index) => ({

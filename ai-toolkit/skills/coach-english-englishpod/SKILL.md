@@ -1,6 +1,6 @@
 ---
 name: coach-english-englishpod
-description: 明确调用后，按 EnglishPod 课程学习英语，围绕对话练习文字表达，记录课程进度、学习成果与永久知识候选。
+description: 仅在显式调用 $coach-english-englishpod 时启动。按 EnglishPod 课程学习英语，围绕对话练习文字表达，记录课程进度、学习成果与永久知识候选。
 ---
 
 # English Learning Coach · EnglishPod
@@ -13,7 +13,7 @@ description: 明确调用后，按 EnglishPod 课程学习英语，围绕对话�
 
 ## 调用方式
 
-只在明确调用或要求使用本教练后开始。
+仅在用户显式调用 `$coach-english-englishpod` 后开始。进入训练后可以用自然语言继续。
 
 - `$coach-english-englishpod`：继续当前学习进度。
 - `$coach-english-englishpod 001B`：学习指定课程。

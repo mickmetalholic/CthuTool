@@ -12323,6 +12323,16 @@ function removedChatgptSkillPaths(previous, plan) {
   });
   return [...removed].sort();
 }
+function skillCatalog(plan) {
+  return plan.skills.map(({ name, description: description2 }) => {
+    const metadata = plan.files[`skills/${name}/agents/openai.yaml`];
+    const policy = metadata ? $parse(new TextDecoder().decode(metadata))?.policy : undefined;
+    const { allow_implicit_invocation: modelInvocable = true } = policy ?? {};
+    if (typeof modelInvocable !== "boolean")
+      throw new Error(`Invalid allow_implicit_invocation for ${name}`);
+    return { name, description: description2, modelInvocable };
+  });
+}
 async function buildToolkitPackage(plan, source) {
   const files = { ...plan.files };
   const manifest = { name: plan.pluginId, version: plan.version, description };
@@ -12599,7 +12609,7 @@ async function buildToolkitPackage(plan, source) {
         ],
         dsh: { bundle: { patch: "./cordis.patch.yml" } }
       });
-      add("catalog.json", plan.skills.map(({ name, description: description2 }) => ({ name, description: description2 })));
+      add("catalog.json", skillCatalog(plan));
       const bridge = localMcp.length ? (await readBridge()).toString("utf8") : "";
       files["cordis.patch.yml"] = strToU8($stringify([
         {
@@ -16639,6 +16649,41 @@ async function withToolkitProgress(enabled, label, action, intervalMs = 1e4) {
     clearInterval(timer);
   }
 }
+async function toolkitStatusSource(release2, paths2, planner = planToolkitTarget) {
+  const plans = new Map;
+  const checked = new Map;
+  function configured(id, check2) {
+    let pending = checked.get(id);
+    if (!pending) {
+      pending = check2().then((present) => present ? "configured" : undefined);
+      checked.set(id, pending);
+    }
+    return pending;
+  }
+  for (const target of toolkitTargets) {
+    try {
+      const plan = await planner(release2, target, paths2, (home, settings) => configured(`obsidian:${settings.url}`, () => readObsidianCredential(home, settings, true)), (home, settings) => configured(`${settings.service}:${settings.url}`, () => readBearerCredential(home, settings, true)));
+      const codeMcp = target === "claude-3p" ? plan.bindings.filter((name) => {
+        const server = release2.mcp.find((entry) => entry.name === name);
+        return server?.auth !== "oauth" && server?.claudeCode !== false;
+      }) : undefined;
+      plans.set(target, {
+        codeMcp: codeMcp?.length !== plan.bindings.length ? codeMcp : undefined,
+        skills: plan.skills.map(({ name, description: description2 }) => ({
+          name,
+          description: description2
+        })),
+        mcp: plan.bindings,
+        hooks: plan.hooks.map(({ name }) => name)
+      });
+    } catch (error) {
+      plans.set(target, {
+        error: error instanceof Error ? error.message : String(error)
+      });
+    }
+  }
+  return { version: release2.version, plans };
+}
 var plain = (value) => value;
 var targetWidth = Math.max(...Object.values(toolkitTargetLabels).map(displayWidth));
 function terminalLayout(options, maxWidth = 104) {
@@ -16787,32 +16832,36 @@ function claudeSurfaceFields(result, details, preview) {
   return fields;
 }
 function toolkitStatusView(rows2, source, details = false) {
-  const release2 = "release" in source ? source.release : undefined;
+  const current = "plans" in source ? source : undefined;
   const agents = rows2.map(({ target, result }) => {
     const status = String(result.status);
     const [label, tone] = statusLabel(status);
     const version2 = typeof result.version === "string" ? terminalText(result.version) : undefined;
-    const skills = (release2?.skills ?? []).filter((skill) => skill.targets.includes(target)).map(({ name, description: description2 }) => ({ name, description: description2 }));
-    const selectedHooks = release2 ? selectedToolkitHooks(release2, target) : [];
-    const hooks = selectedHooks.map(({ name }) => name);
-    const servers = (release2?.mcp ?? []).filter((server) => server.targets.includes(target));
-    const companions = selectedHooks.map(({ feedback }) => feedback).filter((feedback) => feedback !== "markdown");
-    const mcp = [
-      ...new Set([...servers.map(({ name }) => name), ...companions])
-    ];
-    const codeMcp = target === "claude-3p" ? [
-      ...new Set([
-        ...servers.filter((server) => server.auth !== "oauth" && server.claudeCode !== false).map(({ name }) => name),
-        ...companions
-      ])
-    ] : undefined;
+    const plan = current?.plans.get(target);
+    const planError = plan && "error" in plan ? plan.error : undefined;
+    const contents = plan && "skills" in plan ? plan : undefined;
+    const { skills = [], mcp = [], hooks = [], codeMcp } = contents ?? {};
     const hasContents = skills.length > 0 || mcp.length > 0 || hooks.length > 0;
-    const pending = status.startsWith("pending_") && (!release2 || hasContents && result.version === release2.version);
+    const pending = status.startsWith("pending_") && (!current || hasContents && result.version === current.version);
     const fields = [];
+    if (Array.isArray(result.skills)) {
+      const saved = result.skills.map((item) => typeof item === "string" ? item : toolkitRecord(item)?.name).filter((name) => typeof name === "string");
+      fields.push(`Recorded skills (${saved.length})  ${saved.map(terminalText).join(", ") || "None"}`);
+    } else if (status !== "not_distributed") {
+      fields.push("Recorded skill list unavailable");
+    }
+    for (const [key, group] of [
+      ["bindings", "MCP"],
+      ["hooks", "hooks"]
+    ]) {
+      const names = result[key];
+      if (Array.isArray(names))
+        fields.push(`Recorded ${group}  ${names.filter((name) => typeof name === "string").map(terminalText).join(", ") || "None"}`);
+    }
     if (target === "claude-3p") {
       fields.push(...claudeSurfaceFields(result, details, false));
     } else if ((pending || status === "failed" || details) && typeof result.detail === "string") {
-      fields.push(result.detail);
+      fields.unshift(result.detail);
     }
     if ((details || pending && status !== "pending_sync") && typeof result.artifact === "string")
       fields.push(`Artifact  ${result.artifact}`);
@@ -16827,7 +16876,8 @@ function toolkitStatusView(rows2, source, details = false) {
       version: version2,
       skills,
       mcp,
-      codeMcp: codeMcp?.length !== mcp.length ? codeMcp : undefined,
+      planError,
+      codeMcp,
       hooks,
       hasContents,
       fields
@@ -16835,7 +16885,7 @@ function toolkitStatusView(rows2, source, details = false) {
   });
   return {
     agents,
-    releaseVersion: release2?.version,
+    releaseVersion: current?.version,
     error: "error" in source ? source.error : undefined
   };
 }
@@ -16845,7 +16895,7 @@ function formatToolkitStatus(rows2, source, options = {}) {
   const banner = {
     header: cardHeader(toolkitName, view.releaseVersion ? `Source release ${view.releaseVersion}` : "Source release unavailable", width - 4, c3.bold, c3.cyan),
     body: [
-      ...wrapTerminalText(view.releaseVersion ? "Current package contents · Last recorded distribution" : "Last recorded distribution", width - 4).map(c3.dim),
+      ...wrapTerminalText(view.releaseVersion ? "Current plan · Last recorded distribution" : "Last recorded distribution", width - 4).map(c3.dim),
       ...statusSummary(rows2, width - 4, c3)
     ]
   };
@@ -16872,7 +16922,11 @@ function formatToolkitStatus(rows2, source, options = {}) {
     } = agent;
     const resultLabel = `${label}${version2 ? ` · ${version2}` : ""}`;
     const header = cardHeader(name, resultLabel, innerWidth, c3.bold, c3[tone]);
-    if (view.releaseVersion && hasContents) {
+    if (view.releaseVersion)
+      body.push(...wrapTerminalText(`Current plan · ${view.releaseVersion}`, innerWidth).map(c3.dim));
+    if (agent.planError) {
+      body.push(...wrapTerminalText(terminalText(agent.planError), innerWidth).map(c3.yellow));
+    } else if (view.releaseVersion && hasContents) {
       const groups = [
         ["Skills", skills.map(({ name: name2 }) => name2)],
         ["MCP", mcp],
@@ -16912,7 +16966,8 @@ function formatToolkitStatus(rows2, source, options = {}) {
     } else {
       body.push(...wrapTerminalText(view.releaseVersion ? "No package" : "Package contents unavailable", innerWidth).map(c3.dim));
     }
-    const footer = fields.flatMap((field) => field.split(/\r?\n/).flatMap((line) => wrapTerminalText(terminalText(line), innerWidth)));
+    const history = fields.length ? ["Last recorded distribution", ...fields] : [];
+    const footer = history.flatMap((field) => field.split(/\r?\n/).flatMap((line) => wrapTerminalText(terminalText(line), innerWidth)));
     cards.push({ header, body, footer });
   }
   for (let index = 0;index < cards.length; index += twoColumns ? 2 : 1) {
@@ -17345,20 +17400,26 @@ function mountToolkitStatus(ui, renderer, view) {
       }
       if (!agent.fields.length && !view.error)
         line("No additional details.", palette.muted);
+    } else if (agent.planError) {
+      line("Current plan unavailable", palette.muted);
+      line(agent.planError, palette.yellow);
     } else if (!view.releaseVersion) {
       line("Package contents unavailable", palette.muted);
       if (view.error)
         line(view.error, palette.yellow);
-    } else if (page === "mcp" && agent.codeMcp) {
-      line(`Work · ${agent.mcp.length}`, palette.accent);
-      list(agent.mcp.map((name) => ({ name })));
-      line("");
-      line(`Code · ${agent.codeMcp.length}`, palette.accent);
-      list(agent.codeMcp.map((name) => ({ name })));
-    } else if (page === "skills") {
-      list(agent.skills);
     } else {
-      list(agent[page].map((name) => ({ name })));
+      line(`Current plan · ${view.releaseVersion}`, palette.muted);
+      if (page === "mcp" && agent.codeMcp) {
+        line(`Work · ${agent.mcp.length}`, palette.accent);
+        list(agent.mcp.map((name) => ({ name })));
+        line("");
+        line(`Code · ${agent.codeMcp.length}`, palette.accent);
+        list(agent.codeMcp.map((name) => ({ name })));
+      } else if (page === "skills") {
+        list(agent.skills);
+      } else {
+        list(agent[page].map((name) => ({ name })));
+      }
     }
     const footer = new ui.BoxRenderable(renderer, {
       height: 1,
@@ -18340,7 +18401,7 @@ ${formatDistributionFailures(rows2)}
 `);
         return;
       }
-      const source = await Promise.resolve().then(() => readToolkitRelease(deps.source())).then((release2) => ({ release: release2 }), (error) => ({ error: message(error) }));
+      const source = await Promise.resolve().then(() => readToolkitRelease(deps.source())).then((release2) => toolkitStatusSource(release2, paths2), (error) => ({ error: message(error) }));
       const statusRows = toolkitTargets.map((target, index) => ({
         target,
         result: rows2[index]

@@ -415,8 +415,12 @@ Agent and the Skills, MCP, Hooks, or Status tab to inspect its contents.
 Scroll with the mouse wheel or Page Up/Down, navigate with the arrow keys
 and Tab, or press Esc to return to the shell. Claude Work and Code show
 their respective MCP selections when they differ. The Status tab shows the
-last recorded distribution and pending actions. Use `--details` to include
-saved artifact and destination paths.
+last recorded distribution, its saved skill, MCP and hook names and pending
+actions. Older records with missing inventories are marked unavailable. The
+Skills, MCP and Hooks tabs preview the current source and this machine's
+configuration, including conditional Logseq connections. A blocked plan is
+reported separately for its target. JSON continues to return saved results.
+Use `--details` to include saved artifact and destination paths.
 
 The OpenTUI runtime is fetched with npm on the first interactive use when
 it is absent from the checkout, then cached by version in
@@ -525,8 +529,11 @@ for a decision about which collection to keep.
 their feedback format. ChatGPT Desktop, Antigravity Desktop, and DeepSeek
 Harness include the same local `language-feedback` MCP and card. They fall
 back to Markdown if the card tool is unavailable. Hermes uses Markdown.
-The coach checks the latest user-authored English prose before the requested
-task. Chinese prompts, commands, and code-only prompts skip coaching.
+The feedback hook runs on explicit English correction requests, such as
+`Please correct my English: I has a question.` or `帮我检查这句英文：I has a question.`.
+Ordinary English messages, code reviews, translations and quoted commands skip
+the hook. Starting a coach session requires its own explicit skill invocation.
+Once started, a session accepts natural-language replies.
 
 Run `chc ai-toolkit distribute --dry-run` to see each package's hooks. Use
 `chc ai-toolkit distribute --target <target>` to upgrade one coaching host.
@@ -545,9 +552,8 @@ For DeepSeek Harness Desktop, close the app before running
 start a fresh session. The Toolkit package brings its generic MCP Apps
 renderer and retains the existing Anki binding. If the previous
 `@dsh-local/coach-card` is installed, disable it in the profile for the
-acceptance session so that only one coach runs. Verify that English produces
-one card and a normal answer and that Chinese and code-only prompts stay
-quiet. Keep the old package and its saved feedback in
+acceptance session so that only one coach runs. Verify that a request to correct English produces
+one card and a normal answer. An ordinary English task should stay quiet. Keep the old package and its saved feedback in
 `$DSH_HOME/english-coach/sessions.json` until acceptance is complete.
 Re-enable it and restore the previous Toolkit release for rollback.
 

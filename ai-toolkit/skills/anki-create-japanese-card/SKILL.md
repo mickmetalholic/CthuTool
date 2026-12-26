@@ -13,7 +13,7 @@ Choose the card type from the user's target: a word or expression uses [Vocabula
 
 - A `[[...]]` span marks the primary target. Otherwise use `**...**` or a separate short target line. For vocabulary, brackets take priority over bold; bold may mark grammar context. Follow the selected reference for exact parsing.
 - Remove marker characters from stored fields. Preserve kana annotations in Japanese sentences except when the annotated target itself is replaced in a vocabulary blank.
-- Tags are optional. Accept `tags:` or a standalone tag-like line containing `::`, spaced `A - B - C` hierarchy, or an existing collection tag (check `get_all_tags` if needed). Split comma-separated tags, trim whitespace, and convert spaced hierarchy separators to `::`; preserve unspaced hyphens. If none are supplied, use `[]`.
+- Tags are optional. Accept `tags:` or a standalone tag-like line containing `::`, spaced `A - B - C` hierarchy, or an existing collection tag. Check existing tags only on the connection selected by `anki`: use `anki_local_read` with `tags.list` locally or `get_all_tags` remotely. If lookup fails, ask whether the line is a tag before writing. Split comma-separated tags, trim whitespace, and convert spaced hierarchy separators to `::`; preserve unspaced hyphens. If none are supplied, use `[]`.
 - Resolve uncertainty about the target, dictionary form, reading, grammar pattern, or cloze span before writing.
 
 ## Create and report

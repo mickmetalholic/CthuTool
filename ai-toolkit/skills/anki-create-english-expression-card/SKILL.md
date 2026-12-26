@@ -12,7 +12,7 @@ Use the Toolkit `anki` skill to choose the local or remote connection, check dup
 - Use each `[[...]]` span as a target. If a span is `[[label|surface]]`, use `surface` as the expression and sentence text; `label` is only a meaning or lemma clue. When brackets exist, ignore bold spans for target selection.
 - Otherwise, use each `**...**` span. Without markers, use the last short non-tag line as the expression clue. For an excerpt, select the one sentence containing the intended span. If the target or occurrence is ambiguous, ask before writing.
 - Remove markup from stored fields. When there are multiple targets, make one note per target. Cloze only that note's target; leave other targets as plain text.
-- Tags are optional. Accept `tags:` or a standalone tag-like line containing `::`, spaced `A - B` hierarchy, or an existing collection tag (check `get_all_tags` if needed). Split comma-separated tags, trim whitespace, and convert spaced hierarchy separators to `::`; preserve unspaced hyphens. If none are supplied, use `[]`.
+- Tags are optional. Accept `tags:` or a standalone tag-like line containing `::`, spaced `A - B` hierarchy, or an existing collection tag. Check existing tags only on the connection selected by `anki`: use `anki_local_read` with `tags.list` locally or `get_all_tags` remotely. If lookup fails, ask whether the line is a tag before writing. Split comma-separated tags, trim whitespace, and convert spaced hierarchy separators to `::`; preserve unspaced hyphens. If none are supplied, use `[]`.
 
 ## Build each note
 
