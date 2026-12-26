@@ -1,8 +1,10 @@
 import type { HttpFetch } from '../infra/dotfiles/system';
 
+import { type ReadCheck, verifyRead } from './doctor-tools';
+
 export type AnkiLocalProbe = 'connected' | 'offline' | 'unsupported' | 'failed';
 export type AnkiRemoteProbe =
-  | 'connected'
+  | ReadCheck
   | 'oauth_required'
   | 'auth_required'
   | 'incompatible'
@@ -15,6 +17,7 @@ export async function probeLocalAnki(
   request: HttpFetch = fetch,
 ): Promise<AnkiLocalProbe> {
   try {
+    const signal = AbortSignal.timeout(5_000);
     const response = await request(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -25,7 +28,7 @@ export async function probeLocalAnki(
         params: {},
       }),
       redirect: 'error',
-      signal: AbortSignal.timeout(5_000),
+      signal,
     });
     if (response.status === 404) {
       await response.body?.cancel();
@@ -37,8 +40,35 @@ export async function probeLocalAnki(
     }
     const reply = await response.json();
     if (reply?.jsonrpc !== '2.0' || reply.id !== 1) return 'unsupported';
-    return typeof reply.result?.profile === 'string' &&
-      typeof reply.result?.session === 'string'
+    if (
+      reply.error ||
+      !reply.result?.profile ||
+      !reply.result.session ||
+      typeof reply.result.profile !== 'string' ||
+      typeof reply.result.session !== 'string'
+    )
+      return 'failed';
+    const decks = await request(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 2,
+        method: 'decks.list',
+        params: { session: reply.result.session },
+      }),
+      redirect: 'error',
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!decks.ok) {
+      await decks.body?.cancel();
+      return 'failed';
+    }
+    const data = await decks.json();
+    return data?.jsonrpc === '2.0' &&
+      data.id === 2 &&
+      !data.error &&
+      (Array.isArray(data.result) || Array.isArray(data.result?.decks))
       ? 'connected'
       : 'failed';
   } catch (error) {
@@ -82,10 +112,11 @@ async function readMcpReply(response: Response, id: number): Promise<unknown> {
   }
 }
 
-/** Verify MCP initialization and tool discovery without invoking any tool. */
+/** Verify collection access without synchronizing or accessing notes. */
 export async function probeRemoteAnki(
   url: string,
   request: HttpFetch = fetch,
+  enabledTools?: readonly string[],
 ): Promise<AnkiRemoteProbe> {
   const signal = AbortSignal.timeout(10_000);
   const headers: Record<string, string> = {
@@ -142,21 +173,49 @@ export async function probeRemoteAnki(
     const notification = await send({ method: 'notifications/initialized' });
     await notification.body?.cancel();
     if (!notification.ok) return 'failed';
-    const list = await send({ id: 2, method: 'tools/list', params: {} });
-    if (!list.ok) {
-      await list.body?.cancel();
-      return 'failed';
+    let id = 1;
+    const names = new Set<string>();
+    async function rpc(method: string, params: object) {
+      const response = await send({ id: ++id, method, params });
+      if (!response.ok) {
+        await response.body?.cancel();
+        throw new Error('MCP request failed');
+      }
+      const reply = (await readMcpReply(response, id)) as {
+        id?: unknown;
+        error?: unknown;
+        result?: { tools?: { name?: unknown }[]; nextCursor?: unknown };
+      };
+      if (reply?.id !== id || reply.error || !reply.result)
+        throw new Error('Invalid MCP reply');
+      return reply.result;
     }
-    const reply = (await readMcpReply(list, 2)) as {
-      id?: unknown;
-      result?: { tools?: { name?: unknown }[] };
-    };
-    const names = reply.result?.tools?.map(({ name }) => name) ?? [];
-    return reply.id === 2 &&
-      names.includes('sync') &&
-      names.includes('get_sync_status')
-      ? 'connected'
-      : 'incompatible';
+    let cursor: string | undefined;
+    for (let page = 0; page < 16; page++) {
+      const { tools, nextCursor } = await rpc(
+        'tools/list',
+        cursor ? { cursor } : {},
+      );
+      if (!Array.isArray(tools)) return 'incompatible';
+      for (const tool of tools) {
+        if (
+          typeof tool?.name !== 'string' ||
+          !/^[a-zA-Z0-9_.-]{1,128}$/.test(tool.name)
+        )
+          return 'incompatible';
+        if (!enabledTools || enabledTools.includes(tool.name))
+          names.add(tool.name);
+      }
+      if (nextCursor == null || nextCursor === '') {
+        return await verifyRead('anki', [...names], (name, args) =>
+          rpc('tools/call', { name, arguments: args }),
+        );
+      }
+      if (typeof nextCursor !== 'string' || nextCursor === cursor)
+        return 'incompatible';
+      cursor = nextCursor;
+    }
+    return 'incompatible';
   } catch {
     return 'failed';
   } finally {

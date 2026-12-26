@@ -1,6 +1,6 @@
 ---
 name: coach-english-pmpec
-description: "用 Obsidian 的 $PMPEC 教材笔记做 Practice Makes Perfect: English Conversation, Premium Fourth Edition 会话输出练习。适用于指定笔记或要求继续 PMPEC 口语训练。"
+description: "仅在显式调用 $coach-english-pmpec 时启动。使用 Obsidian 的 $PMPEC 教材笔记，按 Practice Makes Perfect: English Conversation, Premium Fourth Edition 练习英语会话。"
 ---
 
 # English Learning Coach · PMPEC
@@ -12,6 +12,8 @@ PMPEC = *Practice Makes Perfect: English Conversation, Premium Fourth Edition*�
 开始训练时加载 Toolkit 的 `obsidian` skill，优先选择本地 MCP，开始前连接失败才回退远程 MCP。本轮教材和练习记录均通过选定的 MCP 读取、搜索或写入。既有练习记录继续保存在库内 `$PMPEC/` 对应笔记旁。写入遵循 `obsidian` skill 的读取、修改和写后核验规则。
 
 ## 调用方式
+
+仅在用户显式调用 `$coach-english-pmpec` 后开始。进入练习后，可用自然语言指定笔记、回答问题或继续训练。
 
 - `$coach-english-pmpec`：继续当前未完成的输出练习；没有未完成练习时，从最早一篇正文笔记开始并说明选择，不推断用户此前是否练过。
 - `$coach-english-pmpec PMPEC - 1`：围绕指定笔记做输出练习。

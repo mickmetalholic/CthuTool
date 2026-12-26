@@ -135,6 +135,8 @@ async function fixtureSource() {
     'english-story-retelling',
     'nas-library',
     'logseq',
+    'logseq-tech-learning-learn',
+    'learn',
     'notion',
     'notion-manage',
     'notion-review-notes',
@@ -250,15 +252,47 @@ describe('Cthu AI Toolkit', () => {
       expect(Boolean(plan.files['skills/logseq/agents/openai.yaml'])).toBe(
         selected.length > 0,
       );
+      for (const name of ['logseq-tech-learning-learn', 'learn']) {
+        expect(plan.skills.some((skill) => skill.name === name)).toBe(
+          selected.includes(tech),
+        );
+        expect(Boolean(plan.files[`skills/${name}/SKILL.md`])).toBe(
+          selected.includes(tech),
+        );
+      }
     }
     const web = await planFor('chatgpt-web', [reading, tech]);
     expect(web.bindings.some((name) => name.startsWith('logseq-'))).toBe(false);
     expect(web.skills.some((skill) => skill.name === 'logseq')).toBe(false);
+    expect(
+      web.files['skills/logseq-tech-learning-learn/SKILL.md'],
+    ).toBeUndefined();
+    expect(web.files['skills/learn/SKILL.md']).toBeUndefined();
     for (const target of toolkitTargets.filter(
       (target) => target !== 'chatgpt-web',
     )) {
       const plan = await planFor(target, [reading, tech]);
       await buildToolkitPackage(plan, source);
+      for (const name of ['logseq-tech-learning-learn', 'learn']) {
+        const directory = join(plan.directory, 'skills', name);
+        const agent = parseYaml(
+          await readFile(join(directory, 'agents/openai.yaml'), 'utf8'),
+        );
+        expect(agent.policy.allow_implicit_invocation).toBe(false);
+        expect(agent.interface.default_prompt).toContain(`$${name}`);
+        expect(await readFile(join(directory, 'SKILL.md'), 'utf8')).toContain(
+          `name: ${name}`,
+        );
+      }
+      expect(
+        await readFile(
+          join(
+            plan.directory,
+            'skills/logseq-tech-learning-learn/references/notion-promotion.md',
+          ),
+          'utf8',
+        ),
+      ).toContain('../../notion/SKILL.md');
       const file =
         target === 'deepseek-harness'
           ? 'cordis.patch.yml'
@@ -323,6 +357,51 @@ describe('Cthu AI Toolkit', () => {
         );
       }
     }
+  });
+
+  test('the local tech graph alone ships both learning entries and serves the read-only inventory', async () => {
+    const release = await readToolkitRelease(source);
+    const root = join(home, 'Study');
+    for (const sub of ['pages', 'journals'])
+      await mkdir(join(root, sub), { recursive: true });
+    await writeFile(join(root, 'pages', 'Example.md'), 'status:: #NOW');
+    await updateLogseqPath(home, logseqServers[1], root);
+    const plan = await planToolkitTarget(release, 'chatgpt-desktop', paths);
+    expect(
+      plan.files['skills/logseq-tech-learning-learn/SKILL.md'],
+    ).toBeDefined();
+    expect(plan.files['skills/learn/SKILL.md']).toBeDefined();
+    expect(plan.mcpBindings['logseq-reading']).toBeUndefined();
+    expect(plan.stdioBindings['logseq-reading']).toBeUndefined();
+    const { entry } = plan.stdioBindings['logseq-tech-learning'];
+    await buildToolkitPackage(plan, source);
+    const child = spawnSync('node', [join(plan.directory, entry)], {
+      input: `${[
+        { id: 1, method: 'tools/list' },
+        {
+          id: 2,
+          method: 'tools/call',
+          params: { name: 'list_learning_topics', arguments: {} },
+        },
+      ]
+        .map((request) => JSON.stringify({ jsonrpc: '2.0', ...request }))
+        .join('\n')}\n`,
+      encoding: 'utf8',
+      cwd: home,
+      windowsHide: true,
+    });
+    expect(child.status).toBe(0);
+    const [list, inventory] = child.stdout
+      .trim()
+      .split(/\r?\n/)
+      .map((line) => JSON.parse(line).result);
+    expect(list.tools).toContainEqual(
+      expect.objectContaining({ name: 'list_learning_topics' }),
+    );
+    expect(JSON.parse(inventory.content[0].text)).toMatchObject({
+      counts: { '#NOW': 1 },
+      scanned: 1,
+    });
   });
 
   test('Local Logseq stdio runs without the graph credential alongside the other remote graph', async () => {

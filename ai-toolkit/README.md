@@ -78,6 +78,12 @@ graph is omitted. ChatGPT Web receives neither the skill nor the connections.
 The skill routes requests by graph and keeps failed operations on their original
 graph. See the CLI README for setup and credential handling.
 
+The technical graph also enables `$logseq-tech-learning-learn` and the explicit shortcut
+`$learn`. Both open the same learning workflow. Only `logseq-tech-learning`
+is eligible for study records. Reading-only installations keep the general
+`logseq` skill. The local technical server offers `list_learning_topics` to
+inspect page properties and Outline progress without updating the graph.
+
 Obsidian uses native Streamable HTTP MCP connections for the five local Toolkit
 targets, including Claude Work and Code. Configure at least one of local or
 remote MCP. For local access, enable **Local REST API with MCP** in the open

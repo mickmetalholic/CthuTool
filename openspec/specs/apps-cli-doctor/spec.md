@@ -19,6 +19,13 @@ The public `chc doctor` command SHALL report the active CHC installation and run
 - **AND** the selected check includes its diagnostic evidence
 - **AND** redirected output, `--no-interactive`, or an unavailable TUI use the static width-aware summary, with `--details` including further evidence
 
+#### Scenario: Reviewing configuration
+
+- **WHEN** a user inspects Configuration in Doctor
+- **THEN** the dashboard and static summary follow the groups in `chc config` and show each platform setting's name, full key and status, including unset credentials
+- **AND** JSON includes the category and key for each setting
+- **AND** credential values are excluded and connection checks are reported separately
+
 #### Scenario: Running the command unattended
 
 - **WHEN** a user runs `chc doctor --json` or `chc doctor --quiet`
@@ -33,22 +40,55 @@ Doctor SHALL reuse the configuration providers, source-aware update planning, Do
 #### Scenario: Checking configured connections
 
 - **WHEN** Doctor checks configured Anki, Obsidian, and Notion integrations
-- **THEN** it verifies local AnkiConnect v1, remote MCP initialization and read-only tool discovery, Obsidian MCP authentication, and the Notion token and data source permissions
+- **THEN** Doctor SHALL read the active AnkiConnect collection and deck list, list remote Anki decks using `get_deck_names`, list each configured Obsidian vault root and query each configured Notion data source with a limit of one
+- **AND** Anki connection checks SHALL be independent of sync state and SHALL NOT query sync status or initiate sync
+- **AND** it SHALL report host-managed Notion OAuth separately from Notion API token health
 
 - **AND** it checks each configured Obsidian MCP connection and reports whether at least one endpoint has an API key for Toolkit distribution
 - **AND** it distinguishes an OAuth challenge from a verified remote connection
 - **AND** it uses bounded connection requests and reports failures without exposing credentials
 
-#### Scenario: Checking Logseq graphs independently
+#### Scenario: Checking both routes of each graph
 
-- **WHEN** a local graph is selected
-- **THEN** Doctor SHALL validate its directory even offline and skip its HTTPS probe
+- **WHEN** Doctor checks a Logseq graph
+- **THEN** it SHALL report separate `.local` and `.remote` checks for that graph
+- **AND** the local check SHALL invoke the Markdown listing operation independently of the HTTPS probe
+- **AND** a missing remote key SHALL be reported on the remote row with the corresponding key setup command
+- **AND** a configured remote SHALL initialize, discover tools and verify a known read-only operation even when the local operation succeeds or fails
+- **AND** the checks SHALL preserve each service's evidence, omit private paths and payloads, and keep the selected distribution route unchanged
 
-#### Scenario: Checking remote Logseq authentication
+#### Scenario: One endpoint fails
 
-- **WHEN** Doctor runs online with a saved remote Logseq key
-- **THEN** it SHALL initialize that graph's MCP connection and report the discovered tool count without invoking a tool
-- **AND** it SHALL skip unconfigured graphs and offline probes without exposing credentials
+- **WHEN** local or remote Logseq or Obsidian passes the read check but the other endpoint fails
+- **THEN** the failing endpoint SHALL show a warning and the working endpoint SHALL keep its own result
+- **AND** the failure SHALL NOT be hidden by a healthy fallback
+
+#### Scenario: No usable route
+
+- **WHEN** an online check verifies neither enabled endpoint for a Logseq graph, Obsidian, or Anki
+- **THEN** the failed routes SHALL be errors and Doctor SHALL exit with a nonzero status
+- **AND** another Logseq graph SHALL NOT satisfy the unavailable graph
+- **AND** a reachable server requesting authentication SHALL NOT count as a verified read
+
+#### Scenario: Distinguishing skipped from unverified
+
+- **WHEN** Doctor skips a network check in offline mode, a local graph explicitly disabled by the operator, or an inapplicable host
+- **THEN** it SHALL show why the check was skipped and SHALL NOT infer a network outage from offline mode
+- **AND** missing connection credentials, failed probes, missing software bindings and unverified host authorization SHALL NOT be reported as skipped in online mode
+- **AND** a current web publication receipt alone SHALL be a warning with a manual verification action
+
+#### Scenario: Verifying a tool response
+
+- **WHEN** a server authenticates and lists tools but lacks a required capability, refuses the read, or returns an invalid result
+- **THEN** Doctor SHALL report a non-passing result with a safe diagnostic and the discovered tool names
+- **AND** it SHALL never invoke sync, editing, or deletion operations during connection checks
+- **AND** the dashboard, detailed text and JSON SHALL distinguish the operation verified from the remaining listed tools
+- **AND** output SHALL exclude tool payloads and server-supplied error text
+
+#### Scenario: Checking bundled display MCPs
+
+- **WHEN** a bundled display server is selected directly or by a hook
+- **THEN** Doctor SHALL initialize stdio, discover its declared tool, and read its UI resource without displaying a card
 
 #### Scenario: Checking Toolkit installations
 
@@ -60,6 +100,6 @@ Doctor SHALL reuse the configuration providers, source-aware update planning, Do
 #### Scenario: Running offline
 
 - **WHEN** the user runs `chc doctor --offline`
-- **THEN** connection probes, remote update planning, and network-capable software health checks are skipped
+- **THEN** network connection probes, remote update planning, and network-capable software health checks are skipped
 - **AND** local configuration, runtime, installation inventory, Dotfiles binding and snapshot, prerequisites, and shell completion are still inspected
 - **AND** the TUI uses an existing local runtime or falls back to static output without downloading a runtime

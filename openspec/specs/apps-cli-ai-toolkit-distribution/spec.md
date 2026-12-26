@@ -235,6 +235,14 @@ neither Logseq skills nor connections.
 - **AND** restoration SHALL require a missing note and its own deletion backup
 - **AND** an unavailable local graph SHALL NOT redirect a tool call to HTTPS
 
+#### Scenario: Technical learning through Logseq
+
+- **WHEN** the selected local target binds `logseq-tech-learning` over stdio or HTTPS
+- **THEN** it SHALL include the explicit-only `logseq-tech-learning-learn` skill, its `learn` shortcut and the Notion promotion reference
+- **AND** the learning workflow SHALL use the technical graph exclusively and honor existing progress on its topic pages
+- **AND** the local technical server SHALL support a read-only page inventory that separates conflicting headers and unavailable files from learning counts and ignores block-level status properties
+- **AND** a reading-only installation SHALL omit both learning entries and the learning inventory
+
 ### Requirement: Native Obsidian MCP distribution
 
 The five supported local hosts SHALL receive native Streamable HTTP connections

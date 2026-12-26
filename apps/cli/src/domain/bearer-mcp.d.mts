@@ -33,3 +33,17 @@ export function checkBearerMcp(
   key: string,
   signal?: AbortSignal,
 ): Promise<void>;
+export function checkBearerMcp(
+  settings: {
+    url: string;
+    command: string;
+    label: string;
+    listTools?: boolean;
+  },
+  key: string,
+  signal: AbortSignal,
+  inspect: (
+    tools: string[],
+    call: (name: string, args: Record<string, unknown>) => Promise<unknown>,
+  ) => Promise<void>,
+): Promise<string[]>;

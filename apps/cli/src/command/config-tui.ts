@@ -14,6 +14,7 @@ import {
   cliSourceKey,
   completionKeys,
   configLabels,
+  groupConfigEntries,
   hasObsidianCredential,
   notionTokenKey,
   obsidianCredentialKeys,
@@ -21,8 +22,6 @@ import {
 import {
   ankiLocalUrlKey,
   ankiUrlKey,
-  obsidianApiKey,
-  obsidianRemoteApiKey,
   obsidianRemoteUrlKey,
   obsidianUrlKey,
   obsidianVaultKey,
@@ -44,34 +43,6 @@ import {
   sourceChoiceLabel,
 } from './source-presentation';
 
-const categories: { label: string; keys: readonly ConfigKey[] }[] = [
-  { label: 'CHC', keys: [cliSourceKey] },
-  { label: 'Shell completion', keys: completionKeys },
-  {
-    label: 'Dotfiles',
-    keys: ['dotfiles.source', 'dotfiles.host'],
-  },
-  { label: 'Notion', keys: [notionTokenKey] },
-  { label: 'Anki', keys: [ankiLocalUrlKey, ankiUrlKey] },
-  {
-    label: 'Logseq',
-    keys: logseqServers.flatMap((server) => [
-      server.localKey,
-      server.urlKey,
-      server.apiKey,
-    ]),
-  },
-  {
-    label: 'Obsidian',
-    keys: [
-      obsidianVaultKey,
-      obsidianUrlKey,
-      obsidianApiKey,
-      obsidianRemoteUrlKey,
-      obsidianRemoteApiKey,
-    ],
-  },
-];
 const required = new Set<ConfigKey>(['dotfiles.host', notionTokenKey]);
 const resettable = new Set<ConfigKey>([
   ...logseqServers.flatMap((server) => [
@@ -623,13 +594,11 @@ export function configDashboard(
         ? [{ text: `! ${unavailable} unavailable`, tone: 'yellow' as const }]
         : []),
     ],
-    sections: categories.map((category) => {
-      const rows = entries
-        .filter((entry) => category.keys.includes(entry.key))
-        .map((entry) => setting(entry, obsidianConfigured));
+    sections: groupConfigEntries(entries).map(({ label, entries }) => {
+      const rows = entries.map((entry) => setting(entry, obsidianConfigured));
       return {
-        id: category.label,
-        label: category.label,
+        id: label,
+        label,
         ...(rows.some(({ marker }) => marker === '!')
           ? { marker: '!', tone: 'yellow' as const }
           : {}),

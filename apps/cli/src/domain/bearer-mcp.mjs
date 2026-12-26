@@ -199,6 +199,7 @@ export async function checkBearerMcp(
   { url, command, label, listTools = false },
   apiKey,
   signal,
+  inspect,
 ) {
   const key = validateBearerKey(apiKey);
   const secure = url.startsWith('https:');
@@ -207,13 +208,13 @@ export async function checkBearerMcp(
   const deadline = signal ? AbortSignal.any([signal, timeout]) : timeout;
   let sessionId;
   let upstreamProtocol;
-  async function forward(message) {
+  async function forward(message, method = 'POST') {
     const body = JSON.stringify({ jsonrpc: '2.0', ...message });
     const response = await new Promise((resolve, reject) => {
       const outgoing = request(
         url,
         {
-          method: 'POST',
+          method,
           // Use a direct loopback connection even when the host has proxy settings.
           agent: false,
           ...(secure ? { rejectUnauthorized: true } : {}),
@@ -222,7 +223,7 @@ export async function checkBearerMcp(
             Authorization: `Bearer ${key}`,
             Accept: 'application/json, text/event-stream',
             'Content-Type': 'application/json',
-            'Content-Length': Buffer.byteLength(body),
+            'Content-Length': method === 'POST' ? Buffer.byteLength(body) : 0,
             ...(sessionId ? { 'Mcp-Session-Id': sessionId } : {}),
             ...(upstreamProtocol
               ? { 'MCP-Protocol-Version': upstreamProtocol }
@@ -244,7 +245,7 @@ export async function checkBearerMcp(
           ),
         ),
       );
-      outgoing.end(body);
+      outgoing.end(method === 'POST' ? body : undefined);
     });
     try {
       if (response.statusCode === 401 || response.statusCode === 403)
@@ -265,50 +266,67 @@ export async function checkBearerMcp(
       response.destroy();
     }
   }
-  const reply = await forward({
-    id: 'cthutool-initialize',
-    method: 'initialize',
-    params: {
-      protocolVersion: protocol,
-      capabilities: {},
-      clientInfo: {
-        name: listTools ? 'cthu-toolkit-logseq' : 'cthu-toolkit-obsidian',
-        version: '1.0.0',
+  try {
+    const reply = await forward({
+      id: 'cthutool-initialize',
+      method: 'initialize',
+      params: {
+        protocolVersion: protocol,
+        capabilities: {},
+        clientInfo: {
+          name: listTools ? 'cthu-toolkit-logseq' : 'cthu-toolkit-obsidian',
+          version: '1.0.0',
+        },
       },
-    },
-  });
-  if (
-    !reply.result?.capabilities?.tools ||
-    !protocols.has(reply.result.protocolVersion)
-  )
-    throw new Error(
-      `${label} MCP did not negotiate a supported tools protocol.`,
-    );
-  upstreamProtocol = reply.result.protocolVersion;
-  await forward({ method: 'notifications/initialized' });
-  if (!listTools) return;
-  const names = new Set();
-  let cursor;
-  for (let page = 0; page < 16; page++) {
-    const response = await forward({
-      id: `cthutool-tools-${page}`,
-      method: 'tools/list',
-      params: cursor ? { cursor } : {},
     });
-    const tools = response.result?.tools;
     if (
-      !Array.isArray(tools) ||
-      tools.some((tool) => typeof tool?.name !== 'string' || !tool.name.trim())
+      !reply.result?.capabilities?.tools ||
+      !protocols.has(reply.result.protocolVersion)
     )
-      throw new Error(`${label} MCP returned an invalid tool list.`);
-    for (const tool of tools) names.add(tool.name);
-    const next = response.result.nextCursor;
-    if (next === undefined || next === null || next === '') {
-      if (!names.size) throw new Error(`${label} MCP exposes no tools.`);
-      return [...names];
+      throw new Error(
+        `${label} MCP did not negotiate a supported tools protocol.`,
+      );
+    upstreamProtocol = reply.result.protocolVersion;
+    await forward({ method: 'notifications/initialized' });
+    if (!listTools && !inspect) return;
+    const names = new Set();
+    let cursor;
+    for (let page = 0; page < 16; page++) {
+      const response = await forward({
+        id: `cthutool-tools-${page}`,
+        method: 'tools/list',
+        params: cursor ? { cursor } : {},
+      });
+      const tools = response.result?.tools;
+      if (
+        !Array.isArray(tools) ||
+        tools.some(
+          (tool) => typeof tool?.name !== 'string' || !tool.name.trim(),
+        )
+      )
+        throw new Error(`${label} MCP returned an invalid tool list.`);
+      for (const tool of tools) names.add(tool.name);
+      const next = response.result.nextCursor;
+      if (next === undefined || next === null || next === '') {
+        if (!names.size) throw new Error(`${label} MCP exposes no tools.`);
+        if (!inspect) return [...names];
+        await inspect([...names], async (name, args) => {
+          const reply = await forward({
+            id: 'chc-doctor-read',
+            method: 'tools/call',
+            params: { name, arguments: args },
+          });
+          if (reply.error) throw new Error('MCP tool request failed.');
+          return reply.result;
+        });
+        return [...names];
+      }
+      if (typeof next !== 'string' || next === cursor) break;
+      cursor = next;
     }
-    if (typeof next !== 'string' || next === cursor) break;
-    cursor = next;
+    throw new Error(`${label} MCP returned incomplete tool pagination.`);
+  } finally {
+    if (inspect && sessionId && !deadline.aborted)
+      await forward({}, 'DELETE').catch(() => undefined);
   }
-  throw new Error(`${label} MCP returned incomplete tool pagination.`);
 }

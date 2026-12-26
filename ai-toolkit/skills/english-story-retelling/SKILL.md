@@ -1,9 +1,11 @@
 ---
 name: english-story-retelling
-description: Turn personal experiences, notes, English drafts, or factual sources into spoken English retelling exercises for Stories I Can Tell in English. Use when the user wants a story-bank exercise draft or asks to add a new exercise to that Notion collection.
+description: Turn personal experiences, notes, English drafts, or factual sources into spoken English retelling exercises for Stories I Can Tell in English. Use only when explicitly invoked as $english-story-retelling.
 ---
 
 # English Story Retelling
+
+Start only when the user explicitly invokes `$english-story-retelling`. Once started, accept natural-language follow-ups within the exercise.
 
 Use this skill to create a practice note the user can retell aloud from Chinese prompts. The [story bank](https://app.notion.com/p/421afceceb90818f996ff55ecad9360f) defines the template. [Story 001](https://app.notion.com/p/421afceceb9081cd9923df1bc692c446) is the layout example. Apply the live template when available. Use the outline below for drafts when Notion is unavailable.
 

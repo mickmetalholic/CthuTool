@@ -37,7 +37,9 @@ export type DashboardRow = {
   id: string;
   label: string;
   value?: string;
+  heading?: string;
   valueSource?: string;
+  valueTone?: DashboardTone;
   valueSourceTone?: DashboardTone;
   tone?: DashboardTone;
   marker?: string;
@@ -46,6 +48,7 @@ export type DashboardRow = {
   actions?: DashboardAction[];
 };
 export type DashboardSection = {
+  wrapValues?: boolean;
   id: string;
   label: string;
   marker?: string;
@@ -365,7 +368,8 @@ export function mountDashboard(
     if (!view.detailsOnly && group?.rows.length) {
       // Settings are short lists of long, structured values. Keep the complete
       // value on its own wrapped lines and reserve the header for its source.
-      const sourceWidth = view.wrapValues
+      const wrapValues = group.wrapValues ?? view.wrapValues;
+      const sourceWidth = wrapValues
         ? Math.min(
             12,
             Math.max(
@@ -380,8 +384,11 @@ export function mountDashboard(
         4,
         width - 4 - (sourceWidth ? sourceWidth + 1 : 0),
       );
-      const settingRows = view.wrapValues
+      const settingRows = wrapValues
         ? group.rows.map((entry) => ({
+            heading: entry.heading
+              ? wrapTerminalText(terminalText(entry.heading), width - 2)
+              : [],
             label: wrapTerminalText(
               terminalText(entry.label),
               settingNameWidth,
@@ -392,7 +399,11 @@ export function mountDashboard(
       const rowGap = settingRows && spacious ? 1 : 0;
       const totalHeight = settingRows
         ? settingRows.reduce(
-            (sum, entry) => sum + entry.label.length + entry.value.length,
+            (sum, entry) =>
+              sum +
+              entry.heading.length +
+              entry.label.length +
+              entry.value.length,
             0,
           ) +
           (settingRows.length - 1) * rowGap
@@ -412,7 +423,9 @@ export function mountDashboard(
       // those values in the detail pane, whose scroll is keyboard-accessible.
       showValueInDetails = Boolean(
         selectedSetting &&
-          selectedSetting.label.length + selectedSetting.value.length >
+          selectedSetting.heading.length +
+            selectedSetting.label.length +
+            selectedSetting.value.length >
             rowsHeight,
       );
       const list = new ui.ScrollBoxRenderable(renderer, {
@@ -455,7 +468,11 @@ export function mountDashboard(
         const active = focus === 'items' && entry.id === rowId;
         const setting = settingRows?.[index];
         const button = new ui.BoxRenderable(renderer, {
-          height: setting ? setting.label.length + setting.value.length : 1,
+          height: setting
+            ? setting.heading.length +
+              setting.label.length +
+              setting.value.length
+            : 1,
           width: '100%',
           flexDirection: setting ? 'column' : 'row',
           flexShrink: 0,
@@ -463,6 +480,15 @@ export function mountDashboard(
             if (event.button === 0) selectRow(entry.id);
           },
         });
+        if (setting?.heading.length)
+          for (const line of setting.heading)
+            button.add(
+              text(line, {
+                fg: palette.accent,
+                attributes: ui.TextAttributes.BOLD,
+                marginLeft: 2,
+              }),
+            );
         const heading = setting
           ? new ui.BoxRenderable(renderer, {
               height: setting.label.length,
@@ -519,7 +545,7 @@ export function mountDashboard(
               selectable: false,
               truncate: false,
               wrapMode: 'none',
-              fg: palette[entry.tone ?? 'text'],
+              fg: palette[entry.valueTone ?? entry.tone ?? 'text'],
             }),
           );
         } else {
@@ -592,7 +618,7 @@ export function mountDashboard(
         );
       };
       if (row) {
-        if (!view.detailsOnly && !view.wrapValues)
+        if (!view.detailsOnly && !(group?.wrapValues ?? view.wrapValues))
           addLine({ text: row.label, tone: 'accent' });
         if (view.notice) addLine({ text: view.notice, tone: 'yellow' });
         if (showValueInDetails && row.value !== undefined)

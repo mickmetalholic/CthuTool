@@ -10,6 +10,7 @@ export function callLocal(
   args?: unknown,
 ): Promise<unknown>;
 export function serveLogseq(options: GraphOptions): Promise<void>;
+export function graphTools(graph: GraphOptions['graph']): typeof localTools;
 export const localTools: {
   name: string;
   description: string;

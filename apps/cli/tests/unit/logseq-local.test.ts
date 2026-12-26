@@ -11,7 +11,7 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { callLocal } from '../../../../ai-toolkit/logseq/local.mjs';
+import { callLocal, graphTools } from '../../../../ai-toolkit/logseq/local.mjs';
 import { configDashboard, configEditor } from '../../src/command/config-tui';
 import {
   chcConfigPath,
@@ -154,6 +154,77 @@ test('explicit setting survives URL edits and never falls back to another graph 
     },
   });
 });
+test('learning inventory is tech-only, reads every page header and resolves Outline progress without editing notes', async () => {
+  const tool = 'list_learning_topics';
+  expect(graphTools('reading').map((item) => item.name)).not.toContain(tool);
+  expect(graphTools(tech.graph).map((item) => item.name)).toContain(tool);
+  await expect(call(tool)).rejects.toThrow('Unknown local tool');
+  const query = () => callLocal({ graph: tech.graph, root, home }, tool);
+  const note = (file: string, body: string) =>
+    writeFile(join(root, 'pages', `${file}.md`), body);
+  const page = [
+    '\uFEFFalias:: [[JS]]',
+    'status:: #NOW',
+    '',
+    '- Outline',
+    '\t- Loading',
+    '\t\t- DONE Imports',
+    '\t\t\t- TODO Unrelated task',
+    '\t\t\t- ```js',
+    '\t\t- TODO Not a real block',
+    '\t\t\t  ```',
+    '\t\t- TODO Lazy loading',
+    '- Sources',
+    '\t- Reference',
+    '\t\t- TODO Other work',
+  ].join('\r\n');
+  await mkdir(join(root, 'logseq'));
+  await writeFile(
+    join(root, 'logseq', 'config.edn'),
+    '{:file/name-format :triple-lowbar\n :preferred-workflow :todo\n :private "hidden"}',
+  );
+  await note('Code___Modules', page);
+  await note('Plain', '- Block\n  status:: #NOW');
+  await note('Conflict', 'status:: #NOW\nstatus:: #DONE');
+  await note('Repeated', 'status:: #NOW\nstatus:: #NOW');
+  await note('Finished', 'status:: #DONE\n- Outline\n  - Basics\n    - Topic');
+  await note('Legacy', 'status:: #LATER\n- Outline\n  - Basics\n    - Topic');
+  await note('Unavailable', 'bad\0file');
+  await writeFile(join(root, 'journals', '2026_01_01.md'), 'status:: #DONE');
+  for (let i = 0; i < 51; i++) await note(`Page${i}`, 'status:: #LATER');
+  const result = await query();
+  expect(result).toMatchObject({
+    format: { nameFormat: 'triple-lowbar', workflow: 'todo' },
+    scanned: 57,
+    counts: { '#NOW': 1, '#LATER': 52, '#DONE': 1 },
+    unreadable: ['pages/Unavailable.md'],
+  });
+  expect(JSON.stringify(result)).not.toContain('hidden');
+  const { topics, conflicts } = result as {
+    topics: Record<string, unknown>[];
+    conflicts: unknown[];
+  };
+  expect(conflicts).toHaveLength(2);
+  expect(topics).toHaveLength(54);
+  expect(topics[0]).toMatchObject({
+    title: 'Code/Modules',
+    aliases: '[[JS]]',
+    total: 2,
+    done: 1,
+    next: { chapter: 'Loading', block: 'Lazy loading' },
+  });
+  expect(topics.find((topic) => topic.title === 'Legacy')?.next).toEqual({
+    chapter: 'Basics',
+    block: 'Topic',
+  });
+  expect(topics.at(-1)?.next).toBeUndefined();
+  expect(await readFile(join(root, 'pages', 'Code___Modules.md'), 'utf8')).toBe(
+    page,
+  );
+  await note('Code___Modules', 'status:: #DONE');
+  expect(await query()).toMatchObject({ counts: { '#NOW': 0, '#DONE': 2 } });
+});
+
 test('version checks, preview, backup, delete and restore use exact Markdown', async () => {
   const original = '\uFEFF- 初始\r\n';
   const file = join(root, path);

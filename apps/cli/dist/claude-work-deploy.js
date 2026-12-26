@@ -7174,7 +7174,7 @@ async function readReply(response, id) {
     throw new Error("The server returned an invalid MCP response.");
   return message;
 }
-async function checkBearerMcp({ url, command, label, listTools = false }, apiKey, signal) {
+async function checkBearerMcp({ url, command, label, listTools = false }, apiKey, signal, inspect) {
   const key = validateBearerKey(apiKey);
   const secure = url.startsWith("https:");
   const request = secure ? httpsRequest : httpRequest;
@@ -7182,11 +7182,11 @@ async function checkBearerMcp({ url, command, label, listTools = false }, apiKey
   const deadline = signal ? AbortSignal.any([signal, timeout]) : timeout;
   let sessionId;
   let upstreamProtocol;
-  async function forward(message) {
+  async function forward(message, method = "POST") {
     const body = JSON.stringify({ jsonrpc: "2.0", ...message });
     const response = await new Promise((resolve, reject) => {
       const outgoing = request(url, {
-        method: "POST",
+        method,
         agent: false,
         ...secure ? { rejectUnauthorized: true } : {},
         signal: deadline,
@@ -7194,13 +7194,13 @@ async function checkBearerMcp({ url, command, label, listTools = false }, apiKey
           Authorization: `Bearer ${key}`,
           Accept: "application/json, text/event-stream",
           "Content-Type": "application/json",
-          "Content-Length": Buffer.byteLength(body),
+          "Content-Length": method === "POST" ? Buffer.byteLength(body) : 0,
           ...sessionId ? { "Mcp-Session-Id": sessionId } : {},
           ...upstreamProtocol ? { "MCP-Protocol-Version": upstreamProtocol } : {}
         }
       }, resolve);
       outgoing.once("error", (error) => reject(new Error(/CERT|SELF_SIGNED|UNABLE_TO_VERIFY_LEAF_SIGNATURE/.test(String(error.code)) ? `${label} HTTPS certificate could not be verified.` : secure ? `Could not connect to ${label} MCP. Check the service and URL.` : "Could not connect to the local MCP. Check that the HTTP service is enabled.")));
-      outgoing.end(body);
+      outgoing.end(method === "POST" ? body : undefined);
     });
     try {
       if (response.statusCode === 401 || response.statusCode === 403)
@@ -7217,48 +7217,67 @@ async function checkBearerMcp({ url, command, label, listTools = false }, apiKey
       response.destroy();
     }
   }
-  const reply = await forward({
-    id: "cthutool-initialize",
-    method: "initialize",
-    params: {
-      protocolVersion: protocol,
-      capabilities: {},
-      clientInfo: {
-        name: listTools ? "cthu-toolkit-logseq" : "cthu-toolkit-obsidian",
-        version: "1.0.0"
+  try {
+    const reply = await forward({
+      id: "cthutool-initialize",
+      method: "initialize",
+      params: {
+        protocolVersion: protocol,
+        capabilities: {},
+        clientInfo: {
+          name: listTools ? "cthu-toolkit-logseq" : "cthu-toolkit-obsidian",
+          version: "1.0.0"
+        }
       }
-    }
-  });
-  if (!reply.result?.capabilities?.tools || !protocols.has(reply.result.protocolVersion))
-    throw new Error(`${label} MCP did not negotiate a supported tools protocol.`);
-  upstreamProtocol = reply.result.protocolVersion;
-  await forward({ method: "notifications/initialized" });
-  if (!listTools)
-    return;
-  const names = new Set;
-  let cursor;
-  for (let page = 0;page < 16; page++) {
-    const response = await forward({
-      id: `cthutool-tools-${page}`,
-      method: "tools/list",
-      params: cursor ? { cursor } : {}
     });
-    const tools = response.result?.tools;
-    if (!Array.isArray(tools) || tools.some((tool) => typeof tool?.name !== "string" || !tool.name.trim()))
-      throw new Error(`${label} MCP returned an invalid tool list.`);
-    for (const tool of tools)
-      names.add(tool.name);
-    const next = response.result.nextCursor;
-    if (next === undefined || next === null || next === "") {
-      if (!names.size)
-        throw new Error(`${label} MCP exposes no tools.`);
-      return [...names];
+    if (!reply.result?.capabilities?.tools || !protocols.has(reply.result.protocolVersion))
+      throw new Error(`${label} MCP did not negotiate a supported tools protocol.`);
+    upstreamProtocol = reply.result.protocolVersion;
+    await forward({ method: "notifications/initialized" });
+    if (!listTools && !inspect)
+      return;
+    const names = new Set;
+    let cursor;
+    for (let page = 0;page < 16; page++) {
+      const response = await forward({
+        id: `cthutool-tools-${page}`,
+        method: "tools/list",
+        params: cursor ? { cursor } : {}
+      });
+      const tools = response.result?.tools;
+      if (!Array.isArray(tools) || tools.some((tool) => typeof tool?.name !== "string" || !tool.name.trim()))
+        throw new Error(`${label} MCP returned an invalid tool list.`);
+      for (const tool of tools)
+        names.add(tool.name);
+      const next = response.result.nextCursor;
+      if (next === undefined || next === null || next === "") {
+        if (!names.size)
+          throw new Error(`${label} MCP exposes no tools.`);
+        if (!inspect)
+          return [...names];
+        await inspect([...names], async (name, args) => {
+          const reply2 = await forward({
+            id: "chc-doctor-read",
+            method: "tools/call",
+            params: { name, arguments: args }
+          });
+          if (reply2.error)
+            throw new Error("MCP tool request failed.");
+          return reply2.result;
+        });
+        return [...names];
+      }
+      if (typeof next !== "string" || next === cursor)
+        break;
+      cursor = next;
     }
-    if (typeof next !== "string" || next === cursor)
-      break;
-    cursor = next;
+    throw new Error(`${label} MCP returned incomplete tool pagination.`);
+  } finally {
+    if (inspect && sessionId && !deadline.aborted)
+      await forward({}, "DELETE").catch(() => {
+        return;
+      });
   }
-  throw new Error(`${label} MCP returned incomplete tool pagination.`);
 }
 
 // src/domain/chc-config-store.ts
@@ -7350,9 +7369,9 @@ async function save(file, markdown) {
   }
   await handle.close();
 }
-async function paths(root) {
+async function paths(root, selected = folders) {
   const names = [];
-  for (const folder of folders) {
+  for (const folder of selected) {
     for (const entry of await readdir(join2(root, folder), {
       withFileTypes: true
     })) {
@@ -7362,6 +7381,127 @@ async function paths(root) {
     }
   }
   return names.sort();
+}
+async function learningFormat(root) {
+  const folder = join2(root, "logseq");
+  try {
+    await directory(folder);
+    const config = await read(join2(folder, "config.edn"));
+    const format = { nameFormat: null, workflow: null };
+    for (const line of config?.split(/\r?\n/) ?? []) {
+      const property = /^\s*\{?\s*:(file\/name-format|preferred-workflow)\s+:([a-z-]+)(?=[\s,};]|$)/.exec(line);
+      if (!property)
+        continue;
+      if (property[1] === "file/name-format")
+        format.nameFormat = property[2];
+      else
+        format.workflow = property[2];
+    }
+    return format;
+  } catch {
+    return { nameFormat: null, workflow: null };
+  }
+}
+function learningOutline(lines) {
+  const stack = [];
+  const chapters = [];
+  let next = null;
+  let total = 0;
+  let done = 0;
+  let fence;
+  for (const line of lines) {
+    const block = /^([ \t]*)-\s+(.*)$/.exec(line);
+    const title = block ? block[2].trim() : line.trim();
+    if (fence) {
+      if (title.startsWith(fence) && !title.slice(fence.length).trim())
+        fence = undefined;
+      continue;
+    }
+    const marker = /^(?:```+|~~~+)/.exec(title);
+    if (marker)
+      fence = marker[0];
+    if (!block)
+      continue;
+    const indent = block[1].replaceAll("\t", "    ").length;
+    while (stack.length && stack.at(-1).indent >= indent)
+      stack.pop();
+    stack.push({ indent, title });
+    if (stack[0].title !== "Outline")
+      continue;
+    if (stack.length === 2)
+      chapters.push(title);
+    if (stack.length !== 3)
+      continue;
+    total++;
+    if (title.startsWith("DONE "))
+      done++;
+    else
+      next ??= {
+        chapter: stack[1].title,
+        block: title.replace(/^TODO\s+/, "")
+      };
+  }
+  return { chapters, total, done, next };
+}
+async function learningTopics(root) {
+  const format = await learningFormat(root);
+  const counts = { "#NOW": 0, "#LATER": 0, "#DONE": 0 };
+  const order = Object.keys(counts);
+  const topics = [];
+  const conflicts = [];
+  const unreadable = [];
+  const pages = await paths(root, ["pages"]);
+  for (const path of pages) {
+    const markdown = await read(join2(root, path)).catch(() => null);
+    if (markdown === null) {
+      unreadable.push(path);
+      continue;
+    }
+    const lines = markdown.replace(/^\uFEFF/, "").split(/\r?\n/);
+    const statuses = [];
+    let aliases = "";
+    let title = path.slice(6, -3);
+    if (format.nameFormat === "triple-lowbar")
+      title = title.replaceAll("___", "/");
+    for (const line of lines) {
+      if (!line.trim())
+        continue;
+      const property = /^([^\s:]+)::[ \t]*(.*?)\s*$/.exec(line);
+      if (!property)
+        break;
+      const [, key, value] = property;
+      if (key === "status")
+        statuses.push(value);
+      if (key === "alias")
+        aliases = value;
+      if (key === "title" && value)
+        title = value;
+    }
+    if (statuses.length > 1) {
+      conflicts.push({ path, statuses });
+      continue;
+    }
+    const [status] = statuses;
+    if (!status || !Object.hasOwn(counts, status))
+      continue;
+    counts[status]++;
+    const topic = { path, title, status, aliases };
+    const outline = learningOutline(lines);
+    if (status === "#DONE") {
+      topics.push({ ...topic, chapters: outline.chapters });
+    } else {
+      topics.push({ ...topic, ...outline });
+    }
+  }
+  topics.sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status) || a.title.localeCompare(b.title));
+  return {
+    format,
+    scanned: pages.length - unreadable.length,
+    counts,
+    topics,
+    conflicts,
+    unreadable
+  };
 }
 async function search(root, query) {
   if (!query.trim())
@@ -7563,6 +7703,10 @@ var localTools = [
     }
   })
 ];
+var learningTool = tool("list_learning_topics", "Read all learning page headers and Outline progress in tech-learning. Reports conflicting statuses, unreadable pages and graph format hints. May download OneDrive files.", {});
+function graphTools(graph) {
+  return graph === "tech-learning" ? [...localTools, learningTool] : localTools;
+}
 function check(schema, args) {
   if (!args || typeof args !== "object" || Array.isArray(args))
     throw new Error("Expected arguments");
@@ -7582,13 +7726,15 @@ function check(schema, args) {
 async function callLocal({ graph, root, home = homedir() }, name, args = {}) {
   if (!["reading", "tech-learning"].includes(graph))
     throw new Error("Invalid graph");
-  const spec = localTools.find((t) => t.name === name);
+  const spec = graphTools(graph).find((t) => t.name === name);
   if (!spec)
     throw new Error("Unknown local tool");
   check(spec.inputSchema, args);
   if (await validateGraph(root) !== root)
     throw new Error("Graph location changed");
   switch (name) {
+    case "list_learning_topics":
+      return learningTopics(root);
     case "list_notes":
       return paths(root);
     case "search_graph":
@@ -7615,7 +7761,7 @@ async function reply(options, request) {
   if (method === "ping")
     return { result: {} };
   if (method === "tools/list")
-    return { result: { tools: localTools } };
+    return { result: { tools: graphTools(options.graph) } };
   if (method !== "tools/call")
     return { error: { code: -32601, message: "Method not found" } };
   if (!params || typeof params.name !== "string")

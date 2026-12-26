@@ -4,7 +4,11 @@ import {
   doctorGroups,
   summarizeDoctor,
 } from '../domain/doctor';
-import type { DashboardTone, DashboardView } from './dashboard-tui';
+import type {
+  DashboardRow,
+  DashboardTone,
+  DashboardView,
+} from './dashboard-tui';
 
 const statuses = {
   ok: { marker: '✓', label: 'Passed', tone: 'green' },
@@ -71,6 +75,7 @@ export function doctorDashboard(
       return {
         id: group,
         label: group,
+        wrapValues: group === 'Configuration',
         loading: groupItems.some(({ status }) => status === 'pending'),
         ...(groupItems.length && groupItems.length === itemsDone.length
           ? {
@@ -78,37 +83,63 @@ export function doctorDashboard(
               tone: statuses[groupStatus].tone,
             }
           : {}),
-        rows: groupItems.map((check) =>
-          check.status === 'pending'
-            ? {
-                id: check.id,
-                label: check.name,
-                loading: true,
-                tone: 'accent' as const,
-                value: 'Checking',
-                lines: [{ text: 'Check in progress', tone: 'muted' as const }],
-              }
-            : {
-                id: check.id,
-                label: check.name,
-                marker: statuses[check.status].marker,
-                tone: statuses[check.status].tone,
-                value: statuses[check.status].label,
-                lines: [
-                  { text: check.message, tone: statuses[check.status].tone },
-                  ...(check.detail
-                    ? [{ text: '' }, { text: check.detail }]
-                    : []),
-                  ...(check.action
-                    ? [
-                        { text: '' },
-                        { text: 'Suggested action', tone: 'muted' as const },
-                        { text: check.action, tone: 'accent' as const },
-                      ]
-                    : []),
-                ],
-              },
-        ),
+        rows: groupItems.map((check, index) => {
+          const heading =
+            check.category !== groupItems[index - 1]?.category
+              ? check.category
+              : undefined;
+          const row: DashboardRow =
+            check.status === 'pending'
+              ? {
+                  id: check.id,
+                  label: check.name,
+                  loading: true,
+                  tone: 'accent' as const,
+                  value: 'Checking',
+                  lines: [
+                    { text: 'Check in progress', tone: 'muted' as const },
+                  ],
+                }
+              : {
+                  id: check.id,
+                  label: check.name,
+                  marker: statuses[check.status].marker,
+                  tone: statuses[check.status].tone,
+                  value: statuses[check.status].label,
+                  lines: [
+                    { text: check.message, tone: statuses[check.status].tone },
+                    ...(check.detail
+                      ? [
+                          { text: '' },
+                          ...check.detail.split('\n').map((text) => ({ text })),
+                        ]
+                      : []),
+                    ...(check.action
+                      ? [
+                          { text: '' },
+                          { text: 'Suggested action', tone: 'muted' as const },
+                          { text: check.action, tone: 'accent' as const },
+                        ]
+                      : []),
+                  ],
+                };
+          if (!check.key) return row;
+          return {
+            ...row,
+            heading,
+            value: check.key,
+            valueTone: 'muted' as const,
+            valueSource: {
+              pending: 'Checking',
+              ok: check.message,
+              warning: 'Unset',
+              error: 'Unavailable',
+              skipped: 'Disabled',
+              update: 'Update',
+            }[check.status],
+            lines: [{ text: check.key, tone: 'accent' as const }, ...row.lines],
+          };
+        }),
       };
     }),
   };

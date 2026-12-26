@@ -95,7 +95,7 @@ export async function diagnoseToolkit(
     installed: unknown,
     enabled: boolean,
     surface?: 'work' | 'code',
-    evidence = 'Installed and enabled',
+    evidence = 'Installed version and activation verified by local inventory.',
   ) => {
     if (!isToolkitReleaseVersion(installed))
       return make(
@@ -136,10 +136,19 @@ export async function diagnoseToolkit(
       );
     return make(
       target,
-      'ok',
-      target === 'chatgpt-web' ? `${installed} · Published receipt` : installed,
+      target === 'chatgpt-web' || surface === 'work' ? 'warning' : 'ok',
+      target === 'chatgpt-web'
+        ? `${installed} · Published receipt · Live status unknown`
+        : surface === 'work'
+          ? `${installed} · Sync receipt only`
+          : `${installed} · Inventory verified`,
       surface,
-      evidence,
+      `${evidence}\nSource: ${release.version} · Installed: ${installed} · Host tool execution unverified.`,
+      target === 'chatgpt-web'
+        ? 'Verify the published plugin in the signed-in ChatGPT account.'
+        : surface === 'work'
+          ? 'Open Claude Work and confirm Toolkit tools are loaded.'
+          : undefined,
     );
   };
 
@@ -236,7 +245,14 @@ export async function diagnoseToolkit(
           undefined,
           'Publish the prepared ZIP using Plugin Creator.',
         )
-      : unavailable('chatgpt-web', 'No publication receipt');
+      : make(
+          'chatgpt-web',
+          'warning',
+          'No publication receipt',
+          undefined,
+          undefined,
+          'Check the publication status in the signed-in account.',
+        );
   }
 
   async function inspectCli(

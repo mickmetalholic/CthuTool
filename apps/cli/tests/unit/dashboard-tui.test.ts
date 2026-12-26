@@ -30,6 +30,15 @@ test('doctor, config and distribution dashboards support mouse selection and Esc
     const views = [
       doctorDashboard([
         {
+          id: 'mcp.logseq.reading.apiKey',
+          key: 'mcp.logseq.reading.apiKey',
+          category: 'Logseq',
+          group: 'Configuration',
+          name: 'Reading API key',
+          status: 'warning',
+          message: 'Not configured',
+        },
+        {
           id: 'connection',
           group: 'Connections',
           name: 'Anki connection',
@@ -171,6 +180,10 @@ test('doctor, config and distribution dashboards support mouse selection and Esc
         await setup.renderOnce();
         check('↑↓ Groups');
         await arrow('down');
+        check('Logseq');
+        check('Reading API key');
+        check('mcp.logseq.reading.apiKey');
+        check('Unset');
         await arrow('down');
         check('Anki connection');
         assert.ok(!frame().includes('Authorize Anki'));

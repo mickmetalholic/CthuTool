@@ -15,10 +15,10 @@ import {
   type ConfigEntry,
   type ConfigKey,
   cliSourceKey,
-  completionKeys,
   configHints,
   configKeys,
   configLabels,
+  groupConfigEntries,
   hasObsidianCredential,
   notionTokenKey,
   obsidianCredentialKeys,
@@ -36,6 +36,14 @@ import {
 } from './chc-config-store';
 import { probeLocalAnki, probeRemoteAnki } from './doctor-mcp';
 import { diagnoseToolkit } from './doctor-toolkit';
+import {
+  localAnkiTools,
+  probeLocalGraph,
+  probePanel,
+  probeVault,
+  type ReadCheck,
+  toolDetail,
+} from './doctor-tools';
 import { requireNotionToken, verifyNotionAccess } from './dotfiles/auth';
 import { diagnose } from './dotfiles/environment';
 import {
@@ -44,14 +52,13 @@ import {
   resolvePlan,
 } from './dotfiles/model';
 import {
-  checkLogseqConnection,
   type LogseqServer,
   localGraph,
+  localSetting,
   logseqServers,
   logseqSettings,
 } from './logseq-mcp';
 import {
-  checkObsidianConnection,
   obsidianLocalSettings,
   obsidianRemoteSettings,
   readObsidianCredential,
@@ -69,16 +76,19 @@ export type DoctorGroup =
   | 'Configuration'
   | 'Connections'
   | 'AI Toolkit'
-  | 'Dotfiles'
-  | 'Shell';
+  | 'Dotfiles';
 
-export type DoctorCheck = {
+type ConfigMetadata = { category?: string; key?: ConfigKey };
+
+export type DoctorCheck = ConfigMetadata & {
   id: string;
   group: DoctorGroup;
   name: string;
   status: DoctorStatus;
   message: string;
   detail?: string;
+  tools?: string[];
+  verified?: string;
   action?: string;
 };
 
@@ -88,7 +98,6 @@ export const doctorGroups: DoctorGroup[] = [
   'Connections',
   'AI Toolkit',
   'Dotfiles',
-  'Shell',
 ];
 
 export function summarizeDoctor(checks: readonly DoctorCheck[]) {
@@ -117,59 +126,71 @@ function finding(
   };
 }
 
-function configFinding(
-  key: ConfigKey,
-  entries: Map<ConfigKey, ConfigEntry>,
-  group: DoctorGroup = 'Configuration',
-) {
-  const entry = entries.get(key);
+function configFinding(entry: ConfigEntry) {
+  const { key, configure } = entry;
+  const group = 'Configuration';
   const name = configLabels[key];
-  if (!entry || entry.source === 'Unavailable')
+  if (entry.source === 'Unavailable')
     return finding(
       group,
       key,
       name,
       'error',
       'Could not read setting',
-      configHints[key],
-      entry?.issue,
-    );
-  if (
-    entry.source === 'Unset' &&
-    logseqServers.some((server) => server.apiKey === key)
-  )
-    return finding(
-      group,
-      key,
-      name,
-      'skipped',
-      'Optional MCP not configured',
-      configHints[key],
+      configure,
+      key.endsWith('.apiKey') || key === notionTokenKey
+        ? 'Credential state unavailable.'
+        : entry.issue,
     );
   if (entry.source === 'Unset')
-    return finding(
-      group,
-      key,
-      name,
-      obsidianCredentialKeys.has(key) ? 'skipped' : 'warning',
-      'Not configured',
-      obsidianCredentialKeys.has(key) ? undefined : configHints[key],
-    );
+    return finding(group, key, name, 'warning', 'Not configured', configure);
   if (typeof entry.value === 'boolean')
     return finding(
       group,
       key,
       name,
-      'ok',
-      entry.value ? 'Enabled' : 'Disabled',
+      entry.value ? 'ok' : 'skipped',
+      entry.value ? 'Enabled' : 'Disabled in shell profile',
+      entry.value ? undefined : configure,
+      'Checked the managed shell profile block. Restart the shell to load changes.',
     );
   const message =
     entry.source === 'Default'
-      ? 'Default value'
+      ? 'Default'
       : key === 'dotfiles.host'
         ? String(entry.value)
-        : 'Configured';
-  return finding(group, key, name, 'ok', message);
+        : key.endsWith('.apiKey')
+          ? 'Saved'
+          : 'Configured';
+  return finding(
+    group,
+    key,
+    name,
+    'ok',
+    message,
+    undefined,
+    `Source: ${entry.source} · Configuration only.`,
+  );
+}
+
+export function doctorConfiguration(entries: readonly ConfigEntry[]) {
+  const checks: DoctorCheck[] = [];
+  const obsidianRequirement = hasObsidianCredential(entries)
+    ? 'Obsidian Toolkit distribution has a configured endpoint.'
+    : 'Obsidian Toolkit distribution requires a local or remote API key.';
+  for (const { label: category, entries: settings } of groupConfigEntries(
+    entries,
+  )) {
+    for (const entry of settings) {
+      const check = configFinding(entry);
+      if (obsidianCredentialKeys.has(entry.key))
+        check.detail = [check.detail, obsidianRequirement]
+          .filter(Boolean)
+          .join('\n');
+      checks.push({ ...check, category, key: entry.key });
+    }
+  }
+  return checks;
 }
 
 function skippedConnection(
@@ -178,13 +199,24 @@ function skippedConnection(
   offline: boolean,
   message = 'Configuration unavailable',
 ) {
-  return finding(
-    'Connections',
-    id,
-    name,
-    'skipped',
-    offline ? 'Offline mode' : message,
-  );
+  return offline
+    ? finding(
+        'Connections',
+        id,
+        name,
+        'skipped',
+        'Offline mode',
+        undefined,
+        'Run chc doctor without --offline to check this service.',
+      )
+    : finding(
+        'Connections',
+        id,
+        name,
+        'warning',
+        message,
+        'Open chc config to check the connection settings.',
+      );
 }
 
 function diagnosticSystem(system: DotfilesSystem): DotfilesSystem {
@@ -249,7 +281,15 @@ async function diagnoseUpdate(system: DotfilesSystem, offline: boolean) {
         'Installation required',
         'chc update',
       );
-    return finding('CHC', 'chc.update', 'Update', 'ok', 'Up to date');
+    return finding(
+      'CHC',
+      'chc.update',
+      'Update',
+      'ok',
+      'Up to date',
+      undefined,
+      'Checked the active source against its configured update target.',
+    );
   } catch {
     return finding(
       'CHC',
@@ -262,11 +302,67 @@ async function diagnoseUpdate(system: DotfilesSystem, offline: boolean) {
   }
 }
 
+// A working fallback keeps the integration usable. Never promote a failed endpoint.
+export function assessEndpoints(
+  service: string,
+  local: DoctorCheck,
+  remote: DoctorCheck,
+): DoctorCheck[] {
+  const endpoints = [local, remote];
+  if (
+    local.status === 'ok' ||
+    remote.status === 'ok' ||
+    remote.status === 'skipped'
+  )
+    return endpoints;
+  const reason =
+    local.status === 'skipped'
+      ? 'The only enabled endpoint failed.'
+      : 'Neither local nor remote passed the read check.';
+  return endpoints.map((check) =>
+    check.status === 'skipped'
+      ? check
+      : {
+          ...check,
+          status: 'error',
+          detail: [check.detail, `${service}: ${reason}`]
+            .filter(Boolean)
+            .join('\n'),
+        },
+  );
+}
+
+function readFinding(
+  id: string,
+  name: string,
+  check: ReadCheck,
+  action: string,
+  prefix = 'MCP',
+) {
+  const count = `${check.tools.length} ${check.tools.length === 1 ? 'tool' : 'tools'}`;
+  const summary =
+    check.issue ?? `${prefix} · ${check.verified} succeeded · ${count}`;
+  return {
+    ...finding(
+      'Connections',
+      id,
+      name,
+      check.issue ? 'warning' : 'ok',
+      summary,
+      check.issue ? action : undefined,
+      toolDetail(check),
+    ),
+    tools: check.tools,
+    ...(check.verified ? { verified: check.verified } : {}),
+  };
+}
+
 async function diagnoseAnki(
+  root: string,
+  enabledTools: readonly string[],
   entries: Map<ConfigKey, ConfigEntry>,
   offline: boolean,
   system: DotfilesSystem,
-  onCheck?: (check: DoctorCheck) => void,
 ) {
   const local = entries.get(ankiLocalUrlKey);
   const remote = entries.get(ankiUrlKey);
@@ -279,49 +375,80 @@ async function diagnoseAnki(
       : Promise.resolve(undefined);
   const remoteTask =
     !offline && remoteUrl
-      ? probeRemoteAnki(remoteUrl, system.fetch)
+      ? probeRemoteAnki(remoteUrl, system.fetch, enabledTools)
       : Promise.resolve(undefined);
-  let remoteConnected = false;
-  const makeLocal = (localResult: Awaited<typeof localTask>) =>
-    localResult === undefined
-      ? skippedConnection('anki.local', 'Local Anki', offline)
-      : localResult === 'connected'
-        ? finding(
-            'Connections',
-            'anki.local',
-            'Local Anki',
-            'ok',
-            'AnkiConnect v1 available',
-          )
-        : localResult === 'offline'
-          ? finding(
-              'Connections',
-              'anki.local',
-              'Local Anki',
-              remoteConnected ? 'skipped' : 'warning',
-              'Anki Desktop offline',
-              remoteConnected ? undefined : 'Start Anki Desktop.',
-            )
-          : finding(
-              'Connections',
-              'anki.local',
-              'Local Anki',
-              'warning',
-              localResult === 'unsupported'
-                ? 'AnkiConnect v1 unavailable'
-                : 'Local connection failed',
-              'Check the AnkiConnect add-on and chc config get mcp.anki.local.url.',
-            );
+  const bridgeTask =
+    !offline && localUrl
+      ? localAnkiTools(root, system).catch(() => undefined)
+      : Promise.resolve(undefined);
+  const [localResult, remoteResult, bridge] = await Promise.all([
+    localTask,
+    remoteTask,
+    bridgeTask,
+  ]);
+  function makeLocal(localResult: Awaited<typeof localTask>): DoctorCheck {
+    const id = 'anki.local';
+    const label = 'Local Anki';
+    if (localResult === undefined) return skippedConnection(id, label, offline);
+    if (!bridge)
+      return finding(
+        'Connections',
+        id,
+        label,
+        'warning',
+        'Local MCP bridge unavailable',
+        'Check the Toolkit anki-local stdio server.',
+      );
+    if (localResult === 'connected')
+      return readFinding(
+        id,
+        label,
+        {
+          tools: bridge,
+          verified: 'decks.list',
+          evidence:
+            'AnkiConnect v1 · collection.get → decks.list (active session). No sync or card changes.',
+        },
+        'Check Anki Desktop.',
+        'AnkiConnect',
+      );
+    if (localResult === 'offline')
+      return {
+        ...finding(
+          'Connections',
+          id,
+          label,
+          'warning',
+          'Anki Desktop offline',
+          'Start Anki Desktop.',
+          `Local bridge loaded · ${bridge.join(', ')}\nAnkiConnect could not read the collection.`,
+        ),
+        tools: bridge,
+      };
+    return {
+      ...finding(
+        'Connections',
+        id,
+        label,
+        'warning',
+        localResult === 'unsupported'
+          ? 'AnkiConnect v1 unavailable'
+          : 'Active collection or deck list unavailable',
+        'Check the AnkiConnect add-on and chc config get mcp.anki.local.url.',
+        `Local bridge loaded · ${bridge.join(', ')}`,
+      ),
+      tools: bridge,
+    };
+  }
   const makeRemote = (remoteResult: Awaited<typeof remoteTask>) =>
     remoteResult === undefined
       ? skippedConnection('anki.remote', 'Remote Anki', offline)
-      : remoteResult === 'connected'
-        ? finding(
-            'Connections',
+      : typeof remoteResult === 'object'
+        ? readFinding(
             'anki.remote',
             'Remote Anki',
-            'ok',
-            'MCP connected · sync tools available',
+            remoteResult,
+            'Check the remote MCP and chc config get mcp.anki.remote.url.',
           )
         : remoteResult === 'oauth_required'
           ? finding(
@@ -345,153 +472,187 @@ async function diagnoseAnki(
                   : 'Remote connection failed',
               'Check the remote MCP and chc config get mcp.anki.remote.url.',
             );
-  const [localResult, remoteResult] = await Promise.all([
-    localTask.then((result) => {
-      onCheck?.(makeLocal(result));
-      return result;
-    }),
-    remoteTask.then((result) => {
-      remoteConnected = result === 'connected';
-      onCheck?.(makeRemote(result));
-      return result;
-    }),
-  ]);
-  const checks = [makeLocal(localResult), makeRemote(remoteResult)];
-  onCheck?.(checks[0]);
-  if (
-    !offline &&
-    localResult !== 'connected' &&
-    remoteResult !== 'connected' &&
-    remoteResult !== 'oauth_required' &&
-    remoteResult !== 'auth_required'
-  )
-    checks.push(
-      finding(
-        'Connections',
-        'anki.availability',
-        'Anki availability',
-        'error',
-        'No working Anki connection',
-        'Start local Anki or restore the remote MCP.',
-      ),
-    );
-  return checks;
+  return assessEndpoints(
+    'Anki',
+    makeLocal(localResult),
+    makeRemote(remoteResult),
+  );
 }
 
-async function diagnoseObsidian(
+async function diagnoseBearerEndpoint(
+  entries: Map<ConfigKey, ConfigEntry>,
+  offline: boolean,
+  endpoint: {
+    id: string;
+    name: string;
+    kind: 'logseq' | 'obsidian';
+    apiKey:
+      | LogseqServer['apiKey']
+      | typeof obsidianApiKey
+      | typeof obsidianRemoteApiKey;
+    action: string;
+    connect: () => Promise<{ url: string; key: string | undefined }>;
+  },
+) {
+  const { id, name, apiKey, kind, action, connect } = endpoint;
+  if (offline) return skippedConnection(id, name, true);
+  const fail = (message: string, next: string = configHints[apiKey]) =>
+    finding('Connections', id, name, 'warning', message, next);
+  const source = entries.get(apiKey)?.source;
+  if (source === 'Unavailable')
+    return fail('Credential store or URL unavailable');
+  if (source !== 'Saved') return fail('API key not configured');
+  try {
+    const { url, key } = await connect();
+    if (!key) return fail('API key not available');
+    const result = await probeVault(kind, url, key, name, configHints[apiKey]);
+    return readFinding(id, name, result, action);
+  } catch (error) {
+    return error instanceof Error &&
+      error.message.includes('rejected the API key')
+      ? fail('API key rejected')
+      : fail('Could not load credentials or connect to MCP', action);
+  }
+}
+
+function diagnoseObsidian(
   entries: Map<ConfigKey, ConfigEntry>,
   offline: boolean,
   system: DotfilesSystem,
   remote = false,
 ) {
-  const id = remote ? 'obsidian.remote' : 'obsidian';
-  const label = remote ? 'Obsidian Remote' : 'Obsidian';
-  const apiKey = remote ? obsidianRemoteApiKey : obsidianApiKey;
-  if (offline) return skippedConnection(id, label, true);
-  if (entries.get(apiKey)?.source !== 'Saved')
-    return skippedConnection(id, label, false, 'API key not available');
-  try {
-    const config = await readConfig(chcConfigPath(system.home));
-    const settings = remote
-      ? obsidianRemoteSettings(config)
-      : obsidianLocalSettings(config);
-    const key = await readObsidianCredential(system.home, settings);
-    if (!key)
-      return skippedConnection(id, label, false, 'API key not available');
-    await checkObsidianConnection(settings, key, AbortSignal.timeout(10_000));
-    return finding('Connections', id, label, 'ok', 'MCP authenticated');
-  } catch (error) {
-    const message =
-      error instanceof Error && error.message.includes('rejected the API key')
-        ? 'API key rejected'
-        : 'MCP connection failed';
-    return finding(
-      'Connections',
-      id,
-      label,
-      'warning',
-      message,
-      message === 'API key rejected'
-        ? configHints[apiKey]
-        : remote
-          ? 'Check the remote Obsidian MCP URL and service.'
-          : 'Open Obsidian and check Local REST API with MCP.',
-    );
-  }
+  return diagnoseBearerEndpoint(entries, offline, {
+    id: remote ? 'obsidian.remote' : 'obsidian',
+    name: remote ? 'Obsidian Remote' : 'Obsidian Local',
+    kind: 'obsidian',
+    apiKey: remote ? obsidianRemoteApiKey : obsidianApiKey,
+    action: remote
+      ? 'Check the remote Obsidian service and vault permissions.'
+      : 'Open Obsidian and enable Local REST API with MCP.',
+    async connect() {
+      const config = await readConfig(chcConfigPath(system.home));
+      const settings = remote
+        ? obsidianRemoteSettings(config)
+        : obsidianLocalSettings(config);
+      return {
+        url: settings.url,
+        key: await readObsidianCredential(system.home, settings),
+      };
+    },
+  });
 }
 
-async function diagnoseLogseq(
-  entries: Map<ConfigKey, ConfigEntry>,
-  offline: boolean,
-  system: DotfilesSystem,
-  server: LogseqServer,
-) {
+function graphEndpoints(server: LogseqServer) {
   const id = `logseq.${server.profile}`;
+  return {
+    local: { id: `${id}.local`, name: `${server.label} · Local` },
+    remote: { id: `${id}.remote`, name: `${server.label} · Remote MCP` },
+  };
+}
+
+async function diagnoseLocalLogseq(server: LogseqServer, home: string) {
+  const { id, name } = graphEndpoints(server).local;
   try {
-    const root = await localGraph(
-      server,
-      await readConfig(chcConfigPath(system.home)),
-      system.home,
-    );
-    if (root)
+    const config = await readConfig(chcConfigPath(home));
+    if (localSetting(server, config) === 'remote')
       return finding(
         'Connections',
         id,
-        server.label,
-        'ok',
-        `Local Markdown · ${root}`,
+        name,
+        'skipped',
+        'Local graph explicitly disabled',
+        undefined,
+        `${server.localKey} = remote`,
       );
+    const root = await localGraph(server, config, home);
+    if (!root)
+      return finding(
+        'Connections',
+        id,
+        name,
+        'warning',
+        'No local graph found',
+        configHints[server.localKey],
+      );
+    return readFinding(
+      id,
+      name,
+      await probeLocalGraph(server, root),
+      configHints[server.localKey],
+      'Local Markdown',
+    );
   } catch {
     return finding(
       'Connections',
       id,
-      server.label,
-      'error',
-      'Local graph unavailable or ambiguous',
+      name,
+      'warning',
+      'Local graph unavailable, ambiguous or unreadable',
       configHints[server.localKey],
     );
   }
-  if (offline) return skippedConnection(id, server.label, true);
-  if (entries.get(server.apiKey)?.source !== 'Saved')
-    return skippedConnection(id, server.label, false, 'API key not available');
-  try {
-    const settings = logseqSettings(
-      server,
-      await readConfig(chcConfigPath(system.home)),
-    );
-    const key = await readBearerCredential(system.home, settings);
-    if (!key)
-      return skippedConnection(
-        id,
-        server.label,
-        false,
-        'API key not available',
+}
+
+function diagnoseRemoteLogseq(
+  entries: Map<ConfigKey, ConfigEntry>,
+  offline: boolean,
+  home: string,
+  server: LogseqServer,
+) {
+  return diagnoseBearerEndpoint(entries, offline, {
+    ...graphEndpoints(server).remote,
+    kind: 'logseq',
+    apiKey: server.apiKey,
+    action: `Check ${server.urlKey} and the Logseq MCP service.`,
+    async connect() {
+      const settings = logseqSettings(
+        server,
+        await readConfig(chcConfigPath(home)),
       );
-    const tools = await checkLogseqConnection(
-      server,
-      settings.url,
-      key,
-      AbortSignal.timeout(10_000),
+      return {
+        url: settings.url,
+        key: await readBearerCredential(home, settings),
+      };
+    },
+  });
+}
+
+export async function diagnoseLogseq(
+  entries: Map<ConfigKey, ConfigEntry>,
+  offline: boolean,
+  home: string,
+  server: LogseqServer,
+) {
+  const [local, remote] = await Promise.all([
+    diagnoseLocalLogseq(server, home),
+    diagnoseRemoteLogseq(entries, offline, home, server),
+  ]);
+  return assessEndpoints(server.label, local, remote);
+}
+
+async function diagnosePanel(
+  root: string,
+  id: string,
+  name: string,
+  system: DotfilesSystem,
+) {
+  try {
+    return readFinding(
+      id,
+      name,
+      await probePanel(root, id, system),
+      'Check the bundled MCP server and UI resource.',
+      'Local stdio',
     );
+  } catch {
     return finding(
       'Connections',
       id,
-      server.label,
-      'ok',
-      `MCP authenticated · ${tools.length} tools`,
-    );
-  } catch (error) {
-    const rejected =
-      error instanceof Error && error.message.includes('rejected the API key');
-    return finding(
-      'Connections',
-      id,
-      server.label,
+      name,
       'warning',
-      rejected ? 'API key rejected' : 'MCP handshake or tool discovery failed',
-      rejected
-        ? configHints[server.apiKey]
-        : `Check ${server.urlKey} and the Logseq MCP service.`,
+      'Bundled MCP cannot load its UI',
+      'chc ai-toolkit status --details',
+      'Check stdio initialization, tools/list and resources/read.',
     );
   }
 }
@@ -501,18 +662,20 @@ async function diagnoseNotion(
   offline: boolean,
   system: DotfilesSystem,
 ) {
-  if (offline) return skippedConnection('notion', 'Notion', true);
+  if (offline) return skippedConnection('notion', 'Notion API', true);
   if (entries.get(notionTokenKey)?.source !== 'Environment')
-    return skippedConnection(
+    return finding(
+      'Connections',
       'notion',
-      'Notion',
-      false,
+      'Notion API',
+      'warning',
       'NOTION_TOKEN not available',
+      configHints[notionTokenKey],
     );
   try {
     const { source } = await resolveSource(system);
     const signal = AbortSignal.timeout(12_000);
-    await verifyNotionAccess(
+    const client = await verifyNotionAccess(
       {
         ...system,
         fetch: (input, options) =>
@@ -526,12 +689,43 @@ async function diagnoseNotion(
       source,
       requireNotionToken(system),
     );
+    const sources = Object.entries(client.config.sources);
+    if (!sources.length) throw new Error('No data sources');
+    const results: string[] = [];
+    let failures = 0;
+    for (const [name, id] of sources) {
+      try {
+        const sample = await client.request<{ results?: unknown }>(
+          `data_sources/${id}/query`,
+          { page_size: 1 },
+        );
+        if (!Array.isArray(sample?.results))
+          throw new Error('Unexpected result');
+        results.push(`${name}: query verified`);
+      } catch (error) {
+        failures++;
+        const status =
+          error instanceof NotionError && error.status
+            ? `HTTP ${error.status}`
+            : signal.aborted
+              ? 'time limit reached'
+              : 'invalid response';
+        results.push(`${name}: ${status}`);
+      }
+    }
     return finding(
       'Connections',
       'notion',
-      'Notion',
-      'ok',
-      'Token and data source permissions verified',
+      'Notion API',
+      failures ? 'warning' : 'ok',
+      `${sources.length - failures}/${sources.length} data sources readable`,
+      failures
+        ? 'Check integration access and the configured data source IDs.'
+        : undefined,
+      [
+        'GET users/me and metadata verified · read-only query (limit 1)',
+        ...results,
+      ].join('\n'),
     );
   } catch (error) {
     const message =
@@ -545,7 +739,7 @@ async function diagnoseNotion(
     return finding(
       'Connections',
       'notion',
-      'Notion',
+      'Notion API',
       'warning',
       message,
       'chc dotfiles notion auth',
@@ -554,26 +748,23 @@ async function diagnoseNotion(
 }
 
 async function diagnoseDotfiles(
-  entries: Map<ConfigKey, ConfigEntry>,
   offline: boolean,
   system: DotfilesSystem,
   onCheck?: (check: DoctorCheck) => void,
 ) {
-  const checks = [
-    configFinding('dotfiles.source', entries, 'Dotfiles'),
-    configFinding('dotfiles.host', entries, 'Dotfiles'),
-  ];
-  for (const check of checks) onCheck?.(check);
+  const checks: DoctorCheck[] = [];
   const add = (check: DoctorCheck) => {
     checks.push(check);
     onCheck?.(check);
   };
   let planEntries: PlanEntry[] = [];
+  let hostBound = false;
   let snapshotReady = false;
   try {
     const { source, binding } = await resolveSource(system);
     const { catalog } = await loadSnapshot(source);
     if (binding.host) {
+      hostBound = true;
       assertCompatibleHost(catalog, binding.host, system);
       planEntries = resolvePlan(catalog, binding.host).entries;
     }
@@ -584,6 +775,10 @@ async function diagnoseDotfiles(
         'Published snapshot',
         'ok',
         'Valid',
+        undefined,
+        binding.host
+          ? `Host compatible · ${planEntries.length} software plan entries`
+          : 'Snapshot loaded · No host bound',
       ),
     );
     snapshotReady = true;
@@ -601,9 +796,21 @@ async function diagnoseDotfiles(
   }
   try {
     const health = await diagnose(offline ? [] : planEntries, system);
-    const missing = health.prerequisites
-      .filter(({ available }) => !available)
-      .map(({ command }) => command);
+    const missing = (
+      await Promise.all(
+        health.prerequisites.map(async ({ command, available }) => {
+          if (!available) return command;
+          try {
+            const probe = await system.run(command, ['--version']);
+            return probe.code === 0 && probe.stdout.trim()
+              ? undefined
+              : command;
+          } catch {
+            return command;
+          }
+        }),
+      )
+    ).filter(Boolean);
     add(
       finding(
         'Dotfiles',
@@ -611,20 +818,29 @@ async function diagnoseDotfiles(
         'Prerequisites',
         missing.length ? 'warning' : 'ok',
         missing.length
-          ? `Missing ${missing.join(', ')}`
+          ? `Missing or failed: ${missing.join(', ')}`
           : 'git · chezmoi · mise',
         missing.length ? 'chc dotfiles init' : undefined,
+        'Executed --version for each discovered prerequisite. A successful exit and version output are required.',
       ),
     );
-    const identity = !!(health.gitIdentity.name && health.gitIdentity.email);
+    const identity =
+      !!(health.gitIdentity.name?.trim() && health.gitIdentity.email?.trim()) &&
+      (await system
+        .run('git', ['var', 'GIT_AUTHOR_IDENT'])
+        .then((result) => result.code === 0 && !!result.stdout.trim())
+        .catch(() => false));
     add(
       finding(
         'Dotfiles',
         'dotfiles.git-identity',
         'Git identity',
         identity ? 'ok' : 'warning',
-        identity ? 'Name and email configured' : 'Name or email missing',
+        identity
+          ? 'Git author identity verified'
+          : 'Git author identity unavailable',
         identity ? undefined : 'Configure git user.name and user.email.',
+        'Verified with git var GIT_AUTHOR_IDENT. Name and email are hidden.',
       ),
     );
     if (offline || !snapshotReady || !planEntries.length) {
@@ -633,8 +849,19 @@ async function diagnoseDotfiles(
           'Dotfiles',
           'dotfiles.software',
           'Software health',
-          'skipped',
-          offline ? 'Offline mode' : 'No bound software plan',
+          offline ? 'skipped' : 'warning',
+          offline
+            ? 'Offline mode'
+            : !snapshotReady
+              ? 'Snapshot unavailable'
+              : hostBound
+                ? 'Bound plan has no health checks'
+                : 'No host bound',
+          offline
+            ? undefined
+            : !snapshotReady
+              ? 'chc dotfiles env doctor'
+              : 'chc config set dotfiles.host',
         ),
       );
     } else {
@@ -644,24 +871,37 @@ async function diagnoseDotfiles(
       const manual = health.results.filter(({ checks }) =>
         checks.some(({ status }) => status === 'manual'),
       );
+      const verified = health.results.filter(
+        (row) => !failed.includes(row) && !manual.includes(row),
+      );
       const status = health.blockingFailures
         ? 'error'
-        : failed.length
+        : failed.length || manual.length
           ? 'warning'
-          : 'ok';
+          : verified.length
+            ? 'ok'
+            : 'warning';
       add(
         finding(
           'Dotfiles',
           'dotfiles.software',
           'Software health',
           status,
-          `${health.results.length - failed.length - manual.filter((row) => !failed.includes(row)).length} verified · ${failed.length} missing · ${manual.length} manual`,
+          `${verified.length} verified · ${failed.length} missing · ${manual.length} manual`,
           failed.length || manual.length
             ? 'chc dotfiles env doctor'
             : undefined,
-          failed.length
-            ? `Missing: ${failed.map(({ id }) => id).join(', ')}`
-            : undefined,
+          [
+            failed.length
+              ? `Missing: ${failed.map(({ id }) => id).join(', ')}`
+              : '',
+            manual.length
+              ? `Manual: ${manual.map(({ id }) => id).join(', ')}`
+              : '',
+            `Verified: ${verified.map((row) => row.id).join(', ') || 'none'}`,
+          ]
+            .filter(Boolean)
+            .join('\n'),
         ),
       );
     }
@@ -680,7 +920,7 @@ async function diagnoseDotfiles(
   return checks;
 }
 
-export type DoctorPending = {
+export type DoctorPending = ConfigMetadata & {
   id: string;
   group: DoctorGroup;
   name: string;
@@ -710,38 +950,47 @@ export async function runDoctor(
       message: 'Checking…',
     });
   const notify = () => onProgress?.({ items: [...items.values()] });
+  const toolkitRoot = join(getCliRuntimeRoot(), 'ai-toolkit');
+  const toolkitRelease = await readToolkitRelease(toolkitRoot).catch(
+    () => undefined,
+  );
+  const panelNames = new Set(
+    toolkitRelease?.mcp
+      .filter((server) => server.entry && server.tool)
+      .map((server) => server.name),
+  );
+  for (const hook of toolkitRelease?.hooks ?? [])
+    for (const companion of Object.values(hook.targets))
+      if (companion && companion !== 'markdown') panelNames.add(companion);
+  const panelsToCheck = [...panelNames].map((id) => ({
+    id,
+    name: id
+      .split('-')
+      .map((word) => word[0].toUpperCase() + word.slice(1))
+      .join(' '),
+  }));
+
   pending('CHC', 'chc.installation', 'Installation');
   pending('CHC', 'chc.runtime', 'Node.js');
   pending('CHC', 'chc.update', 'Update');
-  const configChecks = [
-    ankiLocalUrlKey,
-    ankiUrlKey,
-    obsidianUrlKey,
-    obsidianApiKey,
-    obsidianRemoteUrlKey,
-    obsidianRemoteApiKey,
-    ...logseqServers.flatMap((server) => [
-      server.localKey,
-      server.urlKey,
-      server.apiKey,
-    ]),
-    notionTokenKey,
-  ] as const;
-  for (const key of configChecks)
-    pending('Configuration', key, configLabels[key]);
-  pending('Configuration', 'obsidian.configuration', 'Obsidian MCP');
+  const system = diagnosticSystem(machine);
+  const settings = await readChcConfig(configKeys);
+  const entries = new Map<ConfigKey, ConfigEntry>(
+    settings.map((entry) => [entry.key, entry]),
+  );
   for (const [id, name] of [
     ['anki.local', 'Local Anki'],
     ['anki.remote', 'Remote Anki'],
-    ['obsidian', 'Obsidian'],
+    ['obsidian', 'Obsidian Local'],
     ['obsidian.remote', 'Obsidian Remote'],
-    ...logseqServers.map((server) => [
-      `logseq.${server.profile}`,
-      server.label,
-    ]),
-    ['notion', 'Notion'],
+    ...logseqServers.flatMap((server) =>
+      Object.values(graphEndpoints(server)).map(({ id, name }) => [id, name]),
+    ),
+    ['notion', 'Notion API'],
+    ['notion.mcp', 'Notion MCP'],
   ])
     pending('Connections', id, name);
+  for (const { id, name } of panelsToCheck) pending('Connections', id, name);
   pending('AI Toolkit', 'toolkit.release', 'Source release');
   for (const target of toolkitTargets) {
     if (target === 'claude-3p') {
@@ -751,17 +1000,43 @@ export async function runDoctor(
       pending('AI Toolkit', `toolkit.${target}`, toolkitTargetLabels[target]);
   }
   for (const [id, name] of [
-    ['dotfiles.source', 'CthuTool checkout'],
-    ['dotfiles.host', 'Published host'],
     ['dotfiles.snapshot', 'Published snapshot'],
     ['dotfiles.prerequisites', 'Prerequisites'],
     ['dotfiles.git-identity', 'Git identity'],
     ['dotfiles.software', 'Software health'],
   ])
     pending('Dotfiles', id, name);
-  for (const key of completionKeys) pending('Shell', key, configLabels[key]);
-  notify();
-  let clean = (check: DoctorCheck) => check;
+  const sensitive = [
+    entries.get(ankiUrlKey)?.value,
+    entries.get(ankiLocalUrlKey)?.value,
+    entries.get(obsidianUrlKey)?.value,
+    entries.get(obsidianRemoteUrlKey)?.value,
+    ...logseqServers.flatMap((server) => [
+      entries.get(server.urlKey)?.value,
+      entries.get(server.localKey)?.value === 'remote'
+        ? undefined
+        : entries.get(server.localKey)?.value,
+    ]),
+    process.env.NOTION_TOKEN,
+  ].filter((value): value is string => typeof value === 'string' && !!value);
+  const redact = (value: string) =>
+    sensitive.reduce(
+      (text, secret) => text.replaceAll(secret, '[configured value]'),
+      redactSecrets(redactSelfUpdateText(value)),
+    );
+  const clean = ({
+    message,
+    detail,
+    action,
+    tools,
+    ...check
+  }: DoctorCheck): DoctorCheck => ({
+    ...(tools ? { tools: tools.map(redact) } : {}),
+    ...check,
+    message: redact(message),
+    ...(detail ? { detail: redact(detail) } : {}),
+    ...(action ? { action: redact(action) } : {}),
+  });
   const publish = (checks: DoctorCheck[]) => {
     for (const check of checks)
       items.set(itemKey(check.group, check.id), clean(check));
@@ -774,30 +1049,16 @@ export async function runDoctor(
     publish(Array.isArray(result) ? result : [result]);
     return result;
   };
-  const system = diagnosticSystem(machine);
-  const entries = new Map<ConfigKey, ConfigEntry>(
-    (await readChcConfig(configKeys)).map((entry) => [entry.key, entry]),
-  );
-  const sensitive = [
-    entries.get(ankiUrlKey)?.value,
-    entries.get(ankiLocalUrlKey)?.value,
-    entries.get(obsidianUrlKey)?.value,
-    entries.get(obsidianRemoteUrlKey)?.value,
-    ...logseqServers.map((server) => entries.get(server.urlKey)?.value),
-    process.env.NOTION_TOKEN,
-  ].filter((value): value is string => typeof value === 'string' && !!value);
-  const redact = (value: string) =>
-    sensitive.reduce(
-      (text, secret) => text.replaceAll(secret, '[configured value]'),
-      redactSecrets(redactSelfUpdateText(value)),
-    );
-  clean = ({ message, detail, action, ...check }) => ({
-    ...check,
-    message: redact(message),
-    ...(detail ? { detail: redact(detail) } : {}),
-    ...(action ? { action: redact(action) } : {}),
-  });
+
+  const configuration = doctorConfiguration(settings);
+  publish(configuration);
   const installed = entries.get(cliSourceKey)?.installationStatus;
+  const bundleReadable =
+    installed?.bundlePresent &&
+    (await system
+      .run(process.execPath, ['--check', installed.bundlePath])
+      .then((result) => result.code === 0)
+      .catch(() => false));
   const installation = !installed
     ? finding(
         'CHC',
@@ -811,110 +1072,116 @@ export async function runDoctor(
         'CHC',
         'chc.installation',
         'Installation',
-        installed.bundlePresent ? 'ok' : 'error',
-        `${installed.version} · ${installed.sourceKind}${installed.bundlePresent ? '' : ' · Bundle missing'}`,
-        installed.bundlePresent ? undefined : 'chc update',
-        `${installed.installDir}${installed.commit ? ` · ${installed.commit.slice(0, 12)}` : ''}${installed.dirty ? ' · Dirty checkout' : ''}`,
+        bundleReadable ? 'ok' : 'error',
+        `${installed.version} · ${installed.sourceKind}${installed.bundlePresent ? (bundleReadable ? '' : ' · Bundle syntax invalid') : ' · Bundle missing'}`,
+        bundleReadable ? undefined : 'chc update',
+        `Node --check: ${bundleReadable ? 'passed' : 'failed'} · ${installed.installDir}${installed.commit ? ` · ${installed.commit.slice(0, 12)}` : ''}${installed.dirty ? ' · Dirty checkout' : ''}`,
       );
-  const obsidianConfigured = hasObsidianCredential(entries.values());
-  const configuration = [
-    ...configChecks.map((key) => configFinding(key, entries)),
-    finding(
-      'Configuration',
-      'obsidian.configuration',
-      'Obsidian MCP',
-      obsidianConfigured ? 'ok' : 'warning',
-      obsidianConfigured
-        ? 'At least one endpoint configured'
-        : 'Configure at least one endpoint',
-      obsidianConfigured
-        ? undefined
-        : `${configHints[obsidianApiKey]} or ${configHints[obsidianRemoteApiKey]}`,
-    ),
-  ];
-  const shell = completionKeys.map((key) =>
-    configFinding(key, entries, 'Shell'),
-  );
+  const notionMcp = offline
+    ? skippedConnection('notion.mcp', 'Notion MCP', true)
+    : finding(
+        'Connections',
+        'notion.mcp',
+        'Notion MCP',
+        'warning',
+        'Host OAuth session unverified',
+        'Check tools/list in your signed-in agent.',
+        'Only the host can confirm its OAuth session. The Notion API check uses a separate token.',
+      );
+
   publish([
     installation,
     finding('CHC', 'chc.runtime', 'Node.js', 'ok', process.version),
-    ...configuration,
-    ...shell,
+    notionMcp,
   ]);
-  const [
-    update,
-    anki,
-    obsidian,
-    obsidianRemote,
-    logseq,
-    notion,
-    toolkit,
-    dotfiles,
-  ] = await Promise.all([
-    track(diagnoseUpdate(system, offline)),
-    track(diagnoseAnki(entries, offline, system, (check) => publish([check]))),
-    track(diagnoseObsidian(entries, offline, system)),
-    track(diagnoseObsidian(entries, offline, system, true)),
-    Promise.all(
-      logseqServers.map((server) =>
-        track(diagnoseLogseq(entries, offline, system, server)),
+
+  const [update, anki, vaultChecks, logseq, panels, notion, toolkit, dotfiles] =
+    await Promise.all([
+      track(diagnoseUpdate(system, offline)),
+      track(
+        diagnoseAnki(
+          toolkitRoot,
+          toolkitRelease?.mcp.find(
+            (server) => server.urlConfigKey === ankiUrlKey,
+          )?.enabledTools ?? [],
+          entries,
+          offline,
+          system,
+        ),
       ),
-    ),
-    track(diagnoseNotion(entries, offline, system)),
-    track(
-      (async () => {
-        try {
-          const release = await readToolkitRelease(
-            join(getCliRuntimeRoot(), 'ai-toolkit'),
-          );
-          const source = finding(
-            'AI Toolkit',
-            'toolkit.release',
-            'Source release',
-            'ok',
-            release.version,
-          );
-          publish([source]);
-          return [
-            source,
-            ...(await diagnoseToolkit(release, system, undefined, (check) =>
-              publish([check]),
-            )),
-          ];
-        } catch {
-          for (const [key, item] of items)
-            if (item.group === 'AI Toolkit' && item.status === 'pending')
-              items.delete(key);
-          return [
-            finding(
+      track(
+        Promise.all([
+          diagnoseObsidian(entries, offline, system),
+          diagnoseObsidian(entries, offline, system, true),
+        ]).then(([local, remote]) =>
+          assessEndpoints('Obsidian', local, remote),
+        ),
+      ),
+      Promise.all(
+        logseqServers.map((server) =>
+          track(diagnoseLogseq(entries, offline, system.home, server)),
+        ),
+      ),
+      Promise.all(
+        panelsToCheck.map(({ id, name }) =>
+          track(diagnosePanel(toolkitRoot, id, name, system)),
+        ),
+      ),
+      track(diagnoseNotion(entries, offline, system)),
+      track(
+        (async () => {
+          try {
+            const release = toolkitRelease;
+            if (!release) throw new Error('Release unavailable');
+            const source = finding(
               'AI Toolkit',
               'toolkit.release',
               'Source release',
-              'error',
-              'Release could not be read',
-              'chc ai-toolkit status --details',
-            ),
-          ];
-        }
-      })(),
-    ),
-    track(
-      diagnoseDotfiles(entries, offline, system, (check) => publish([check])),
-    ),
-  ]);
+              'ok',
+              release.version,
+              undefined,
+              `${release.skills.length} skills · ${release.mcp.length} MCP definitions · ${release.hooks.length} hooks\nMCP: ${release.mcp.map((server) => server.name).join(', ')}\nSkills: ${release.skills.map((skill) => skill.name).join(', ')}`,
+            );
+            publish([source]);
+            return [
+              source,
+              ...(await diagnoseToolkit(release, system, undefined, (check) =>
+                publish([check]),
+              )),
+            ];
+          } catch {
+            for (const [key, item] of items)
+              if (item.group === 'AI Toolkit' && item.status === 'pending')
+                items.delete(key);
+            return [
+              finding(
+                'AI Toolkit',
+                'toolkit.release',
+                'Source release',
+                'error',
+                'Release could not be read',
+                'chc ai-toolkit status --details',
+              ),
+            ];
+          }
+        })(),
+      ),
+      track(diagnoseDotfiles(offline, system, (check) => publish([check]))),
+    ]);
+
   const checks = [
     installation,
     finding('CHC', 'chc.runtime', 'Node.js', 'ok', process.version),
     update,
     ...configuration,
     ...anki,
-    obsidian,
-    obsidianRemote,
-    ...logseq,
+    ...vaultChecks,
+    ...logseq.flat(),
+    ...panels,
     notion,
+    notionMcp,
     ...toolkit,
     ...dotfiles,
-    ...shell,
   ];
   return checks.map(clean);
 }

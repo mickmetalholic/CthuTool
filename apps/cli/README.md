@@ -273,7 +273,10 @@ chc doctor --json
 ```
 
 Doctor reports CHC installation health, update availability, configuration,
-Anki/Obsidian/Notion connections, Toolkit plugins, Dotfiles and completion.
+Anki/Obsidian/Logseq/Notion connections, Toolkit plugins, Dotfiles and completion.
+Configuration follows the groups in `chc config`. Each setting shows its name,
+full key and status, including unset API keys. Credential values stay private.
+Connections reports the actual probes for each endpoint.
 In a supported interactive terminal, Doctor opens a dashboard with selectable
 check groups, individual results, diagnostic evidence, and suggested actions.
 Click a group or check to inspect it, scroll for details, and press Esc to exit
@@ -282,14 +285,42 @@ Use Up/Down in the focused list and Left/Right or Tab to switch between groups
 and check results.
 Updates and warnings include actionable guidance; failures produce exit code
 1, while warnings and available updates alone produce exit code 0. Offline
-mode skips connection probes, remote update planning and planned software
+mode skips network connection probes, remote update planning and planned software
 health checks that might use the network. It still inspects local settings,
 plugin inventories, the Dotfiles snapshot and prerequisites.
 Offline mode uses an already available TUI runtime or the static summary.
 
-The command verifies MCP connectivity without invoking Anki sync or write
-tools. A remote OAuth challenge indicates that the host needs to authorize;
-ChatGPT Web and Claude Work use local publication and sync receipts as evidence.
+In **Connections**, a successful service check requires a working read.
+Run `chc doctor --details --no-interactive` or select a connection in the
+dashboard to see the verified operation, available tools and failure stage.
+JSON includes `tools` for discovered names and `verified` for the successful
+read. Tool discovery does not verify permission to execute every operation.
+
+| Connection | Diagnostic evidence |
+| --- | --- |
+| Local Anki | The bundled stdio bridge lists its tools. AnkiConnect identifies the collection and lists decks for that session. |
+| Remote Anki | Doctor lists enabled MCP tools and verifies collection access with `get_deck_names`. |
+| Obsidian | Each configured endpoint lists the vault root and advertises the read and search tools used by the skill. |
+| Logseq | Each graph gets separate Local and Remote MCP rows. CHC lists local Markdown files and performs an authenticated remote read whenever the graph has a key. |
+| Notion | CHC checks the current API identity, metadata and a one-row query on each configured data source. The Agent's OAuth connection is reported separately as unverified. |
+| Local display panels | Doctor starts the bundled servers, checks the declared tool and reads the UI resource over stdio. |
+
+Online, a failed endpoint is a warning if the other route works. When neither
+route works, Doctor reports errors and exits with code 1. Each Logseq graph
+is evaluated separately. A missing key includes a setup command. Doctor checks
+Anki connectivity independently of sync state.
+
+Use `--offline` to skip network probes. Local Logseq listings still run unless
+`localPath` is explicitly set to `remote`. Skips identify disabled or
+inapplicable checks. Agent OAuth, unverifiable publication receipts and
+unbound software plans are warnings during online checks.
+
+Doctor discards listing contents and private error text. It never synchronizes
+Anki or uses a write tool. Offline mode still checks local Markdown graphs.
+Configuration rows report saved or default settings. Toolkit rows report local
+versions and activation evidence. Web publication receipts cannot verify live
+account state. Host-specific tool execution requires a check inside that host.
+
 
 ## User configuration
 
@@ -557,7 +588,15 @@ require a local graph. To call a local tool directly, pipe JSON on stdin.
 
 ```shell
 echo '{"path":"pages/Example.md"}' | chc logseq call --graph reading --tool read_note
+chc logseq call --graph tech-learning --tool list_learning_topics
 ```
+
+Use `$logseq-tech-learning-learn` or `$learn` to explicitly open the learning coach. Both
+entries require the Tech Learning connection. The local read-only inventory
+reports page status, the next Outline block, duplicate status properties and
+unreadable pages. It scans eligible Markdown pages without the literal search
+limit and may download OneDrive files. Remote connections use the tools
+advertised by the selected server. Check partial results before resuming.
 
 The local server reads UTF-8 Markdown up to 1 MiB, finds pages by filename
 and blocks by stored UUID, searches literal text, and supports journal appends.

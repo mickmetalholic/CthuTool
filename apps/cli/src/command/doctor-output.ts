@@ -44,7 +44,16 @@ export function formatDoctor(
     const rows = checks.filter((check) => check.group === group);
     if (!rows.length) continue;
     lines.push('', c.bold(c.cyan(group)));
+    let category: string | undefined;
     for (const check of rows) {
+      if (check.category && check.category !== category) {
+        category = check.category;
+        lines.push(
+          ...wrapTerminalText(terminalText(category), width - 2).map(
+            (line) => `  ${c.bold(line)}`,
+          ),
+        );
+      }
       const status = statuses[check.status];
       const name = terminalText(check.name);
       const message = terminalText(check.message);
@@ -68,11 +77,18 @@ export function formatDoctor(
           ),
         );
       }
+      if (check.key)
+        lines.push(
+          ...wrapTerminalText(terminalText(check.key), width - 4).map((line) =>
+            c.dim(`    ${line}`),
+          ),
+        );
       if (options.details && check.detail)
         lines.push(
-          ...wrapTerminalText(terminalText(check.detail), width - 4).map(
-            (line) => c.dim(`    ${line}`),
-          ),
+          ...check.detail
+            .split('\n')
+            .flatMap((line) => wrapTerminalText(terminalText(line), width - 4))
+            .map((line) => c.dim(`    ${line}`)),
         );
       if (check.action && ['error', 'warning', 'update'].includes(check.status))
         lines.push(

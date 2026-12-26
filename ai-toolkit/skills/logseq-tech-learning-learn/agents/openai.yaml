@@ -1,0 +1,7 @@
+interface:
+  display_name: "Logseq 技术学习"
+  short_description: "按技术学习图谱的实际进度选题，逐块诊断、引导练习和验证掌握程度"
+  default_prompt: "使用 $logseq-tech-learning-learn，根据技术学习图谱中的进度和先修关系推荐一个起点。"
+
+policy:
+  allow_implicit_invocation: false

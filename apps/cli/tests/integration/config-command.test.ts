@@ -456,12 +456,46 @@ test('doctor offline reports all diagnostic groups without modifying configurati
   expect(result.out).not.toContain('https://private.example.invalid/mcp');
   const payload = JSON.parse(result.out);
   expect(payload.command).toBe('doctor');
+  const settings = payload.result.checks.filter(
+    (check: { group: string }) => check.group === 'Configuration',
+  );
+  for (const key of [
+    'mcp.logseq.reading.apiKey',
+    'mcp.logseq.techLearning.apiKey',
+    'mcp.obsidian.local.apiKey',
+    'mcp.obsidian.remote.apiKey',
+  ]) {
+    expect(
+      settings.filter((item: { key: string }) => item.key === key),
+    ).toEqual([
+      expect.objectContaining({
+        id: key,
+        category: key.includes('.logseq.') ? 'Logseq' : 'Obsidian',
+        status: 'warning',
+        action: `chc config set ${key}`,
+      }),
+    ]);
+  }
   expect(payload.result.checks).toEqual(
     expect.arrayContaining([
       expect.objectContaining({ id: 'chc.update', status: 'skipped' }),
       expect.objectContaining({ id: 'anki.remote', status: 'skipped' }),
-      expect.objectContaining({ id: 'logseq.reading', status: 'skipped' }),
-      expect.objectContaining({ id: 'logseq.techLearning', status: 'skipped' }),
+      expect.objectContaining({
+        id: 'logseq.reading.local',
+        status: 'warning',
+      }),
+      expect.objectContaining({
+        id: 'logseq.reading.remote',
+        status: 'skipped',
+      }),
+      expect.objectContaining({
+        id: 'logseq.techLearning.local',
+        status: 'warning',
+      }),
+      expect.objectContaining({
+        id: 'logseq.techLearning.remote',
+        status: 'skipped',
+      }),
       expect.objectContaining({ id: 'notion', status: 'skipped' }),
       expect.objectContaining({ id: 'notion.token', status: 'ok' }),
       expect.objectContaining({ id: 'toolkit.chatgpt-web' }),

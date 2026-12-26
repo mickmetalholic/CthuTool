@@ -79,9 +79,35 @@ export const configHints = {
   [obsidianVaultKey]: `chc config set ${obsidianVaultKey} <path>`,
 } as const;
 export type ConfigKey = keyof typeof configHints;
-export const configKeys = (Object.keys(configHints) as ConfigKey[]).filter(
-  (key) => !Object.hasOwn(completionShells, key) || key === completionKeys[0],
-);
+const configCategories: { label: string; keys: readonly ConfigKey[] }[] = [
+  { label: 'CHC', keys: [cliSourceKey] },
+  { label: 'Shell completion', keys: completionKeys },
+  {
+    label: 'Dotfiles',
+    keys: ['dotfiles.source', 'dotfiles.host'],
+  },
+  { label: 'Notion', keys: [notionTokenKey] },
+  { label: 'Anki', keys: [ankiLocalUrlKey, ankiUrlKey] },
+  {
+    label: 'Logseq',
+    keys: logseqServers.flatMap((server) => [
+      server.localKey,
+      server.urlKey,
+      server.apiKey,
+    ]),
+  },
+  {
+    label: 'Obsidian',
+    keys: [
+      obsidianVaultKey,
+      obsidianUrlKey,
+      obsidianApiKey,
+      obsidianRemoteUrlKey,
+      obsidianRemoteApiKey,
+    ],
+  },
+];
+export const configKeys = configCategories.flatMap((category) => category.keys);
 export const settableConfigKeys = configKeys.filter(
   (key) => key !== notionTokenKey,
 );
@@ -124,6 +150,13 @@ type ConfigState = {
   installationStatus?: CliInstallationStatus;
 };
 export type ConfigEntry = ConfigState & { key: ConfigKey; configure: string };
+
+export function groupConfigEntries(entries: readonly ConfigEntry[]) {
+  return configCategories.map(({ label, keys }) => ({
+    label,
+    entries: entries.filter((entry) => keys.includes(entry.key)),
+  }));
+}
 
 export const obsidianCredentialKeys = new Set<ConfigKey>([
   obsidianApiKey,
