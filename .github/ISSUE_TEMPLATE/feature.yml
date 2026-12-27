@@ -30,4 +30,4 @@ body:
     id: scope
     attributes:
       label: Scope and related work
-      description: Mention exclusions, dependencies or an existing issue, ADR or OpenSpec change.
+      description: Mention exclusions, dependencies or an existing issue or ADR.

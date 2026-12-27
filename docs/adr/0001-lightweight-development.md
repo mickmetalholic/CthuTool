@@ -7,7 +7,7 @@ observable behavior, and short decision records for durable trade-offs.
 
 ## Consequences
 
-New work can start without a planning tool. During the transition, active
-OpenSpec changes retain their own task lists and the Skill promotion workflow
-still uses OpenSpec. Check existing requirements against the implementation
-and raise disagreements before changing behavior. Historical changes stay in place.
+New work can start without a planning tool. Keep acceptance criteria in the
+issue or PR and add regression checks in the owning package. See the
+[historical handoff](../openspec-handoff.md) for the previous requirements
+and their verification status.

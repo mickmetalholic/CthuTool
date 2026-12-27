@@ -15,6 +15,5 @@ cannot be launched directly by `execFile`. Preserve argument boundaries and
 the explicit global Codex target. See the [backend tests](../../apps/cli/tests/unit/codex-skills-manager.test.ts)
 and [real process fixture](../../apps/cli/tests/fixtures/fake-skills-npx.ts).
 
-The committed OpenSpec snapshot remains available during the transition.
 Restoring a checkout hook to generate skills would make discovery depend on
 machine-local tooling again.

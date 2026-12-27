@@ -42,7 +42,7 @@ Repository Internals
   apps/*
   packages/*
   gitops/README.md (pointer to CthuOps)
-  openspec/specs/*
+  docs/adr/*
 ```
 
 ## Main Boundaries
@@ -53,6 +53,6 @@ Repository Internals
 - Agent owns local browser runtime, login windows, profiles, and browser-capable agent execution.
 - `@cthutool/browser-client` owns a typed third-party client surface for backend public browser sessions; it does not own Playwright runtime state.
 - CLI owns local command-line workflows and installable utility behavior.
-- [Repository conventions](/repo/source-boundaries/) cover behavior changes and existing OpenSpec requirements.
+- [Repository conventions](/repo/source-boundaries/) cover behavior changes and decision records.
 
 Use focused architecture, module, operations, and reference pages for implementation details and source links.

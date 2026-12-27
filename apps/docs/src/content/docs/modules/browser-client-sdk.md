@@ -136,7 +136,4 @@ The first public browser API does not include API key handling. Use it only behi
 
 Source reference: `packages/browser-client/README.md`.
 
-Requirements sources:
-
-- `openspec/specs/apps-backend-browser-public-api/spec.md`
-- `openspec/specs/packages-browser-client-sdk/spec.md`
+See [Backend APIs](/reference/backend-apis/) for the browser session endpoints.

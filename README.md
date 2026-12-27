@@ -284,4 +284,4 @@ The workflow triggers on `push` to `main` and on `pull_request`, so Biome and co
 - Package-local development notes live in package `README.md` files such as `apps/cli/README.md` and `apps/backend/README.md`.
 - [Development workflow](AGENTS.md) and [optional engineering skills](docs/ai-tooling.md).
 - [GitHub Issues](docs/agents/issue-tracker.md) for handoffs, [shared terms](GLOSSARY.md) and [architecture decisions](docs/adr/).
-- Existing OpenSpec requirements and changes remain under `openspec/` during the transition.
+- [Historical requirements and verification checklist](docs/openspec-handoff.md).

@@ -45,7 +45,7 @@ describe('Codex skill promoter contract', () => {
     expect(skill).toContain('regardless');
     expect(skill).toContain('working-tree state');
     expect(skill.indexOf('## 1. Scan local Skills')).toBeLessThan(
-      skill.indexOf('## 3. Prepare and propose the selected change'),
+      skill.indexOf('## 3. Prepare the selected promotion'),
     );
     expect(skill).not.toMatch(
       /Require a clean|Refuse a dirty checkout|git status --porcelain/u,
@@ -119,14 +119,14 @@ describe('Codex skill promoter contract', () => {
     expect(skill).toContain('never execute a source-provided');
   });
 
-  test('orders OpenSpec proposal, implementation, retirement, archive, and PR', async () => {
+  test('scopes the promotion and verifies replacements before retirement and PR', async () => {
     const skill = await readSkill();
     const steps = [
-      '## 3. Prepare and propose the selected change',
+      '## 3. Prepare the selected promotion',
       '## 4. Adapt, implement, and verify both agents',
-      '## 5. Retire originals, archive, and open the PR',
+      '## 5. Retire originals and open the PR',
       'Remove only those confirmed original active local Skill trees',
-      'archive **only this change**',
+      'Stage an exact allowlist',
       'open one reviewable PR',
     ];
     const positions = steps.map((step) => skill.indexOf(step));
@@ -135,8 +135,14 @@ describe('Codex skill promoter contract', () => {
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
     expect(skill).toMatch(/an\s+isolated task branch\/worktree/u);
     expect(skill).toContain('Do not stash, reset,');
-    expect(skill).toContain('Stage an exact allowlist');
-    expect(skill).toContain('Do not edit generated OpenSpec adapters');
+    expect(skill).toContain('verification results for both agents');
+    const prompt = await readFile(
+      join(skillRoot, 'agents/openai.yaml'),
+      'utf8',
+    );
+    for (const source of [skill, await readContract(), prompt]) {
+      expect(source).not.toMatch(/openspec|proposal\.md|tasks\.md/iu);
+    }
     expect(skill).toContain(
       'reversible move outside **all** active Skill roots',
     );

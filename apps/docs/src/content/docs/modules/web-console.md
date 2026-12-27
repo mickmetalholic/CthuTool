@@ -24,4 +24,4 @@ pnpm --filter @cthutool/web dev
 ## Authoritative Sources
 
 - Development source: `apps/web/README.md`
-- Requirements: `openspec/specs/apps-web-project-shell/spec.md`
+- Console rendering and health checks in `apps/web/tests/shell.test.ts`

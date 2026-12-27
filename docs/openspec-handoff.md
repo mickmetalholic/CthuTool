@@ -6,6 +6,10 @@ same OpenSpec tree as `5ac3395`, including 147 archived changes. Read the
 snapshot even after a checkout no longer carries those files with
 `git show archive/openspec-final:openspec/specs/<capability>/spec.md`.
 
+If the tag is unavailable in a clone, use `a1f16ea` in its place. The
+migration is complete. The workflow instructions and transition notes below
+describe the snapshot at that commit.
+
 The inventory counts 528 requirement headings and 1,434 scenario headings.
 Each row links to a representative check or owner. This is a capability-level
 review. A passing test does not establish coverage of every scenario.
@@ -34,7 +38,7 @@ Keep this snapshot fixed. Track new work through [the development workflow](../A
   and its contract together. Preserve confirmation, narrow staging, replacement
   verification and reversible retirement.
 - Update the [docs validation command](../apps/docs/package.json) and
-  [index](../apps/docs/src/content/docs/capability-specs/index.md) together.
+  [index](https://github.com/mickmetalholic/CthuTool/blob/5ac33955529b088cb01e4533653fc4b0e516368a/apps/docs/src/content/docs/capability-specs/index.md) together.
   Keep route and link checks. Review remaining references before removing any files.
 - Use [Notion live-test notes](notion-skill-live-tests.md) to distinguish verified
   operations from untested ones. The reference files below guide manual review.

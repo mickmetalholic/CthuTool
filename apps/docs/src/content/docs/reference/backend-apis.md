@@ -84,12 +84,5 @@ POST /api/client-events
 
 Accepts bounded, sanitized client diagnostic summaries from configured clients. Rejected or oversized payloads are not logged as accepted client events.
 
-## Requirements Sources
-
-- `openspec/specs/apps-backend-agent-registry/spec.md`
-- `openspec/specs/apps-backend-browser-auth/spec.md`
-- `openspec/specs/apps-backend-browser-automation/spec.md`
-- `openspec/specs/apps-backend-browser-public-api/spec.md`
-- `openspec/specs/apps-backend-observability/spec.md`
-- `openspec/specs/apps-runtime-structured-logs/spec.md`
-- `openspec/specs/packages-browser-client-sdk/spec.md`
+See [Browser Client SDK](/modules/browser-client-sdk/) for session examples and
+[Observability](/operations/observability/) for metrics and diagnostics.

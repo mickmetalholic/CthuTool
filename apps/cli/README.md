@@ -331,18 +331,20 @@ for branch-tracked entries; pinned refs remain fixed until the manifest changes.
 The project-owned `$codex-skill-promoter` Skill lives under
 `.agents/skills/codex-skill-promoter` and is discovered from a CthuTool
 checkout. It is not bundled with CthuCodex or installed by
-`chc codex install`. It scans eligible local Codex and Evolution-created
+`chc codex install`. It scans eligible local Codex and
 Hermes Skills read-only, regardless of the caller's Git state. One candidate
 table shows source, provenance, files, compatibility, plugin target/collision
 choice, and exact original-removal paths; every row defaults to Skip.
-A confirmed selection creates an isolated task branch and scoped OpenSpec
-change, promotes selected Skills into `codex/plugins/cthu-codex/skills`,
-verifies both Codex and Hermes entry points, retires unchanged originals,
-archives the change, and opens a PR. If verification fails, originals remain
-active and archive/PR do not proceed. The workflow does not write
-`codex/skills.manifest.json` or mirror Hermes directories. Bundled, Hub-managed,
-protected, external, organization-managed, opted-out, and unprovenanced Hermes
-Skills are excluded.
+For Hermes sources with uncertain origins, confirm the exact local path and
+fingerprint before promotion. Managed, protected, external and opted-out
+Skills remain excluded.
+
+A confirmed selection authorizes an isolated task branch and one PR.
+The promoter copies selected Skills into `codex/plugins/cthu-codex/skills`
+and verifies representative invocations in Codex and Hermes before retiring
+unchanged originals. If either replacement fails verification, originals
+stay active and the run stops. The promoter leaves `codex/skills.manifest.json`
+and unrelated Hermes directories untouched.
 
 `chc codex install` is plugin-only. It installs enabled repository plugins from
 `codex/plugins.manifest.json` (and discovered repository plugin directories),

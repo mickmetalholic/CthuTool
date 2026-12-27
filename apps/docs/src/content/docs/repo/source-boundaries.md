@@ -1,9 +1,9 @@
 ---
 title: Source Boundaries
-description: How the docs site relates to README files, root docs, and OpenSpec requirements.
+description: How the docs site relates to README files, package tests and decision records.
 ---
 
-The docs site is the primary user and operator reading surface. It should reduce discovery cost without creating a stale second copy of package development notes or OpenSpec requirements.
+The docs site is the primary user and operator reading surface. It should reduce discovery cost without creating a stale second copy of package development notes.
 
 ## Canonical Sources
 
@@ -25,8 +25,12 @@ Local commands such as `pnpm --filter @cthutool/backend run dev` are development
 
 ## Docs-Site Pages
 
-Pages under `apps/docs/src/content/docs/` can summarize, group, and route to source files. When a page summarizes an existing README or spec, it should name the source path or document the boundary clearly.
+Pages under `apps/docs/src/content/docs/` can summarize, group, and route to source files. When a page summarizes a README or contract, it should name the source path or document the boundary clearly.
 
-## OpenSpec
+## Changing behavior
 
-Existing requirements remain available under `openspec/specs/<capability>/spec.md`. Check them against current behavior when planning changes. For work already tracked in `openspec/changes/`, keep the checklist there and link to it from any related issue.
+Reproduce the current behavior in the owning package and update the relevant
+test with the change. Document visible differences here. For example, when a
+CLI option changes, check the output in `apps/cli/tests/` and update
+[CLI Commands](/reference/cli/). Run `pnpm --filter @cthutool/docs validate`
+to check the documentation, then run the [workspace checks](/reference/engineering-config/).

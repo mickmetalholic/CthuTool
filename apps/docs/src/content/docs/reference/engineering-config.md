@@ -45,18 +45,6 @@ Follow `AGENTS.md` for new work. The optional engineering skills are restored
 from `skills-lock.json` per worktree. Reasonix discovers project skills under
 `.agents/skills` without the legacy `reasonix.toml`.
 
-OpenSpec workflow skills are committed under `.agents/skills` for Codex,
-Cursor, OpenCode, and Pi, and under `.zcode/skills` for ZCode. Do not hand-edit
-generated workflow files.
-
-Only OpenSpec workflows need the matching CLI.
-
-```bash
-npm install -g @fission-ai/openspec@1.13.0
-openspec doctor --json
-```
-
-See `docs/ai-tooling.md` for ownership boundaries, tool-specific invocation
-forms, third-party skill installation, and Reasonix configuration guidance.
-
-Requirements source: `openspec/specs/apps-root-engineering-config/spec.md`.
+The repository includes the project maintenance skills in `.agents/skills/`.
+Git hooks run commit checks independently of skill installation. See
+`docs/ai-tooling.md` for ownership and installation commands.

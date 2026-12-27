@@ -13,10 +13,8 @@ Commands derive `CliContext` at the boundary, reserve stdout for JSON in `--json
 
 The GitHub installer keeps a source checkout, verifies the committed CLI bundle, and installs the root package globally. `chc source update --check` inspects the selected target without changing checkout files or the global command. `chc source update` safely updates that checkout and reinstalls only when its commit changes.
 
-## Requirements Sources
+## Verification
 
-- CLI agent contract: `openspec/specs/apps-cli-agent-contract/spec.md`
-- Bundled script execution: `openspec/specs/apps-cli-bundled-script-execution/spec.md`
-- Shell completion: `openspec/specs/apps-cli-shell-completion/spec.md`
-- Codex config: `openspec/specs/apps-cli-codex-config/spec.md`
-- Plugin management: `openspec/specs/apps-cli-codex-plugin-management/spec.md`
+`apps/cli/tests/unit/runtime.test.ts` covers command output and errors.
+`apps/cli/tests/unit/cli-source-manager.test.ts` checks source switching and
+failure recovery. See [CLI Commands](/reference/cli/) for flags and examples.

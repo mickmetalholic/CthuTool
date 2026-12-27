@@ -40,9 +40,4 @@ The workflow does not update or commit Kubernetes deployment manifests. CthuOps 
 
 Cluster observability (metrics collection, dashboards, log storage, trace backend) is owned by the external deployment platform. CthuTool retains application-level diagnostics: structured stdout/stderr logs, `/metrics`, request context, and optional OTLP tracing when an external endpoint is configured.
 
-## Requirement Sources
-
-- `openspec/specs/apps-backend-image-ci/spec.md`
-- `openspec/specs/apps-backend-observability/spec.md`
-- `openspec/specs/apps-runtime-structured-logs/spec.md`
-- `openspec/specs/apps-docs-site/spec.md`
+See [GitOps Rollouts](/operations/gitops-rollouts/) for deployment verification.

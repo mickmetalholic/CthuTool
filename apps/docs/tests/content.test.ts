@@ -75,6 +75,7 @@ describe('docs content', () => {
     expect(routes).toContain('/applications/');
     expect(routes).toContain('/applications/web/');
     expect(routes).toContain('/repo/overview/');
+    expect(routes).toContain('/repo/source-boundaries/');
   });
 
   it('keeps internal docs links pointed at known routes', () => {
@@ -91,7 +92,9 @@ describe('docs content', () => {
 
   it('does not inspect generated output directories as docs content', () => {
     const files = markdownFiles(docsRoot);
-    const relativeFiles = files.map((file) => relative(appRoot, file));
+    const relativeFiles = files.map((file) =>
+      relative(appRoot, file).split(sep).join('/'),
+    );
 
     expect(relativeFiles).not.toContain('coverage/index.html');
     expect(relativeFiles).not.toContain('dist/index.html');

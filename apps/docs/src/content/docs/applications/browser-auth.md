@@ -11,9 +11,3 @@ Model](/architecture/browser-auth/).
 Primary source:
 
 - `docs/browser-auth.md`
-
-Related OpenSpec areas:
-
-- `openspec/specs/apps-backend-browser-automation/`
-- the ordered local-Agent OpenSpec changes (until archived into main specs)
-- `openspec/specs/packages-config-browser-sites/`
