@@ -1,8 +1,20 @@
 ## Development workflow
 
-- Handle small, clear changes directly. Reproduce bugs when feasible, add regression coverage, and run checks for the affected area. Report what you verified and what remains uncertain.
-- Clarify decisions that affect observable behavior. Use an issue for work that needs a handoff, split large features into independently testable outcomes, and link the issue from the PR when applicable.
-- Keep public behavior in tests, contracts, and user documentation.
+Infer the task from the user's request. Check the relevant code and tests first.
+Ask only about unresolved choices that materially affect behavior or scope.
+Respect requests for analysis, planning or review only.
+
+| Request | Default approach |
+| --- | --- |
+| Fix a bug | Reproduce it when feasible, isolate the cause, add a regression test, fix it and rerun the affected checks. |
+| Make a small, clear change | Implement it directly in the owning package and verify the result. Skip formal planning and issue creation. |
+| Design a feature or module | Clarify the user-visible outcome, check existing boundaries and decisions, and propose the smallest testable first step. |
+| Split work or hand it off | Reuse an issue or draft one with acceptance criteria. Split large features into independently testable outcomes and identify blockers. |
+| Review changes | Compare the requested diff with expected behavior. Report concrete defects, risks and missing coverage. |
+| Prepare a commit | Verify the worktree and branch, review the diff, run relevant checks and keep unrelated files out. Commit, push or open a PR only as requested. |
+
+Keep public behavior in tests, contracts and user documentation. Report what
+you verified and any pending manual checks. Link the relevant issue in the PR.
 
 ## Agent skills
 
@@ -16,7 +28,19 @@ Use the shared [glossary](GLOSSARY.md) and relevant [architecture decisions](doc
 
 ### Optional tools
 
-Choose individual skills as needed. See [AI tooling](docs/ai-tooling.md) for installation and ownership. A fresh checkout can follow this workflow without installing third-party skills.
+Select skills from the task when available. Use `diagnosing-bugs` for tricky
+failures, `tdd` for test-first work and `code-review` for a requested review.
+Consider `codebase-design` for module boundaries, `domain-modeling` for terms
+and decisions, and `grilling` when the user asks to stress-test an idea.
+
+Respect explicit-only skills. For complex work, suggest `$grill-with-docs`
+to clarify a design, `$to-spec` to capture an agreed outcome or `$to-tickets`
+to split it. Invoke these, `$improve-codebase-architecture` and
+`$setup-matt-pocock-skills` only when explicitly requested. Keep issue drafts
+local until publication is authorized.
+
+If a skill is unavailable, follow the workflow directly. See [AI tooling](docs/ai-tooling.md)
+for optional installation and ownership.
 
 ## Agent Adapter Policy
 
