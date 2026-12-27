@@ -1,37 +1,31 @@
-# 文字复述评估
+# Assess written retellings
 
-先看角色任务与事实，再看语言，不以逐句接近 Dialogue 或范文打分。
+Check role and facts before language. Avoid grading by resemblance to Dialogue or a model.
 
-## 角色证据
+- Reporter should let a new reader follow the people, setting, events, turns and result in the learner's own structure.
+- Actor should sustain a first-person viewpoint, ground intentions, emotions and judgments in context and distinguish fact from inference.
+- Analyst should identify the issue, support a judgment, consider another explanation and avoid unfounded cultural claims.
 
-| 角色 | 主要检查 |
-|---|---|
-| Reporter | 关键人物、情境、事件、转折与结果；客观且用自己的组织，让未读原文者理解主线 |
-| Actor | 第一人称视角稳定，目标／情绪／判断符合情境，事实与合理推断分开 |
-| Analyst | 评价对象准确，判断有材料或理由支持，能考虑另一解释，避免无依据文化概括 |
+In discussion check responsiveness, reasons, examples, clarification and paraphrase. Prioritize up to three repairs in order of missing facts or task requirements, organization or viewpoint, then grammar, collocation and register affecting communication.
 
-问答另看回应、理由、例子、澄清与改述。修复优先级为关键事实／任务缺口 → 组织／视角 → 影响沟通的语法、搭配或语域；最多三个重点。
+## Two informal estimates
 
-## 两项文字参考评分
+Assess the final complete retelling and first transfer answer independently. Use the text-observable parts of the [IELTS Speaking Band Descriptors](https://ielts.org/cdn/ielts-guides/ielts-speaking-band-descriptors.pdf), covering coherence, vocabulary, collocation, paraphrase, grammatical range and accuracy. Discuss task completion separately without adding an IELTS criterion.
 
-最终完整复述与迁移首答分别评分，依据 [IELTS Speaking Band Descriptors](https://ielts.org/cdn/ielts-guides/ielts-speaking-band-descriptors.pdf) 的文字可观察部分：组织衔接、词汇与搭配／改述、语法范围和准确性。任务完成度另解释，不当作 IELTS 独立计分项。
+Usually give an informal range about 0.5–1 band wide. Quote strengths, limits and the main gap to Band 7. For keywords, short samples or incomplete answers, give qualitative feedback. Leave pronunciation, intonation and real fluency unassessed. Avoid overall Speaking scores, Writing scores and exam predictions.
 
-默认给宽度约 0.5–1 分的非正式区间，引用片段说明优势、限制及主要 Band 7 差距；样本过短、只有关键词或未完成时先定性，不强行给数字。不计算缺少发音和真实流利度的口语总分，也不套用 Writing 分数或预测考试成绩。
+Look for flexibility, suitable register and combinations, effective paraphrase and frequent accurate sentences with structure serving meaning. Allow minor errors. Separate factual gaps from limited language control. Avoid penalties for incidental omissions and rewards for rarity or complexity.
 
-训练目标是表达灵活、搭配与语域合适、改述有效，简单和复杂结构服务意义且正确句频繁；允许少量错误。较有限的词汇／结构控制与事实缺口分别解释，不将非关键细节遗漏机械扣分，不按生僻词或复杂句数量评优。
+Specify outlines, phrases or models actually available and mark unknown help unconfirmed. Follow the [practice cycle](practice-loop.md) for two models and comparisons. Accept equivalent natural solutions.
 
-评分注明实际参考提纲、短句或示例的条件，未知写未确认。两组示例和对比统一按 [练习协议](practice-loop.md)，示例不是用户须逐句接近的标准。
+## Evidence and review
 
-## 掌握、提示与复习
+| Status | Evidence | Suggested interval |
+| --- | --- | --- |
+| Untested | No relevant attempt | Diagnose first |
+| Prompted | Still fails independently or depends on specific help | 1–2 days |
+| Independent | Familiar task without answer cues | 4–7 days |
+| Transferable | New audience, question or purpose without answer cues | 10–14 days |
+| Retained | Stable use after a real delay | About 30 days |
 
-| 状态 | 必要证据 | 建议复习 |
-|---|---|---|
-| 未测 | 尚无对应任务证据 | 待诊断 |
-| 需提示 | 独立使用仍失败或依赖具体帮助 | 1–2 天 |
-| 可独立 | 熟悉任务无答案提示成功 | 4–7 天 |
-| 可迁移 | 新听众／问题／目的下无答案提示成功 | 10–14 天 |
-| 已保持 | 实际间隔后仍稳定使用 | 约 30 天 |
-
-依实际表现调整。修复后成功只说明修复效果，需新的无答案提示证据才升级；完整循环结束也不自动证明迁移或保持。
-
-帮助按情境 → 少量关键词 → 句首／结构 → 必要局部示例递进，完整参考的时机见练习协议。文字只支持内容、组织、词汇、语法和自然度，发音、语调及真实流利度保持未测。
+Adjust to observed performance. A repair establishes improvement only. Require fresh unaided evidence before advancing. Finishing a cycle alone cannot prove transfer or retention. Escalate from context through a few keywords and a sentence starter or outline to a necessary partial example.

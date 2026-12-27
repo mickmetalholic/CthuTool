@@ -10,6 +10,7 @@ can discover them without running a repository setup script or a checkout hook.
 | OpenSpec 1.13.0 | `.agents/skills/openspec-*` | Codex, Cursor, OpenCode, Pi |
 | OpenSpec 1.13.0 | `.zcode/skills/openspec-*` | ZCode |
 | Repository authors | `.cursor/skills/commit`, `.cursor/skills/create-pull-request` | Cursor |
+| Repository authors | `.agents/skills/chatgpt-plugin-exporter` | Agents with a shell and Plugin Creator |
 | `npx skills` | Explicit third-party installation | Selected agents |
 
 The OpenSpec snapshot contains the six core workflows: `explore`, `propose`,
@@ -73,3 +74,8 @@ npx skills add nextlevelbuilder/ui-ux-pro-max-skill --skill ui-ux-pro-max -a cod
 ## Toolkit distribution
 
 Use `chc ai-toolkit distribute` for Cthu AI Toolkit. See [distribution and Web publication](../apps/cli/README.md#cthu-ai-toolkit).
+
+Use `$chatgpt-plugin-exporter` to update the existing private ChatGPT Web
+plugin from this checkout. The [repository skill](../.agents/skills/chatgpt-plugin-exporter/SKILL.md)
+calls CHC for the Web target, verifies the Plugin Creator update and records
+the publication. Use `$chatgpt-plugin-exporter preview` for a read-only plan.

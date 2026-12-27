@@ -1,28 +1,28 @@
-# 记录与续接
+# Session records and resumption
 
-写入前读现有内容，保留历史，日期按用户时区。只依据实际输出更新能力。
+Read existing files first. Keep history and use the learner's time zone. Treat missing records as a first session. Never invent earlier work.
 
-## 文件职责
+| File | Contents |
+| --- | --- |
+| `state/coach-japanese/profile.md` | Stable goals, preferences, medium, quality criteria and promotion settings |
+| `state/coach-japanese/progress.md` | Session ID, focus and activity (accept legacy module fields), study or review, medium, can-do goal, brief, source and scope, step, exact pending prompt, help, output paths and topic map/unit IDs |
+| `state/coach-japanese/topics/<topic-id>.md` | Stable unit IDs, scope, core/optional items, practiced and pending parts, progress, ability summary, session and output links, heading or anchor mapping and next steps |
+| `state/coach-japanese/sessions.md` | Goal, first attempt, diagnosis, retry or revision, transfer, help, quality gaps, review date and next step by session ID |
+| `state/coach-japanese/lexis.md` | One record per expression. Track sense or function, reading and comprehension and production goals, source, topic, task, learner examples, first attempt, repair, transfer, medium, support, status and review date |
+| `state/coach-japanese/repertoire.md` | Active skills and content, recurring issues and promotion candidates. Link vocabulary evidence to lexis. |
+| `state/coach-japanese/practice/<session-id>.md` | Longer outlines, draft, self-check, dialogue, exercises, diagnosis, final learner version, reasons for edits, transfer and references. Identify author and help. |
+| `state/coach-japanese/checkpoints.md` | Evidence of independence, transfer, retention and persistent issues by focus, activity and medium |
 
-| 文件 | 主要内容 |
-|---|---|
-| `state/coach-japanese/profile.md` | 稳定目标、偏好、媒介与沉淀约定 |
-| `state/coach-japanese/progress.md` | Session ID、内容档与活动（旧记录“主模块”照读）、学习／复习意图、媒介、Can-do、关联笔记及范围、当前环节、待回答题原文、提示、成果路径；话题另记地图和编号 |
-| `state/coach-japanese/topics/<topic-id>.md` | 稳定编号、单元范围、已练／待练子项、条目进度、能力摘要、session／成果链接、长期标题映射和下一步 |
-| `state/coach-japanese/sessions.md` | 目标、首次证据、诊断、重做／修订、迁移、提示、质量差距、复习日期和下一步 |
-| `state/coach-japanese/lexis.md` | 一个表达一份主要记录，按义项／功能保存认读／理解／主动使用目标、来源、话题、用户片段、首次／修复／迁移、媒介、状态与复习日期 |
-| `state/coach-japanese/repertoire.md` | 活跃交流能力、反复问题和沉淀候选；词汇证据链接 lexis |
-| `state/coach-japanese/practice/<session-id>.md` | 按需保存较长提纲、首答／初稿、自查、问答、诊断、用户最终稿、改动理由与迁移，标作者与提示 |
-| `state/coach-japanese/checkpoints.md` | 独立、迁移、保持证据和持续问题，分内容档、活动及媒介 |
+Use IDs such as `YYYYMMDD-HHMM-unit`. Reuse the ID for the same task. Start a new one for a new task or standalone review. Preserve the stopping point when switching. Keep short work in sessions and link longer work in practice. Reuse evidence through links.
 
-Session ID 可用 `YYYYMMDD-HHMM-单元名`；同一任务续接保留 ID，新任务或独立复习另建，切换时保留旧任务中断条件。短练习直接记 session，长稿放 practice 并链接，避免重复全文。
+## Update and resume
 
-## 更新与恢复
+Save plans and unanswered prompts without claiming practice, ability or review results. Preserve multipart submissions verbatim and wait for completion. On a pause or finish, specify the next action or mark the choice pending.
 
-地图规划和发题可保存，未作答不填完成、掌握或复习结果。条目进度为未开始、学习中、已完成一轮；只讲解注明待练，部分子项不代表整单元完成。能力另按主 skill，熟悉任务无答案提示成功支持可独立，新任务成功支持可迁移，实际间隔后稳定才支持已保持。
+Resume from progress. Show the map for a pending selection, repeat an unanswered prompt, self-check or diagnose an existing draft, and compare or transfer after revision. A review candidate is not an assignment. Keep old answers hidden during recall.
 
-progress 保存当前待回答题与提示；多条提交等用户结束再反馈。待选择就展示地图，已有题就续接，已有初稿从自查／诊断继续，已修订从对比／迁移继续。无下一任务写明待选择，不编造题目或结果。
+Use the existing item states for unstarted, in progress and one round complete. Mark explanations awaiting practice. Count only attempted parts. Preserve map IDs, links and history. Independent use requires success on a familiar task without answer cues. Transfer requires a new task. Retention requires stable performance after a real interval. Separate senses, media and assistance.
 
-旧记录保留来源和证据，不跟随范围外链接；缺新字段按需补，不重置历史。旧词汇迁入 lexis 时保留原片段、提示和日期，repertoire 留索引；旧“接触”不升级，旧“可提取”仅有无提示证据时才映射可独立。
+Fill missing fields when needed without resetting history or following out-of-scope links. When moving old vocabulary into lexis, retain original fragments, prompts and dates and leave a repertoire index. Mere exposure earns no upgrade. Map legacy retrieval to independence only with evidence of unaided recall.
 
-保存后核对环节、待回答题、文件与链接一致，冲突以较新真实输出修正并保留历史。失败如实说明。“本次不记录”不写文件，也不事后补记。
+Verify that the saved step, pending prompt, output and links agree. Resolve conflicts with newer actual output and keep earlier evidence. Report failures. If recording is disabled for this session, do not write or backfill later.

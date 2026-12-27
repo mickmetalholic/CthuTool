@@ -1,23 +1,17 @@
-# 永久知识沉淀
+# Promote lasting knowledge
 
-## 候选与模式
+After each full role cycle, select practiced and reusable language, usage notes, views or personal example outlines yourself. Keep raw errors and schedules in state and full retellings, assessments, models and comparisons in Retelling.
 
-每个角色完整循环结束后，由本 skill 筛选实际练过且可复用的表达、用法提醒、观点或个人例子骨架；不转交其他教练。原始错误和复习安排留 state，完整复述、评分、范文及对比留 Retelling。
+In repertoire record content, meaning or purpose, actual learner fragment, prompts, lesson, role, date, destination and promotion status. Exposure, assigned targets and examples do not establish learner output. Keep ability independent of promotion.
 
-repertoire 候选记内容、意义／功能、用户片段与提示、课程／角色／日期、拟去向及沉淀状态。单纯教材出现、教练指定或展示示例不能当用户成果，能力与沉淀状态分开。
+Read the profile mode. Default `suggest` identifies the proposed addition, destination and value and waits for confirmation. Explicit `auto` permits up to three qualifying, deduplicated existing-page updates per round. Propose new pages first. With `off` add no candidates or notes. One approval never changes the default. Merge pending suggestions at checkpoints without nudging or inventing entries.
 
-读取 profile 的沉淀模式：`suggest` 默认提出具体内容、目标路径及价值，确认后直接写；明确设 `auto` 才自动更新符合门槛且去重的已有页，每次最多三个，新建先建议；`off` 不加候选或写入。一次确认不改变默认模式，待确认项可在阶段检查合并，不重复催促，无新增不凑条目。
+- `$English Lexis/$word/` holds words and core collocations.
+- `$English Lexis/$chunk/` holds multiword expressions, collocations, frames and pragmatics.
+- `$English/$topic/` holds reusable ideas, personal outlines and situations.
 
-## 去向与写入
+Use `vault_list` and `search_simple` on the selected Obsidian MCP. Check forms, aliases, variants and sense. Prefer existing sections. For new pages follow neighboring formats and parent tags without creating lesson-specific top-level topics. Read the entire target before patching. Preserve frontmatter, tags, existing text, links, queries and footer.
 
-| 去向 | 内容 |
-|---|---|
-| `$English Lexis/$word/` | 单词与核心搭配 |
-| `$English Lexis/$chunk/` | 多词表达、搭配、句框与语用 |
-| `$English/$topic/` | 跨任务观点、个人例子骨架与交流场景组织 |
+Write new permanent prose in English by default. Include concise meaning or purpose, relevant collocations and register, practiced examples, cautions and course source. Credit coach examples. Omit long excerpts, model answers and practice logs.
 
-用选定 Obsidian MCP 的 `vault_list`、`search_simple` 按形式、aliases、变体和意义定位并去重，优先补已有小节；新页按邻近格式与已有父主题标签组织，不因课名新建顶层主题。完整读目标后局部写入，保留 frontmatter、tags、旧正文、链接、查询与 footer。
-
-长期新增正文默认全英文，写简明意义／功能、必要搭配／语域、练过的例句、易错提醒及课程来源；教练例句标作者，不复制整段教材、范文或训练流水。
-
-写后核对内容与链接，repertoire 标已沉淀并附 wikilink，session 记更新范围，收尾提供链接。失败保留候选并如实说明，写入不升级能力或改变未完成角色；“本次不记录”不写任何文件。
+Verify text and links. Mark repertoire entries promoted with wikilinks, log the scope and return links. Keep failed candidates and report errors. Saving cannot raise ability or change an unfinished role. Write nothing during unrecorded sessions.

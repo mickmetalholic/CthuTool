@@ -47,11 +47,8 @@ Each skill lists its direct dependencies in its own `distribution.yaml`.
 | `whenAny` | All names must be declared for this target. If none is configured, omit the skill and its dependents. |
 
 For example, both card skills declare `requiresSkills: [anki]`. The shared
-`anki` skill owns `requires: [anki-local, anki]`. These checks cover package
-contents. Runtime availability and synchronization follow the skill's rules.
-The five coaches depend on the `obsidian` skill. Its `whenAny` condition
-determines whether any of them are included. The technical learning coach
-also requires a specific graph even when Reading enables the base skill.
+`anki`, `obsidian` and `logseq` skills require `cthu`. The five coaches
+reuse `obsidian`. The technical coach uses only the Tech Learning graph.
 
 Use `chc ai-toolkit status` to see direct dependencies, skipped components
 and the reasons for those omissions. A missing host-managed Notion connection
@@ -74,98 +71,56 @@ Anki Desktop with an add-on version that exposes AnkiConnect v1 on
 `127.0.0.1:8765` without API key authentication. The default local URL is
 `http://127.0.0.1:8765/api/v1`. Use
 `chc config set mcp.anki.local.url <url>` to change the loopback endpoint.
-Use the same AnkiWeb collection for local and remote access. The remote
-fallback defaults to `https://anki.shadowsnexus.com/mcp`. Override it with
-`chc config set mcp.anki.remote.url <url>`.
-The old `mcp.anki.url` setting is read for compatibility and migrated on the
-next Anki configuration write.
+Use the same AnkiWeb collection for local and remote access. Keep the same connection for the entire task.
+Verify collection sync before each operation and immediately after each write.
 
-The five Anki targets ship the local and remote connections. An absent
-loopback listener or an unavailable local
-tool uses the Toolkit's remote `anki` MCP when available. A running add-on
-without v1 needs an update or an explicit choice to use remote. The local MCP
-waits for a verified collection sync before accessing notes and immediately
-after each write. A native sync prompt pauses the operation until resolved.
-The English and Japanese card skills report the note IDs, stored fields, and
-synchronization status in the conversation.
+## Cthu gateway
 
-For an OAuth-protected remote endpoint, ChatGPT Desktop and Antigravity use
-native MCP OAuth. Hermes, Claude Work and Code, and DeepSeek Harness retain the
-tool allowlist in the local stdio adapter, which uses the pinned
-`mcp-remote` OAuth client through npm when the endpoint returns HTTP 401.
-Complete the browser sign-in and allow the loopback callback in the OAuth
-provider. No Anki API key is managed by CHC.
+The shared `cthu` gateway at `https://mcp.shadowsnexus.com/mcp` serves all six
+targets. The private ChatGPT Web ZIP references Cthu MCP and official Notion via
+`.app.json`. Never embed `mcp.json` or `.mcp.json` in this ZIP. Imported
+MCP declarations can make a cloud plugin desktop-only. Authorize the linked
+Cthu MCP app via OAuth on a network where the hostname resolves to Cloudflare.
+The private LAN route does not handle the Cloudflare Access login callback.
+Use Refresh tools in the app settings to verify discovery after connecting.
+The five desktop targets prefer local tools when available. ChatGPT Desktop
+and Antigravity connect to the gateway over HTTPS. Hermes, Claude Work and Code,
+and DeepSeek Harness use the Node stdio adapter, which starts the pinned
+`mcp-remote` OAuth client through npm on an HTTP 401 during initialization.
+Sign in through the client when prompted. Backend keys belong on the gateway.
+Legacy direct endpoint settings do not select or authenticate this release.
 
-Logseq selects a transport per graph on the five local targets, including
-Claude Work and Code. Run `chc logseq status` before distributing. A detected
-OneDrive graph or configured local directory uses a standalone stdio server
-with no bearer credential. HTTPS requires the corresponding graph's key.
-Redistribute after changing the selection. The shared `logseq` skill declares
-`whenAny: [logseq-reading, logseq-tech-learning]` in its distribution file.
-CHC includes it when at least one of those bindings is present. An unconfigured
-graph is omitted. ChatGPT Web receives neither the skill nor the connections.
-The skill routes requests by graph and keeps failed operations on their original
-graph. See the CLI README for setup and credential handling.
+Use `chc doctor` to check gateway discovery. A login challenge confirms only
+reachability. The expected list contains 19 Anki tools, 9 Obsidian tools and
+5 tools per Logseq graph. Use the exact server IDs including hyphens as
+prefixes. Never retry a write through another connection.
+
+The LAN service is documented in [gateway/README.md](gateway/README.md).
+A detected OneDrive graph or configured directory uses a standalone local
+server. Select `remote` on a graph to skip local access. Run `chc logseq status`
+and redistribute after changing paths.
 
 Use `$logseq-tech-learning-learn` to start the technical learning workflow.
 Only `logseq-tech-learning` is eligible for study records.
-Reading-only installations keep the general
-`logseq` skill. The local technical server offers `list_learning_topics` to
+The local technical server offers `list_learning_topics` to
 inspect page properties and Outline progress without updating the graph.
 
-Obsidian uses native Streamable HTTP MCP connections for the five local Toolkit
-targets, including Claude Work and Code. Either local or remote credentials
-enable the Obsidian skill and its coaches. If neither key is available,
-distribution omits these components and continues. For local access, enable **Local REST API with MCP** in the open
-Vault and enable its HTTP server on the loopback interface.
+Obsidian uses a standalone Node stdio server on the five local targets, including Claude Work and Code. It reads and writes Markdown without the Obsidian app, Local REST API, or a local API key. CHC uses the saved `obsidian.vaultPath` first. Otherwise it checks the Obsidian registry on Windows, macOS or Linux for exactly one readable Vault with a `.obsidian` directory. Set the path explicitly when several Vaults are available. An invalid saved path never selects another local Vault.
 
 ```shell
-chc config set mcp.obsidian.local.apiKey
+chc config get obsidian.vaultPath
+chc config set obsidian.vaultPath "D:\Vault"
 chc ai-toolkit distribute
 ```
 
-The endpoint defaults to `http://127.0.0.1:27123/mcp/`. Use
-`chc config set mcp.obsidian.local.url <url>` to select a different loopback
-endpoint. CHC normalizes root URLs to `/mcp/`, verifies the MCP connection when
-saving the API key, and stores credentials by endpoint in the local credential
-store. Distribution injects the endpoint and bearer authentication into the
-host's native MCP configuration. Hermes uses a profile environment variable
-for the key, keeping it out of the local Git staging history. Other local
-installation artifacts contain the authorization header and are private to the
-machine. ChatGPT Web receives no Obsidian MCP configuration or API key.
+Only the Vault path is supplied to the server. No notes are bundled. Hidden paths, links, non-Markdown files, and notes larger than 4 MiB are excluded from local editing. Local tools support listing, literal search, reading, create-only writes, version-checked replacement, append and literal patch. State stays under `<Vault>/state/<skill>/`. Existing Vault skills remain untouched. The server does not initiate cloud sync.
 
-If the URL or API key changes, configure the new value and run
-`chc ai-toolkit distribute` again, then reload the host connection. Use
-`chc config list mcp` to check credential status. For HTTPS loopback URLs, the
-certificate must be trusted by the host.
-
-The remote endpoint defaults to
-`https://obsidian-mcp.shadowsnexus.com/mcp/`. Configure its API key to enable
-the connection, or override the HTTPS URL for a different service:
-
-```shell
-chc config set mcp.obsidian.remote.apiKey
-chc ai-toolkit distribute
-```
-
-The key is validated against the remote endpoint and stored separately from the
-local key. Distribution includes only connections with a readable credential.
-Remote-only installations include `obsidian-remote`; local-only installations
-include `obsidian`; both are included when both keys are available. An endpoint
-without a key is omitted as long as the other endpoint has one. `chc config unset
-mcp.obsidian.remote.url` restores the default address.
-Both connections use the same Vault only if their servers
-actually serve the same Vault. `chc doctor` checks configured connections.
-
-Skill state belongs under `<Vault>/state/<skill>/`, as directed by the skill.
-Obsidian Sync treats state as ordinary Vault files. The native MCP exposes the
-Vault selected in Obsidian and uses the host's tool permissions. Existing Vault
-skills and files remain managed in Obsidian.
+The Obsidian skill checks the local root first and uses cthu if unavailable before starting. ChatGPT Web always uses cthu.
 
 The Toolkit includes five Obsidian learning coaches:
 `coach-english`, `coach-english-englishpod`, `coach-english-pmpec`,
 `coach-japanese`, and `coach-japanese-shin-kanzen-n3`. Each distributes its
-instructions and static references to the five local targets. The shared
+instructions and static references to all six targets. The shared
 `obsidian` skill selects the local MCP first and falls back to the remote
 connection if the local connection is unavailable before a session begins.
 Course materials and learning records are read and updated through the

@@ -15,18 +15,15 @@ import {
   localSetting,
   normalizeLogseqUrl,
 } from './logseq-mcp';
-import {
-  normalizeObsidianRemoteUrl,
-  normalizeObsidianUrl,
-} from './obsidian-mcp.mjs';
+import { normalizeObsidianRemoteUrl } from './obsidian-mcp.mjs';
+import { validateVault } from './obsidian-vault';
 
+export const toolkitGatewayUrl = 'https://mcp.shadowsnexus.com/mcp';
 export const ankiUrlKey = 'mcp.anki.remote.url';
 export const ankiUrlSetup = `chc config set ${ankiUrlKey} <url>`;
 export const defaultAnkiRemoteUrl = 'https://anki.shadowsnexus.com/mcp';
 export const ankiLocalUrlKey = 'mcp.anki.local.url';
 export const defaultAnkiLocalUrl = 'http://127.0.0.1:8765/api/v1';
-export const obsidianUrlKey = 'mcp.obsidian.local.url';
-export const obsidianApiKey = 'mcp.obsidian.local.apiKey';
 export const obsidianRemoteUrlKey = 'mcp.obsidian.remote.url';
 export const obsidianRemoteApiKey = 'mcp.obsidian.remote.apiKey';
 export const obsidianVaultKey = 'obsidian.vaultPath';
@@ -36,7 +33,8 @@ export async function readObsidianVault(
 ): Promise<string | undefined> {
   const config = await readConfig(chcConfigPath(home));
   const value = subsection(config ?? {}, 'obsidian').vaultPath;
-  return typeof value === 'string' ? value : undefined;
+  // A malformed saved selection must never trigger discovery of a different Vault.
+  return value === undefined || typeof value === 'string' ? value : '';
 }
 
 export async function updateObsidianVault(home: string, value?: string) {
@@ -45,13 +43,11 @@ export async function updateObsidianVault(home: string, value?: string) {
     if (!value.trim() || !isAbsolute(value.trim()))
       throw new Error('Enter an absolute Obsidian Vault directory.');
     path = resolve(value.trim());
-    const { stat } = await import('node:fs/promises');
-    if (
-      !(
-        await stat(join(path, '.obsidian')).catch(() => undefined)
-      )?.isDirectory()
-    )
-      throw new Error('The Vault must contain a .obsidian directory.');
+    path = await validateVault(path).catch(() => {
+      throw new Error(
+        'The Vault must contain a readable .obsidian directory and cannot be a link.',
+      );
+    });
   }
   await updateConfig(home, (current) => {
     const next = { ...current };
@@ -225,34 +221,6 @@ function updated(record: Record<string, unknown>, key: string, value?: string) {
   if (value === undefined) delete next[key];
   else next[key] = value;
   return next;
-}
-
-function updateLocalObsidian(
-  current: Record<string, unknown>,
-  change: (
-    local: Record<string, unknown>,
-  ) => Record<string, unknown> | undefined,
-) {
-  const mcp = mcpEntries(current);
-  const obsidian = subsection(mcp, 'obsidian');
-  const next = change(subsection(obsidian, 'local'));
-  if (!next) return;
-  return {
-    ...current,
-    mcp: { ...mcp, obsidian: { ...obsidian, local: next } },
-  };
-}
-
-export async function updateObsidianSetting(home: string, value?: string) {
-  await updateConfig(home, (current) =>
-    updateLocalObsidian(current, (local) =>
-      updated(
-        local,
-        'url',
-        value === undefined ? undefined : normalizeObsidianUrl(value),
-      ),
-    ),
-  );
 }
 
 export async function updateObsidianRemoteUrl(home: string, value?: string) {

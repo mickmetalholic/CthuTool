@@ -1,19 +1,19 @@
-# 说：表达与互动
+# Speaking and interaction
 
-## 任务
+Choose a personal response, exchange, sustained narrative or explanation, retelling or discussion suited to the learner's level and purpose. A single effective reply can grow into sustained speech. Avoid level certification and mandatory sequences.
 
-按交流目的和当前基础选择个人回答、互动、持续叙述／说明、复述或讨论。可从一句有效回应发展到连贯表达，不视为等级认证，也不强制走完所有形式。
+Start from a topic, Lexis or a practical need. Consult guide methods if useful. Accept current dialogue, passages, transcripts or audio within the [vault rules](vault-contract.md).
 
-从 topic 场景、Lexis 或用户需求出发，可参考 guide 方法；用户本轮直接给的对话、短文、转写或音频也可使用。正文范围与读取权限见 [资料约定](vault-contract.md)。复述前不展示摘要、预填提纲或旧稿，用户先离开原文尝试；有理解障碍再解释必要片段，部分复述注明范围。
+Use text, transcripts or accessible learner audio. Never infer speaking duration from text. For retelling, check the source yourself but let the learner attempt recall away from it. Withhold summaries, completed outlines and old drafts. Explain only necessary fragments when comprehension fails. Record support and partial scope.
 
-## 表达循环
+## Practice cycle
 
-1. **首答**：说明角色、目的和条件；持续表达可让用户自拟主线与关键词，简单互动直接开始。卡住再给情境、关键词或结构支持。
-2. **回应与追问**：围绕实际表达继续互动或澄清、问原因／细节／个人联系，一次一个；意义未中断时不逐句纠错。
-3. **诊断与修复**：按 [质量框架](quality-framework.md) 和主 skill 的反馈规则，练一个时间关系、助词／活用、搭配、组织或语气卡点。
-4. **再表达**：用户保留原意重做任务或有关片段，比较重点改善，不要求照抄示例。
-5. **迁移**：换对象、目的、条件或问题，检验独立使用；原句修复成功另记。
+1. Clarify roles, purpose and conditions. For sustained speech, let the learner choose the main line, key points and keywords. Begin simple interaction directly. Offer context, keywords or structure only if needed.
+2. Hear the first attempt through to completion. Continue from the actual reply. Clarify details, reasons or personal relevance. Ask one question at a time. Avoid sentence-by-sentence interruption while meaning is clear.
+3. Give focused feedback after discussion using the [quality framework](quality-framework.md). Practice one obstacle at a time, such as time relations, particles, conjugation, collocation, organization or tone. Shorten the cycle when little needs repair.
+4. Have the learner preserve their meaning and retry the task or segment in their own words. Compare improvements. Move fluent sections into integration without endless correction.
+5. Change the question, audience, conditions or purpose. Assess independent transfer separately from repair.
 
-任务大小决定步骤长短，不把每个话轮变成长课程。支持文字、转写或可访问用户音频，文字不硬换算说话时长；媒介边界和参考稿处理遵循主 skill。
+Check facts, order and qualifications. Separate source views, inference and personal opinions. The learner may disagree.
 
-材料复述核对事实、顺序与限定，推断和观点分开；用户看法不必与来源一致。按 [记录协议](session-state.md) 保存首次、提示、修复、再表达和迁移的实际证据。
+Use the [session rules](session-state.md) to save the learner's actual versions, scope, support, changes, transfer evidence and next task. Apply the main skill's limits on assessment, model answers, closing and promotion.

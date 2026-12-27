@@ -20,10 +20,10 @@ const entries: ConfigEntry[] = [
     configure: 'chc config set dotfiles.device <id>',
   },
   {
-    key: 'mcp.obsidian.local.url',
-    value: 'http://127.0.0.1:27123/mcp/',
+    key: 'mcp.obsidian.remote.url',
+    value: 'https://ob.test/mcp/',
     source: 'Saved',
-    configure: 'chc config set mcp.obsidian.local.url <url>',
+    configure: 'chc config set mcp.obsidian.remote.url <url>',
   },
   {
     key: 'mcp.anki.remote.url',
@@ -40,7 +40,7 @@ test('config table groups settings and preserves long Unicode values across rows
   const table = formatConfigTable(entries, { columns: 92, color: false });
   expect(table).toContain('4 settings  ·  1 unset  ·  1 unavailable');
   expect(table).toContain('Effective value');
-  expect(table).toContain('http://127.0.0.1:27123/mcp/');
+  expect(table).toContain('https://ob.test/mcp/');
   expect(table).toContain('! Unavailable');
   expect(table).toBe(stripVTControlCharacters(table));
 
@@ -60,7 +60,7 @@ test('config table stacks values in narrow terminals and keeps details readable'
   const plain = stripVTControlCharacters(compact);
   expect(compact).not.toBe(plain);
   expect(plain).toContain('Source  ● Saved');
-  expect(plain).toContain('http://127.0.0.1:27123/mcp/');
+  expect(plain).toContain('https://ob.test/mcp/');
   expect(plain.split('\n').every((line) => displayWidth(line) <= 42)).toBe(
     true,
   );

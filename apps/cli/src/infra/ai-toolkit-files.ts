@@ -119,7 +119,7 @@ export async function deployToolkitDirectory(
   );
 }
 
-async function toolkitFiles(
+export async function toolkitFiles(
   root: string,
   prefix = '',
 ): Promise<Map<string, Buffer>> {

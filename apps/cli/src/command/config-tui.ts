@@ -15,7 +15,7 @@ import {
   completionKeys,
   configLabels,
   groupConfigEntries,
-  hasObsidianCredential,
+  hasObsidianAccess,
   notionTokenKey,
   obsidianCredentialKeys,
 } from '../domain/chc-config';
@@ -23,7 +23,6 @@ import {
   ankiLocalUrlKey,
   ankiUrlKey,
   obsidianRemoteUrlKey,
-  obsidianUrlKey,
   obsidianVaultKey,
 } from '../domain/chc-config-store';
 import { logseqServers } from '../domain/logseq-mcp';
@@ -53,7 +52,6 @@ const resettable = new Set<ConfigKey>([
   ]),
   ankiLocalUrlKey,
   ankiUrlKey,
-  obsidianUrlKey,
   obsidianRemoteUrlKey,
   obsidianVaultKey,
 ]);
@@ -533,7 +531,7 @@ function setting(
       ...(!obsidianConfigured && obsidianCredentialKeys.has(entry.key)
         ? [
             {
-              text: 'Optional · Set either API key to include Obsidian and its coaches.',
+              text: 'Optional direct connection · Toolkit uses cthu.',
               tone: 'muted' as const,
             },
           ]
@@ -564,7 +562,7 @@ function setting(
 export function configDashboard(
   entries: readonly ConfigEntry[],
 ): DashboardView {
-  const obsidianConfigured = hasObsidianCredential(entries);
+  const obsidianConfigured = hasObsidianAccess(entries);
   const missing = entries.filter(
     (entry) => required.has(entry.key) && entry.source === 'Unset',
   ).length;

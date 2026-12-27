@@ -34,7 +34,7 @@ installation health matters. CHC and Cthu AI Toolkit have independent versions.
 | Inspect or switch CLI source | `chc config get/set chc.source` |
 | Update CHC | `chc update` |
 | Inspect Logseq graph routes or run a local tool | `chc logseq status/mcp/call` |
-| Configure local or remote Obsidian MCP | `chc config set` |
+| Select a local Obsidian Vault | `chc config set` |
 | Inspect, install, or update Obsidian Enhancer | `chc obsidian status/install` |
 | Discover/run a bundled script or convert comics | `chc scripts` |
 | Manage PowerShell/zsh completion | `chc config get/set completion.<shell>` |

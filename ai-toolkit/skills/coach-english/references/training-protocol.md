@@ -1,36 +1,28 @@
-# 内容训练
+# Plan content for practice
 
-训练围绕一个内容展开，活动只有说和写，输出与质量参照按 [说协议](speaking-practice.md)／[写协议](writing-practice.md) 与 [质量框架](quality-framework.md) 实施。内容分话题、词汇项、普通内容三档；本协议管话题与普通内容的组织，词汇项按 [词汇协议](lexis-learning.md)。
+Use [speaking](speaking-practice.md) or [writing](writing-practice.md) for output and [lexis](lexis-learning.md) for individual expressions.
 
-## 话题（有代表性的内容）
+## Topics
 
-### 地图与选择
+Read the topic headings, text and existing map. For a broad topic, present units and wait for a choice by number or name, review request or delegation. Start a specific request directly. Resume pending prompts. Accept needs outside the list.
 
-先读相关 topic 的标题、正文和已有 state 地图。宽泛话题先展示单元清单并等待选择；已指定具体需求、单元或委托选择时直接开始，当前有待回答任务则续接。用户可按编号／名称选新学或复习，也可补充清单外需求。
+Build units around observable goals. Check for relevant roles, places, furnishings, objects, equipment, materials and concepts. Consider typical steps, actions and responses, special requests, clarification, surprises, negotiation and repair. Include preferences, habits, experiences, plans, reasons and comparisons. Extend to causes, effects, judgments, differing views and specialist topics where useful. Use these as prompts to find gaps. Avoid fixed quotas.
 
-地图覆盖主要需求，每轮练一个单元，不要求先选类型。规划时检查：
+A coffee shop can have separate units on the space, people, supplies, drinks, ingredients, equipment, ordering, payment, collection, incorrect orders and habits. Naming objects can stand alone. Keep answers hidden.
 
-- 人与物：角色、位置、设施家具、器具用品、设备材料、概念名称。
-- 过程：典型活动的步骤、动作和表达。
-- 变化与问题：额外要求、澄清、意外情况和协商。
-- 个人联系：偏好、习惯、经历、计划、理由和比较。
-- 深入讨论：原因、影响、评价、不同观点与必要的专业延伸。
+Show stable numbers, unit and item names, core or optional status, practiced and pending parts, progress and study or review recommendations. Select one unit per round. Mark missing evidence as unstarted or untested. For partial progress, mark only covered items. Follow [session rules](session-state.md).
 
-这些是查漏方向，按话题调整，不机械凑分组或数量。单元以可观察目标划分，标常用核心或可选延伸；具体名称积累可独立成单元，不必都围绕一段对话。例如咖啡店除点单外，还可认识人物与店内空间、杯具用品、设备原料、付款取餐、错单处理和个人习惯。
+### Run a unit
 
-展示稳定编号、单元、条目、条目进度、新学／复习建议，有证据时注明已练与待练子项。无证据记未开始／未测，部分完成不覆盖整行。地图保存和调整见 [记录协议](session-state.md)。
+1. Choose one can-do goal, necessary items and usually 3–5 useful expressions. Connect concrete nouns to pictures, definitions, categories, location or purpose. Separate recognition from active recall.
+2. Establish meaning for new material and retrieve familiar material first. Let the learner supply experiences and opinions. Address [lexical gaps](lexis-learning.md) locally without restarting the course. Record actual use in lexis. Consider transferable items for promotion and keep topic-specific names on the topic page.
+3. Use the activity guide and [quality criteria](quality-framework.md) for production, repair and transfer. Retain writing self-checks and reasons for edits.
+4. On review, hide old drafts. If needed, offer context, keywords, structure, then a partial example in that order. Change audience, purpose, conditions or questions for independent transfer. Switching media proves use only in the new medium.
 
-### 单元实施
+Follow [promotion rules](knowledge-promotion.md) for lasting headings and content. Plan in state even without an existing page. Never invent links or treat a plan as mastery.
 
-1. 明确 Can-do，选择必要条目和通常 3–5 项高价值语言。具体名词可用定义、分类、用途或可用图片建立概念联系，区分识别与主动叫出；不强制改成词块。
-2. 新内容先理解，已有内容先提取。用户自己提供立场、理由和经历；词汇卡点按 [词汇协议](lexis-learning.md) 局部处理，不重开完整课程；练过的表达按实际输出落 lexis 记录，可迁移项按沉淀协议进候选，话题专属名称留在话题页。
-3. 输出、修复和迁移按活动协议执行，题目与质量参照 [质量框架](quality-framework.md)。写作保留自查与改动理由。
-4. 复习不看旧稿先提取，卡住按情境 → 关键词 → 结构骨架 → 局部示例帮助；能独立时增加条件变化。换媒介只证明新媒介的应用。
+## Other material
 
-长期内容目录的预建授权、父主题归属和练后写入统一按 [沉淀协议](knowledge-promotion.md)；地图只记录覆盖与证据，不将规划当作掌握。
+Use the learner's current material or practical task or consult the read-only vault pools such as `$English Listening/` and `$English Reading/` under the [vault rules](vault-contract.md). Scope practice to the material. Set one goal and start without creating a map, units or lasting notes. Default to an objective summary for reading. Preserve speakers, turns, qualifications and key numbers when retelling listening material.
 
-## 普通内容
-
-本轮直接提供的材料或真实需求，以及按 [资料约定](vault-contract.md) 只读定位的库内材料池（`$English Listening/`、`$English Reading/` 等），都可作为内容；不建地图、单元和永久笔记，材料即范围。设一个 Can-do 后按活动协议直接练；源文任务遵守各活动协议的范围与默认（阅读材料默认先客观摘要，听力转表达保留说话人、转折、限定与关键数字）。
-
-普通内容反复出现且值得沉淀时，先确认再按 [沉淀协议](knowledge-promotion.md) 建 topic 骨架升级为话题；顺带遇到的高价值词汇按候选处理，不凑条目。
+If a recurring need merits a topic, confirm before creating its outline. Consider useful incidental expressions for promotion without filling a quota.

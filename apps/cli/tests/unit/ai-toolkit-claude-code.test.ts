@@ -125,7 +125,7 @@ describe('Claude Code Toolkit installer', () => {
     const codeMcp = JSON.parse(
       await readFile(join(codeDir, '.mcp.json'), 'utf8'),
     ).mcpServers;
-    for (const name of ['anki', 'anki-local', 'obsidian']) {
+    for (const name of ['cthu', 'anki-local']) {
       expect(codeMcp[name]).toBeDefined();
       expect(codeMcp[name]).toEqual(workMcp[name]);
     }
@@ -170,15 +170,15 @@ describe('Claude Code Toolkit installer', () => {
     const updateCount = calls.filter((call) =>
       call.startsWith('plugin update '),
     ).length;
-    nextPlan.mcpBindings.obsidian.apiKey = 'rotated-fixture-key';
+    nextPlan.mcpBindings.cthu.enabledTools = ['anki_get_api_version'];
     await buildToolkitPackage(nextPlan, fixture);
     expect((await installClaudeCodeToolkit(nextPlan, paths, run)).status).toBe(
       'installed',
     );
     expect(
       JSON.parse(await readFile(join(installPath, '.mcp.json'), 'utf8'))
-        .mcpServers.obsidian.headers.Authorization,
-    ).toBe('Bearer rotated-fixture-key');
+        .mcpServers.cthu.env.CTHU_TOOLKIT_GATEWAY_TOOLS,
+    ).toBe(JSON.stringify(['anki_get_api_version']));
     expect(
       calls.filter((call) => call.startsWith('plugin install ')),
     ).toHaveLength(installCount);

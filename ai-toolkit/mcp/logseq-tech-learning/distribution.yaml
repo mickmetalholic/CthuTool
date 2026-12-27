@@ -1,3 +1,4 @@
+mode: local-graph
 targets:
   chatgpt-desktop: true
   chatgpt-web: false

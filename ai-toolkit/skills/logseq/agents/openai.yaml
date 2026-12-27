@@ -1,4 +1,4 @@
 interface:
   display_name: "Logseq"
-  short_description: "在阅读与技术学习两个 Logseq 图谱中查找页面、整理笔记和修改区块"
-  default_prompt: "使用 $logseq 按用途选择阅读或技术学习图谱，查找并核实相关笔记。"
+  short_description: "Find pages, organize notes and edit blocks in Reading and Tech Learning"
+  default_prompt: "Use $logseq to choose the Reading or Tech Learning graph for this task, then find and verify the relevant notes."

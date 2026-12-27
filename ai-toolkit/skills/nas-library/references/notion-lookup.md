@@ -1,8 +1,8 @@
-# NAS 与 Notion 跨库查询
+# Compare NAS and Notion holdings
 
-仅在用户要求对照两个库时使用，例如“这本书在 Notion 有记录吗，NAS 上是哪一版？”或“这几部想看的电影哪些已有文件？”。只做查询，不创建或修改记录，不下载、补齐或改名。
+Use only when asked to compare both libraries, such as checking which edition of a recorded book is on the NAS or which watchlist movies have local files. Keep the comparison read-only. Never create or edit records, download missing files or rename anything.
 
-1. 确定作品类型和范围。按 Toolkit 的 `notion` 基础技能检查宿主授权和实时数据源。优先使用用户提供的库或页面。需要定位库时只参考 `notion-manage/references/` 中对应的 books、comics、movies、dramas、animation、documentaries、games 或 music-releases 文档的数据库提示，核实实际名称和字段。不要隐式调用管理技能，不读本机令牌。目标不唯一时先确认。
-2. 从任一端开始，按用户指定的作品、链接或筛选条件查询。Notion 优先查稳定 ID 对应的链接，再查标题别名，只取必要字段。尊重用户限定的数量和状态，按需分页。只支持搜索、未读完分页或未授权时，注明未覆盖范围。无法访问一端时继续另一端。
-3. 用 `metadata` 的身份规则对齐作品，按 NAS 技能对相关目录和别名查找并核实具体路径。优先核实同一目录号、ISBN、TMDB 作品类型与 ID、IMDb 编号或发行 ID。再核验年份、作者、版本、卷、季和集。不要将同名、系列级命中、重制版或不同译本直接视为同一份资源。不要将私有路径传入 Notion。
-4. 每项列出作品与版本、Notion 页面链接、NAS 路径或 SMB 地址、匹配依据和缺口。分别标明已匹配、仅一端命中、候选待核实、范围内未命中或无法核实。Notion 的收藏状态不代表本地文件存在，目录存在不代表收齐。需要变更 Notion 时保留 `$notion-manage` 显式调用要求。
+1. Determine type and scope. Follow the Toolkit `notion` skill for host authorization and live data sources. Prefer the supplied library or page. For discovery only, consult database hints in the applicable books, comics, movies, dramas, animation, documentaries, games or music-releases guide under `notion-manage/references/`. Verify actual names and fields. Never invoke the management skill implicitly or read local tokens. Clarify ambiguous targets.
+2. Start on either side with the specified works, links or filters. In Notion prefer links containing stable IDs, then title aliases. Fetch only needed fields. Respect count and status limits and paginate as needed. Report gaps from search-only access, incomplete pagination or missing authorization. Continue on the accessible side.
+3. Apply `metadata` identity rules. Search likely NAS folders and aliases and verify actual paths. Compare catalog numbers, ISBNs, TMDB type and ID, IMDb IDs or release IDs first. Then verify year, author, edition, volume, season and episode. Check same-title hits, series-level results, remakes and translations separately. Keep private paths out of Notion.
+4. For each work and edition give the Notion link, NAS path or SMB URL, matching evidence and gaps. Distinguish matches, one-sided hits, unresolved candidates, scoped misses and unverifiable items. A collection status cannot establish local availability and a folder cannot prove completeness. Require explicit `$notion-manage` invocation for changes to Notion.

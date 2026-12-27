@@ -1,25 +1,23 @@
-# 资料与笔记约定
+# Vault access and preservation
 
-路径相对于 Obsidian 库根目录，`$` 是字面目录名，直接传入选定的 Obsidian MCP 工具。用 `vault_list`、`search_simple` 按标题、aliases、标签与正文定位，在目标资料目录内筛选结果，只读本轮相关内容，不执行 Dataview 或笔记代码。
+Pass vault-relative paths with literal `$` characters to the selected Obsidian MCP. Use `vault_list` and `search_simple` to find titles, aliases, tags and text. Filter to the allowed directories and read only relevant notes. Never execute Dataview or note code.
 
-## 范围与权限
+| Path | Access |
+| --- | --- |
+| `$Japanese/$topic/` | Topic knowledge, scenarios and material under promotion rules |
+| `$Japanese Lexis/$word/` | Words, collocations and usage under promotion rules |
+| `$Japanese Lexis/$sentence-pattern/` | Patterns, frames and pragmatics under promotion rules |
+| `$Japanese/$guide/` | Consult methods when needed. Require an explicit request for creation or edits. |
+| `state/coach-japanese/` | Tasks, evidence, reviews and candidates under [session rules](session-state.md) |
 
-| 路径 | 内容与权限 |
-|---|---|
-| `$Japanese/$topic/` | 话题知识、场景与素材，按沉淀协议更新 |
-| `$Japanese Lexis/$word/` | 单词、搭配与用法，按沉淀协议更新 |
-| `$Japanese Lexis/$sentence-pattern/` | 句型、句框与语用，按沉淀协议更新 |
-| `$Japanese/$guide/` | 学习与表达方法，按需读取，明确要求后可创建或修改 |
-| `state/coach-japanese/` | 任务、证据、复习与候选，见 [记录协议](session-state.md) |
+Use the Lexis root index for navigation. Keep guides outside content categories, review queues and automatic promotion. Exclude textbook courses (`大日` and `新日`), lesson tracking, other local sources and other skills' state. Explain the boundary for legacy textbook commands or out-of-scope paths without switching or creating a skill.
 
-Lexis 根索引可辅助定位；guide 不成为独立内容档、复习队列或自动沉淀目标。大日、新日留给后续独立 skill，本 skill 不搜索教材、管理课次或读取其他本地资料及其他 skill 的 state。旧教材调用或范围外路径只说明当前范围，不自动切换／创建 skill。
+Preserve outside source links without following them. Accept current learner sentences, drafts, dialogues and audio. Verify uncertain usage with reliable dictionaries or corpora without expanding local access.
 
-永久笔记的范围外来源链接保留，但不跟随读取。用户本轮直接提供的原句、初稿、对话或音频可作输入；不确定用法可查可靠词典／语料，查证不扩展本地材料路线。
+## Locate and preserve
 
-## 定位与保留
+Indexes, links, queries and headings alone do not establish available text. Practice may proceed without a permanent page. Label generated explanations and examples. Confirm creation before saving and never fabricate links. Interpret `[[target|display form]]` by the display form. Separate source examples, personal annotations and actual output.
 
-只有索引、外链、查询或标题不代表已有正文。无永久页仍可学习，生成解释／示例明确标明，确认沉淀后再创建，不伪造已存在的链接。`[[目标|表面形式]]` 按表面形式理解，来源例句、个人注释和用户输出分开。
+Legacy `status` and `last review` may help select vocabulary. Never treat them as ability evidence or overwrite them during AI review. Read the full target before patching relevant sections. Preserve frontmatter, aliases, tags, body, wikilinks, queries and footer. Use actual vault-relative paths.
 
-旧 `status`、`last review` 仅作词汇候选信号，不当作能力结论或被本次 AI 复习覆盖。更新前完整读取目标，保留 frontmatter、aliases、tags、正文、wikilink、查询和 footer，只补相关小节。库内 wikilink 用真实的库根相对路径。
-
-主题优先复用已有同义页和分类，不照搬英语父主题体系；用户归属标签与正文查询可不同。新页默认拟用 `Japanese - topic - <话题>.md`。具体写入内容和授权见 [沉淀协议](knowledge-promotion.md)。
+Reuse synonymous pages and Japanese classifications. Preserve separate parent tags and content queries. Avoid importing the English hierarchy. Propose `Japanese - topic - <topic>.md` by default. Follow [promotion rules](knowledge-promotion.md).

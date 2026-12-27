@@ -1,6 +1,6 @@
 targets:
   chatgpt-desktop: true
-  chatgpt-web: false
+  chatgpt-web: true
   antigravity: true
   hermes: true
   claude-3p: true

@@ -1,35 +1,28 @@
-# 内容训练
+# Plan content for practice
 
-训练围绕一个内容展开，活动只有说和写，输出环节按 [说协议](speaking-practice.md)／[写协议](writing-practice.md) 实施。内容分话题、词汇项、普通内容三档；本协议管话题与普通内容的组织，词汇项按 [词汇协议](lexis-learning.md)。
+Use [speaking](speaking-practice.md) or [writing](writing-practice.md) for output and [lexis](lexis-learning.md) for individual expressions.
 
-## 话题（有代表性的内容）
+## Topics
 
-### 地图与选择
+Read the topic headings, text and existing map. For a broad topic, present units and wait for a choice by number or name, review request or delegation. Start a specific request directly. Resume pending prompts. Accept needs outside the list.
 
-先读相关 topic 的标题、正文和已有地图。宽泛话题先展示清单，等待按编号／名称选择、要求复习或委托选择；具体任务已明确就直接开始，有待回答题则续接。
+Build units around observable goals. Check for relevant roles, places, furnishings, objects, equipment, materials and concepts. Consider typical steps, actions and responses, special requests, clarification, surprises, negotiation and repair. Include preferences, habits, experiences, plans, reasons and comparisons. Extend to causes, effects, judgments and choices at the learner’s level. Use these as prompts to find gaps. Avoid fixed quotas.
 
-按实际话题检查主要需求，不机械凑分组：
+A coffee shop can have separate units on the space, people, supplies, drinks, ingredients, equipment, ordering, payment, collection, incorrect orders and habits. Naming objects can stand alone. Keep answers hidden.
 
-- 人与物：角色、位置、设施家具、器具用品、材料与概念名称。
-- 过程：活动步骤、常用动作与回应。
-- 问题与变化：额外要求、确认、澄清、意外、协商及交流修复。
-- 个人联系：偏好、习惯、经历、计划、理由和比较。
-- 延伸：原因、影响、评价及选择，按当前基础缩小范围。
+Show stable numbers, unit and item names, core or optional status, practiced and pending parts, progress and study or review recommendations. Select one unit per round. Mark missing evidence as unstarted or untested. For partial progress, mark only covered items. Follow [session rules](session-state.md).
 
-具体名称积累可独立成单元，例如咖啡店可分别学空间用品、饮品口味、点单付款、错单处理和个人习惯，不只练一段点单对话，也不预填全部词语答案。
+### Run a unit
 
-清单显示稳定编号、单元、条目、已练／待练子项、条目进度和新学／复习建议。每轮选一个单元；无证据标未开始／未测，部分完成不覆盖整行。地图文件及编号维护见 [记录协议](session-state.md)。
+1. Choose one can-do goal, necessary items and usually 3–5 useful expressions. Connect concrete nouns to pictures, definitions, categories, location or purpose. Add readings, counters or collocations as needed. Separate recognition from active recall.
+2. Establish meaning for new material and retrieve familiar material first. Let the learner supply experiences and opinions. Address [lexical gaps](lexis-learning.md) locally without restarting the course. Record actual use in lexis. Consider transferable items for promotion and keep topic-specific names on the topic page.
+3. Use the activity guide and [quality criteria](quality-framework.md) for production, repair and transfer. Retain writing self-checks and reasons for edits.
+4. On review, hide old drafts. If needed, offer context, keywords, structure, then a partial example in that order. Change audience, purpose, conditions or questions for independent transfer. Switching media proves use only in the new medium.
 
-### 单元实施
+Follow [promotion rules](knowledge-promotion.md) for lasting headings and content. Plan in state even without an existing page. Never invent links or treat a plan as mastery.
 
-设一个 Can-do，选择必要条目和通常 3–5 项语言。具体名词可用定义、分类、位置、用途或可用图片联系概念，按需补读音、计数方式与搭配，区分识别和主动使用。
+## Other material
 
-新内容先理解，旧内容先提取；用户自己提供经历。词汇卡点按 [词汇协议](lexis-learning.md) 局部处理；练过的表达按实际输出落 lexis 记录，可迁移项按沉淀协议进候选，话题专属名称留在话题页，不强行入库。复习不看旧稿先尝试，失败时按情境 → 关键词 → 结构骨架 → 局部示例帮助；迁移改变对象、目的、条件或问题，按实际测到的能力判断。
+Use the learner's current material or practical task including a message, dialogue, passage, draft, transcript or audio under the [vault rules](vault-contract.md). Scope practice to the material. Set one goal and start without creating a map, units or lasting notes.
 
-永久内容按稳定标题累积，骨架与正文写入统一见 [沉淀协议](knowledge-promotion.md)。未建长期页时可在 state 规划和训练，不伪造链接。
-
-## 普通内容
-
-本轮直接提供的材料（短文、对话、消息、转写、音频）或真实需求都可作为内容；不建地图、单元和永久笔记，材料即范围。设一个 Can-do 后按活动协议直接练；用户提供的原句、初稿与音频按 [资料约定](vault-contract.md) 可作输入。
-
-普通内容反复出现且值得沉淀时，先确认再按 [沉淀协议](knowledge-promotion.md) 建 topic 骨架升级为话题；顺带遇到的高价值词汇按候选处理，不凑条目。
+If a recurring need merits a topic, confirm before creating its outline. Consider useful incidental expressions for promotion without filling a quota.

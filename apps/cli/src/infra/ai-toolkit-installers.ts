@@ -1,6 +1,7 @@
 import { access, chmod, cp, mkdir, readFile, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, dirname, isAbsolute, join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { parse } from 'yaml';
 import {
@@ -29,6 +30,7 @@ import {
 } from './ai-toolkit-hermes-mcp';
 import { claudeWorkRoot } from './claude-work-directory';
 import { deployClaudeWork } from './claude-work-elevation';
+import { claudeWorkSynced, workSyncHint } from './claude-work-sync';
 import { createCodexConfigPaths } from './codex-config-paths';
 import { configureCodexToolkitMcpPolicy } from './codex-toolkit-mcp-policy';
 import { type CommandResult, createDotfilesSystem } from './dotfiles/system';
@@ -57,6 +59,11 @@ export type ToolkitOutcome = ToolkitSurfaceOutcome & {
 };
 
 type ReportProgress = (phase: string) => void;
+type DesktopWait = {
+  onWait: (skip: () => void) => void;
+  timeoutMs?: number;
+  intervalMs?: number;
+};
 
 export type Run = (
   command: string,
@@ -234,7 +241,11 @@ async function prepareHermesRevision(
       (path) =>
         path !== 'mcp.json' &&
         path !== toolkitMcpBridgeFile &&
+        path !== 'mcp/anki-bridge.mjs' &&
         path !== 'mcp/obsidian/bridge.mjs' &&
+        path !== 'mcp/obsidian/server.mjs' &&
+        path !== 'mcp/logseq-reading/local.mjs' &&
+        path !== 'mcp/logseq-tech-learning/local.mjs' &&
         !/^(?:skills|hooks)\/[a-z0-9-]+\/(?:[a-zA-Z0-9][a-zA-Z0-9._-]*\/)*[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(
           path,
         ),
@@ -427,18 +438,46 @@ async function isDshDesktopRunning(run: Run) {
   return result.code === 0;
 }
 
+export async function waitForDshExit(
+  running: () => Promise<boolean>,
+  wait: DesktopWait,
+) {
+  const controller = new AbortController();
+  const { signal } = controller;
+  const deadline = performance.now() + (wait.timeoutMs ?? 120_000);
+  wait.onWait(() => controller.abort());
+  while (!signal.aborted && performance.now() < deadline) {
+    try {
+      await delay(
+        Math.min(wait.intervalMs ?? 1000, deadline - performance.now()),
+        undefined,
+        { signal },
+      );
+    } catch (error) {
+      if (signal.aborted) return false;
+      throw error;
+    }
+    if (signal.aborted || performance.now() >= deadline) return false;
+    if (!(await running()))
+      return !signal.aborted && performance.now() < deadline;
+  }
+  return false;
+}
+
 async function installDshDesktop(
   plan: ToolkitPlan,
   paths: ToolkitPaths,
   run: Run,
   reportProgress?: ReportProgress,
+  desktopWait?: DesktopWait,
 ): Promise<ToolkitOutcome> {
   const { pluginId, version, artifact } = plan;
   reportProgress?.('Checking Desktop profile');
   let installed = await readDshDesktopToolkit(paths, pluginId);
   const requiresCredentialRefresh =
     installed?.version === version &&
-    Object.values(plan.mcpBindings).some(({ auth }) => auth === 'bearer') &&
+    (!!plan.mcpBindings.cthu ||
+      Object.values(plan.mcpBindings).some(({ auth }) => auth === 'bearer')) &&
     !(
       await readFile(join(installed.directory, 'cordis.patch.yml')).catch(
         (error) => {
@@ -456,11 +495,15 @@ async function installDshDesktop(
           'DeepSeek Harness Desktop CLI was not found. Use Plugins → Add plugin with this tarball, then enable the toolkit.',
       };
     }
-    if (await isDshDesktopRunning(run)) {
+    if (
+      (await isDshDesktopRunning(run)) &&
+      (!desktopWait ||
+        !(await waitForDshExit(() => isDshDesktopRunning(run), desktopWait)))
+    ) {
       return {
         status: 'pending_install',
         detail:
-          'Fully quit DeepSeek Harness Desktop from the application menu or system tray, then run chc ai-toolkit distribute again.',
+          'Fully quit DeepSeek Harness Desktop from the application menu or system tray, then run chc ai-toolkit distribute --target deepseek-harness.',
       };
     }
     reportProgress?.('Installing plugin and dependencies');
@@ -478,7 +521,8 @@ async function installDshDesktop(
       `DeepSeek Harness Desktop did not install ${pluginId} ${version}`,
     );
   if (
-    Object.values(plan.mcpBindings).some(({ auth }) => auth === 'bearer') &&
+    (!!plan.mcpBindings.cthu ||
+      Object.values(plan.mcpBindings).some(({ auth }) => auth === 'bearer')) &&
     !(await readFile(join(installed.directory, 'cordis.patch.yml'))).equals(
       await readFile(join(plan.directory, 'cordis.patch.yml')),
     )
@@ -502,6 +546,7 @@ async function installDsh(
   paths: ToolkitPaths,
   run: Run,
   reportProgress?: ReportProgress,
+  desktopWait?: DesktopWait,
 ): Promise<ToolkitOutcome> {
   reportProgress?.('Packing plugin archive');
   await requireSuccess(
@@ -511,10 +556,13 @@ async function installDsh(
     plan.directory,
   );
   await access(plan.artifact);
-  if (Object.values(plan.mcpBindings).some(({ auth }) => auth === 'bearer'))
+  if (
+    !!plan.mcpBindings.cthu ||
+    Object.values(plan.mcpBindings).some(({ auth }) => auth === 'bearer')
+  )
     await chmod(plan.artifact, 0o600);
   if (paths.dshProfile.toLowerCase() === 'desktop')
-    return installDshDesktop(plan, paths, run, reportProgress);
+    return installDshDesktop(plan, paths, run, reportProgress, desktopWait);
   reportProgress?.('Installing plugin and dependencies');
   await requireSuccess(run, 'dsh', [
     'plugin',
@@ -550,6 +598,7 @@ export async function installToolkitTarget(
   run: Run = hostRunner(paths.home),
   reportProgress?: ReportProgress,
   allowElevation = false,
+  desktopWait?: DesktopWait,
 ): Promise<ToolkitOutcome> {
   reportProgress?.('Building package');
   const files = await buildToolkitPackage(plan, source);
@@ -589,7 +638,7 @@ export async function installToolkitTarget(
       return {
         status: 'pending_publication',
         detail:
-          'Publish this ZIP to the private ChatGPT Web toolkit plugin through Plugin Creator.',
+          'Publish this ZIP through Plugin Creator. Verify the linked apps in ChatGPT Web.',
       };
     case 'antigravity':
       return installAntigravity(plan, run);
@@ -604,8 +653,7 @@ export async function installToolkitTarget(
           version: plan.version,
           artifact: plan.artifact,
           destination: plan.destination,
-          detail:
-            'Open Work in Claude Desktop and confirm that the Toolkit has synced.',
+          detail: workSyncHint,
         };
       } catch (error) {
         const code = (error as NodeJS.ErrnoException).code;
@@ -623,16 +671,23 @@ export async function installToolkitTarget(
         };
       }
       const code = await installClaudeCodeToolkit(plan, paths, run);
+      if (desktop.status === 'pending_sync') {
+        reportProgress?.('Checking Claude Work synchronization');
+        if (await claudeWorkSynced(paths, plan.version)) {
+          desktop.status = 'installed';
+          delete desktop.detail;
+        }
+      }
       return {
         status:
           desktop.status === 'failed' || code.status === 'failed'
             ? 'failed'
-            : 'pending_sync',
+            : desktop.status,
         detail: [desktop.detail, code.detail].filter(Boolean).join(' '),
         surfaces: { desktop, code },
       };
     }
     case 'deepseek-harness':
-      return installDsh(plan, paths, run, reportProgress);
+      return installDsh(plan, paths, run, reportProgress, desktopWait);
   }
 }

@@ -12,16 +12,17 @@ Choose the graph from the user's explicit choice, page reference, or task.
 | `logseq-reading` | Books, articles, highlights and reading notes |
 | `logseq-tech-learning` | Technical study notes, programming concepts, courses and labs |
 
-For a technical book or another ambiguous destination, confirm the graph before
-writing. Search both graphs only when requested and label each result with its
-graph. Never redirect a failed operation to the other graph. If the selected
-server is missing, explain which connection needs configuring in CHC and ask
-the user to reload the plugin after distribution.
-
-CHC selects one connection per graph at distribution time. A failed HTTPS
-request must not be retried against local files. Check `chc logseq status`
-and redistribute after a route change. Verify uncertain writes on the original
-connection before retrying.
+For an ambiguous destination confirm the graph before writing. Search both
+only when requested. First check the matching local server with a read-only
+`list_notes` request. If absent or unreachable before work, use the matching
+tools on `cthu`. ChatGPT Web starts with the linked Cthu MCP app. If its tools
+are missing, ask the user to connect it via OAuth and stop. Never toggle portal
+servers to obtain tools. Prefix every gateway tool
+with the graph ID and underscore, e.g. `logseq-reading_read_note` or
+`logseq-tech-learning_read_note`. Inspect the exposed name and schema.
+Never switch graphs, replay an uncertain write, or change connections after
+the first successful read, a missing note, a conflict or a permission error.
+If unavailable, ask the user to authorize the gateway and keep edits pending.
 
 Local servers edit the selected graph's Markdown files. Use literal search,
 filename titles and stored block IDs. Read the exact path with `read_note`,

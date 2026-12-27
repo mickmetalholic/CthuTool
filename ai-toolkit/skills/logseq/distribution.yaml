@@ -1,10 +1,10 @@
 targets:
   chatgpt-desktop: true
-  chatgpt-web: false
+  chatgpt-web: true
   antigravity: true
   hermes: true
   claude-3p: true
   deepseek-harness: true
-whenAny: [logseq-reading, logseq-tech-learning]
+requires: [cthu]
 resources:
   - agents/openai.yaml

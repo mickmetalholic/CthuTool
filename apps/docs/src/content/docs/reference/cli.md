@@ -41,7 +41,7 @@ chc config get mcp.anki.remote.url
 chc config set mcp.anki.local.url <url>
 chc config set mcp.anki.remote.url <url>
 chc config set dotfiles.device <notion-page-id>
-chc config set mcp.obsidian.local.apiKey
+chc config set obsidian.vaultPath <path>
 ```
 
 The configuration table shows effective values and their sources. In a terminal,

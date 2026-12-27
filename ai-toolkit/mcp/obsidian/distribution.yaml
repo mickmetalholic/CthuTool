@@ -1,3 +1,4 @@
+mode: standalone
 targets:
   chatgpt-desktop: true
   chatgpt-web: false

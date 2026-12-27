@@ -9,7 +9,11 @@ Use the Anki tools from Cthu AI Toolkit. Hosts may prefix the tool names.
 Use `anki_local_begin` at the start of each request when it is available.
 It selects the active local profile and verifies a collection sync before use.
 If it reports `unavailable` or the host does not expose the local tool, use the
-Toolkit's remote `anki` MCP and the remote preflight below, if available.
+remote preflight on `cthu`. ChatGPT Web starts here using the linked Cthu MCP app.
+If missing, ask the user to connect it via OAuth and stop. Never toggle portal
+servers to obtain tools. For every remote tool below, use the `anki_` prefix,
+including `anki_get_sync_status`, `anki_sync`, and `anki_get_deck_names`.
+Never use another service's sync tools.
 If remote needs OAuth authorization or cannot connect, tell the user to
 start Anki Desktop or authorize the remote MCP.
 If local preflight reports a profile, respond only for that collection. If it

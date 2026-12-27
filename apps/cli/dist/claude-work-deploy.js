@@ -6962,12 +6962,12 @@ var require_public_api = __commonJS((exports) => {
 });
 
 // src/claude-work-deploy.ts
-import { lstat as lstat6, readFile as readFile5 } from "node:fs/promises";
-import { basename as basename2, dirname as dirname5, isAbsolute as isAbsolute5, join as join8 } from "node:path";
+import { lstat as lstat7, readFile as readFile6 } from "node:fs/promises";
+import { basename as basename2, dirname as dirname5, isAbsolute as isAbsolute6, join as join9 } from "node:path";
 
 // src/domain/ai-toolkit.ts
-import { lstat as lstat3, readdir as readdir2, readFile as readFile3, realpath as realpath2, stat } from "node:fs/promises";
-import { isAbsolute as isAbsolute4, join as join5, relative, resolve as resolve3, sep } from "node:path";
+import { lstat as lstat4, readdir as readdir3, readFile as readFile4, realpath as realpath3, stat } from "node:fs/promises";
+import { isAbsolute as isAbsolute5, join as join6, relative, resolve as resolve4, sep } from "node:path";
 
 // ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/index.js
 var composer = require_composer();
@@ -7332,13 +7332,13 @@ async function checkBearerMcp({ url, command, label, listTools = false }, apiKey
 import { randomUUID as randomUUID3 } from "node:crypto";
 import {
   mkdir as mkdir3,
-  readFile as readFile2,
+  readFile as readFile3,
   rename as rename3,
   rmdir,
   unlink as unlink2,
   writeFile as writeFile2
 } from "node:fs/promises";
-import { dirname as dirname2, isAbsolute as isAbsolute3, join as join4, resolve as resolve2 } from "node:path";
+import { dirname as dirname2, isAbsolute as isAbsolute4, join as join5, resolve as resolve3 } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
 // src/domain/logseq-mcp.ts
@@ -8017,29 +8017,7 @@ function checkLogseqConnection(server, url, apiKey, signal) {
 }
 
 // src/domain/obsidian-mcp.mjs
-import { createHash as createHash3 } from "node:crypto";
-var defaultObsidianUrl = "http://127.0.0.1:27123/mcp/";
 var defaultObsidianRemoteUrl = "https://obsidian-mcp.shadowsnexus.com/mcp/";
-var authCommand = "chc config set mcp.obsidian.local.apiKey";
-function normalizeObsidianUrl(value) {
-  const url = typeof value === "string" ? URL.parse(value.trim()) : null;
-  if (!url || !["http:", "https:"].includes(url.protocol) || !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) || url.username || url.password || url.search || url.hash || !["/", "/mcp", "/mcp/"].includes(url.pathname))
-    throw new Error("mcp.obsidian.local.url requires an HTTP or HTTPS loopback address with / or /mcp/.");
-  if (url.hostname === "localhost")
-    url.hostname = "127.0.0.1";
-  url.pathname = "/mcp/";
-  return url.href;
-}
-function obsidianLocalSettings(config) {
-  const local = config?.mcp?.obsidian?.local;
-  const legacyVault = config?.obsidian?.vault ?? local?.vault;
-  const url = local?.url === undefined ? defaultObsidianUrl : normalizeObsidianUrl(local.url);
-  return {
-    legacyVault,
-    url,
-    configuredUrl: local?.url !== undefined
-  };
-}
 function normalizeObsidianRemoteUrl(value) {
   const url = typeof value === "string" && /^https:\/\//i.test(value.trim()) ? URL.parse(value.trim()) : null;
   if (!url || url.protocol !== "https:" || url.username || url.password || url.search || url.hash || ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))
@@ -8061,16 +8039,8 @@ function validateObsidianApiKey(value) {
     throw new Error("Enter the API key from Obsidian settings.");
   return value;
 }
-function legacyCredentialId(vault, url) {
-  const path = process.platform === "win32" ? vault.toLowerCase() : vault;
-  return "cthutool-obsidian-local-" + createHash3("sha256").update(path).update("\x00").update(url).digest("hex");
-}
 function credentialSettings(settings) {
-  return {
-    service: "obsidian-local",
-    url: settings.url,
-    legacyId: typeof settings.legacyVault === "string" && settings.legacyVault ? legacyCredentialId(settings.legacyVault, settings.url) : undefined
-  };
+  return { service: "obsidian-local", url: settings.url };
 }
 async function readObsidianCredential(home, settings, statusOnly = false) {
   const key = await readBearerCredential(home, credentialSettings(settings), statusOnly);
@@ -8081,39 +8051,90 @@ async function storeObsidianCredential(home, settings, key) {
 }
 async function checkObsidianConnection(settings, apiKey, signal) {
   const key = validateObsidianApiKey(apiKey);
-  const remote = settings.remote === true;
-  const url = remote ? normalizeObsidianRemoteUrl(settings.url) : normalizeObsidianUrl(settings.url);
-  const command = remote ? "chc config set mcp.obsidian.remote.apiKey" : authCommand;
+  const url = normalizeObsidianRemoteUrl(settings.url);
+  const command = "chc config set mcp.obsidian.remote.apiKey";
   await checkBearerMcp({ url, command, label: "Obsidian" }, key, signal);
 }
 
+// src/domain/obsidian-vault.ts
+import { lstat as lstat3, readdir as readdir2, readFile as readFile2, realpath as realpath2 } from "node:fs/promises";
+import { homedir as homedir3 } from "node:os";
+import { isAbsolute as isAbsolute3, join as join4, parse, resolve as resolve2 } from "node:path";
+function registryPath(home, platform = process.platform) {
+  const env = resolve2(home) === resolve2(homedir3()) ? process.env : {};
+  const dir = platform === "win32" ? env.APPDATA || join4(home, "AppData", "Roaming") : platform === "darwin" ? join4(home, "Library", "Application Support") : env.XDG_CONFIG_HOME || join4(home, ".config");
+  return join4(dir, "obsidian", "obsidian.json");
+}
+async function validateVault(path) {
+  if (!isAbsolute3(path) || resolve2(path) === parse(resolve2(path)).root)
+    throw new Error("Enter an absolute Obsidian Vault directory.");
+  const root = await realpath2(path);
+  if (!(await lstat3(path)).isDirectory() || !(await lstat3(join4(root, ".obsidian"))).isDirectory())
+    throw new Error("Invalid Vault directory.");
+  await readdir2(root);
+  return root;
+}
+async function locateVault(home, configured, file = registryPath(home)) {
+  if (configured !== undefined) {
+    try {
+      return { root: await validateVault(configured), saved: true };
+    } catch {
+      return {
+        saved: true,
+        reason: "Configured Vault unavailable or missing .obsidian"
+      };
+    }
+  }
+  let registry;
+  try {
+    registry = JSON.parse((await readFile2(file, "utf8")).replace(/^\uFEFF/, ""));
+  } catch (error) {
+    return {
+      reason: error.code === "ENOENT" ? "No local Vault detected" : "Cannot read Obsidian registry"
+    };
+  }
+  if (!registry?.vaults || typeof registry.vaults !== "object")
+    return { reason: "Invalid Obsidian registry" };
+  const roots = new Set;
+  for (const entry of Object.values(registry.vaults)) {
+    if (typeof entry?.path !== "string" || !isAbsolute3(entry.path))
+      continue;
+    const root2 = await validateVault(entry.path).catch(() => {
+      return;
+    });
+    if (root2)
+      roots.add(root2);
+    if (roots.size > 1)
+      return { reason: "Multiple local Vaults detected" };
+  }
+  const [root] = roots;
+  return root ? { root, saved: false } : { reason: "No local Vault detected" };
+}
+
 // src/domain/chc-config-store.ts
+var toolkitGatewayUrl = "https://mcp.shadowsnexus.com/mcp";
 var ankiUrlKey = "mcp.anki.remote.url";
 var ankiUrlSetup = `chc config set ${ankiUrlKey} <url>`;
 var defaultAnkiRemoteUrl = "https://anki.shadowsnexus.com/mcp";
 var ankiLocalUrlKey = "mcp.anki.local.url";
 var defaultAnkiLocalUrl = "http://127.0.0.1:8765/api/v1";
-var obsidianUrlKey = "mcp.obsidian.local.url";
-var obsidianApiKey = "mcp.obsidian.local.apiKey";
 var obsidianRemoteUrlKey = "mcp.obsidian.remote.url";
 var obsidianRemoteApiKey = "mcp.obsidian.remote.apiKey";
 var obsidianVaultKey = "obsidian.vaultPath";
 async function readObsidianVault(home) {
   const config = await readConfig(chcConfigPath(home));
   const value = subsection(config ?? {}, "obsidian").vaultPath;
-  return typeof value === "string" ? value : undefined;
+  return value === undefined || typeof value === "string" ? value : "";
 }
 async function updateObsidianVault(home, value) {
   let path;
   if (value !== undefined) {
-    if (!value.trim() || !isAbsolute3(value.trim()))
+    if (!value.trim() || !isAbsolute4(value.trim()))
       throw new Error("Enter an absolute Obsidian Vault directory.");
-    path = resolve2(value.trim());
-    const { stat } = await import("node:fs/promises");
-    if (!(await stat(join4(path, ".obsidian")).catch(() => {
-      return;
-    }))?.isDirectory())
-      throw new Error("The Vault must contain a .obsidian directory.");
+    path = resolve3(value.trim());
+    path = await validateVault(path).catch(() => {
+      throw new Error("The Vault must contain a readable .obsidian directory and cannot be a link.");
+    });
   }
   await updateConfig(home, (current) => {
     const next = { ...current };
@@ -8126,7 +8147,7 @@ async function updateObsidianVault(home, value) {
   });
 }
 function chcConfigPath(home) {
-  return join4(home, ".cthutool", "config.json");
+  return join5(home, ".cthutool", "config.json");
 }
 function asRecord(value) {
   if (!value || typeof value !== "object" || Array.isArray(value))
@@ -8135,7 +8156,7 @@ function asRecord(value) {
 }
 async function readConfig(path) {
   try {
-    return asRecord(JSON.parse(await readFile2(path, "utf8")));
+    return asRecord(JSON.parse(await readFile3(path, "utf8")));
   } catch (error) {
     if (error.code === "ENOENT")
       return;
@@ -8240,20 +8261,6 @@ function updated(record, key, value) {
   else
     next[key] = value;
   return next;
-}
-function updateLocalObsidian(current, change2) {
-  const mcp = mcpEntries(current);
-  const obsidian = subsection(mcp, "obsidian");
-  const next = change2(subsection(obsidian, "local"));
-  if (!next)
-    return;
-  return {
-    ...current,
-    mcp: { ...mcp, obsidian: { ...obsidian, local: next } }
-  };
-}
-async function updateObsidianSetting(home, value) {
-  await updateConfig(home, (current) => updateLocalObsidian(current, (local) => updated(local, "url", value === undefined ? undefined : normalizeObsidianUrl(value))));
 }
 async function updateObsidianRemoteUrl(home, value) {
   const url = value === undefined ? undefined : normalizeObsidianRemoteUrl(value);
@@ -8456,10 +8463,10 @@ function isToolkitReleaseVersion(value) {
   return typeof value === "string" && releaseVersion.test(value);
 }
 function chatgptToolkitArchivePath(state, version, target = "chatgpt-web") {
-  return resolve3(state, "artifacts", version, target, `${toolkitId}-${target}-${version}.zip`);
+  return resolve4(state, "artifacts", version, target, `${toolkitId}-${target}-${version}.zip`);
 }
 async function readToolkitRelease(root) {
-  const manifest = requiredRecord($parse(await readFile3(join5(root, "toolkit.yaml"), "utf8")), "toolkit.yaml");
+  const manifest = requiredRecord($parse(await readFile4(join6(root, "toolkit.yaml"), "utf8")), "toolkit.yaml");
   if (!isToolkitReleaseVersion(manifest.version)) {
     throw new Error("toolkit.yaml version must be a major.minor.patch release");
   }
@@ -8472,7 +8479,7 @@ async function readToolkitRelease(root) {
   }
   if (Object.hasOwn(manifest, "targets") || Object.hasOwn(manifest, "bindings"))
     throw new Error("Move centralized MCP definitions in toolkit.yaml into each MCP directory");
-  const sourceRoot = await realpath2(root);
+  const sourceRoot = await realpath3(root);
   const [skills, mcp, hooks] = await Promise.all([
     readDistributions(sourceRoot, "skills", async (name, directory2, targets, definition) => {
       rejectUnknownFields(definition, [
@@ -8503,9 +8510,18 @@ async function readToolkitRelease(root) {
     }),
     readDistributions(sourceRoot, "mcp", async (name, directory2, targets, definition) => {
       rejectUnknownFields(definition, ["targets", "mode"]);
-      const mcpFile = join5(directory2, "mcp.yaml");
+      const mcpFile = join6(directory2, "mcp.yaml");
       try {
         const mcp2 = await readDeclaration(directory2, "mcp.yaml");
+        if (name === "obsidian" && (mcp2.transport !== "stdio" || definition.mode !== "standalone"))
+          throw new Error("Local Obsidian requires standalone stdio");
+        if (definition.mode === "local-graph") {
+          rejectUnknownFields(mcp2, ["transport"]);
+          const graph = logseqServers.find((item) => item.name === name);
+          if (!graph || mcp2.transport !== "stdio" || targets.includes("chatgpt-web"))
+            throw new Error("A local graph requires a known Logseq stdio server on a local target.");
+          return { name, targets, localGraph: graph, enabledTools: [] };
+        }
         if (mcp2.transport === "stdio") {
           if (definition.mode === undefined)
             return;
@@ -8554,18 +8570,20 @@ async function readToolkitRelease(root) {
         if (mcp2.transport !== "streamable-http")
           throw new Error("transport must be streamable-http");
         const anki = mcp2.urlConfigKey === ankiUrlKey || mcp2.urlConfigKey === "mcp.anki.url";
-        const obsidian = mcp2.urlConfigKey === obsidianUrlKey || mcp2.urlConfigKey === obsidianRemoteUrlKey;
-        const obsidianKey = mcp2.urlConfigKey === obsidianRemoteUrlKey ? obsidianRemoteApiKey : obsidianApiKey;
+        const obsidian = mcp2.urlConfigKey === obsidianRemoteUrlKey;
         const logseq = logseqServers.find((server) => server.name === name || server.urlKey === mcp2.urlConfigKey);
+        const gateway = name === "cthu";
         const configured = anki || obsidian || Boolean(logseq);
         const hosted = typeof mcp2.url === "string" && /^https:\/\/[^\s/]+(?:\/[^\s]*)?$/.test(mcp2.url);
         if (mcp2.urlConfigKey !== undefined && !configured || mcp2.url !== undefined && !hosted)
           throw new Error("Unsupported MCP URL source");
+        if (gateway && (!hosted || mcp2.url !== toolkitGatewayUrl))
+          throw new Error("Expected the trusted Cthu MCP Portal URL");
         if (configured === hosted)
           throw new Error("Declare exactly one supported MCP URL source");
         if (anki && mcp2.auth !== undefined)
           throw new Error("Anki MCP URLs cannot declare auth");
-        if (obsidian && (mcp2.auth !== "bearer" || mcp2.apiKeyConfigKey !== obsidianKey))
+        if (obsidian && (mcp2.auth !== "bearer" || name !== "obsidian-remote" || mcp2.apiKeyConfigKey !== obsidianRemoteApiKey))
           throw new Error("Obsidian MCP requires bearer authentication using its API key");
         if (logseq && (name !== logseq.name || mcp2.urlConfigKey !== logseq.urlKey || mcp2.auth !== "bearer" || mcp2.apiKeyConfigKey !== logseq.apiKey))
           throw new Error("Logseq MCP requires matching server, URL, and bearer credential keys");
@@ -8577,16 +8595,16 @@ async function readToolkitRelease(root) {
           throw new Error("Obsidian MCP is unavailable on ChatGPT Web");
         if (hosted && mcp2.auth !== "oauth")
           throw new Error("Hosted MCP URLs require OAuth");
-        if (hosted && targets.some((target) => target !== "hermes" && target !== "claude-3p"))
+        if (hosted && !gateway && targets.some((target) => target !== "hermes" && target !== "claude-3p"))
           throw new Error("Hosted OAuth MCP supports Hermes and Claude 3P");
         const enabledTools = strings(mcp2.enabledTools ?? [], "enabledTools");
-        if (anki && !enabledTools.length || (hosted || obsidian || logseq) && enabledTools.length || enabledTools.some((tool2) => !/^[a-zA-Z0-9_-]+$/.test(tool2)))
+        if ((anki || gateway) && !enabledTools.length || (hosted && !gateway || obsidian || logseq) && enabledTools.length || enabledTools.some((tool2) => !/^[a-zA-Z0-9_-]+$/.test(tool2)))
           throw new Error("enabledTools must match the MCP URL source");
         return {
           name,
           targets,
           ...logseq ? { urlConfigKey: logseq.urlKey, auth: "bearer" } : obsidian ? {
-            urlConfigKey: mcp2.urlConfigKey,
+            urlConfigKey: obsidianRemoteUrlKey,
             auth: "bearer"
           } : anki ? { urlConfigKey: ankiUrlKey } : { url: mcp2.url, auth: "oauth" },
           enabledTools
@@ -8649,7 +8667,7 @@ function enabledToolkitTargets(value) {
 async function readDeclaredComponents(sourceRoot, kind, read2) {
   let categoryRoot;
   try {
-    categoryRoot = await realpath2(join5(sourceRoot, kind));
+    categoryRoot = await realpath3(join6(sourceRoot, kind));
   } catch (error) {
     if (kind !== "skills" && error.code === "ENOENT")
       return [];
@@ -8657,14 +8675,14 @@ async function readDeclaredComponents(sourceRoot, kind, read2) {
   }
   if (!inside(sourceRoot, categoryRoot) || categoryRoot === sourceRoot)
     throw new Error(`The toolkit ${kind} directory is outside the toolkit source`);
-  const entries = await readdir2(categoryRoot, { withFileTypes: true });
+  const entries = await readdir3(categoryRoot, { withFileTypes: true });
   const names = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
   const components = [];
   for (const name of names) {
-    const directory2 = join5(categoryRoot, name);
-    const path = join5(directory2, distributionFile);
+    const directory2 = join6(categoryRoot, name);
+    const path = join6(directory2, distributionFile);
     try {
-      await lstat3(path);
+      await lstat4(path);
     } catch (error) {
       if (error.code === "ENOENT")
         continue;
@@ -8683,17 +8701,17 @@ async function readDeclaredComponents(sourceRoot, kind, read2) {
 }
 function inside(root, path) {
   const name = relative(root, path);
-  return name !== ".." && !name.startsWith(`..${sep}`) && !isAbsolute4(name);
+  return name !== ".." && !name.startsWith(`..${sep}`) && !isAbsolute5(name);
 }
 async function readComponentFile(root, resource) {
   if (!resource.split("/").every((part) => /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(part))) {
     throw new Error(`Invalid skill resource path: ${resource}`);
   }
-  const path = await realpath2(join5(root, resource));
+  const path = await realpath3(join6(root, resource));
   if (!inside(root, path) || !(await stat(path)).isFile()) {
     throw new Error(`Skill resource must be a file inside its skill directory: ${resource}`);
   }
-  return readFile3(path);
+  return readFile4(path);
 }
 function skillDescription(skill, name) {
   const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(new TextDecoder().decode(skill));
@@ -8711,9 +8729,9 @@ function selectedToolkitHooks(release, target) {
 }
 async function addHookCompanion(root, name, target, files) {
   const prefix = `mcp/${name}`;
-  const source = await realpath2(root);
-  const directory2 = await realpath2(join5(source, prefix));
-  if (!inside(join5(source, "mcp"), directory2) || directory2 === join5(source, "mcp"))
+  const source = await realpath3(root);
+  const directory2 = await realpath3(join6(source, prefix));
+  if (!inside(join6(source, "mcp"), directory2) || directory2 === join6(source, "mcp"))
     throw new Error(`Companion MCP ${name} is outside the toolkit MCP directory`);
   const distribution = await readDeclaration(directory2, distributionFile);
   rejectUnknownFields(distribution, ["targets"]);
@@ -8749,16 +8767,28 @@ async function addHookCompanion(root, name, target, files) {
 async function planToolkitTarget(release, target, paths2, readObsidianKey = readObsidianCredential, readLogseqKey = readBearerCredential) {
   const selections = release.skills.filter((skill) => skill.targets.includes(target));
   const selectedMcp = release.mcp.filter((server) => server.targets.includes(target));
-  const obsidianServers = selectedMcp.filter((server) => server.urlConfigKey === obsidianUrlKey || server.urlConfigKey === obsidianRemoteUrlKey);
   const skipped = [];
+  let vault;
+  if (selectedMcp.some((server) => server.name === "obsidian" && server.entry)) {
+    const location = await locateVault(paths2.home, await readObsidianVault(paths2.home));
+    vault = location.root;
+    if (!vault)
+      skipped.push({
+        kind: "mcp",
+        name: "obsidian",
+        reason: `${location.reason} · chc config set ${obsidianVaultKey} <path>`
+      });
+  }
   const bearerBindings = {};
   const bearerServers = selectedMcp.filter((server) => server.auth === "bearer");
-  const config = bearerServers.length ? await readConfig(chcConfigPath(paths2.home)) : undefined;
-  for (const server of obsidianServers) {
-    const remote = server.urlConfigKey === obsidianRemoteUrlKey;
-    const key = remote ? obsidianRemoteApiKey : obsidianApiKey;
+  const graphs = selectedMcp.filter((server) => server.localGraph);
+  const config = bearerServers.length || graphs.length ? await readConfig(chcConfigPath(paths2.home)) : undefined;
+  for (const server of bearerServers) {
+    if (server.urlConfigKey !== obsidianRemoteUrlKey)
+      continue;
+    const key = obsidianRemoteApiKey;
     try {
-      const settings = remote ? obsidianRemoteSettings(config) : obsidianLocalSettings(config);
+      const settings = obsidianRemoteSettings(config);
       const apiKey = await readObsidianKey(paths2.home, settings);
       if (apiKey) {
         bearerBindings[server.name] = {
@@ -8783,6 +8813,24 @@ async function planToolkitTarget(release, target, paths2, readObsidianKey = read
     }
   }
   const localBindings = new Map;
+  for (const { name, localGraph: graph } of graphs) {
+    if (!graph)
+      continue;
+    const root = await localGraph(graph, config, paths2.home).catch(() => {
+      return;
+    });
+    if (!root) {
+      skipped.push({
+        kind: "mcp",
+        name,
+        reason: `Local graph unavailable or disabled · check ${graph.localKey}`
+      });
+      continue;
+    }
+    if ([...localBindings.values()].some((binding) => binding.root === root))
+      throw new Error("Logseq graphs must use different local directories.");
+    localBindings.set(name, { root, graph: graph.graph });
+  }
   for (const server of bearerServers) {
     const logseq = logseqServers.find((item) => item.urlKey === server.urlConfigKey);
     if (!logseq)
@@ -8819,8 +8867,8 @@ async function planToolkitTarget(release, target, paths2, readObsidianKey = read
       });
     }
   }
-  const mcp = selectedMcp.filter((server) => server.auth !== "bearer" || localBindings.has(server.name) || Object.hasOwn(bearerBindings, server.name));
-  if (target === "chatgpt-web" && mcp.length)
+  const mcp = selectedMcp.filter((server) => (server.name !== "obsidian" || !!vault) && (!server.localGraph || localBindings.has(server.name)) && (server.auth !== "bearer" || localBindings.has(server.name) || Object.hasOwn(bearerBindings, server.name)));
+  if (target === "chatgpt-web" && mcp.some((server) => server.name !== "cthu" || server.auth !== "oauth"))
     throw new Error(`${target} binding adapter is unavailable for ${mcp.map(({ name }) => name).join(", ")}`);
   let remoteAnkiUrl;
   if (mcp.some(({ urlConfigKey }) => urlConfigKey === ankiUrlKey)) {
@@ -8844,7 +8892,11 @@ async function planToolkitTarget(release, target, paths2, readObsidianKey = read
 await serveLogseq(${JSON.stringify(options)});
 `)
     ]);
-    stdioBindings[name] = { entry, serverName: name };
+    const shortName = name === "logseq-reading" ? "ls-read" : "ls-tech";
+    stdioBindings[name] = {
+      entry,
+      serverName: target === "antigravity" && graphs.some((g) => g.name === name) ? shortName : name
+    };
   }
   for (const {
     name,
@@ -8873,6 +8925,8 @@ await serveLogseq(${JSON.stringify(options)});
       appMessages,
       claudeCode
     };
+    if (name === "obsidian" && vault)
+      stdioBindings[name].env = { CTHU_TOOLKIT_OBSIDIAN_VAULT: vault };
     if (name === "anki-local") {
       const url = await readAnkiLocalUrl(paths2.home) ?? defaultAnkiLocalUrl;
       stdioBindings[name].env = { CTHU_TOOLKIT_ANKI_LOCAL_URL: url };
@@ -8919,12 +8973,38 @@ await serveLogseq(${JSON.stringify(options)});
     whenAny
   } of selection.active) {
     try {
-      const skill = await readComponentFile(directory3, "SKILL.md");
+      let skill = await readComponentFile(directory3, "SKILL.md");
+      const packagedResources = [...resources];
+      if (target === "antigravity" && (name === "logseq" || name === "logseq-tech-learning-learn")) {
+        let text = Buffer.from(skill).toString("utf8");
+        for (const graph of graphs) {
+          const alias = stdioBindings[graph.name]?.serverName;
+          if (alias && alias !== graph.name)
+            text = text.replaceAll(`\`${graph.name}\``, `\`${graph.name}\` (local MCP: \`${alias}\`)`);
+        }
+        if (name === "logseq-tech-learning-learn" && Buffer.byteLength(text) > 24000) {
+          const start = text.search(/^## 2\. /m);
+          const end = text.search(/^## 3\. /m);
+          const resource = "references/learning-path.md";
+          if (start < 0 || end <= start || resources.includes(resource))
+            throw new Error("Cannot extract the learning path for Antigravity");
+          files[`skills/${name}/${resource}`] = Buffer.from(text.slice(start, end));
+          packagedResources.push(resource);
+          text = text.slice(0, start) + `## 2. Naming, outlines and registration
+
+Before starting a lesson, read and follow [section 2 in full](references/learning-path.md).
+
+` + text.slice(end);
+          if (Buffer.byteLength(text) > 24000)
+            throw new Error("Learning skill exceeds Antigravity body limit");
+        }
+        skill = Buffer.from(text);
+      }
       skills.push({
         name,
         description: skillDescription(skill, name),
         dependencies: { requiresSkills, requires, requiresAny, whenAny },
-        resources
+        resources: packagedResources
       });
       files[`skills/${name}/SKILL.md`] = skill;
       for (const resource of resources) {
@@ -8941,7 +9021,12 @@ await serveLogseq(${JSON.stringify(options)});
     if (entry || localBindings.has(name))
       continue;
     if (hostedUrl) {
-      mcpBindings[name] = { url: hostedUrl, enabledTools, auth };
+      const bridge = name === "cthu" && ["hermes", "claude-3p", "deepseek-harness"].includes(target);
+      mcpBindings[name] = {
+        url: hostedUrl,
+        enabledTools,
+        auth: bridge ? undefined : auth
+      };
       continue;
     }
     if (auth === "bearer") {
@@ -8966,22 +9051,22 @@ await serveLogseq(${JSON.stringify(options)});
   const pluginId = target === "chatgpt-desktop" || target === "chatgpt-web" ? pluginIds[target] : toolkitId;
   if (target === "claude-3p" && skills.length && !paths2.claudeRoot)
     throw new Error("The Claude 3P deployment target requires Windows or macOS");
-  const parent = resolve3(paths2.state, "artifacts", release.version, target);
-  const directory2 = target === "chatgpt-desktop" ? join5(parent, "codex", "plugins", pluginId) : join5(parent, pluginId);
+  const parent = resolve4(paths2.state, "artifacts", release.version, target);
+  const directory2 = target === "chatgpt-desktop" ? join6(parent, "codex", "plugins", pluginId) : join6(parent, pluginId);
   const artifacts = {
     "chatgpt-desktop": parent,
     "chatgpt-web": chatgptToolkitArchivePath(paths2.state, release.version),
     antigravity: directory2,
-    hermes: join5(paths2.state, "hermes", pluginId),
+    hermes: join6(paths2.state, "hermes", pluginId),
     "claude-3p": directory2,
-    "deepseek-harness": join5(parent, `${pluginId}-${release.version}.tgz`)
+    "deepseek-harness": join6(parent, `${pluginId}-${release.version}.tgz`)
   };
   const destinations = {
-    "chatgpt-desktop": join5(paths2.home, ".codex", "plugins", "cache", "personal", pluginId),
+    "chatgpt-desktop": join6(paths2.home, ".codex", "plugins", "cache", "personal", pluginId),
     "chatgpt-web": `Private ChatGPT Web plugin (${pluginId})`,
-    antigravity: join5(paths2.home, ".gemini", "config", "plugins", pluginId),
-    hermes: join5(process.env.HERMES_HOME || join5(paths2.home, ".hermes"), "plugins", pluginId),
-    "claude-3p": paths2.claudeRoot ? join5(paths2.claudeRoot, pluginId) : "",
+    antigravity: join6(paths2.home, ".gemini", "config", "plugins", pluginId),
+    hermes: join6(process.env.HERMES_HOME || join6(paths2.home, ".hermes"), "plugins", pluginId),
+    "claude-3p": paths2.claudeRoot ? join6(paths2.claudeRoot, pluginId) : "",
     "deepseek-harness": `DeepSeek Harness profile ${paths2.dshProfile}`
   };
   return {
@@ -9005,23 +9090,23 @@ await serveLogseq(${JSON.stringify(options)});
 import { randomUUID as randomUUID4 } from "node:crypto";
 import {
   cp,
-  lstat as lstat4,
+  lstat as lstat5,
   mkdir as mkdir4,
   mkdtemp,
-  readdir as readdir3,
-  readFile as readFile4,
+  readdir as readdir4,
+  readFile as readFile5,
   rename as rename4,
   rm as rm2,
   writeFile as writeFile3
 } from "node:fs/promises";
-import { dirname as dirname3, join as join6 } from "node:path";
+import { dirname as dirname3, join as join7 } from "node:path";
 import { setTimeout as delay2 } from "node:timers/promises";
 function toolkitMissing(error) {
   return error.code === "ENOENT";
 }
 async function readToolkitRecord(path) {
   try {
-    return toolkitRecord(JSON.parse(await readFile4(path, "utf8")));
+    return toolkitRecord(JSON.parse(await readFile5(path, "utf8")));
   } catch (error) {
     if (toolkitMissing(error))
       return;
@@ -9057,9 +9142,9 @@ async function renameToolkitDirectory(source, destination) {
 }
 async function replaceToolkitDirectory(target, populate, stagingParent = dirname3(target)) {
   await mkdir4(dirname3(target), { recursive: true });
-  const work = await mkdtemp(join6(stagingParent, ".cthu-ai-toolkit-"));
-  const next = join6(work, "next");
-  const previous = join6(work, "previous");
+  const work = await mkdtemp(join7(stagingParent, ".cthu-ai-toolkit-"));
+  const next = join7(work, "next");
+  const previous = join7(work, "previous");
   let backedUp = false;
   try {
     await mkdir4(next);
@@ -9098,16 +9183,16 @@ async function deployToolkitDirectory(source, destination, prepare) {
 }
 async function toolkitFiles(root, prefix = "") {
   const files = new Map;
-  const directory2 = join6(root, prefix);
-  if (!(await lstat4(directory2)).isDirectory())
+  const directory2 = join7(root, prefix);
+  if (!(await lstat5(directory2)).isDirectory())
     throw new Error(`Expected ordinary directory: ${directory2}`);
-  for (const entry of await readdir3(directory2, { withFileTypes: true })) {
+  for (const entry of await readdir4(directory2, { withFileTypes: true })) {
     const path = prefix ? `${prefix}/${entry.name}` : entry.name;
     if (entry.isDirectory()) {
       for (const [name, bytes] of await toolkitFiles(root, path))
         files.set(name, bytes);
     } else if (entry.isFile()) {
-      files.set(path, await readFile4(join6(root, path)));
+      files.set(path, await readFile5(join7(root, path)));
     } else {
       throw new Error(`Unsupported entry in toolkit directory: ${path}`);
     }
@@ -9135,7 +9220,7 @@ async function updateToolkitFiles(source, destination, manifest, id) {
   paths2.delete(manifest);
   paths2.add(manifest);
   const apply = async (file, data) => {
-    const path = join6(destination, file);
+    const path = join7(destination, file);
     if (data) {
       const privateConfig = [
         ".mcp.json",
@@ -9163,14 +9248,14 @@ async function updateToolkitFiles(source, destination, manifest, id) {
 
 // src/infra/claude-work-directory.ts
 import { execFile } from "node:child_process";
-import { chmod, chown, lstat as lstat5, mkdir as mkdir5, readdir as readdir4 } from "node:fs/promises";
-import { basename, dirname as dirname4, join as join7 } from "node:path";
+import { chmod, chown, lstat as lstat6, mkdir as mkdir5, readdir as readdir5 } from "node:fs/promises";
+import { basename, dirname as dirname4, join as join8 } from "node:path";
 import { promisify } from "node:util";
 var execute = promisify(execFile);
 var macClaudeWorkRoot = "/Library/Application Support/Claude/org-plugins";
 function claudeWorkRoot(platform = process.platform) {
   if (platform === "win32")
-    return join7(process.env.ProgramFiles || "C:\\Program Files", "Claude", "org-plugins");
+    return join8(process.env.ProgramFiles || "C:\\Program Files", "Claude", "org-plugins");
   if (platform === "darwin")
     return macClaudeWorkRoot;
   return null;
@@ -9179,7 +9264,7 @@ function administratorRequired() {
   return Object.assign(new Error("Administrator access is required for Claude Work."), { code: "EACCES" });
 }
 async function protectMacPath(path, change2, directoryOnly = false, reader) {
-  const info = await lstat5(path);
+  const info = await lstat6(path);
   if (!info.isDirectory() && (directoryOnly || !info.isFile()))
     throw new Error(`Expected an ordinary Claude plugin file or directory: ${path}`);
   const privateConfig = info.isFile() && basename(path) === ".mcp.json";
@@ -9202,13 +9287,13 @@ async function protectMacPath(path, change2, directoryOnly = false, reader) {
 }
 async function protectMacTree(path, change2, reader) {
   if (await protectMacPath(path, change2, false, reader)) {
-    for (const entry of await readdir4(path))
-      await protectMacTree(join7(path, entry), change2, reader);
+    for (const entry of await readdir5(path))
+      await protectMacTree(join8(path, entry), change2, reader);
   }
 }
 async function deployMacClaudeWork(source, destination, readerUid = process.getuid?.()) {
   const root = macClaudeWorkRoot;
-  if (destination !== join7(root, toolkitId))
+  if (destination !== join8(root, toolkitId))
     throw new Error("Unexpected macOS Claude Work destination.");
   const administrative = process.geteuid?.() === 0;
   let reader;
@@ -9247,13 +9332,13 @@ async function deployMacClaudeWork(source, destination, readerUid = process.getu
 // src/claude-work-deploy.ts
 async function deploy() {
   const [encoded, programFiles] = process.argv.slice(2);
-  if (!encoded || process.platform !== "darwin" && (process.platform !== "win32" || !programFiles || !isAbsolute5(programFiles)))
+  if (!encoded || process.platform !== "darwin" && (process.platform !== "win32" || !programFiles || !isAbsolute6(programFiles)))
     throw new Error("Invalid Claude Work deployment request.");
   const request = JSON.parse(Buffer.from(encoded, "base64").toString("utf8"));
   const { source, version } = request;
-  if (typeof source !== "string" || !isAbsolute5(source) || !isToolkitReleaseVersion(version) || basename2(source) !== toolkitId || basename2(dirname5(source)) !== "claude-3p" || basename2(dirname5(dirname5(source))) !== version || basename2(dirname5(dirname5(dirname5(source)))) !== "artifacts")
+  if (typeof source !== "string" || !isAbsolute6(source) || !isToolkitReleaseVersion(version) || basename2(source) !== toolkitId || basename2(dirname5(source)) !== "claude-3p" || basename2(dirname5(dirname5(source))) !== version || basename2(dirname5(dirname5(dirname5(source)))) !== "artifacts")
     throw new Error("Invalid staged Toolkit directory.");
-  const manifest = JSON.parse(await readFile5(join8(source, ".claude-plugin", "plugin.json"), "utf8"));
+  const manifest = JSON.parse(await readFile6(join9(source, ".claude-plugin", "plugin.json"), "utf8"));
   if (manifest.name !== toolkitId || manifest.version !== version)
     throw new Error("Unexpected Toolkit manifest.");
   if (process.platform === "darwin") {
@@ -9261,15 +9346,15 @@ async function deploy() {
       throw new Error("Administrator access is required.");
     if (!Number.isSafeInteger(request.readerUid) || request.readerUid < 1)
       throw new Error("Invalid desktop user UID.");
-    await deployMacClaudeWork(source, join8(macClaudeWorkRoot, toolkitId), request.readerUid);
+    await deployMacClaudeWork(source, join9(macClaudeWorkRoot, toolkitId), request.readerUid);
     return;
   }
-  const claude = join8(programFiles, "Claude");
-  const root = join8(claude, "org-plugins");
-  const destination = join8(root, toolkitId);
+  const claude = join9(programFiles, "Claude");
+  const root = join9(claude, "org-plugins");
+  const destination = join9(root, toolkitId);
   for (const directory2 of [programFiles, claude, root, destination]) {
     try {
-      if (!(await lstat6(directory2)).isDirectory())
+      if (!(await lstat7(directory2)).isDirectory())
         throw new Error("Expected an ordinary Claude plugin directory.");
     } catch (error) {
       if (!toolkitMissing(error))

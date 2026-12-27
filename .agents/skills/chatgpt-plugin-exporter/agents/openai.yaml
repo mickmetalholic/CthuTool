@@ -1,0 +1,4 @@
+interface:
+  display_name: "ChatGPT Plugin Exporter"
+  short_description: "Package and upgrade the existing Cthu AI Toolkit Web plugin with CHC"
+  default_prompt: "Use $chatgpt-plugin-exporter to publish the current Cthu AI Toolkit release to my existing private ChatGPT Web plugin."

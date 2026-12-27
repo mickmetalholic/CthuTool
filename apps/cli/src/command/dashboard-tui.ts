@@ -70,6 +70,7 @@ export type DashboardView = {
   summary?: DashboardLine[];
   sections: DashboardSection[];
   busy?: boolean;
+  skipWait?: () => void;
   detailsOnly?: boolean;
   wrapValues?: boolean;
   notice?: string;
@@ -106,6 +107,7 @@ export function mountDashboard(
   let animation: ReturnType<typeof setInterval> | undefined;
   let frame = 0;
   const frames = ['·', '✢', '✣', '✶', '✻', '✽', '✻', '✶', '✣', '✢'];
+  const busyLabel = () => (view.skipWait ? 'Esc Skip wait' : 'Working…');
   function syncAnimation() {
     if (!view.busy && animation) {
       clearInterval(animation);
@@ -114,7 +116,7 @@ export function mountDashboard(
       animation = setInterval(() => {
         if (renderer.isDestroyed) return;
         frame = (frame + 1) % frames.length;
-        if (busyText) busyText.content = `${frames[frame]} Working…`;
+        if (busyText) busyText.content = `${frames[frame]} ${busyLabel()}`;
         renderer.requestRender();
         for (const marker of loadingMarkers) marker.content = frames[frame];
       }, 120);
@@ -755,7 +757,7 @@ export function mountDashboard(
       row?.actions?.some((entry) => entry.id === 'edit');
     const footerStatus = text(
       view.busy || actionRunning
-        ? `${frames[frame]} Working…`
+        ? `${frames[frame]} ${busyLabel()}`
         : editingFile
           ? [
               row?.arrows && '←→ Choice',
@@ -787,7 +789,8 @@ export function mountDashboard(
     if (actionRunning) return;
     if (key.name === 'escape' || (key.ctrl && key.name === 'c')) {
       key.preventDefault();
-      if (!view.busy) renderer.destroy();
+      if (view.busy) view.skipWait?.();
+      else renderer.destroy();
       return;
     }
     const current = selectedRow();

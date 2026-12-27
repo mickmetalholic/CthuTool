@@ -85,7 +85,7 @@ test('configuration dashboard preserves required-setting notices and read-only t
       configure: '',
     },
     {
-      key: 'mcp.obsidian.local.apiKey',
+      key: 'mcp.obsidian.remote.apiKey',
       value: 'Configured',
       source: 'Saved',
       configure: '',
@@ -114,9 +114,9 @@ test('configuration dashboard preserves required-setting notices and read-only t
   ).toEqual(['dotfiles.device']);
 });
 
-test('Obsidian credentials are optional with either or neither key', () => {
+test('Obsidian accepts a local Vault or remote key and remains optional', () => {
   const local: ConfigEntry = {
-    key: 'mcp.obsidian.local.apiKey',
+    key: 'obsidian.vaultPath',
     source: 'Unset',
     value: null,
     configure: '',

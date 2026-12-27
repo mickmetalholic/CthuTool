@@ -4,12 +4,15 @@ import {
   callLocal,
   serveLogseq,
 } from '../../../../ai-toolkit/logseq/local.mjs';
-import { chcConfigPath, readConfig } from '../domain/chc-config-store';
+import {
+  chcConfigPath,
+  readConfig,
+  toolkitGatewayUrl,
+} from '../domain/chc-config-store';
 import {
   localGraph,
   logseqLocation,
   logseqServers,
-  logseqSettings,
 } from '../domain/logseq-mcp';
 import {
   buildRegisteredSubCommands,
@@ -32,12 +35,14 @@ const status = defineCommand({
         try {
           const { root, setting } = await logseqLocation(server, config, home);
           return root
-            ? { graph, setting, mode: 'local', root }
+            ? { graph, setting, mode: 'local', root, fallback: 'cthu' }
             : {
                 graph,
                 setting,
                 mode: 'remote',
-                url: logseqSettings(server, config).url,
+                url: toolkitGatewayUrl,
+                server: 'cthu',
+                prefix: `${server.name}_`,
               };
         } catch (error) {
           process.exitCode = 1;

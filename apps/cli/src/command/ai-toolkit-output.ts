@@ -132,7 +132,10 @@ export async function toolkitStatusSource(
         target === 'claude-3p'
           ? plan.bindings.filter((name) => {
               const server = release.mcp.find((entry) => entry.name === name);
-              return server?.auth !== 'oauth' && server?.claudeCode !== false;
+              return (
+                (name === 'cthu' || server?.auth !== 'oauth') &&
+                server?.claudeCode !== false
+              );
             })
           : undefined;
       plans.set(target, {
@@ -144,7 +147,11 @@ export async function toolkitStatusSource(
           description,
           dependencies,
         })),
-        mcp: plan.bindings,
+        mcp: plan.bindings.map((name) =>
+          target === 'chatgpt-web' && name === 'cthu'
+            ? 'cthu (Cthu MCP app · OAuth)'
+            : name,
+        ),
         hooks: plan.hooks.map(({ name }) => name),
       });
     } catch (error) {

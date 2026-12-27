@@ -1,32 +1,32 @@
-# 词汇项：词汇、句型与表达
+# Vocabulary, patterns and expressions
 
-## 选择与讲解
+## Selection and explanation
 
-覆盖单词、搭配、惯用表达、复合表达、拟声拟态词、句型与语用公式。单词定位 word，句型定位 sentence-pattern；汉字／假名、活用或写法变体不自动等于同义项，按当前语境确认意义与功能。
+Include words, collocations, idioms, compounds, sound-symbolic words, sentence patterns and pragmatic formulas. Consult word notes for words and sentence-pattern notes for constructions. Check context for meaning and function across kanji, kana, inflections and spelling variants.
 
-词汇项是内容档：认字、认读与理解检验在内容侧进行，主动使用经 [说协议](speaking-practice.md)／[写协议](writing-practice.md) 落到个人句、回应、互动或短文。
+Test character recognition, reading and meaning here. Use [speaking](speaking-practice.md) or [writing](writing-practice.md) for personal sentences, responses, exchanges and short texts.
 
-指定项目优先；未指定时选到期、需提示、反复错误，再补未验证的高价值内容，通常 3–5 项。指定单项或句型类型时保持该范围。材料权限与查证规则见 [资料约定](vault-contract.md)。
+Honor the requested item or pattern type. Otherwise choose 3–5 due, prompted or repeatedly missed items, then high-value unverified material. Follow the [vault rules](vault-contract.md).
 
-新内容先解释，有实际记录先提取，只有笔记无证据则用一个短任务了解起点。讲解只选当前需要：
+Explain new items first. Start familiar items with recall. For notes without evidence, use one brief diagnostic. Limit explanations to the current need.
 
-- 单词：写法、读音、意义、词性、助词搭配、常见活用或计数方式。
-- 句型：交流功能、接续、固定／可替换部分、否定／时态限制和适用关系。
-- 具体名词：可用图片、用途、类别、位置建立概念联系，不强制转成句框。
+- Words may need spelling, reading, sense, part of speech, particles, common inflections or counters.
+- Patterns may need function, attachment, fixed and variable parts, negative or tense restrictions and appropriate relationships.
+- Use pictures, purpose, category or location for concrete nouns without forcing them into frames.
 
-不一次铺开所有义项、近义词和活用表；新项目可观察 → 替换 → 个人化。
+Move from noticing through substitution to personalization. Avoid exhaustive lists of senses, synonyms and conjugations.
 
-## 提取与应用
+## Retrieval and use
 
-1. 另给意义或情境，题面不同时展示要提取的形式／读音。目标已给出的题只能证明使用，不能证明主动提取。
-2. 在用户指定或当前内容里练（话题单元、普通材料或明确情境），仅读最相关的 1–2 页，练个人句、回应、互动或短文。无合适页就用明确情境，不强行建主题。
-3. 处理最重要的 1–2 个问题并重做；句型看接续和功能，不只换名词。自然说法扩展按主 skill，不机械改为敬语。
-4. 换对象、条件或情境，独立使用同一义项；识别目标用新语境理解检验。
+1. Give a fresh meaning or situation without showing the target form or reading. A supplied form tests use only.
+2. Use the selected topic, current material or explicit situation. Read only one or two relevant pages. If none fits, practice in context without creating a topic.
+3. Address one or two key issues and retry. Check attachment and function beyond noun substitution. Follow the main feedback rules and avoid automatic honorific upgrades.
+4. Change audience, conditions or situation for independent use of the same sense. Check recognition goals through comprehension in a new context.
 
-持续卡点再做助词／搭配补全、活用重建、少量近义语境对比或从情境提取。认字、认读、理解、提取和应用分开，假名输入不证明声音中的发音。
+Reserve particle or collocation completion, inflection reconstruction, near-synonym contrasts and situational recall for persistent problems. Track recognition, reading, comprehension, retrieval and application separately. Typed kana does not establish pronunciation.
 
-## 巩固与记录
+## Consolidation
 
-按 [记录协议](session-state.md) 更新同一 lexis 条目，各话题和说写任务链接它；记录当前义项、目标、用户片段、提示、首次／修复／迁移和复习日期。复习不先展示旧释义或个人句，近期模仿不算间隔保持。
+Update the same lexis record under [session rules](session-state.md) and link it across topics and activities. Record sense, goal, learner fragment, support, first attempt, repair, transfer and review date. Hide prior definitions and personal sentences during review. Recent imitation cannot establish retention.
 
-个人句、用法限制和话题关联按 [沉淀协议](knowledge-promotion.md) 进入候选。用户要求制作 Anki 时再执行可用制卡流程，不自动建卡。
+Consider personal examples, usage restrictions and topic links for [promotion](knowledge-promotion.md). Use the available Anki workflow only on request.

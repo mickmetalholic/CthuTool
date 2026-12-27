@@ -12,7 +12,8 @@ process.stdin.once('end', () => lifetime.abort());
 const protocol = '2025-06-18';
 const setting = 'mcp.anki.remote.url';
 const defaultEndpoint = 'https://anki.shadowsnexus.com/mcp';
-const tools = new Set(JSON.parse(process.env.CTHU_TOOLKIT_ANKI_TOOLS ?? '[]'));
+const gateway = process.env.CTHU_TOOLKIT_GATEWAY_URL;
+const tools = new Set(JSON.parse((gateway ? process.env.CTHU_TOOLKIT_GATEWAY_TOOLS : process.env.CTHU_TOOLKIT_ANKI_TOOLS) ?? '[]'));
 let endpoint;
 let upstreamProtocol;
 let sessionId;
@@ -32,7 +33,7 @@ async function ankiUrl() {
     if (error.code === 'ENOENT') return defaultEndpoint;
     // The local setup command can repair missing or invalid configuration.
   }
-  throw new Error(`Set the Anki MCP address with chc config set ${setting} <url>.`);
+  throw new Error(`Set the Remote MCP address with chc config set ${setting} <url>.`);
 }
 
 async function startOAuthProxy() {
@@ -57,7 +58,7 @@ async function startOAuthProxy() {
         // Continue to the next Node installation.
       }
     }
-    if (!npxScript) throw new Error('Install Node.js with npm to authorize remote Anki.');
+    if (!npxScript) throw new Error('Install Node.js with npm to authorize remote tools.');
     command = process.execPath;
     args.unshift(npxScript);
   }
@@ -74,7 +75,7 @@ async function startOAuthProxy() {
   return {
     async forward(message) {
       if (failed || child.exitCode !== null)
-        throw new Error('Remote Anki OAuth connection closed. Reconnect to authorize again.');
+        throw new Error('Remote MCP OAuth connection closed. Reconnect to authorize again.');
       child.stdin.write(`${JSON.stringify(message)}\n`);
       if (!Object.hasOwn(message, 'id')) return;
       while (true) {
@@ -83,7 +84,7 @@ async function startOAuthProxy() {
         const reply = JSON.parse(next.value);
         if (reply.id === message.id) return reply;
       }
-      throw new Error('Remote Anki OAuth authorization did not complete. Reconnect and complete the browser sign-in.');
+      throw new Error('Remote MCP OAuth authorization did not complete. Reconnect and complete the browser sign-in.');
     },
     close() {
       lines.close();
@@ -108,7 +109,7 @@ async function readEventReply(response, id) {
     lines.close();
     stream.destroy();
   }
-  throw new Error('Anki MCP closed the stream before replying.');
+  throw new Error('Remote MCP closed the stream before replying.');
 }
 
 async function forward(message) {
@@ -129,7 +130,7 @@ async function forward(message) {
   if (!response.ok || !Object.hasOwn(message, 'id')) {
     await response.body?.cancel();
     if (!response.ok) throw Object.assign(
-      new Error(`Anki MCP returned HTTP ${response.status}.`),
+      new Error(`Remote MCP returned HTTP ${response.status}.`),
       { status: response.status },
     );
     return;
@@ -139,7 +140,7 @@ async function forward(message) {
     ? await readEventReply(response, message.id)
     : await response.json();
   if (reply.id !== message.id || (!reply.result && !reply.error))
-    throw new Error('Anki MCP returned an invalid reply.');
+    throw new Error('Remote MCP returned an invalid reply.');
   return reply;
 }
 
@@ -157,10 +158,11 @@ async function dispatch(message) {
   if (!Object.hasOwn(message, 'id')) return;
   if (method === 'ping') return result(id, {});
   if (method === 'tools/call' && !tools.has(params?.name))
-    return failure(id, -32602, 'That Anki tool is outside the Cthu AI Toolkit allowlist.');
+    return failure(id, -32602, 'That remote tool is outside the Cthu AI Toolkit allowlist.');
   if (method === 'initialize') {
-    if (tools.size === 0) throw new Error('The Cthu AI Toolkit Anki tool allowlist is empty.');
-    endpoint = await ankiUrl();
+    if (tools.size === 0) throw new Error('The Cthu AI Toolkit remote tool allowlist is empty.');
+    if (gateway && gateway !== 'https://mcp.shadowsnexus.com/mcp') throw new Error('Unexpected gateway URL');
+    endpoint = gateway ?? await ankiUrl();
     oauth?.close();
     oauth = undefined;
     upstreamProtocol = undefined;
@@ -169,7 +171,7 @@ async function dispatch(message) {
       jsonrpc: '2.0',
       id,
       method,
-      params: { protocolVersion: protocol, capabilities: {}, clientInfo: { name: 'cthu-toolkit-anki', version: '1.0.0' } },
+      params: { protocolVersion: protocol, capabilities: {}, clientInfo: { name: gateway ? 'cthu-toolkit-gateway' : 'cthu-toolkit-anki', version: '1.0.0' } },
     };
     let reply;
     try {
@@ -182,19 +184,19 @@ async function dispatch(message) {
     if (reply.error) return reply;
     const { protocolVersion, capabilities } = reply.result;
     if (typeof protocolVersion !== 'string' || !capabilities?.tools)
-      throw new Error('The configured Anki MCP server does not offer tools.');
+      throw new Error('The configured Remote MCP server does not offer tools.');
     upstreamProtocol = protocolVersion;
     await forward({ jsonrpc: '2.0', method: 'notifications/initialized' });
     return result(id, {
       protocolVersion: ['2024-11-05', '2025-03-26', protocol, '2025-11-25'].includes(params?.protocolVersion)
         ? params.protocolVersion : protocol,
       capabilities: { tools: {} },
-      serverInfo: { name: 'Cthu AI Toolkit Anki', version: '1.0.0' },
+      serverInfo: { name: gateway ? 'Cthu AI Toolkit Gateway' : 'Cthu AI Toolkit Anki', version: '1.0.0' },
     });
   }
   if (method !== 'tools/list' && method !== 'tools/call')
-    return failure(id, -32601, 'Cthu AI Toolkit Anki only serves MCP tools.');
-  if (!upstreamProtocol) return failure(id, -32000, 'Anki MCP has not initialized.');
+    return failure(id, -32601, 'Cthu AI Toolkit only serves MCP tools.');
+  if (!upstreamProtocol) return failure(id, -32000, 'Remote MCP has not initialized.');
   const reply = await forward(message);
   if (method === 'tools/list' && reply.result)
     reply.result.tools = reply.result.tools.filter(({ name }) => tools.has(name));

@@ -1,30 +1,28 @@
-# 记录与续接
+# Session records and resumption
 
-写入前读已有文件，保留历史，日期按用户时区。无记录是首次使用，不补虚构练习。
+Read existing files first. Keep history and use the learner's time zone. Treat missing records as a first session. Never invent earlier work.
 
-## 文件职责
+| File | Contents |
+| --- | --- |
+| `state/coach-english/profile.md` | Stable goals, preferences, medium, quality criteria and promotion settings |
+| `state/coach-english/progress.md` | Session ID, focus and activity (accept legacy module fields), study or review, medium, can-do goal, brief, source and scope, step, exact pending prompt, help, output paths and topic map/unit IDs |
+| `state/coach-english/topics/<topic-id>.md` | Stable unit IDs, scope, core/optional items, practiced and pending parts, progress, ability summary, session and output links, heading or anchor mapping and next steps |
+| `state/coach-english/sessions.md` | Goal, first attempt, diagnosis, retry or revision, transfer, help, quality gaps, review date and next step by session ID |
+| `state/coach-english/lexis.md` | One record per expression. Track sense or function, recognition and production goals, source, topic, task, learner examples, first attempt, repair, transfer, medium, support, status and review date |
+| `state/coach-english/repertoire.md` | Active skills and content, recurring issues and promotion candidates. Link vocabulary evidence to lexis. |
+| `state/coach-english/practice/<session-id>.md` | Longer outlines, draft, self-check, dialogue, exercises, diagnosis, final learner version, reasons for edits, transfer and references. Identify author and help. |
+| `state/coach-english/checkpoints.md` | Evidence of independence, transfer, retention and persistent issues by focus, activity and medium |
 
-| 文件 | 主要内容 |
-|---|---|
-| `state/coach-english/profile.md` | 稳定目标、媒介偏好、质量参照和沉淀模式 |
-| `state/coach-english/progress.md` | Session ID、内容与活动（旧记录“主／关联模块”照读）、媒介、Can-do、对象及范围、brief、当前环节、待回答任务原文、提示条件、成果路径；话题另含地图与单元编号 |
-| `state/coach-english/topics/<topic-id>.md` | 稳定单元编号、内容范围与核心／可选定位、已练／待练子项、条目进度、能力摘要、session／成果链接、长期标题／锚点映射和下次建议 |
-| `state/coach-english/sessions.md` | 按 Session ID 保存首次证据、诊断、重做／修订、迁移、提示、质量差距、复习日期及下一步 |
-| `state/coach-english/lexis.md` | 一个表达一份主要记录，按义项保存识别／主动使用目标、主题／功能、来源、个人句、首次／重做／迁移证据、媒介、状态和复习日期 |
-| `state/coach-english/repertoire.md` | 活跃内容索引、反复问题与沉淀候选；词汇证据链接 lexis，旧证据保留 |
-| `state/coach-english/practice/<session-id>.md` | 提纲、首答／初稿、自查、问答、短练习、用户最终稿、改动理由、迁移及参考，注明作者与提示 |
-| `state/coach-english/checkpoints.md` | 跨内容与活动的独立、迁移、保持证据与持续问题 |
+Use IDs such as `YYYYMMDD-HHMM-unit`. Reuse the ID for the same task. Start a new one for a new task or standalone review. Preserve the stopping point when switching. Keep short work in sessions and link longer work in practice. Reuse evidence through links.
 
-Session ID 可用 `YYYYMMDD-HHMM-单元名`；同一任务续接保留 ID，新任务或独立复习另建。切换时保存旧任务中断条件。长稿放 practice，sessions 留摘要和定位；状态层之间用链接复用证据，不复制整份产出。
+## Update and resume
 
-## 更新与恢复
+Save plans and unanswered prompts without claiming practice, ability or review results. Preserve multipart submissions verbatim and wait for completion. On a pause or finish, specify the next action or mark the choice pending.
 
-初次发题可保存待回答任务；实际作答后才更新表现和复习结果。分多条提交保留原文，用户表示结束后集中反馈。完成或暂停时写清下一步；无下一任务则标待选择。
+Resume from progress. Show the map for a pending selection, repeat an unanswered prompt, self-check or diagnose an existing draft, and compare or transfer after revision. A review candidate is not an assignment. Keep old answers hidden during recall.
 
-续接按 progress 当前环节：待选单元就展示地图，已有待回答题就续接原题，已有初稿从自查／诊断继续，已修订从对比／迁移继续。候选复习题不自动变成已布置任务，也不展示旧答案提示回忆。
+Use the existing item states for unstarted, in progress and one round complete. Mark explanations awaiting practice. Count only attempted parts. Preserve map IDs, links and history. Independent use requires success on a familiar task without answer cues. Transfer requires a new task. Retention requires stable performance after a real interval. Separate senses, media and assistance.
 
-条目进度使用未开始、学习中、已完成一轮；部分子项只标实际范围，讲解未作答注明待练。能力状态另按主 skill：熟悉任务无答案提示成功支持可独立，新任务成功支持可迁移，实际间隔后稳定才支持已保持；分义项、媒介与提示条件记录。
+Mark unsupported legacy labels unverified. Distinguish read, practiced, pending and integrated sections of long sources. Never mark an entire source complete after partial work.
 
-地图调整保留编号、历史和标题映射；无证据的旧标签注明未验证。长材料区分已读、已练、待练、已整合，部分任务不能记全文完成。
-
-保存后核对当前环节、待回答任务、成果和链接一致。冲突以较新的实际输出修正，保留旧证据；失败如实说明。“本次不记录”不写文件，也不事后自动补记。
+Verify that the saved step, pending prompt, output and links agree. Resolve conflicts with newer actual output and keep earlier evidence. Report failures. If recording is disabled for this session, do not write or backfill later.

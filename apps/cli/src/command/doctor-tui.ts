@@ -134,7 +134,8 @@ export function doctorDashboard(
               ok: check.message,
               warning: 'Unset',
               error: 'Unavailable',
-              skipped: 'Disabled',
+              skipped:
+                check.message === 'Not configured' ? 'Unset' : 'Disabled',
               update: 'Update',
             }[check.status],
             lines: [{ text: check.key, tone: 'accent' as const }, ...row.lines],

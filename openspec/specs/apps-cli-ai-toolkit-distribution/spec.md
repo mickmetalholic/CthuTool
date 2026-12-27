@@ -142,7 +142,7 @@ The CLI SHALL expose `chc ai-toolkit distribute` with optional `--target <name|a
 
 - **WHEN** interactive distribution on Windows or macOS cannot deploy the Claude Work package to the standard protected organization plugin directory due to insufficient permissions
 - **THEN** the CLI requests administrator approval for the Work deployment alone while its main terminal stays open
-- **AND** the resulting files are verified before reporting pending sync
+- **AND** the resulting files are verified before reporting the Work sync state
 - **AND** if approval is declined or deployment fails, Work reports failure and independent targets and Claude Code continue
 - **AND** dry-run, noninteractive distribution, JSON and quiet mode do not request elevation
 
@@ -196,17 +196,26 @@ The toolkit SHALL use the target's supported plugin format and installation or p
 - **THEN** the distribution uses that host's plugin installer and checks whether the toolkit is enabled
 - **AND** DeepSeek Harness uses the intended profile
 
+#### Scenario: DeepSeek Harness Desktop is open during an upgrade
+
+- **WHEN** an interactive distribution needs to install or update a running Desktop profile
+- **THEN** CHC asks the user to quit Desktop, checks for exit for up to two minutes and resumes the native installation automatically after exit
+- **AND** CHC never terminates the application
+- **AND** Escape during this wait, timeout and noninteractive runs leave a running profile pending, with a targeted retry command
+
 #### Scenario: Claude 3P loads the deployed plugin
 
 - **WHEN** the Claude 3P target is deployed with the required Windows or macOS permissions
 - **THEN** the toolkit is staged for automatic installation from Claude's organization plugin directory
 - **AND** distribution records pending sync until there is evidence that the client loaded it
+- **AND** distribution, status and doctor verify Claude Work's local organization inventory, version marker and synchronized files against the deployed package independently of Claude Code
+- **AND** a manual receipt does not establish a successful sync
 
 #### Scenario: ChatGPT Web publication preserves account identity
 
 - **WHEN** the authorized Plugin Creator publishes the ChatGPT Web package
 - **THEN** it creates a private toolkit plugin on first publication or updates that same plugin on a subsequent publication
-- **AND** it preserves the existing `cthu-chat` plugin and its release
+- **AND** it does not recreate or update the retired `cthu-chat` plugin
 
 #### Scenario: Terminal distribution can stage an account package
 
@@ -229,19 +238,24 @@ The toolkit SHALL use the same plugin identity for successive releases on a targ
 - **THEN** the client uses the newer package under the same plugin identity
 - **AND** repeating distribution of the same release leaves one toolkit installation or account plugin for that target
 
-### Requirement: Optional Logseq graphs
+### Requirement: Unified gateway and optional local graphs
 
-CHC SHALL distribute each configured Logseq graph independently to the five local targets,
-including Claude Work and Code. The shared skill SHALL respect the selected graph and
-SHALL NOT redirect a failed operation to another graph. ChatGPT Web SHALL receive
-neither Logseq skills nor connections.
+All six targets SHALL select `cthu` at `https://mcp.shadowsnexus.com/mcp`.
+The LAN gateway and OAuth Portal SHALL expose the same server-ID-prefixed tools.
+Distribution SHALL NOT retrieve backend credentials for the gateway. ChatGPT Web
+SHALL use the linked Cthu MCP app for the public gateway. Its private ZIP
+SHALL reference that app through `.app.json` when cthu is selected, include the official Notion app when its skill
+is selected and SHALL omit both MCP manifests. When migrating the previous
+gateway package, publication SHALL explicitly remove verified legacy MCP
+manifests and check that the saved release no longer declares an MCP server.
+Other targets SHALL also include each available local connector independently.
 
-#### Scenario: Selecting optional connections
+#### Scenario: Selecting a connection
 
-- **WHEN** a skill declares `whenAny` MCP names
-- **THEN** each name SHALL be declared for the selected target and at least one SHALL be bound for the skill to be packaged
-- **AND** missing remote Logseq credentials SHALL omit just the corresponding connections and dependent skills
-- **AND** each remote graph SHALL use its own bearer credential, with separate Hermes profile variables and redacted reports
+- **WHEN** an operation starts
+- **THEN** use an available local tool first and allow initial fallback to the matching cthu namespace
+- **AND** missing notes, conflicts, pending synchronization and uncertain writes SHALL NOT trigger a route change
+- **AND** the two Logseq graphs SHALL never substitute for one another
 
 #### Scenario: Local Logseq files
 
@@ -255,50 +269,33 @@ neither Logseq skills nor connections.
 
 #### Scenario: Technical learning through Logseq
 
-- **WHEN** the selected local target binds `logseq-tech-learning` over stdio or HTTPS
+- **WHEN** the target includes the cthu technical graph namespace
 - **THEN** it SHALL include only `logseq-tech-learning-learn` as the explicit learning entry point, with its Notion promotion reference
 - **AND** the learning workflow SHALL use the technical graph exclusively and honor existing progress on its topic pages
 - **AND** the local technical server SHALL support a read-only page inventory that separates conflicting headers and unavailable files from learning counts and ignores block-level status properties
 - **AND** the inventory SHALL distinguish explicit TODO and DONE markers from unmarked learning blocks on deferred pages
-- **AND** a reading-only installation SHALL omit the learning entry and the learning inventory
+- **AND** the reading graph SHALL never handle technical learning requests
 
-### Requirement: Native Obsidian MCP distribution
+### Requirement: Local and remote Obsidian MCP distribution
 
-The five supported local hosts SHALL receive native Streamable HTTP connections
-for the local `obsidian` endpoint, `obsidian-remote`, or both, using separately
-stored endpoint-scoped bearer keys. An endpoint without a readable key SHALL be
-omitted. The Obsidian skill and its coaches SHALL be selected only when at least
-one endpoint is configured. The shared Obsidian skill SHALL prefer the local connection
-when available and fall back to the remote connection before work begins.
-Hermes SHALL use a distinct environment variable for each bearer credential.
+The five local targets including Claude Work and Code SHALL support a local
+`obsidian` stdio server for the selected Vault and the shared cthu gateway. The Obsidian skill
+and its five coaches SHALL be available on all six targets. Web SHALL omit
+local paths and use only gateway tools. Never replay a write on another route.
 
-The Toolkit SHALL declare Obsidian as a Streamable HTTP MCP server with an
-endpoint and API key supplied by CHC configuration. The five local targets
-SHALL receive the native HTTP connection with bearer authentication, including
-both Claude Work and Code. Hermes SHALL receive a profile secret reference for
-its portable plugin. CHC SHALL keep credentials out of the source repository,
-Hermes Git history, distribution reports, and ChatGPT Web package. State paths
-within the open Vault SHALL be directed by the applicable skill.
+#### Scenario: Packaging a local Vault
 
-#### Scenario: Packaging the Obsidian connection
+- **WHEN** CHC identifies a usable Vault
+- **THEN** it packages the standalone Node server and supplies the Vault path without bundling notes or a local key
+- **AND** the server supports listing, literal search and reading UTF-8 Markdown while Obsidian is closed
 
-- **WHEN** local MCP settings contain a usable Obsidian credential
-- **THEN** the local target receives its native URL and bearer header configuration
-- **AND** CHC packages no Obsidian bridge script or Vault directory
+#### Scenario: Protecting notes
+
+- **WHEN** a local client creates, replaces, appends or patches Markdown
+- **THEN** the server requires create-only intent for new notes and the latest read version for existing notes
+- **AND** it rejects traversal, hidden paths, links and non-Markdown writes
 
 #### Scenario: Remote-only Obsidian
 
-- **WHEN** only remote Obsidian has a readable credential
-- **THEN** the five local packages include `obsidian-remote` and all Obsidian-dependent skills
-- **AND** the local `obsidian` MCP is omitted
-
-#### Scenario: Both credentials are missing
-
-- **WHEN** distribution selects Obsidian and neither endpoint has a readable credential
-- **THEN** CHC SHALL omit both Obsidian connections, the base skill and its coaches while continuing to package unrelated components
-- **AND** status SHALL show the skipped components and the local and remote API key configuration commands
-
-#### Scenario: Re-distributing an updated credential
-
-- **WHEN** the API key or endpoint changes and the user distributes the Toolkit again
-- **THEN** local installations receive the new connection configuration even at the same Toolkit version
+- **WHEN** no usable Vault is selected
+- **THEN** the plan includes cthu and dependent skills, omits the local MCP and reports the reason

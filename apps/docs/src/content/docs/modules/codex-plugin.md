@@ -6,15 +6,13 @@ description: Toolkit distribution, Anki, English feedback, and Notion workflows.
 Run `chc ai-toolkit distribute` to distribute the selected Toolkit workflows.
 
 Run `chc ai-toolkit status` to see each skill's dependencies and which components
-would be skipped. If neither Obsidian key is available, distribution omits
-Obsidian and its five coaches. Each enabled Anki package includes both local
-and remote connections. The two card skills share the same Anki workflow.
+would be skipped. All six targets use the cthu gateway. Desktop targets also prefer local tools. The two card skills share the same Anki workflow.
 
 ## Anki connections
 
 Toolkit prefers the active local Anki collection when AnkiConnect exposes its v1 API at `http://127.0.0.1:8765/api/v1`. Close Anki to use the configured remote MCP. Use the same AnkiWeb collection on both paths. AnkiConnect v1 reports when synchronization finishes or requires a decision in Anki. The Toolkit waits for completion before collection work and synchronizes immediately after each write.
 
-The remote fallback defaults to `https://anki.shadowsnexus.com/mcp`. Override it with `chc config set mcp.anki.remote.url <url>`, or change the default loopback endpoint with `chc config set mcp.anki.local.url <url>`. The remote MCP can use OAuth. ChatGPT Web is outside Anki distribution.
+ChatGPT Web uses the Cthu MCP app for OAuth access to `https://mcp.shadowsnexus.com/mcp`. The private Web package references Cthu MCP and Notion via `.app.json` and omits MCP manifests. Desktop targets reach the same gateway if their initial local check is unavailable.
 
 ## Japanese Sentence Cards
 

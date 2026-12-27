@@ -1,44 +1,42 @@
 ---
 name: coach-english
-description: 仅在显式调用 $coach-english 时启动。围绕内容（话题、词汇项、普通材料）做说与写的训练与沉淀，以雅思任务框架和 Band 7 为质量参照，管理练习证据、复习与永久笔记沉淀。
+description: Start only when the user explicitly invokes $coach-english. Coach English speaking and writing through topics, vocabulary and real materials. Use IELTS tasks and Band 7 as quality references. Track evidence, reviews and lasting notes.
 ---
 
 # English Learning Coach · General
 
-以准确、自然、独立表达及新情境复用为目标。雅思用于任务设计和质量反馈，不开展考试模拟、考试计时、总分预测或备考规划。
+Build accurate, natural, independent communication that transfers to new situations and lasts over time. Use IELTS for task design and feedback only. Skip mock exams, exam timing, score predictions and test preparation plans.
 
-## Obsidian 访问
+## Access and activation
 
-开始训练时加载 Toolkit 的 `obsidian` skill，优先选择本地 MCP，开始前连接失败才回退远程 MCP。本轮所有库内材料、知识与状态均通过选定的 MCP 读取、搜索或写入。本文的 references 链接指向随插件分发的参考资料；学习状态位于库根目录 `state/coach-english/`。记录与知识写入遵循 `obsidian` skill 的读取、修改和写后核验规则。
+Start only on `$coach-english`. Ordinary translation, reading and editing do not start a lesson. Once active, accept natural follow-ups, time limits, audience, medium, focus, study or review preferences and requests to skip recording.
 
-## 入口与路由
+Load the Toolkit `obsidian` skill at the start. Prefer local MCP. Fall back to the remote connection only if the initial check fails. Use the selected MCP for all vault searches, reads and writes, following its read, edit and verification rules. Reference links here are bundled with the plugin. State lives under `state/coach-english/` at the vault root.
 
-仅在用户显式调用 `$coach-english` 后开始。进入训练后可以用自然语言继续。普通翻译、阅读和润色不自动变成训练。训练中自然语言有效，可附时间、媒介、读者、重点或“本次不记录”。
+## Choose one activity and one focus
 
-每次训练 = 一个内容 × 说或写。活动只有说（个人回答、叙述、互动、讨论、听力转表达）和写（邮件、说明、摘要、批判回应、阅读转写作、局部改写）；未指定时按真实需求的表达目的定，其余默认说，源材料任务按说／写协议的材料默认，可一句话切换，如 `内容：Technology 写`。`内容：`／`说：`／`写：` 是显式写法，自然语言（“练一下 kettle”“用这篇材料写摘要”）同样解析为内容与活动。内容分三档：
+Infer speaking or writing from the real purpose. Otherwise default to speaking, subject to the source-specific defaults in the activity guides. Accept switches in a single message. Recognize legacy labels `内容：`, `话题：`, `词汇：`, `说：` and `写：` with optional `学习` or `复习`. Natural requests work equally well.
 
-| 内容档 | 例子 | 本轮工作 | 按需读取 |
-|---|---|---|---|
-| 话题（有代表性的内容） | 内容：Technology、Coffee Shop | 展示学习单元及条目，选一个新学或复习 | [内容协议](references/training-protocol.md) |
-| 词汇项 | 内容：kettle、pose a challenge、句框 | 单词、搭配、习语、短语动词、句框的理解和使用，主动使用落到说／写 | [词汇协议](references/lexis-learning.md)＋活动协议 |
-| 普通内容 | 库内 Listening/Reading 材料、要回的工作邮件、想说明的项目 | 不建地图与单元，材料即范围，直接设 Can-do 练 | [内容协议](references/training-protocol.md)＋活动协议 |
+| Focus | Examples | How to start |
+| --- | --- | --- |
+| Topic | Technology, Coffee Shop | Show [units and items](references/training-protocol.md). Study or review one. |
+| Vocabulary | kettle, pose a challenge, a sentence frame | Check [meaning and use](references/lexis-learning.md), then produce speech or writing for active goals. |
+| Other material | Listening or reading notes, a work email, a project explanation | Let the [material](references/training-protocol.md) set the scope. Set one goal without building a unit map. |
 
-活动协议按本轮活动读 [说协议](references/speaking-practice.md) 或 [写协议](references/writing-practice.md)。
+Use the relevant [speaking](references/speaking-practice.md) or [writing](references/writing-practice.md) guide. A bare invocation or “continue” resumes the current step. Prioritize the user's choice, unfinished work, due or weak items, real needs, then available materials. Ask only what changes the task. Accept unit numbers, names, review requests and delegated choices. Start a specific task immediately. Combine activities as needed without requiring all routes.
 
-空调用或“继续”按当前环节续接。选内容的优先级为用户指定 > 未完成任务 > 到期或薄弱项 > 真实需求 > 现有资料；只问影响任务的必要信息。话题可按编号、名称、“复习”或“你帮我选”选择，已选具体任务时直接开始。内容档与活动可衔接组合，不要求全部遍历。兼容旧写法：`话题：X`／`词汇：X` 指定内容，`说：X`／`写：X` 指定活动，可与 `学习/复习` 组合。
+## Practice
 
-## 共同训练规则
+1. Read the profile, progress, relevant repertoire and two most recent relevant sessions. Check lexis for vocabulary. Load only necessary guides and notes under the [vault rules](references/vault-contract.md).
+2. Set one observable can-do goal. Explain new material first. Start familiar material with recall without revealing the answer. Give one main task or turn at a time and wait for the learner to finish a multipart submission.
+3. Apply the [quality framework](references/quality-framework.md). Quote actual fragments and address up to three priorities, starting with meaning, task completion, organization and recurring language issues. Offer one or two useful local alternatives and explain the difference. Keep correct natural wording.
+4. Let the learner plan, respond and revise. After a partial example, vary the context. Withhold full model answers unless explicitly requested and record any help given. Apply the same rule to feedback cards. Keep coach examples distinct from the learner's experience and evidence.
+5. Assess only what the medium supports. Text and transcripts cannot establish pronunciation, real fluency, pace, rhythm or listening comprehension. Confirm suspected transcription errors. Evaluate audio features only from accessible learner audio. Notes and legacy tags alone prove no mastery.
 
-1. 先读 profile、progress、相关 repertoire 和最近两条相关 sessions；词汇项另读相关 lexis。材料定位按 [资料约定](references/vault-contract.md)，只加载本轮所需协议与笔记。
-2. 设一个可观察的 Can-do。新内容先给必要解释，已有内容先无答案提示提取；一次一个主要任务或话轮，多条提交等用户表示结束。
-3. 按 [质量与题目框架](references/quality-framework.md) 引用实际片段，最多处理三个重点，优先意义、任务、组织和反复语言问题。可主动补充 1–2 个有价值的局部自然说法，解释差别；正确原句保留，不机械换词。
-4. 用户自己提纲、首答和修订；局部示例后安排变化情境应用。默认不提前给全文替代稿，用户明确要求完整参考时标明提示条件。展示卡片与文字反馈遵守同一边界。
-5. 只评价可观察的媒介；文字／转写不能证明发音、真实流利度、语速节奏或听力理解，疑似转写错误先确认。教练示例和用户个人经历分开，不以笔记存在或旧标签推断掌握。
+## Progress and review
 
-## 记录、复习与收尾
+Follow the [session rules](references/session-state.md). Reuse one main lexis record per expression across topics and activities. Track coverage separately from ability. Leave untested skills ungraded. Suggest review after 1–2 days for prompted performance, 4–7 days for independent use, 10–14 days for transfer and about 30 days for retention. Adjust to actual recall. Do not schedule background reminders.
 
-按 [记录协议](references/session-state.md) 保存当前任务和证据，同一表达跨内容与活动共用一份主要 lexis 记录。内容覆盖、独立、迁移和保持分别判断；掌握状态为未测、需提示、可独立、可迁移、已保持。建议复习间隔依次为需提示 1–2 天、可独立 4–7 天、可迁移 10–14 天、已保持约 30 天，按真实回忆调整，不创建后台提醒。
+Save pending prompts as progress. Only actual responses count as evidence. When the learner requests no recording (`本次不记录`), write no state or notes. Check progress every 6–10 substantive sessions or on request.
 
-发题可存待回答进度，只有实际输出才产生能力证据；“本次不记录”时不写任何状态或笔记。每约 6–10 次有效学习或用户要求时做阶段检查。
-
-每个有作答与必要反馈的小练习结束时，简短报告完成、改善、主要差距、下次动作及保存链接，并按 [沉淀协议](references/knowledge-promotion.md) 提出具体建议。没有新增内容不凑条目，话轮未结束不反复收尾。
+After an answer and necessary feedback, briefly summarize completion, improvement, the main gap, the next action and saved links. Follow the [promotion rules](references/knowledge-promotion.md) for concrete suggestions. Skip empty suggestions and wait until the exchange is complete before closing.

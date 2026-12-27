@@ -184,7 +184,11 @@ describe('shell completion command', () => {
     expect(
       lines((await runCli(['__complete', 'config', 'set', ''])).out),
     ).toEqual(
-      expect.arrayContaining(['dotfiles.device', 'mcp.obsidian.local.apiKey']),
+      expect.arrayContaining([
+        'dotfiles.device',
+        'obsidian.vaultPath',
+        'mcp.obsidian.remote.apiKey',
+      ]),
     );
     expect(
       lines(

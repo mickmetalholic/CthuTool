@@ -112,11 +112,27 @@ async function readMcpReply(response: Response, id: number): Promise<unknown> {
   }
 }
 
-/** Verify collection access without synchronizing or accessing notes. */
-export async function probeRemoteAnki(
+export function probeRemoteAnki(
   url: string,
   request: HttpFetch = fetch,
   enabledTools?: readonly string[],
+) {
+  return probeRemoteTools(url, request, enabledTools, 'anki');
+}
+
+/** Gateway discovery never invokes tools or initiates OAuth. */
+export function probeGateway(
+  url: string,
+  request: HttpFetch,
+  expected: readonly string[],
+) {
+  return probeRemoteTools(url, request, expected, 'gateway');
+}
+async function probeRemoteTools(
+  url: string,
+  request: HttpFetch = fetch,
+  enabledTools: readonly string[] | undefined,
+  kind: 'gateway' | 'anki',
 ): Promise<AnkiRemoteProbe> {
   const signal = AbortSignal.timeout(10_000);
   const headers: Record<string, string> = {
@@ -203,10 +219,28 @@ export async function probeRemoteAnki(
           !/^[a-zA-Z0-9_.-]{1,128}$/.test(tool.name)
         )
           return 'incompatible';
-        if (!enabledTools || enabledTools.includes(tool.name))
+        if (
+          kind === 'gateway' ||
+          !enabledTools ||
+          enabledTools.includes(tool.name)
+        )
           names.add(tool.name);
       }
       if (nextCursor == null || nextCursor === '') {
+        if (kind === 'gateway') {
+          if (
+            !enabledTools?.length ||
+            names.size !== enabledTools.length ||
+            enabledTools.some((name) => !names.has(name))
+          )
+            return 'incompatible';
+          return {
+            tools: [...names],
+            verified: 'tools/list',
+            evidence:
+              'Gateway inventory matches the Toolkit allowlist. No tools invoked.',
+          };
+        }
         return await verifyRead('anki', [...names], (name, args) =>
           rpc('tools/call', { name, arguments: args }),
         );

@@ -33,6 +33,7 @@ beforeEach(async () => {
     ...process.env,
     HOME: home,
     USERPROFILE: home,
+    APPDATA: join(home, 'AppData', 'Roaming'),
     XDG_CONFIG_HOME: join(home, 'config'),
     XDG_DATA_HOME: join(home, 'data'),
     CTHUTOOL_CHC_DATA_DIR: join(home, 'obsidian'),
@@ -94,8 +95,8 @@ test('config list displays values, sources, and unavailable settings', async () 
     'Source',
     'Dotfiles',
     'dotfiles.device',
-    'mcp.obsidian.local.url',
-    'mcp.obsidian.local.apiKey',
+    'obsidian.vaultPath',
+    'mcp.obsidian.remote.apiKey',
     'mcp.anki.remote.url',
     'mcp.anki.local.url',
     'Not set',
@@ -140,8 +141,11 @@ test('config list displays values, sources, and unavailable settings', async () 
     rows.find((row: { key: string }) => row.key === otherCompletionKey),
   ).toBeUndefined();
   expect(
-    rows.find((row: { key: string }) => row.key === 'mcp.obsidian.local.url'),
-  ).toMatchObject({ value: 'http://127.0.0.1:27123/mcp/', source: 'Default' });
+    rows.find((row: { key: string }) => row.key === 'mcp.obsidian.remote.url'),
+  ).toMatchObject({
+    value: 'https://obsidian-mcp.shadowsnexus.com/mcp/',
+    source: 'Default',
+  });
   expect(
     rows.find((row: { key: string }) => row.key === 'mcp.anki.remote.url'),
   ).toMatchObject({
@@ -193,8 +197,6 @@ test('config list displays values, sources, and unavailable settings', async () 
     'mcp.logseq.techLearning.apiKey',
     'mcp.logseq.techLearning.localPath',
     'mcp.logseq.techLearning.url',
-    'mcp.obsidian.local.apiKey',
-    'mcp.obsidian.local.url',
     'mcp.obsidian.remote.apiKey',
     'mcp.obsidian.remote.url',
   ]);
@@ -461,7 +463,7 @@ test('doctor offline reports all diagnostic groups without modifying configurati
   for (const key of [
     'mcp.logseq.reading.apiKey',
     'mcp.logseq.techLearning.apiKey',
-    'mcp.obsidian.local.apiKey',
+    'obsidian.vaultPath',
     'mcp.obsidian.remote.apiKey',
   ]) {
     expect(
@@ -470,30 +472,25 @@ test('doctor offline reports all diagnostic groups without modifying configurati
       expect.objectContaining({
         id: key,
         category: key.includes('.logseq.') ? 'Logseq' : 'Obsidian',
-        status: key.includes('.logseq.') ? 'warning' : 'skipped',
-        action: `chc config set ${key}`,
+        status: 'skipped',
+        action:
+          key === 'obsidian.vaultPath'
+            ? 'chc config set obsidian.vaultPath <path>'
+            : `chc config set ${key}`,
       }),
     ]);
   }
   expect(payload.result.checks).toEqual(
     expect.arrayContaining([
       expect.objectContaining({ id: 'chc.update', status: 'skipped' }),
-      expect.objectContaining({ id: 'anki.remote', status: 'skipped' }),
+      expect.objectContaining({ id: 'cthu', status: 'skipped' }),
       expect.objectContaining({
         id: 'logseq.reading.local',
         status: 'warning',
       }),
       expect.objectContaining({
-        id: 'logseq.reading.remote',
-        status: 'skipped',
-      }),
-      expect.objectContaining({
         id: 'logseq.techLearning.local',
         status: 'warning',
-      }),
-      expect.objectContaining({
-        id: 'logseq.techLearning.remote',
-        status: 'skipped',
       }),
       expect.objectContaining({ id: 'notion', status: 'skipped' }),
       expect.objectContaining({ id: 'notion.token', status: 'ok' }),
@@ -613,115 +610,46 @@ test('Obsidian remote URL defaults to the hosted MCP and reset restores that def
   });
   expect(await run('config', 'unset', key)).toMatchObject({ code: 0 });
   expect(await get()).toMatchObject({ value: url, source: 'Default' });
-  expect(
-    JSON.parse(
-      (await run('config', 'get', 'mcp.obsidian.local.url', '--json')).out,
-    ).result,
-  ).toMatchObject({ value: 'http://127.0.0.1:27123/mcp/', source: 'Default' });
 });
-
-test('configures the Obsidian endpoint without reading legacy Vault profiles or touching skill files', async () => {
+test('local Obsidian uses a Vault directory without touching legacy settings, keys or skills', async () => {
   const vault = join(home, 'Existing Vault');
   const skill = join(vault, 'Agents', 'skills', 'coach', 'SKILL.md');
   await mkdir(dirname(skill), { recursive: true });
   await writeFile(skill, 'Existing skill.');
   const config = join(home, '.cthutool', 'config.json');
-  const profiles = join(home, 'obsidian', 'obsidian-agents.json');
-  await json(profiles, {
-    version: 3,
-    vaults: [{ vaultPath: vault, sourcePath: join(vault, 'Agents') }],
-  });
-
-  const legacyConfig = await readFile(profiles, 'utf8');
-
-  async function setting(key: string) {
-    return JSON.parse((await run('config', 'get', key, '--json')).out).result;
-  }
-
-  expect(await setting('mcp.obsidian.local.url')).toMatchObject({
-    source: 'Default',
-    value: 'http://127.0.0.1:27123/mcp/',
-  });
-  expect(await setting('mcp.obsidian.local.apiKey')).toMatchObject({
-    source:
-      process.platform === 'win32'
-        ? 'Unset'
-        : expect.stringMatching(/^(Unset|Unavailable)$/),
-    value: null,
-  });
-  expect(
-    (await run('config', 'set', 'mcp.obsidian.local.vault', vault)).code,
-  ).toBe(1);
-  expect(
-    (
-      await run(
-        'config',
-        'set',
-        'mcp.obsidian.local.url',
-        'http://localhost:27125/',
-      )
-    ).code,
-  ).toBe(0);
-  expect(
-    (
-      await run(
-        'config',
-        'set',
-        'mcp.obsidian.local.url',
-        'http://example.invalid/mcp',
-      )
-    ).code,
-  ).toBe(1);
-  expect(
-    (await run('config', 'set', 'mcp.obsidian.local.apiKey', 'not-a-real-key'))
-      .err,
-  ).toContain('chc config set mcp.obsidian.local.apiKey');
+  const legacy = {
+    obsidian: { vault },
+    mcp: { obsidian: { local: { vault, url: 'http://127.0.0.1:27123/mcp/' } } },
+  };
+  await json(config, legacy);
+  const listing = await run('config', 'list', '--json');
+  expect(listing.out).not.toContain('mcp.obsidian.local.');
+  for (const key of ['mcp.obsidian.local.url', 'mcp.obsidian.local.apiKey'])
+    expect((await run('config', 'get', key)).code).toBe(1);
   expect(
     (await run('config', 'obsidian', 'auth', 'local', '--no-interactive')).code,
   ).toBe(1);
+  const key = 'obsidian.vaultPath';
+  expect((await run('config', 'set', key, vault)).code).toBe(1);
+  await mkdir(join(vault, '.obsidian'));
+  const registry =
+    process.platform === 'win32'
+      ? join(home, 'AppData', 'Roaming')
+      : process.platform === 'darwin'
+        ? join(home, 'Library', 'Application Support')
+        : join(home, 'config');
+  await json(join(registry, 'obsidian', 'obsidian.json'), {
+    vaults: { only: { path: vault } },
+  });
   expect(
-    await run('config', 'set', 'mcp.obsidian.local.apiKey', '--no-interactive'),
-  ).toMatchObject({
-    code: 1,
-    err: expect.stringContaining('or use --stdin'),
-  });
-  expect(await setting('mcp.obsidian.local.url')).toMatchObject({
-    source: 'Saved',
-    value: 'http://127.0.0.1:27125/mcp/',
-  });
-  expect(await readFile(config, 'utf8')).not.toContain('not-a-real-key');
-  expect((await run('obsidian', 'agents', 'status')).code).toBe(1);
-  expect((await run('config', 'obsidian', 'setup')).code).toBe(1);
-  expect((await run('config', 'obsidian', '--help')).out).toContain('auth');
-  expect(await readFile(profiles, 'utf8')).toBe(legacyConfig);
+    JSON.parse((await run('config', 'get', key, '--json')).out).result,
+  ).toMatchObject({ source: 'System', value: await realpath(vault) });
+  expect(JSON.parse(await readFile(config, 'utf8'))).toEqual(legacy);
+  expect((await run('config', 'set', key, vault)).code).toBe(0);
+  expect(
+    JSON.parse((await run('config', 'get', key, '--json')).out).result,
+  ).toMatchObject({ source: 'Saved', value: await realpath(vault) });
+  expect((await run('config', 'unset', key)).code).toBe(0);
+  expect(JSON.parse(await readFile(config, 'utf8'))).toEqual(legacy);
   expect(await readFile(skill, 'utf8')).toBe('Existing skill.');
-  await expect(access(join(vault, 'state'))).rejects.toThrow();
-});
-
-test('legacy Vault configuration is ignored by the inventory and preserved for credential compatibility', async () => {
-  const vault = join(home, 'Previously selected Vault');
-  const config = join(home, '.cthutool', 'config.json');
-  await json(config, {
-    obsidian: { vault },
-    mcp: { obsidian: { local: { vault } } },
-  });
-  const listing = await run('config', 'list', 'mcp');
-  expect(listing.code).toBe(0);
-  expect(listing.out).not.toContain(vault);
-  expect(listing.out).not.toContain('mcp.obsidian.local.vault');
-  expect(
-    (
-      await run(
-        'config',
-        'set',
-        'mcp.obsidian.local.url',
-        'http://127.0.0.1:27125/',
-      )
-    ).code,
-  ).toBe(0);
-  expect((await run('config', 'unset', 'mcp.obsidian.local.url')).code).toBe(0);
-  expect(JSON.parse(await readFile(config, 'utf8'))).toMatchObject({
-    obsidian: { vault },
-    mcp: { obsidian: { local: { vault } } },
-  });
 });

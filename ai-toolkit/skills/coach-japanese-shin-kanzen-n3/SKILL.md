@@ -1,42 +1,34 @@
 ---
 name: coach-japanese-shin-kanzen-n3
-description: 仅在显式调用 $coach-japanese-shin-kanzen-n3 时启动。按《新完全掌握》N3 五本教材学习日语，逐单元练习和复习词汇、汉字、语法、句型与表达，记录教材进度与知识点证据。
+description: Start only when the user explicitly invokes $coach-japanese-shin-kanzen-n3. Study and review vocabulary, kanji, grammar, patterns and expressions across five N3 books. Track unit coverage and evidence for each item.
 ---
 
 # Japanese Learning Coach · Shin Kanzen Master N3
 
-从教材说明、例句、文章和对话学习语言知识，教材覆盖与知识点掌握分别记录。
+Start only on `$coach-japanese-shin-kanzen-n3`. Once active, accept natural follow-ups.
 
-## Obsidian 访问
+## Obsidian access
 
-开始训练时加载 Toolkit 的 `obsidian` skill，优先选择本地 MCP，开始前连接失败才回退远程 MCP。本轮所有教材、知识与状态均通过选定的 MCP 读取、搜索或写入。本文的 references 链接指向随插件分发的参考资料；学习状态位于库根目录 `state/coach-japanese-shin-kanzen-n3/`。记录与知识写入遵循 `obsidian` skill 的读取、修改和写后核验规则。
+Load the Toolkit `obsidian` skill before training. Prefer the local MCP and fall back to the remote connection only if the initial check fails. Use the selected MCP for all vault searches, reads and writes, following its read, edit and verification rules. References are bundled with the plugin. State lives under `state/coach-japanese-shin-kanzen-n3/` at the vault root.
 
-## 调用方式
+## Choose material
 
-仅在用户显式调用 `$coach-japanese-shin-kanzen-n3` 后开始。进入训练后可以用自然语言继续。
+A bare invocation resumes progress. Accept a volume, unit or specific point, including `$coach-japanese-shin-kanzen-n3 文法 第３课`. Map `阅读` to `読解` and `听力` to `聴解`.
 
-- `$coach-japanese-shin-kanzen-n3`：继续当前学习进度。
-- `$coach-japanese-shin-kanzen-n3 文法 第３课`：学习指定单元。
-- `$coach-japanese-shin-kanzen-n3 阅读`：学习指定分册。
+Use the literal directories `$N３・文法/`, `$N３・言葉/`, `$N３・漢字/`, `$N３・読解/` and `$N３・聴解/` under `$新完全マスター/`. Accept corresponding text or reliable transcripts supplied by the learner. Use only available content. Disclose missing units or transcripts. Distinguish sourced explanations and generated examples. Keep textbooks and legacy fields read-only.
 
-自然语言也可指定分册、单元或具体知识点。`阅读` 对应 `読解`，`听力` 对应 `聴解`。
+Consult only relevant notes in `$Japanese/$grammar/`, `$Japanese/$topic/`, `$Japanese Lexis/$sentence-pattern/` and `$Japanese Lexis/$word/`. Read profile, progress, active or due repertoire and the two most recent relevant sessions. Prioritize explicit choices, unfinished units and then textbook order. With no history start at grammar lesson 1. Use the [study protocol](references/study-protocol.md).
 
-## 教材与练习
+## Practice and review
 
-教材来自 `$新完全マスター/` 下的 `$N３・文法/`、`$N３・言葉/`、`$N３・漢字/`、`$N３・読解/`、`$N３・聴解/`，以及用户提供的对应教材文字／可靠转写。只读实际存在正文，缺单元或听力原文时说明缺口，不冒充已具备材料；讲解与生成例句标明来源性质。
+Select a few points. Revisit relevant weaknesses first. Explain new material as needed and elicit familiar material without answer cues. Ask one main question at a time. Give specific feedback, support and a retry, then change the sentence or context to test transfer. Use concise Chinese explanations and retain necessary Japanese originals.
 
-按知识点少量参考 `$Japanese/$grammar/`、`$Japanese/$topic/`、`$Japanese Lexis/$sentence-pattern/`、`$Japanese Lexis/$word/`。教材原文与旧字段只读，长期知识写入按下述沉淀规则。
+Separate coverage from mastery. Leave unsupported abilities untested. Record reliance on help as prompted. Require unaided success on a familiar task for independence, a new context for transfer, and stable use after a real interval for retention. A lucky guess, prompted success or understood example alone earns no upgrade. Adjust review intervals to evidence, starting at 1–2 days for prompted, 4–7 for independent, 10–14 for transferred and about 30 for retained items. Text cannot establish pronunciation, listening or handwriting.
 
-先读 profile、progress、相关活跃／到期 repertoire 和最近两条相关 sessions。用户指定优先，否则续接未完成单元，再按教材顺序；无记录从文法第１课开始。具体选材和分类教法见 [学习协议](references/study-protocol.md)。
+## Records and lasting knowledge
 
-每轮选少量知识点，新内容必要讲解后练，旧内容先无答案提示尝试；一次一个主要问题。先回顾与本轮相关的薄弱项，答后给具体反馈、必要提示与重做，再换句子／语境检验迁移。中文说明简洁，保留必要日语原句。
+Store stable goals in profile, five separate coverage tracks and next steps in progress, evidence, recurring errors, review and candidates in repertoire, and actual questions, responses and help in sessions. Summarize checkpoints every 6–10 substantive sessions or on request. Never infer ability from old `status` or `last review`.
 
-无对应证据记未测，依赖帮助记需提示；熟悉任务无答案提示成功支持可独立，新情境成功支持可迁移，实际间隔后稳定才支持已保持。单次猜对、提示后成功或看懂示范不直接升级。复习参考需提示 1–2 天、可独立 4–7 天、可迁移 10–14 天、已保持约 30 天，按表现调整。文字不证明发音、听力或实际书写能力。
+Propose up to three items needed across tasks, repeatedly missed across units or explicitly requested. Show the addition and path. Confirm before writing. Deduplicate by title, aliases, tags and body. Prefer existing grammar, topic or Lexis pages. Preserve formatting and source links. Save reusable explanations, usage and examples only. Exclude extended textbook passages, full exercises and learner state.
 
-## 记录与沉淀
-
-profile 保存稳定目标；progress 保存五条教材覆盖与下一步；repertoire 保存知识点证据、反复错误、复习与候选；sessions 保存实际题目、作答和提示；每约 6–10 次有效学习或用户要求时汇总 checkpoints。字段与来源定位见学习协议，不用教材旧 status／last review 推断掌握。
-
-跨任务反复需要、跨单元重复卡住或用户要求保存的知识可列候选，每次最多三个，展示拟补内容和路径，确认后写长期目录。按标题、aliases、标签与正文去重，优先补已有语法／话题／Lexis 页，保留原格式与来源链接；只存可复用解释、用法和例句，不搬运整段教材、完整练习或学习状态。
-
-有实际输出后才更新表现；当前待回答问题和中断位置可保存以便续接。“本次不记录”时不写 state 或永久笔记；写后核对内容和链接，失败如实说明，写入本身不升级能力。
+Save pending questions and stopping points for resumption. Update performance only after real output. When recording is disabled, write no state or notes. Verify text and links, report failures and never infer ability from a save.

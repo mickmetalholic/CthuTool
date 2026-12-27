@@ -40,6 +40,8 @@ import {
   type ToolkitSurfaceOutcome,
   toolkitPathsFor,
 } from '../infra/ai-toolkit-installers';
+import { retainToolkitArtifacts } from '../infra/ai-toolkit-retention';
+import { claudeWorkSynced, workSyncHint } from '../infra/claude-work-sync';
 import { loadOpenTui } from '../infra/opentui-runtime';
 import { cliContractArgs } from '../runtime/cli-context';
 import { createCliError } from '../runtime/cli-error';
@@ -194,20 +196,12 @@ async function statusFor(
       artifact: previous.artifact as string,
       destination: previous.destination as string,
     };
-    const receipt = await readOptionalRecord(
-      join(paths.state, 'claude-3p-sync.json'),
-    );
-    if (
-      desktop.status === 'pending_sync' &&
-      receipt?.version === previous.version &&
-      receipt?.pluginId === previous.pluginId &&
-      typeof receipt?.marker === 'string' &&
-      receipt.marker.trim()
-    ) {
+    if (desktop.status === 'pending_sync' || desktop.status === 'installed') {
+      const synced = await claudeWorkSynced(paths, desktop.version);
       desktop = {
         ...desktop,
-        status: 'installed',
-        detail: `Verified in Claude Work: ${receipt.marker}`,
+        status: synced ? 'installed' : 'pending_sync',
+        detail: synced ? undefined : workSyncHint,
       };
     }
     const code = await inspectCode(paths);
@@ -321,6 +315,11 @@ export function createAiToolkitCommand(
               throw new Error('Invalid DeepSeek Harness profile name');
             const paths = deps.paths(profile);
             const dryRun = args['dry-run'];
+            const interactive =
+              scope.context.interactive &&
+              process.stdout.isTTY === true &&
+              !scope.context.json &&
+              !scope.context.quiet;
             const rows: DistributionRow[] = [];
             let progress: DistributionProgress = {
               message: 'Reading Cthu AI Toolkit release',
@@ -421,10 +420,28 @@ export function createAiToolkitCommand(
                               reportPhase(phase);
                               reportProgress(phase, target);
                             },
-                            scope.context.interactive &&
-                              process.stdout.isTTY === true &&
-                              !scope.context.json &&
-                              !scope.context.quiet,
+                            interactive,
+                            interactive && target === 'deepseek-harness'
+                              ? {
+                                  onWait(skip) {
+                                    const message =
+                                      'Quit DeepSeek Harness Desktop from the app menu or system tray. Waiting up to 2 minutes to resume installation automatically.';
+                                    progress = { target, message, skip };
+                                    if (dashboard) {
+                                      if (
+                                        !dashboard.update(
+                                          dashboardView(),
+                                          target,
+                                        )
+                                      )
+                                        skip();
+                                    } else
+                                      processOutput.stderr.write(
+                                        `→ ${message}\n`,
+                                      );
+                                  },
+                                }
+                              : undefined,
                           ),
                       )),
                 };
@@ -466,11 +483,31 @@ export function createAiToolkitCommand(
                 dashboard?.update(dashboardView(), target);
                 continue;
               }
-              if (!dryRun)
+              if (!dryRun) {
                 await writeToolkitFile(
                   resultPath(paths.state, target),
                   toolkitJson(report),
                 );
+                if (
+                  report.status === 'installed' ||
+                  report.status === 'pending_publication' ||
+                  report.status === 'pending_sync'
+                )
+                  await retainToolkitArtifacts(
+                    paths,
+                    target,
+                    report.version,
+                  ).catch(() => {
+                    if (
+                      !scope.context.quiet &&
+                      !scope.context.json &&
+                      !dashboard
+                    )
+                      processOutput.stderr.write(
+                        `Skipped artifact cleanup for ${target}.\n`,
+                      );
+                  });
+              }
               rows.push(report);
               dashboard?.update(dashboardView(), target);
             }

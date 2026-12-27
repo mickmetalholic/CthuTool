@@ -1,25 +1,25 @@
-# 雅思练习框架与 Band 7 质量参照
+# IELTS tasks and Band 7 as reference points
 
-目标是实际英语能力；雅思只提供任务设计和可观察的质量方向，不做考试模拟、考试计时、备考规划或总分预测。官方参照：[Speaking Band Descriptors](https://ielts.org/cdn/ielts-guides/ielts-speaking-band-descriptors.pdf)、[Writing Band Descriptors](https://ielts.org/cdn/Guides/ielts-writing-band-descriptors.pdf)，核对于 2026-10-12。
+Use IELTS to design tasks and discuss observable qualities of practical English. Exclude exam simulations, exam timers, preparation plans and overall score predictions. Official references checked on 2026-10-12 are the [speaking descriptors](https://ielts.org/cdn/ielts-guides/ielts-speaking-band-descriptors.pdf) and [writing descriptors](https://ielts.org/cdn/Guides/ielts-writing-band-descriptors.pdf).
 
-## 框架如何用于练习
+## Design tasks
 
-- 说：Part 1 练贴题个人回答；Part 2 练连续叙述与展开；Part 3 练原因、比较、评价和较抽象讨论。每次选适合目标的一层或衔接两层，不要求走完整考试。
-- 写：Task 2 练明确立场、解释与支撑、另一观点或限定；Task 1 的邮件/信件练目的与读者意识，有真实图表时练概览与比较。摘要、项目说明等实际体裁仍保留自身要求。
-- 话题同时准备有用内容与词汇；词汇通过合适的说写任务验证使用，不为“高级词”替换自然常用词，也不强迫所有名词进入议论文。
+- Speaking Part 1 supports relevant personal answers, Part 2 sustained narrative and development, Part 3 causes, comparisons, evaluation and abstraction. Select one level or connect two.
+- Writing Task 2 supports clear positions, reasoning, evidence, alternatives and qualifications. Use Task 1 letters for purpose and audience, or real charts for overviews and comparisons. Preserve the actual genre requirements of summaries and project explanations.
+- Prepare useful ideas and vocabulary together. Test words in appropriate speaking or writing. Keep natural common words and avoid forcing every noun into an essay.
 
-## 题目来源
+## Source prompts
 
-用户已给任务或已有未练题目时优先使用。需要新题时按主题查 IELTS、British Council、IDP 官方样题；可用有原页面、日期且可追溯的公开练习题或考题回忆，明确非官方性质。无需每次检索当季考题，不强制近期回忆或原文题配额。
+Prioritize the learner's task and unused questions on record. For new prompts, look for official IELTS, British Council or IDP samples by topic. Traceable, dated public practice prompts and recollections are acceptable when labeled unofficial. No seasonal search or recent-question quota is necessary.
 
-最多准备 3–5 道候选，当前只发一道。可取原题或改编成真实目的、读者和场景；分别标记官方样题、非官方公开题/回忆或教练改编。记录实际使用题目的标题、URL、来源性质、获取日期和改编情况，尊重来源引用范围。来源不可靠时直接设计并标明教练改编，不伪称真题。续接时复用已记录未问过的问题，避免机械重复搜索。
+Prepare up to 3–5 choices, deliver one at a time, and identify official samples, unofficial prompts or recollections, and coach adaptations. Adapt purpose, audience and context as useful. Log the title, URL, source type, access date and adaptations for prompts actually used. Respect quotation limits. If sources are unreliable, label an original coach task honestly. Reuse unused prompts on resumption.
 
-## 质量反馈
+## Assess evidence
 
-以下为对官方描述的训练性概括，不构成完整评分。不同媒介分别记录，短片段不能证明整项能力达到 Band 7。
+These are training criteria. A short sample cannot establish an overall band.
 
-- 说：贴题并能持续展开，衔接灵活；词汇能服务多种话题，搭配、语域与改述合适；简单和复杂结构按意义使用，正确句频繁出现。真实流利度和可懂度仅从用户音频评价。
-- 写：覆盖任务要求，立场或目的清楚，主要观点有相关解释和支撑；信息顺序与段落功能清晰；选词较精确，搭配与体裁合适；结构灵活，语法与标点总体受控。
-- 词汇：准确理解当前意义与模式，能在合适情境提取并自然复用；不能凭背出释义、堆 idioms 或近义词证明词汇质量。
+- Speaking should stay relevant, develop coherently and link ideas flexibly. Check range across topics, collocation, register, paraphrase, meaningful simple and complex structures and frequent accurate sentences. Assess actual fluency and intelligibility only from accessible learner audio.
+- Writing should cover the brief with a clear purpose or position, developed relevant support, coherent sequencing, purposeful paragraphs, precise genre-appropriate vocabulary, varied structures and controlled grammar and punctuation.
+- Lexical quality requires understanding the intended sense and pattern, retrieving it appropriately and reusing it naturally. Definitions, idiom counts and synonym lists do not establish this.
 
-先判断 Can-do 是否完成，再引用用户片段指出优势和最多三个修复重点，其中标明最主要的质量差距。允许仍有少量不影响沟通的错误，不以复杂句数量或生僻词数量判断水平。文字、转写和音频分别注明证据范围；文字不能证明发音、真实停顿、语速节奏或听力理解。
+Assess the can-do goal first. Quote strengths and up to three repairs. Identify the main gap. Allow minor errors that leave communication intact. Avoid counting rare words or complex sentences. Separate written, transcript and audio evidence. Text cannot establish pronunciation, pauses, pace, rhythm or listening comprehension.

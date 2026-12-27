@@ -1,36 +1,32 @@
-# 角色练习循环
+# Role practice cycle
 
-方法依据：[Structured Speaking Practice](https://app.notion.com/p/3d7afceceb9080828ac6f30226a4e7cb)，适配为文字输入。
+Adapt [Structured Speaking Practice](https://app.notion.com/p/3d7afceceb9080828ac6f30226a4e7cb) to text.
 
-## 准备与提纲
+## Preparation
 
-读取 Dialogue 核对人物、事实、关系与观点，明确当前角色的一个目标；用户已理解则不重复解释。初练由用户离开原文，自拟主线、2–4 个关键词及必要事实，关键词不写成完整稿。
+Read Dialogue for people, facts, relationships and views. Set one role goal and skip redundant explanation. For a first attempt, have the learner work away from the source, choosing a main line, 2–4 keywords and essential facts without scripting.
 
-教练每轮挑约 2–3 个自然、贴切、可迁移的目标表达，优先从 repertoire 和 `$English Lexis`、`$English` 中找，必要时从 Dialogue 或库外补充。给简短中文用途、必要模式及真实笔记链接／来源或“本次补充”；只有空页时如实说明解释为教练补充。示例用别的情境，不代写当前故事，目标表达不要求全用，也不因教练指定就加入掌握记录。
+Select about 2–3 natural, relevant, transferable expressions per round. Prefer repertoire, `$English Lexis` and `$English`, then Dialogue or outside sources. Give concise Chinese usage notes, necessary patterns and real note links or sources. Mark additions as coach-supplied, including explanations for empty pages. Illustrate with another context. Leave the current story to the learner. Targets are optional and selection alone earns no mastery.
 
-已完成角色的复习先无提示回忆，再给目标表达和必要解释，检查上次重点问题；未完成角色优先续接原环节。根据表现从较详细提纲减少到少量关键词，再尝试无提纲；可跨会话推进，困难时恢复必要支持，记录实际允许参考的材料及下次目标，不把无提纲变成背稿。
+Resume unfinished roles where they stopped. For completed roles, test unaided recall before showing expressions and explanations. Check prior priorities. Reduce support across sessions from a detailed outline to keywords and then none. Restore help when needed. Record permitted references and the next goal. Avoid turning recall into memorization.
 
-## 首答、讨论与修复
+## Attempt and repair
 
-1. 用户在允许条件下完整复述；分条提交等结束，首答后不提前给全文润色。
-2. 围绕实际表达准备 3–5 个澄清、因果、例子、应用或个人联系问题，逐个等待；简单材料或时间有限可减少，记录已回答数量及待回答题，不把准备数记作完成数。
-3. 问答后按 [评估协议](assessment-rubric.md) 选最多三个重点，附片段、影响与方向；做结构重建、表达换情境、补过渡或理由等短练习。
-4. 用户再次完整表达，保留必要事实／观点，减少无关重复、理顺顺序；已简洁不强行缩短，不以字数减少评优。主要问题改善即可推进，持续卡点缩小练习或留后续目标。
-5. 对最终完整版本给文字参考区间、优势和主要差距，注明提纲／示例等条件；此时默认不展示完整范文。
+1. Wait for the full retelling under agreed conditions, including multipart responses. Hold back full rewrites.
+2. Ask 3–5 questions one by one about clarity, causes, examples, application or personal relevance. Use fewer for short material or limited time. Track actual answers and the pending question separately from planned questions.
+3. After discussion use the [rubric](assessment-rubric.md) for up to three issues. Quote excerpts and explain impact and direction. Rebuild structure, vary context, bridge ideas or supply missing reasons through short exercises.
+4. Have the learner retell in full, retaining facts and views, improving order and trimming irrelevant repetition. Reward clarity over brevity. Advance once key issues improve. Narrow persistent problems or carry them forward.
+5. Assess the final full version with a text-based range, strengths, main gap and available help. Normally withhold the full model.
 
-## 迁移、示例与对比
+## Transfer and comparison
 
-提出一个未回答的新任务，换角色、听众、目的或现实背景。保存完整首答与提示，单独评分；原任务修复、角色切换和新情境独立表现不混为一个结论。
+Set one unanswered task with a changed role, audience, purpose or real context. Keep the full first response and prompts and score separately. Distinguish repair, role switching and independent transfer.
 
-迁移首答后默认提供两组结果，已有评分可简要回顾：
+After the first transfer attempt, provide both results. Briefly recap prior assessments as needed.
 
-| 组别 | 完整示例要求 |
-|---|---|
-| 最终复述 | 基于 Dialogue 和角色要求独立组织，不以用户最终稿为改写底稿；事实／推断／观点符合角色 |
-| 迁移 | 保留用户给定情境、事实与意图，独立组织连贯答案；可选的新增细节注明为示例选择，不算用户遗漏 |
+- For the final retelling, compose a fresh role-appropriate model from Dialogue. Distinguish facts, inferences and opinions. Avoid rewriting the learner's final text.
+- For transfer, organize a fresh answer around the learner's context, facts and intent. Label optional invented details as illustrative choices rather than omissions.
 
-每组按“该用户版本的评分与理由 → 完整 Band 7 风格示例 → 最多三个对比方向”呈现。对比包含用户片段、示例对应表达／组织、差异作用与下次动作；自然风格差异不判错，已做到的部分明确保留。无需自动要求第三遍重写。
+For each result, show the assessment and reasoning, a full Band 7-style model and up to three comparisons. Pair a learner fragment with the corresponding model wording or structure, explain its effect and give a next action. Preserve successes and accept natural stylistic variation. A third rewrite is optional.
 
-提前明确要求完整参考时可以给，记录展示时机；之后的模仿不算无提示首答。
-
-记录迁移、两份示例及两组对比的实际完成情况后，推进下一所选角色。迁移较弱可结束本轮，能力保留实际状态；只选 Actor 就只完成 Actor，不代标其他角色。
+If the learner explicitly asks for a full reference early, record when it was shown. Later imitation is assisted. Log actual transfer, models and comparisons before advancing to the next selected role. Weak transfer may end a cycle without raising ability. Completing Actor alone never completes other roles.

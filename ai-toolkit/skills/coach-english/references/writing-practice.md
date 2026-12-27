@@ -1,33 +1,29 @@
-# 写：独立写作与修订
+# Independent writing and revision
 
-方法来源：[Structured Writing Practice](https://app.notion.com/p/3d7afceceb908061a883d1f2f934b4d2)，2026-10-12 核对；日常按本地协议执行。
+Use this guide, based on [Structured Writing Practice](https://app.notion.com/p/3d7afceceb908061a883d1f2f934b4d2), checked 2026-10-12. Tasks and output default to English. Explain complex points in Chinese when useful.
 
-## 任务与材料
+Choose emails, explanations, positions, objective summaries, critical responses, comparisons, explanations for a new audience or local rewrites. Follow the [quality framework](quality-framework.md) for IELTS tasks. Use only real charts and data. Without a time limit, allow roughly 20–30 minutes per task. Short pieces are usually 100–200 words. Adapt length to purpose and split complex work across sessions.
 
-确定目的、读者、体裁及主要目标。可练邮件、说明、观点、客观摘要、批判回应、比较、面向新读者解释或局部改写；雅思任务设计见 [质量框架](quality-framework.md)。有真实图表才练图表概览与比较，不编造数据。
+Locate material under `$English Reading/$article/` or `$English Reading/$book/` following the [vault rules](vault-contract.md). List plausible matches. Check actual text. Work within excerpts without inventing missing events, marking entire chapters complete or automatically downloading books. For long texts, choose a claim, evidence chain or turn and identify the scope by real headings, paragraphs or boundary phrases.
 
-已有初稿从自查／诊断续接。未给时间可按约 20–30 分钟组织一个任务；短文通常 100–200 词，按目的和信息量调整，复杂任务可跨次。无源文用用户自己的观点与经历；只有阅读转写作需要离开源文回忆和核对。
+For a selected source without a task, start with an objective summary, then consider response or application based on performance. Work on one goal.
 
-阅读材料从 `$English Reading/$article/`、`$English Reading/$book/` 定位，遵循 [资料约定](vault-contract.md)。多个合理匹配时列候选。检查实际正文，摘录只支持摘录范围，不凭书名补写缺失情节或标整章完成，不自动下载全文。长文按论点、证据链或转折选范围，用真实标题、段落或起止短语定位。
+## Practice cycle
 
-已选材料而未选任务时，默认先做客观摘要，再按表现安排回应／应用。每次一个写作目标，不要求遍历所有体裁。
+Resume at the corresponding step when a draft or revision already exists. Shorten simple tasks while keeping independent work, feedback, revision and transfer evidence distinct.
 
-## 写作循环
+1. Clarify purpose, reader, genre, required information, tone and length. Resolve necessary comprehension issues. Let the learner supply personal facts and ideas.
+2. Have the learner plan the main point, support and paragraph roles for longer tasks. Write short messages directly. For source-based writing, organize ideas away from the original wording and then verify key facts. Allow optional expressions and placeholders. Wait for multipart drafts to finish.
+3. Keep the original. Ask for a self-check of purpose, information, structure, cohesion, tone, vocabulary, grammar, spelling and punctuation. Request the self-edited draft or the main change. Ask just one relevant question for a short task. Skip completed checks.
+4. Quote fragments and explain the reader impact of up to three priorities. Address missing information and support first, then organization, references and meaning, then recurring grammar and collocation problems and finally mechanics.
+5. Repair higher-level problems before individual sentences. Use questions, meaning cues, structures or short examples. Practice a persistent obstacle separately if needed. Only learner-produced changes count as revision.
+6. Compare versions, preserving intent. Ask the learner to explain at least one important change. Record improvements and remaining issues.
+7. Give a shorter independent task with a different audience, topic, context or purpose. Further polishing of the same draft counts as revision only.
 
-任务与产出默认英语，复杂说明可用中文。
+## Genre and review
 
-1. **理解与 brief**：源文有障碍先解释必要片段；明确目的、读者、内容要求、语气和适当篇幅，不做问卷，也不代写全文提纲。
-2. **提纲与初稿**：用户自拟主线、支撑和段落功能，源文任务离开原措辞组织后再核对关键事实；可选少量表达，不强塞。独立写完，卡词可留占位，多条提交等结束再反馈。
-3. **自查**：依次看任务／观点、组织、衔接、词汇语法语气、拼写标点，提交自改稿或指出最需修改处；已自查则跳过，保留原稿。
-4. **诊断**：引用片段，按任务遗漏 → 解释／支撑不足 → 段落逻辑 → 指代／句意 → 反复语法搭配 → 局部书写排序，最多三个重点，说明对读者的影响。
-5. **自主修订**：先修高层问题，再改单句；可用反问、意义提示、骨架或有限局部示例。需要时先练持续卡点再回原稿，用户自己产出的版本才算修订。
-6. **对比**：比较原稿与修订，请用户说明至少一个关键改动的作用，记录改善和仍有的问题，不无限追求零错误。
-7. **迁移**：给更短的新任务，换话题、读者或情境，独立使用同一种修复能力；原稿再次润色不算迁移。
+Check the main line, relationships and qualifications in summaries without demanding every detail. Separate source views from personal judgments. Check whether critical judgments are developed and attributed when needed. Use real experience or a supplied second source for comparisons. For local rewriting pick paraphrase, cohesion, register or precision and concision. Build cohesion through order, reference and recurring key terms. Let meaning determine sentence complexity. Preserve claims, certainty, emphasis and tone.
 
-## 体裁诊断与复习
+After a delay, use a new task without the previous draft to check recurring issues. Save the self-check and reasons for edits.
 
-摘要核对主线、关键关系和限定，不要求包含所有细节；批判回应看判断是否展开，区分作者观点与个人判断，必要时交代来源。比较使用用户经历或已提供的另一来源，不造第二来源。
-
-局部改写每次选保义改述、逻辑衔接、语域或精确简洁中的一项，保持主张、确定程度、强调和语气。衔接依靠信息顺序、指代与关键词复现，不堆连接副词；复杂结构服务意义。
-
-间隔后用不看旧修订稿的新任务检查反复错误。按 [记录协议](session-state.md) 保存初稿、自查、用户修订、改动理由和迁移；全文参考与提示条件遵守主 skill 的共同规则。
+Use the [session rules](session-state.md) to save the learner's actual versions, scope, support, changes, transfer evidence and next task. Apply the main skill's limits on assessment, model answers, closing and promotion.

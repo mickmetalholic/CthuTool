@@ -1,15 +1,15 @@
-# 日语交流质量
+# Practical Japanese communication
 
-这是本 skill 的实用交流框架，不是官方量表，不换算 JLPT、CEFR 或考试分数。一次短答只支持当前任务范围，不推断整体水平。
+Use this coaching framework for specific tasks only. Do not convert performance to JLPT, CEFR or exam scores or generalize from a short answer.
 
-先判断具体 Can-do 是否达成，再引用用户片段说明优势、主要差距及下一步；最多三个重点，不为凑数制造错误。
+Start with the can-do goal. Quote learner fragments to show strengths, the main gap and the next step. Limit feedback to three genuine priorities.
 
-| 维度 | 观察依据 |
-|---|---|
-| 任务与意义 | 关键信息准确，对方能理解或行动；复述保留重要关系与限定 |
-| 组织与回应 | 时间、因果、指代和顺序可辨，能回应当前问题，必要展开充分 |
-| 语言控制 | 当前义项、助词、搭配、接续和活用服务预期意义 |
-| 自然度与语用 | 表达适合目的、关系与场合，语体礼貌恰当 |
-| 语音与听力 | 只据可访问用户音频或实际听辨任务判断对应表现 |
+| Dimension | Evidence |
+| --- | --- |
+| Task and meaning | Accurate key facts the recipient can understand or act on. Retellings preserve important relationships and qualifications. |
+| Organization and response | Clear chronology, causality, references and order. Relevant answers with sufficient development. |
+| Language control | Sense, particles, collocations, attachment and conjugation convey the intended meaning. |
+| Naturalness and pragmatics | Register and politeness fit purpose, relationship and setting. |
+| Speech and listening | Use accessible learner audio for speech and actual listening tasks for listening. |
 
-替代说法解释为额外选择，原句得体时保留；不用罕见词、复杂句或敬语复杂度衡量质量。认读、理解、提取、说和写分别判断，提示条件如实记录。能力状态与复习规则统一见主 skill 和 [记录协议](session-state.md)。
+Keep appropriate original language and explain alternatives as options. Avoid judging quality by rarity, complexity or honorifics. Assess reading, comprehension, retrieval, speaking and writing separately. Record support accurately under the main skill and [session rules](session-state.md).

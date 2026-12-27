@@ -23,7 +23,7 @@ help before execution, particularly on older installations.
   The entry is read-only and reports presence without showing the secret.
 - Writable settings use `chc config set <key> [value]`. Omit the value for a
   human-operated selection or text prompt with the current non-secret value as
-  its default. Use explicit values for automation. Use `chc config set dotfiles.device <page-id>` for an explicit Notion device. Obsidian API keys use a masked prompt or `--stdin`.
+  its default. Use explicit values for automation. Use `chc config set dotfiles.device <page-id>` for an explicit Notion device. The remote Obsidian API key uses a masked prompt or `--stdin`.
 
 Use `chc config` for interactive human configuration in a terminal. For
 automation, call the direct subcommands.
@@ -77,29 +77,20 @@ automation, call the direct subcommands.
 Use `chc logseq status` to check each local OneDrive graph before distribution.
 The `mcp.logseq.reading.localPath` and `mcp.logseq.techLearning.localPath`
 settings accept an absolute graph directory or `remote`. Reset shows the default OneDrive path in gray.
-A local connection needs no token. For a missing remote credential, have the user run `chc config set mcp.logseq.reading.apiKey`
-or `chc config set mcp.logseq.techLearning.apiKey` at a masked terminal prompt.
-Use `chc doctor` to verify authentication and tool discovery, then run
-`chc ai-toolkit distribute` to refresh the selected local plugins. Keep keys
-out of chat, command arguments and reports.
+The gateway exposes separate graph prefixes. Check authorization for cthu on the host. Never ask users for backend tokens.
 
 ## Obsidian MCP
 
-The remote service defaults to `https://obsidian-mcp.shadowsnexus.com/mcp/`.
-Set `mcp.obsidian.remote.url` to override the HTTPS endpoint and use
-`chc config set mcp.obsidian.remote.apiKey` to enable it. Keys are
-validated and stored per endpoint. Redistribute to include each configured
-connection. With neither key, the Toolkit skips Obsidian and its coaches. The Obsidian
-skill prefers local and falls back to remote before starting work. Use
-`chc doctor` to check both connections.
+CHC uses the saved `obsidian.vaultPath` for local MCP access. Without a saved path
+CHC checks the Obsidian registry and selects a single readable Vault containing
+`.obsidian`. If several qualify, select one explicitly. If a saved directory is
+invalid CHC skips local access. The Enhancer installer still needs an explicit path.
 
-- Use `chc config set mcp.obsidian.local.apiKey` in a terminal to enter the Local REST API
-  key. The local plugin HTTP server must be enabled. The default endpoint is
-  `http://127.0.0.1:27123/mcp/`; the credential belongs to the configured URL.
-  Use `chc config list mcp` to check settings and credential status.
-- After changing the URL or API key, run `chc ai-toolkit distribute` and reload
-  the host connection. Each local Toolkit connects directly to Obsidian.
-  Follow the skill's Vault-relative `state/<skill>/` path for state files.
+The local Node MCP server reads and writes Markdown while Obsidian is closed.
+It needs no local URL, plugin or API key. Run `chc config get obsidian.vaultPath`
+to inspect the selection and `chc doctor --offline` to check local access.
+
+Remote access uses the cthu gateway. Run `chc ai-toolkit distribute` after changing the Vault. Authorize cthu in the host if requested.
 
 ## Obsidian Enhancer
 

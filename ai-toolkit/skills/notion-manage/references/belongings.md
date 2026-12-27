@@ -136,6 +136,6 @@ unsupported operations and provide the exact page links for manual action.
 
 Example explicit invocations:
 
-- `$notion-manage 找到我的 USB-C 充电器，并告诉我现在放在哪里`
-- `$notion-manage 把指定的充电器移到已有的收纳盒里，不改分组`
-- `$notion-manage 给 Belongings Inventory 新增一个物品，型号和价格按我提供的信息填写`
+- `$notion-manage Find my USB-C charger and tell me where it is stored.`
+- `$notion-manage Move the specified charger into an existing storage box without changing its group.`
+- `$notion-manage Add an item to Belongings Inventory using the model and price I supplied.`

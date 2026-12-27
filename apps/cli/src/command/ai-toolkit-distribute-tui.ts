@@ -13,6 +13,7 @@ import type {
 export type DistributionProgress = {
   target?: ToolkitTarget;
   message: string;
+  skip?: () => void;
 };
 
 const outcomes: Record<
@@ -180,6 +181,7 @@ export function distributionDashboard(
         : []),
     ],
     busy: !done,
+    skipWait: done ? undefined : progress.skip,
     detailsOnly: true,
     sections: targets.map((target) => {
       const result = rows.find((row) => row.target === target);
@@ -191,7 +193,10 @@ export function distributionDashboard(
         label: toolkitTargetLabels[target],
         marker: state.marker,
         tone: state.tone,
-        subtitle: state.label,
+        subtitle:
+          !done && progress.skip && progress.target === target
+            ? 'Waiting for exit'
+            : state.label,
         rows: [
           {
             id: target,

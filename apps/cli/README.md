@@ -299,19 +299,13 @@ read. Tool discovery does not verify permission to execute every operation.
 | Connection | Diagnostic evidence |
 | --- | --- |
 | Local Anki | The bundled stdio bridge lists its tools. AnkiConnect identifies the collection and lists decks for that session. |
-| Remote Anki | Doctor lists enabled MCP tools and verifies collection access with `get_deck_names`. |
-| Obsidian | Each configured endpoint lists the vault root and advertises the read and search tools used by the skill. |
-| Logseq | Each graph gets separate Local and Remote MCP rows. CHC lists local Markdown files and performs an authenticated remote read whenever the graph has a key. |
+| Cthu MCP Gateway | Checks OAuth reachability or compares the visible tools with the 38 allowed names. |
+| Obsidian | Checks local Vault readability even offline. |
+| Logseq | Lists available local graphs independently. |
 | Notion | CHC verifies the API token with `GET /v1/users/me`. Use `chc dotfiles diff --only tools` to check device access. Use `chc ai-toolkit status` to inspect the local Notion MCP configuration. |
 | Local display panels | Doctor starts the bundled servers, checks the declared tool and reads the UI resource over stdio. |
 
-Online, a failed endpoint is a warning if the other route works. When neither
-route works, Doctor reports errors and exits with code 1. Each Logseq graph
-is evaluated separately. An invalid or ambiguous Logseq directory blocks
-distribution even if the independent remote probe succeeds. The remote route
-is used only when explicitly selected or when no default directory exists.
-A missing key includes a setup command. Doctor checks
-Anki connectivity independently of sync state.
+The gateway check never calls tools. An OAuth challenge confirms endpoint reachability only. Local checks remain independent.
 
 Use `--offline` to skip network probes. Local Logseq listings still run unless
 `localPath` is explicitly set to `remote`. Skips identify disabled or
@@ -361,10 +355,10 @@ chc config set dotfiles.device <notion-page-id>
 chc config unset dotfiles.device
 chc config set mcp.anki.local.url <url>
 chc config set mcp.anki.remote.url <url>
-chc config set mcp.obsidian.local.apiKey
+chc config set obsidian.vaultPath <path>
 ```
 
-Dotfiles follows the active `chc.source`. Run `chc config set dotfiles.device` to choose another compatible device. Enter Obsidian API keys in the masked prompt or with `--stdin`.
+Dotfiles follows the active `chc.source`. Run `chc config set dotfiles.device` to choose another compatible device. Legacy direct URLs and credentials are independent of the Toolkit gateway.
 Use `chc config get chc.source` and `chc config set chc.source <selector>` to manage the CLI source.
 
 ## Cthu AI Toolkit
@@ -384,7 +378,7 @@ it into their packages and reference it in their respective manifests.
 Hermes and Claude Desktop 3P use their native default artwork.
 Each MCP server under `ai-toolkit/mcp/` has an `mcp.yaml` definition and a
 `distribution.yaml` target list. For example, the
-[Anki declaration](../../ai-toolkit/mcp/anki/distribution.yaml) selects the five
+[local Anki declaration](../../ai-toolkit/mcp/anki-local/distribution.yaml) selects the five
 non-web targets.
 Move centralized skill lists and MCP definitions into the respective component
 directories. Keep tool credentials in the target environment or account.
@@ -439,9 +433,7 @@ require the interactive runtime. Doctor and distribution also use their static
 output in these modes. Config reports when it cannot open the dashboard and
 direct config commands remain available. The `--json` output remains scriptable.
 
-The current release includes
-the Anki skill and MCP on ChatGPT Desktop, Antigravity, Hermes, Claude Desktop
-on 3P, and DeepSeek Harness.
+The cthu gateway and shared Anki, Obsidian and Logseq skills are available on all six targets.
 Targets with no package are skipped during distribution, and earlier installs
 and publications remain in place.
 
@@ -460,27 +452,36 @@ and publications remain in place.
   while the dashboard stays in the current terminal. Unattended distribution
   requires sufficient permissions in advance.
   If approval is declined, Work reports a failure and the remaining installs
-  continue. The CLI reports pending sync after deployment.
+  continue. CHC verifies the deployed files against Claude Work's local
+  organization plugin inventory, version marker and synchronized copy.
   Code uses a local Toolkit marketplace under
   `~/.cthutool/ai-toolkit/` and installs the plugin at user scope through the
   `claude` CLI. A Claude account is not required when using a third-party
   provider. Distribution and status show the two results separately; retry
-  with `--target claude-3p` if one surface is pending or fails. After verifying
-  a packaged skill in Work, record the verified `version`,
-  `pluginId`, and a short confirmation as `marker` in
-  `~/.cthutool/ai-toolkit/claude-3p-sync.json`
-  so `status` can report Work as installed. Code installation is checked against
+  with `--target claude-3p` if deployment fails. If Work is awaiting sync,
+  open Claude Work and run `chc ai-toolkit status` again. Both status and
+  doctor recheck the local inventory automatically. Missing, conflicting or
+  out-of-date copies remain unverified. No manual receipt is needed.
+  Code installation is checked against
   `claude plugin list --json`. Verify invocation in a local Code session in
   Claude Desktop or the terminal.
 - **DeepSeek Harness** defaults to the `desktop` profile. Distribution stages
   a tarball and uses the CLI bundled with Desktop to install or upgrade it.
-  If Desktop is running, fully quit it from the application menu or system
-  tray and rerun distribution. Reopen Desktop to load the result. Enable
+  If Desktop is running and an install is needed, interactive distribution
+  waits up to two minutes for you to quit it from the application menu or
+  system tray, then resumes automatically. Esc in the dashboard skips the wait.
+  Noninteractive, JSON and quiet runs return a pending result immediately.
+  After a skip or timeout, quit Desktop and retry with
+  `chc ai-toolkit distribute --target deepseek-harness`.
+  Reopen Desktop to load the result. Enable
   the toolkit in **Plugins** if you previously disabled it. If the bundled
   CLI is unavailable, you can import the staged tarball from **Plugins**.
   For a CLI-managed profile, pass `--dsh-profile <name>` to use its native
   installer.
 - **ChatGPT Web** stages a separate ZIP for the private account plugin.
+  In a checkout with Plugin Creator available, invoke
+  [`$chatgpt-plugin-exporter`](../../.agents/skills/chatgpt-plugin-exporter/SKILL.md)
+  to run the Web-only CHC build, update that plugin and verify publication.
   Its manifest keeps the existing `cthu-ai-toolkit-chatgpt` ID so updates can
   target the existing account plugin. Read its current release ID before each
   update. Apply the ZIP with Plugin Creator and use that release ID as the update guard.
@@ -497,6 +498,13 @@ and publications remain in place.
   `~/.cthutool/ai-toolkit/chatgpt-publication.json` for `status` to correlate the
   private release with the staged archive.
 
+After distribution, CHC keeps the current and previous managed artifact for
+each target. Cleanup uses recorded file hashes and skips modified or untracked
+packages, the most recently published Web ZIP and DSH tarballs referenced by
+another profile. Dry runs and failed installations do not rotate artifacts.
+Antigravity uses `ls-read` and `ls-tech` for local Logseq servers to fit its
+tool name limit. Gateway tool prefixes remain unchanged.
+
 To verify a distribution, start a fresh session in the target host and invoke
 one of the skills in the new package.
 
@@ -504,25 +512,11 @@ one of the skills in the new package.
 
 The `anki` skill prefers the local AnkiConnect v1 collection at
 `http://127.0.0.1:8765/api/v1`, configurable with
-`mcp.anki.local.url`. The remote MCP defaults to
-`https://anki.shadowsnexus.com/mcp`; override it with
-`mcp.anki.remote.url` in `~/.cthutool/config.json`.
-
-```text
-chc config set mcp.anki.remote.url <Anki-MCP-HTTPS-URL>
-chc ai-toolkit distribute --dry-run
-chc ai-toolkit distribute
-```
-
-Both connections are distributed using their default or saved addresses.
-ChatGPT Desktop and Antigravity put the remote address in local plugin
-configuration. Hermes, Claude Desktop 3P, and DeepSeek Harness use a bundled
-stdio adapter that reads the current user's saved address at runtime, so
-`node` must be on the host's PATH. When remote OAuth is required, the adapter
-uses `mcp-remote` through npm for browser-based authorization; the other two
-hosts use native OAuth. All five expose the same allowlist.
-Invoke the Toolkit's `anki` skill in the target host to work with its bundled
-connection. ChatGPT Web has no Anki content in this release.
+`mcp.anki.local.url`. All six targets share the [cthu gateway](../../ai-toolkit/mcp/cthu/mcp.yaml).
+ChatGPT Web references the Cthu MCP and Notion apps via `.app.json` and
+omits MCP manifests. Local targets prefer AnkiConnect
+and use the gateway when the local preflight is unavailable. See the
+[Toolkit setup guide](../../ai-toolkit/README.md) for per-host transports.
 
 The skill checks AnkiWeb sync status before each operation and waits for any
 required normal sync. After a confirmed change it immediately synchronizes
@@ -554,8 +548,8 @@ A foreground `hermes chat` can prompt for consent for that command. For a
 gateway profile, grant consent to the specific command in the intended profile
 and start a fresh session. [Hermes shell-hook consent](https://hermes-agent.nousresearch.com/docs/user-guide/features/hooks#consent-model)
 
-For DeepSeek Harness Desktop, close the app before running
-`chc ai-toolkit distribute --target deepseek-harness`, then reopen it and
+For DeepSeek Harness Desktop, run
+`chc ai-toolkit distribute --target deepseek-harness`, quit when prompted, then reopen it and
 start a fresh session. The Toolkit package brings its generic MCP Apps
 renderer and retains the existing Anki binding. If the previous
 `@dsh-local/coach-card` is installed, disable it in the profile for the
@@ -579,7 +573,7 @@ and OneDrive environment variables and `~/OneDrive`. On macOS it checks
 `~/Library/CloudStorage/OneDrive-Personal` and `~/OneDrive`. Under those roots
 it looks for `应用/logseq/<graph>` or `Apps/logseq/<graph>`, where the graph is
 `reading` or `tech-learning`. Both `pages` and `journals` must be directories.
-An ambiguous match or an invalid explicit directory stops distribution.
+CHC skips an ambiguous or invalid local path and reports it in status.
 
 ```powershell
 chc logseq status
@@ -589,12 +583,7 @@ chc config unset mcp.logseq.techLearning.localPath
 ```
 
 An absolute graph directory selects local Markdown. Use `remote` to force HTTPS.
-Reset restores the platform default. A missing default graph uses
-its remote endpoint if a credential is configured. Distribution packages one
-stdio server per local graph and pins the resolved directory. Redistribute on
-each computer after a route change and reload the client. Each graph has one
-connection per distribution. A failed operation never switches between local
-files and HTTPS. Keep generated packages private.
+Reset restores the platform default. The gateway remains available for the same graph. Redistribute when changing local paths. Keep generated packages private.
 
 For a standalone MCP client use `chc logseq mcp --graph reading` or
 `chc logseq mcp --graph tech-learning`. These commands and `logseq call`
@@ -629,26 +618,7 @@ Use `read_note` on the missing path to get deletion IDs for `restore_note`.
 Local saves do not verify OneDrive sync. Avoid concurrent edits and keep
 the graphs available offline to avoid downloads during full-text search.
 
-For remote graphs, paste each token at its own masked prompt.
-
-```shell
-chc config list mcp.logseq
-chc config set mcp.logseq.reading.apiKey
-chc config set mcp.logseq.techLearning.apiKey
-chc doctor
-chc ai-toolkit distribute
-```
-
-For automation, use `--stdin` on the key command. CHC verifies MCP initialization
-and lists the available tools before saving each key in the system credential
-store. These checks do not invoke graph tools. To use a custom endpoint, set
-`mcp.logseq.reading.url` or `mcp.logseq.techLearning.url` before saving the
-key. Each key belongs to one graph and URL. To remove a graph completely,
-set its localPath to `remote`, unset the key for that URL and
-redistribute to remove that connection from managed installations.
-
-Local plugin configurations can contain bearer headers. Keep generated
-artifacts private. Hermes uses separate profile environment variables.
+Remote graphs use separate tool prefixes on cthu. Backend credentials stay on the server.
 
 ### Obsidian MCP
 
@@ -663,28 +633,17 @@ chc obsidian status
 The installer preserves `data.json`. Enable the plugin in Obsidian's Community
 plugins settings after installation. Repeating the install updates the plugin.
 
-Enable the HTTP server in Local REST API with MCP. CHC defaults to
-`http://127.0.0.1:27123/mcp/`.
+CHC uses the saved `obsidian.vaultPath` for local MCP access. Without a saved path
+CHC checks the Obsidian registry and selects a single readable Vault containing
+`.obsidian`. If several qualify, select one explicitly. If a saved directory is
+invalid CHC skips local access. The Enhancer installer still needs an explicit path.
 
-```shell
-chc config set mcp.obsidian.local.apiKey
-chc ai-toolkit distribute
-```
+The local Node MCP server reads and writes Markdown while Obsidian is closed.
+It needs no local URL, plugin or API key. Run `chc config get obsidian.vaultPath`
+to inspect the selection and `chc doctor --offline` to check local access.
 
-Authentication is scoped to the MCP URL. Distribution injects the endpoint
-and bearer authentication into local Toolkit plugins so each host connects
-directly to Obsidian. See the [Cthu AI Toolkit setup guide](../../ai-toolkit/README.md)
-for connection settings and the Vault's `state/` directory.
-
-The remote MCP endpoint defaults to
-`https://obsidian-mcp.shadowsnexus.com/mcp/`. Run
-`chc config set mcp.obsidian.remote.apiKey` to enable it, or set
-`mcp.obsidian.remote.url` to override the HTTPS address. Run
-`chc ai-toolkit distribute` to install the configured connections. Either API key
-enables the Obsidian workflows. Without a key the Toolkit skips both endpoints,
-the Obsidian skill and five coaches. Other configured workflows remain available.
-The skill prefers local and falls back to remote before starting work. Use
-`chc doctor` to check authentication and connectivity.
+The skill selects cthu before starting if local access is unavailable. Keep writes on the selected connection.
+See the [Toolkit setup guide](../../ai-toolkit/README.md) for file limits.
 
 ## Local Development
 

@@ -208,7 +208,7 @@ test('the five Anki hosts package both the local and remote connection', async (
       expect(plan.bindings).not.toContain('anki-local');
       continue;
     }
-    expect(plan.bindings).toContain('anki');
+    expect(plan.bindings).toContain('cthu');
     expect(plan.bindings).toContain('anki-local');
     await buildToolkitPackage(plan, source);
     expect(
@@ -268,8 +268,8 @@ test('the five Anki hosts package both the local and remote connection', async (
   for (const target of toolkitTargets) {
     const plan = await planToolkitTarget(release, target, paths);
     if (target !== 'chatgpt-web') {
-      expect(plan.mcpBindings.anki.url).toBe(
-        'https://anki.shadowsnexus.com/mcp',
+      expect(plan.mcpBindings.cthu.url).toBe(
+        'https://mcp.shadowsnexus.com/mcp',
       );
       expect(plan.bindings).toContain('anki-local');
       expect(plan.skills.map(({ name }) => name)).toContain('anki');

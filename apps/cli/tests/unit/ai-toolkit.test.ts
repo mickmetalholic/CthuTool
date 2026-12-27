@@ -57,7 +57,12 @@ import {
   configureHermesToolkitCredential,
   configureHermesToolkitMcp,
 } from '../../src/infra/ai-toolkit-hermes-mcp';
-import { installToolkitTarget } from '../../src/infra/ai-toolkit-installers';
+import {
+  installToolkitTarget,
+  waitForDshExit,
+} from '../../src/infra/ai-toolkit-installers';
+import { retainToolkitArtifacts } from '../../src/infra/ai-toolkit-retention';
+import { claudeWorkSynced } from '../../src/infra/claude-work-sync';
 import { processOutput } from '../../src/runtime/output';
 import { displayWidth } from '../../src/runtime/terminal-text';
 
@@ -84,8 +89,7 @@ const planToolkitTarget: typeof planTarget = (
   release,
   target,
   paths,
-  readKey = async (_home, settings) =>
-    'remote' in settings ? undefined : fixtureObsidianKey,
+  readKey = async () => fixtureObsidianKey,
 ) => planTarget(release, target, paths, readKey, async () => undefined);
 
 let home: string;
@@ -114,6 +118,33 @@ async function json(path: string, value: unknown) {
   await writeFile(path, JSON.stringify(value));
 }
 
+async function workInventory(version: string) {
+  const root = join(
+    home,
+    process.platform === 'darwin'
+      ? 'Library/Application Support'
+      : 'AppData/Local',
+    'Claude-3p/local-agent-mode-sessions/account/profile/cowork_plugins',
+  );
+  if (!paths.claudeRoot) throw new Error('Expected the test organization root');
+  const source = join(paths.claudeRoot, toolkitId);
+  const copy = join(root, 'org/org-provisioned', toolkitId);
+  await json(join(source, '.claude-plugin/plugin.json'), {
+    name: toolkitId,
+    version,
+  });
+  await json(join(source, 'version.json'), { version });
+  await cp(source, copy, { recursive: true });
+  await json(join(copy, '.org-plugin-version'), { version });
+  const inventory = join(root, 'installed_plugins.json');
+  await json(inventory, {
+    plugins: {
+      [`${toolkitId}@org-provisioned`]: [{ version, installPath: copy }],
+    },
+  });
+  return { copy, inventory, source };
+}
+
 type TargetName = (typeof toolkitTargets)[number];
 
 function targetMatrix<T>(selected: Partial<Record<TargetName, T>>) {
@@ -128,9 +159,20 @@ function enabledTargets(...selected: TargetName[]) {
   );
 }
 
-async function fixtureSource() {
+// Previous direct-server declarations still exercise upgrades from pre-gateway packages.
+const directFixtures = join(import.meta.dir, '../fixtures/toolkit-direct');
+async function directSource() {
   const fixture = join(home, 'toolkit');
   await cp(source, fixture, { recursive: true });
+  await rm(join(fixture, 'mcp/cthu/distribution.yaml'));
+  await cp(directFixtures, fixture, { recursive: true });
+  return fixture;
+}
+async function directRelease() {
+  return readToolkitRelease(await directSource());
+}
+async function fixtureSource() {
+  const fixture = await directSource();
   for (const name of [
     'anki-create-english-card',
     'anki-create-japanese-card',
@@ -198,6 +240,193 @@ async function portableFixture() {
 }
 
 describe('Cthu AI Toolkit', () => {
+  test('Claude Work requires a consistent inventory, marker and full deployed contents', async () => {
+    const version = '0.3.0';
+    const { copy, source, inventory } = await workInventory(version);
+    expect(await claudeWorkSynced(paths, version)).toBe(true);
+    expect(await claudeWorkSynced(paths, '0.2.10')).toBe(false);
+    await json(join(copy, '.org-plugin-version'), { version: '0.2.10' });
+    expect(await claudeWorkSynced(paths, version)).toBe(false);
+    await json(join(copy, '.org-plugin-version'), { version });
+    await json(join(source, '.mcp.json'), { changed: true });
+    expect(await claudeWorkSynced(paths, version)).toBe(false);
+    await json(join(copy, '.mcp.json'), { changed: true });
+    expect(await claudeWorkSynced(paths, version)).toBe(true);
+    await json(inventory, {
+      plugins: {
+        [`${toolkitId}@org-provisioned`]: [{ version, installPath: source }],
+      },
+    });
+    expect(await claudeWorkSynced(paths, version)).toBe(false);
+    await writeFile(inventory, '{');
+    expect(await claudeWorkSynced(paths, version)).toBe(false);
+  });
+
+  test('DSH waits for an observed exit and supports skipping or timing out', async () => {
+    let checks = 0;
+    const running = async () => ++checks < 2;
+    expect(
+      await waitForDshExit(running, { onWait: () => {}, intervalMs: 1 }),
+    ).toBe(true);
+    expect(checks).toBe(2);
+    expect(await waitForDshExit(running, { onWait: (skip) => skip() })).toBe(
+      false,
+    );
+    expect(
+      await waitForDshExit(running, { onWait: () => {}, timeoutMs: 0 }),
+    ).toBe(false);
+    expect(checks).toBe(2);
+  });
+  test('rotates only unchanged target artifacts and preserves the last published ZIP', async () => {
+    const dir = (v: string, target: string) =>
+      join(paths.state, 'artifacts', v, target);
+    const stage = async (v: string) => {
+      for (const target of ['chatgpt-web', 'antigravity', 'hermes'] as const) {
+        await json(join(dir(v, target), 'nested', 'file.json'), { v });
+        await retainToolkitArtifacts(paths, target, v);
+      }
+    };
+    await json(join(paths.state, 'chatgpt-publication.json'), {
+      version: '1.0.0',
+    });
+    await stage('1.0.0');
+    await stage('1.0.1');
+    await json(join(dir('1.0.0', 'hermes'), 'user.json'), {});
+    await json(join(dir('0.9.0', 'antigravity'), 'unmanaged.json'), {});
+    await stage('1.0.2');
+    await expect(access(dir('1.0.0', 'antigravity'))).rejects.toThrow();
+    await access(dir('1.0.1', 'antigravity'));
+    await access(dir('1.0.2', 'antigravity'));
+    await access(dir('1.0.0', 'chatgpt-web'));
+    await access(join(dir('1.0.0', 'hermes'), 'user.json'));
+    await access(join(dir('0.9.0', 'antigravity'), 'unmanaged.json'));
+    await json(join(paths.state, 'chatgpt-publication.json'), {
+      version: '1.0.2',
+    });
+    await stage('1.0.3');
+    await expect(access(dir('1.0.0', 'chatgpt-web'))).rejects.toThrow();
+  });
+
+  test('Antigravity shortens local graph tool prefixes and preserves the full learning workflow', async () => {
+    const release = await readToolkitRelease(source);
+    for (const graph of logseqServers) {
+      const root = join(home, graph.name);
+      for (const sub of ['pages', 'journals'])
+        await mkdir(join(root, sub), { recursive: true });
+      await updateLogseqPath(home, graph, root);
+    }
+    const plan = await planToolkitTarget(release, 'antigravity', paths);
+    const prefix = 'skills/logseq-tech-learning-learn/';
+    const main = plan.files[`${prefix}SKILL.md`];
+    expect(main.byteLength).toBeLessThan(24000);
+    expect(strFromU8(main)).toContain('references/learning-path.md');
+    expect(
+      strFromU8(plan.files[`${prefix}references/learning-path.md`]),
+    ).toContain('### Duplicate checks and page names');
+    expect(strFromU8(plan.files['skills/logseq/SKILL.md'])).toContain(
+      'ls-read',
+    );
+    expect(strFromU8(main)).toContain('ls-tech');
+    await buildToolkitPackage(plan, source);
+    const servers = JSON.parse(
+      await readFile(join(plan.directory, 'mcp_config.json'), 'utf8'),
+    ).mcpServers;
+    expect(servers['ls-tech'].command).toBe('node');
+    expect(servers['ls-read'].command).toBe('node');
+  });
+
+  test('all six targets bind one public gateway without reading backend credentials', async () => {
+    const release = await readToolkitRelease(source);
+    const url = 'https://mcp.shadowsnexus.com/mcp';
+    const refuse = async () => {
+      throw new Error('No credentials should be read');
+    };
+    const root = join(home, 'test-vault');
+    await mkdir(join(root, '.obsidian'), { recursive: true });
+    await json(chcConfigPath(home), {
+      obsidian: { vaultPath: root },
+      mcp: {
+        anki: { remote: { url: 'legacy-invalid' } },
+        obsidian: { remote: { url: 'legacy-invalid' } },
+        logseq: {
+          reading: { localPath: 'remote' },
+          techLearning: { localPath: 'remote' },
+        },
+      },
+    });
+    const mocked = spyOn({ refuse }, 'refuse');
+    for (const target of toolkitTargets) {
+      const plan = await planTarget(release, target, paths, mocked, mocked);
+      expect(mocked).not.toHaveBeenCalled();
+      expect(plan.mcpBindings.cthu.url).toBe(url);
+      const tools = plan.mcpBindings.cthu.enabledTools;
+      expect(new Set(tools).size).toBe(38);
+      for (const prefix of [
+        'anki',
+        'obsidian',
+        'logseq-reading',
+        'logseq-tech-learning',
+      ]) {
+        expect(tools.some((name) => name.startsWith(`${prefix}_`))).toBe(true);
+      }
+      expect(tools.some((name) => name.includes('delete'))).toBe(false);
+      for (const skill of [
+        'anki',
+        'obsidian',
+        'logseq',
+        'logseq-tech-learning-learn',
+        ...obsidianCoachSkills,
+      ])
+        expect(plan.skills.some((s) => s.name === skill)).toBe(true);
+      for (const name of [
+        'anki',
+        'obsidian-remote',
+        'logseq-reading',
+        'logseq-tech-learning',
+      ])
+        expect(plan.bindings).not.toContain(name);
+      await buildToolkitPackage(plan, source);
+      if (target === 'chatgpt-web') {
+        const members = unzipSync(await readFile(plan.artifact));
+        const read = (path: string) =>
+          JSON.parse(strFromU8(members[`${plan.pluginId}/${path}`]));
+        expect(read('plugin.json').extensions['com.openai'].apps).toBe(
+          './.app.json',
+        );
+        expect(read('.app.json').apps).toEqual({
+          cthu: { id: 'asdk_app_6b315925aa3c8191b33a51d044c2ac15' },
+          notion: { id: 'asdk_app_69c18c28f1188191bf5b8445c4ab0a2e' },
+        });
+        for (const filename of ['mcp.json', '.mcp.json'])
+          expect(members[`${plan.pluginId}/${filename}`]).toBeUndefined();
+        expect(Object.keys(plan.stdioBindings)).toEqual([]);
+        for (const file of Object.values(members))
+          expect(strFromU8(file)).not.toContain(root);
+        continue;
+      }
+      expect(plan.stdioBindings.obsidian.env).toBeDefined();
+      expect(plan.stdioBindings['anki-local']).toBeDefined();
+      const filename =
+        target === 'deepseek-harness'
+          ? 'cordis.patch.yml'
+          : target === 'hermes'
+            ? 'mcp.json'
+            : target === 'antigravity'
+              ? 'mcp_config.json'
+              : '.mcp.json';
+      const config = await readFile(join(plan.directory, filename), 'utf8');
+      expect(config).toContain(url);
+      expect(config).not.toContain('Bearer ');
+      expect(config).not.toContain('legacy-invalid');
+      if (target === 'claude-3p')
+        expect(
+          await readFile(
+            join(claudeCodePluginDirectory(plan), filename),
+            'utf8',
+          ),
+        ).toContain(url);
+    }
+  });
   test('validates skill paths and cycles even behind an unavailable conditional MCP', async () => {
     const root = await fixtureSource();
     const target = 'chatgpt-desktop';
@@ -239,7 +468,7 @@ describe('Cthu AI Toolkit', () => {
   });
 
   test('unconfigured optional MCPs omit only their transitive dependents on all local targets', async () => {
-    const release = await readToolkitRelease(source);
+    const release = await directRelease();
     for (const target of toolkitTargets) {
       const plan = await planTarget(
         release,
@@ -324,9 +553,9 @@ describe('Cthu AI Toolkit', () => {
     expect(plan.skills.map((s) => s.name)).not.toContain('nas-library');
   });
 
-  test('the shared Anki skill requires both MCPs and card skills use the shared skill', async () => {
+  test('the shared Anki skill requires the gateway and card skills use the shared skill', async () => {
     const release = await readToolkitRelease(source);
-    for (const missing of ['anki', 'anki-local']) {
+    for (const missing of ['cthu']) {
       await expect(
         planToolkitTarget(
           { ...release, mcp: release.mcp.filter((s) => s.name !== missing) },
@@ -391,7 +620,7 @@ describe('Cthu AI Toolkit', () => {
   });
 
   test('Logseq MCP profiles distribute independently with their shared skill and isolated credentials', async () => {
-    const release = await readToolkitRelease(source);
+    const release = await directRelease();
     const reading = 'logseq-reading';
     const tech = 'logseq-tech-learning';
     const coach = 'logseq-tech-learning-learn';
@@ -404,8 +633,7 @@ describe('Cthu AI Toolkit', () => {
         release,
         target,
         paths,
-        async (_home, settings) =>
-          'remote' in settings ? undefined : fixtureObsidianKey,
+        async () => fixtureObsidianKey,
         async (_home, settings) =>
           configured.includes(settings.service)
             ? keys.get(settings.service)
@@ -576,7 +804,7 @@ describe('Cthu AI Toolkit', () => {
   });
 
   test('Local Logseq stdio runs without the graph credential alongside the other remote graph', async () => {
-    const release = await readToolkitRelease(source);
+    const release = await directRelease();
     const root = join(home, 'My OneDrive', '应用', 'logseq', 'reading');
     for (const sub of ['pages', 'journals'])
       await mkdir(join(root, sub), { recursive: true });
@@ -675,7 +903,7 @@ describe('Cthu AI Toolkit', () => {
   });
 
   test('Logseq never borrows credentials from Obsidian or the other graph', async () => {
-    const release = await readToolkitRelease(source);
+    const release = await directRelease();
     const plan = await planTarget(
       release,
       'chatgpt-desktop',
@@ -703,9 +931,19 @@ describe('Cthu AI Toolkit', () => {
   });
 
   test('the default remote Obsidian connection is optional until its key is configured', async () => {
-    const release = await readToolkitRelease(source);
+    const root = join(home, 'Vault');
+    await mkdir(join(root, '.obsidian'), { recursive: true });
+    await json(chcConfigPath(home), { obsidian: { vaultPath: root } });
+    const release = await directRelease();
     expect(
-      (await planToolkitTarget(release, 'chatgpt-desktop', paths)).bindings,
+      (
+        await planToolkitTarget(
+          release,
+          'chatgpt-desktop',
+          paths,
+          async () => undefined,
+        )
+      ).bindings,
     ).not.toContain('obsidian-remote');
     const remoteKey = 'fixture-remote-obsidian-key';
     const withRemote = await planToolkitTarget(
@@ -720,7 +958,9 @@ describe('Cthu AI Toolkit', () => {
       auth: 'bearer',
       apiKey: remoteKey,
     });
-    expect(withRemote.mcpBindings.obsidian.apiKey).toBe(fixtureObsidianKey);
+    expect(withRemote.stdioBindings.obsidian.env).toEqual({
+      CTHU_TOOLKIT_OBSIDIAN_VAULT: root,
+    });
     await updateObsidianRemoteUrl(
       home,
       'https://alternative.example.invalid/mcp/',
@@ -729,13 +969,14 @@ describe('Cthu AI Toolkit', () => {
       release,
       'chatgpt-desktop',
       paths,
+      async () => undefined,
     );
     expect(localOnly.bindings).toContain('obsidian');
     expect(localOnly.bindings).not.toContain('obsidian-remote');
   });
 
   test('remote-only Obsidian includes all dependent skills and native MCP packages on each local target', async () => {
-    const release = await readToolkitRelease(source);
+    const release = await directRelease();
     const remoteKey = 'fixture-remote-obsidian-key';
     const url = 'https://obsidian-mcp.shadowsnexus.com/mcp/';
     const headers = { Authorization: `Bearer ${remoteKey}` };
@@ -806,18 +1047,10 @@ describe('Cthu AI Toolkit', () => {
           },
         });
         const envPath = join(home, '.hermes', '.env');
-        const both = await planTarget(
-          release,
-          target,
-          paths,
-          async (_home, settings) =>
-            'remote' in settings ? remoteKey : fixtureObsidianKey,
-        );
         await mkdir(dirname(envPath), { recursive: true });
-        await writeFile(envPath, 'OTHER_SETTING=preserve\n');
-        await configureHermesToolkitCredential(both);
-        expect(await readFile(envPath, 'utf8')).toContain(
-          `${hermesObsidianKeyEnv}=${fixtureObsidianKey}`,
+        await writeFile(
+          envPath,
+          `OTHER_SETTING=preserve\n${hermesObsidianKeyEnv}=stale\n`,
         );
         await configureHermesToolkitCredential(plan);
         expect(await readFile(envPath, 'utf8')).toBe(
@@ -837,15 +1070,18 @@ describe('Cthu AI Toolkit', () => {
       }
     }
   });
-  test('packages native Obsidian HTTP MCP for every local target and excludes it from ChatGPT Web', async () => {
-    const url = 'http://127.0.0.1:27125/mcp/';
-    await json(chcConfigPath(home), {
-      mcp: { anki: { url: fixtureAnkiUrl }, obsidian: { local: { url } } },
-    });
-    const release = await readToolkitRelease(source);
-    const headers = { Authorization: `Bearer ${fixtureObsidianKey}` };
+  test('packages a keyless Obsidian stdio MCP on all five local targets', async () => {
+    const root = join(home, 'Local Vault');
+    await mkdir(join(root, '.obsidian'), { recursive: true });
+    await json(chcConfigPath(home), { obsidian: { vaultPath: root } });
+    const release = await directRelease();
     for (const target of toolkitTargets) {
-      const plan = await planToolkitTarget(release, target, paths);
+      const plan = await planToolkitTarget(
+        release,
+        target,
+        paths,
+        async () => undefined,
+      );
       const local = target !== 'chatgpt-web';
       expect(plan.bindings.includes('obsidian')).toBe(local);
       for (const skill of plan.skills.filter(({ name }) =>
@@ -877,12 +1113,9 @@ describe('Cthu AI Toolkit', () => {
           ),
         ).toBe(false);
       }
-      expect(plan.stdioBindings.obsidian).toBeUndefined();
-      expect(
-        Object.keys(plan.files).some((file) =>
-          file.startsWith('mcp/obsidian/'),
-        ),
-      ).toBe(false);
+      expect(!!plan.stdioBindings.obsidian).toBe(local);
+      expect(!!plan.files['mcp/obsidian/server.mjs']).toBe(local);
+      expect(plan.mcpBindings.obsidian).toBeUndefined();
       await buildToolkitPackage(plan, source);
       if (!local) {
         const members = unzipSync(await readFile(plan.artifact));
@@ -904,11 +1137,11 @@ describe('Cthu AI Toolkit', () => {
           (entry: { config?: { serverName?: string } }) =>
             entry.config?.serverName === 'obsidian',
         );
-        expect(entry.config).toEqual({
-          transport: 'streamable-http',
+        expect(entry.config).toMatchObject({
+          transport: 'stdio',
           serverName: 'obsidian',
-          url,
-          headers,
+          command: 'node',
+          env: { CTHU_TOOLKIT_OBSIDIAN_VAULT: root },
         });
         continue;
       }
@@ -920,34 +1153,13 @@ describe('Cthu AI Toolkit', () => {
             : '.mcp.json';
       const config = await readFile(join(plan.directory, file), 'utf8');
       const binding = JSON.parse(config).mcpServers.obsidian;
-      if (target === 'chatgpt-desktop')
-        expect(binding).toEqual({ url, http_headers: headers });
-      if (target === 'antigravity')
-        expect(binding).toEqual({ serverUrl: url, headers });
-      if (target === 'hermes') {
-        expect(binding).toEqual({
-          type: 'streamable-http',
-          url,
-          headers: {
-            Authorization: `Bearer \${${hermesObsidianKeyEnv}}`,
-          },
-        });
-        expect(config).not.toContain(fixtureObsidianKey);
-        const envPath = join(home, '.hermes', '.env');
-        await mkdir(dirname(envPath), { recursive: true });
-        await writeFile(envPath, 'OTHER_SETTING=preserve\n');
-        await configureHermesToolkitCredential(plan);
-        expect(await readFile(envPath, 'utf8')).toBe(
-          `OTHER_SETTING=preserve\n${hermesObsidianKeyEnv}=${fixtureObsidianKey}\n`,
-        );
-        plan.mcpBindings.obsidian.apiKey = 'rotated-key';
-        await configureHermesToolkitCredential(plan);
-        expect(await readFile(envPath, 'utf8')).toBe(
-          `OTHER_SETTING=preserve\n${hermesObsidianKeyEnv}=rotated-key\n`,
-        );
-      }
+      expect(binding).toMatchObject({
+        command: 'node',
+        env: { CTHU_TOOLKIT_OBSIDIAN_VAULT: root },
+      });
+      expect(binding.headers).toBeUndefined();
       if (target === 'claude-3p') {
-        expect(binding).toEqual({ type: 'http', url, headers });
+        expect(binding.type).toBe('stdio');
         const code = JSON.parse(
           await readFile(
             join(claudeCodePluginDirectory(plan), '.mcp.json'),
@@ -957,16 +1169,17 @@ describe('Cthu AI Toolkit', () => {
         expect(code.mcpServers.obsidian).toEqual(binding);
       }
     }
+    await json(chcConfigPath(home), {});
     const noKeys = await planToolkitTarget(
       release,
       'chatgpt-desktop',
       paths,
       async () => undefined,
     );
-    for (const key of ['local', 'remote'])
+    for (const key of ['obsidian.vaultPath', 'mcp.obsidian.remote.apiKey'])
       expect(
         noKeys.skipped.some((item) =>
-          item.reason.includes(`chc config set mcp.obsidian.${key}.apiKey`),
+          item.reason.includes(`chc config set ${key}`),
         ),
       ).toBe(true);
     expect(
@@ -1182,7 +1395,7 @@ describe('Cthu AI Toolkit', () => {
   });
 
   test('status keeps the saved inventory separate from the configuration-aware preview', async () => {
-    const release = await readToolkitRelease(source);
+    const release = await directRelease();
     const target = 'chatgpt-desktop' as const;
     const saved = {
       version: '0.1.1',
@@ -1319,6 +1532,9 @@ describe('Cthu AI Toolkit', () => {
 
   test('status lists planned contents and the different Claude Work and Code MCP servers', async () => {
     const release = await readToolkitRelease(source);
+    const root = join(home, 'Vault');
+    await mkdir(join(root, '.obsidian'), { recursive: true });
+    await json(chcConfigPath(home), { obsidian: { vaultPath: root } });
     const configured = await toolkitStatusSource(
       release,
       paths,
@@ -1346,21 +1562,12 @@ describe('Cthu AI Toolkit', () => {
     expect(status).toContain('Create English Expression Anki notes');
     expect(status).toContain('anki-create-japanese-card');
     expect(status).toContain('language-coach');
-    expect(status).toMatch(
-      /MCP \(Work\)\s+anki \u00b7 anki-local \u00b7 logseq-reading/,
-    );
-    expect(status).toMatch(
-      /MCP \(Code\)\s+anki \u00b7 anki-local \u00b7 logseq-reading/,
-    );
+    expect(status).toMatch(/MCP \(Work\)\s+anki-local \u00b7 cthu/);
+    expect(status).toMatch(/MCP \(Code\)\s+anki-local \u00b7 cthu/);
     const claude = toolkitStatusView(rows, configured).agents[1];
     expect(claude.mcp).toContain('notion-review');
     expect(claude.codeMcp).not.toContain('notion-review');
-    for (const name of [
-      'logseq-reading',
-      'logseq-tech-learning',
-      'obsidian',
-      'obsidian-remote',
-    ]) {
+    for (const name of ['cthu', 'anki-local', 'obsidian']) {
       expect(claude.mcp).toContain(name);
       expect(claude.codeMcp).toContain(name);
     }
@@ -1450,18 +1657,18 @@ describe('Cthu AI Toolkit', () => {
           await setup.renderOnce();
           assert.ok(frame().includes('anki-create-english-card'));
           assert.ok(frame().includes('Create English Expression Anki notes'));
-          assert.ok(frame().includes('MCP · anki-local + anki'));
+          assert.ok(frame().includes('MCP · cthu'));
           assert.ok(frame().includes('Skills · anki'));
-          assert.ok(frame().includes('skipped'));
+          assert.ok(frame().includes('cthu'));
           assert.ok(frame().includes('6 agents'));
           assert.equal(frame().split('╭').length - 1, 1);
           assert.ok(frame().includes('Esc Exit'));
           await setup.mockInput.pressArrow('down');
           await setup.renderOnce();
-          assert.ok(frame().includes('english-story-retelling'));
+          assert.ok(frame().includes('anki-create-english-card'));
           await setup.mockInput.pressArrow('right');
           await setup.renderOnce();
-          assert.ok(frame().includes('No items'));
+          assert.ok(frame().includes('cthu'));
           await setup.mockInput.pressArrow('left');
           await setup.mockInput.pressArrow('up');
           await setup.renderOnce();
@@ -1474,10 +1681,10 @@ describe('Cthu AI Toolkit', () => {
           assert.ok(!frame().includes('anki-create-english-card'));
           assert.ok(frame().includes('extra-skill-'));
           await click('ChatGPT Web');
-          assert.ok(frame().includes('english-story-retelling'));
+          assert.ok(frame().includes('anki-create-english-card'));
           assert.ok(!frame().includes('extra-skill-'));
-          await click('MCP 0');
-          assert.ok(frame().includes('No items'));
+          await click('MCP 1');
+          assert.ok(frame().includes('cthu'));
           await click('Claude Desktop');
           await click('MCP ' + view.agents.find((agent) => agent.target === 'claude-3p').mcp.length);
           assert.ok(frame().includes('Notion MCP'));
@@ -1621,6 +1828,13 @@ describe('Cthu AI Toolkit', () => {
         pluginId: claude.pluginId,
         marker: 'observed-release-marker',
       });
+      await runCommand(command, { rawArgs: ['status', '--json'] });
+      expect(
+        JSON.parse(chunks.pop() ?? '').result.find(
+          (row: { target: string }) => row.target === 'claude-3p',
+        ).status,
+      ).toBe('pending_sync');
+      await workInventory(claude.version);
       await runCommand(command, { rawArgs: ['status', '--json'] });
       expect(
         JSON.parse(chunks.pop() ?? '').result.map(
@@ -1950,8 +2164,7 @@ describe('Cthu AI Toolkit', () => {
       const body = strFromU8(plan.files[`skills/${skill.name}/SKILL.md`]).split(
         '---',
       )[2];
-      expect(body).toContain(`\`$${skill.name}\``);
-      expect(body).not.toContain('或要求使用本教练');
+      expect(body).toContain(`Start only on \`$${skill.name}\`.`);
     }
     expect(entries.some((entry) => entry.name === 'learn')).toBe(false);
     for (const name of [
@@ -2423,7 +2636,7 @@ describe('Cthu AI Toolkit', () => {
         args: [
           '--input-type=module',
           '--eval',
-          await readFile(join(source, 'mcp/anki/bridge.mjs'), 'utf8'),
+          await readFile(join(source, 'mcp/cthu/bridge.mjs'), 'utf8'),
         ],
         env: {
           CTHU_TOOLKIT_ANKI_TOOLS: JSON.stringify(
@@ -2475,7 +2688,7 @@ describe('Cthu AI Toolkit', () => {
     );
     const child = spawn(
       process.execPath,
-      ['--preload', preload, join(source, 'mcp/anki/bridge.mjs')],
+      ['--preload', preload, join(source, 'mcp/cthu/bridge.mjs')],
       {
         env: {
           ...Bun.env,
@@ -2564,7 +2777,7 @@ describe('Cthu AI Toolkit', () => {
       [
         '--import',
         pathToFileURL(preload).href,
-        join(source, 'mcp/anki/bridge.mjs'),
+        join(source, 'mcp/cthu/bridge.mjs'),
       ],
       {
         env: {
@@ -2611,9 +2824,13 @@ describe('Cthu AI Toolkit', () => {
   test('pins the Hermes hook and Anki and reconciles only Toolkit profile entries', async () => {
     process.env.HERMES_HOME = join(home, 'Hermes profile');
     const fixture = await fixtureSource();
-    await cp(join(source, 'mcp/obsidian'), join(fixture, 'mcp/obsidian'), {
-      recursive: true,
-    });
+    await cp(
+      join(directFixtures, 'mcp/obsidian-remote'),
+      join(fixture, 'mcp/obsidian-remote'),
+      {
+        recursive: true,
+      },
+    );
     const release = await readToolkitRelease(fixture);
     const plan = await planToolkitTarget(release, 'hermes', paths);
     const profile = dirname(dirname(plan.destination));
@@ -2695,7 +2912,7 @@ describe('Cthu AI Toolkit', () => {
       await readFile(join(plan.artifact, 'mcp.json'), 'utf8'),
     ).not.toContain(fixtureObsidianKey);
     expect(await readFile(join(profile, '.env'), 'utf8')).toContain(
-      `${hermesObsidianKeyEnv}=${fixtureObsidianKey}`,
+      `${hermesBearerKeyEnv('obsidian-remote')}=${fixtureObsidianKey}`,
     );
     const firstConfig = await readFile(configPath, 'utf8');
     const firstHooks = parseYaml(firstConfig).hooks;
@@ -2714,11 +2931,11 @@ describe('Cthu AI Toolkit', () => {
     expect(firstHooks.on_session_start).toEqual([
       { command: 'startup-script' },
     ]);
-    plan.mcpBindings.obsidian.apiKey = 'rotated-hermes-key';
+    plan.mcpBindings['obsidian-remote'].apiKey = 'rotated-hermes-key';
     await installToolkitTarget(plan, fixture, paths, run);
     expect(installedRevisions).toHaveLength(1);
     expect(await readFile(join(profile, '.env'), 'utf8')).toContain(
-      `${hermesObsidianKeyEnv}=rotated-hermes-key`,
+      `${hermesBearerKeyEnv('obsidian-remote')}=rotated-hermes-key`,
     );
     expect(await readFile(configPath, 'utf8')).toBe(firstConfig);
 
@@ -2961,7 +3178,7 @@ describe('Cthu AI Toolkit', () => {
     await writeFile(config, retained);
     await json(saved, { version: 1, repoRoot: join(home, 'old') });
     const baseline = await readFile(saved);
-    const release = await readToolkitRelease(source);
+    const release = await directRelease();
     const plan = await planToolkitTarget(release, 'chatgpt-desktop', paths);
     expect(plan.skills.map(({ name }) => name)).toContain(
       'anki-create-english-card',
@@ -3050,8 +3267,8 @@ describe('Cthu AI Toolkit', () => {
       await readFile(join(installed, '.mcp.json'), 'utf8'),
     ).mcpServers;
     expect(runtimeMcp.anki).toEqual({ url: nextUrl });
-    expect(runtimeMcp.obsidian).toEqual({
-      url: 'http://127.0.0.1:27123/mcp/',
+    expect(runtimeMcp['obsidian-remote']).toEqual({
+      url: 'https://obsidian-mcp.shadowsnexus.com/mcp/',
       http_headers: { Authorization: 'Bearer rotated-desktop-key' },
     });
     expect(runtimeMcp['language-feedback']).toEqual({
@@ -3145,9 +3362,13 @@ describe('Cthu AI Toolkit', () => {
     'DSH Desktop waits for exit, then installs and upgrades through its bundled CLI',
     async () => {
       const fixture = await fixtureSource();
-      await cp(join(source, 'mcp/obsidian'), join(fixture, 'mcp/obsidian'), {
-        recursive: true,
-      });
+      await cp(
+        join(directFixtures, 'mcp/obsidian-remote'),
+        join(fixture, 'mcp/obsidian-remote'),
+        {
+          recursive: true,
+        },
+      );
       const release = await readToolkitRelease(fixture);
       const older = await planToolkitTarget(
         { ...release, version: '0.1.1' },
@@ -3214,10 +3435,38 @@ describe('Cthu AI Toolkit', () => {
         await access(older.artifact);
         expect(adds).toEqual([]);
 
-        running = false;
-        expect(await installToolkitTarget(older, fixture, paths, run)).toEqual({
+        const skipped = await installToolkitTarget(
+          older,
+          fixture,
+          paths,
+          run,
+          undefined,
+          false,
+          { onWait: (skip) => skip() },
+        );
+        expect(skipped.status).toBe('pending_install');
+        expect(adds).toEqual([]);
+        let waited = false;
+        expect(
+          await installToolkitTarget(
+            older,
+            fixture,
+            paths,
+            run,
+            undefined,
+            false,
+            {
+              intervalMs: 1,
+              onWait: () => {
+                waited = true;
+                running = false;
+              },
+            },
+          ),
+        ).toEqual({
           status: 'installed',
         });
+        expect(waited).toBe(true);
         requested = current;
         expect(
           await installToolkitTarget(current, fixture, paths, run),
@@ -3229,7 +3478,7 @@ describe('Cthu AI Toolkit', () => {
         ).toEqual({
           status: 'installed',
         });
-        current.mcpBindings.obsidian.apiKey = 'rotated-dsh-key';
+        current.mcpBindings['obsidian-remote'].apiKey = 'rotated-dsh-key';
         running = true;
         expect(
           (await installToolkitTarget(current, fixture, paths, run)).status,
@@ -3270,9 +3519,13 @@ describe('Cthu AI Toolkit', () => {
 
   test('Antigravity passes native validation, then installs and verifies the version', async () => {
     const fixture = await fixtureSource();
-    await cp(join(source, 'mcp/obsidian'), join(fixture, 'mcp/obsidian'), {
-      recursive: true,
-    });
+    await cp(
+      join(directFixtures, 'mcp/obsidian-remote'),
+      join(fixture, 'mcp/obsidian-remote'),
+      {
+        recursive: true,
+      },
+    );
     const release = await readToolkitRelease(fixture);
     const plan = await planToolkitTarget(release, 'antigravity', paths);
     const calls: string[][] = [];
@@ -3315,7 +3568,7 @@ describe('Cthu AI Toolkit', () => {
     expect(
       JSON.parse(
         await readFile(join(next.destination, 'mcp_config.json'), 'utf8'),
-      ).mcpServers.obsidian.headers.Authorization,
+      ).mcpServers['obsidian-remote'].headers.Authorization,
     ).toBe('Bearer rotated-antigravity-key');
     expect(calls.filter((call) => call[2] === 'install')).toHaveLength(1);
     await expect(

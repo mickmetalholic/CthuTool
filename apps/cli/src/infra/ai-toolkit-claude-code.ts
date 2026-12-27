@@ -160,6 +160,7 @@ export async function installClaudeCodeToolkit(
     else if (before.version !== plan.version)
       await cli(run, ['plugin', 'update', pluginId]);
     else if (
+      !!plan.mcpBindings.cthu ||
       Object.values(plan.mcpBindings).some(({ auth }) => auth === 'bearer')
     ) {
       // Directory marketplaces keep a versioned copy. Refresh the owned cache

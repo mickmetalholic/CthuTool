@@ -1,42 +1,35 @@
-# 说：结构化表达
+# Speaking and interaction
 
-方法来源：[Structured Speaking Practice](https://app.notion.com/p/3d7afceceb9080828ac6f30226a4e7cb)，2026-10-12 核对；日常按本地协议执行。
+Use this local guide, based on [Structured Speaking Practice](https://app.notion.com/p/3d7afceceb9080828ac6f30226a4e7cb), checked 2026-10-12.
 
-## 任务与范围
+Set a practical purpose. Select a personal answer, sustained narrative, discussion, interaction, problem or project explanation using the [quality framework](quality-framework.md). Resume existing work. Without a time limit, plan one task for about 20 minutes. Start directly when no source is needed.
 
-按 [质量框架](quality-framework.md) 选择个人回答、持续叙述、深入讨论，也可练互动、问题解决或项目说明。明确交流目的；无源材料直接开始，已有任务从原环节续接。未给时间可按约 20 分钟选一个任务，文字不硬换算口语时长。
+For listening-based practice, find the title or path in `$English Listening/` under the [vault rules](vault-contract.md). List plausible matches or up to three real choices when unspecified. Preserve speakers, shifts, qualifications and key figures. Practice only available material. Transcript-based expression alone cannot show listening comprehension.
 
-听力转表达从 `$English Listening/` 按标题或路径定位；多项匹配时列候选，未指定可列最多三篇实际材料。正文辨认与只读规则见 [资料约定](vault-contract.md)。保留说话人、转折、限定、关键数字等事实，缺失正文只练可用部分，不编造内容。
+### Adapt to the source
 
-教练可读原文核对，但首次回忆前不展示完整摘要、预填提纲或旧范文。用户离开原文提取；有理解障碍再解释必要片段并记录支持条件。无音频时可练 Transcript 转表达，不据此认定听力理解。
+Choose by understanding, complexity, time and learner preference. Avoid word-count thresholds. Record reasons for switching.
 
-## 材料适配
+- Direct works for a clear narrative of any length. Use the whole cycle.
+- Light starts with the learner's brief structure, adds a local rehearsal if necessary, then covers the whole.
+- Selective focuses on important or weak parts before integrating practiced sections. Divide by events, claims, causes or turning points, usually 3–5 sections or a smaller selected range. Locate by original headings, verified timestamps, paragraphs or distinctive boundary phrases. Never invent timestamps, prefill summaries in headings or require a full cycle per paragraph. Label partial integration.
 
-| 模式 | 用法 |
-|---|---|
-| Direct | 主线清楚，可整体表达，直接做完整循环 |
-| Light | 先让用户给简要结构，必要时局部练一次，再整体表达 |
-| Selective | 按逻辑选择重要／薄弱部分，局部练习后整合已练范围 |
+Use English prompts and follow-ups by default. Complex explanations may use Chinese.
 
-按实际理解、复杂度和时间选模式，不设词数硬门槛，用户指定优先。长篇也可 Direct，短篇也可能需要 Light；模式变化记录原因。
+Use text, transcripts or accessible learner audio. Never infer speaking duration from text. For retelling, check the source yourself but let the learner attempt recall away from it. Withhold summaries, completed outlines and old drafts. Explain only necessary fragments when comprehension fails. Record support and partial scope.
 
-Selective 按事件、观点、因果或转折划分，通常 3–5 个大部分，也可只选本轮范围。用源标题、真实时间戳、段落范围或独特起止短语定位，不造时间戳，不逐自然段强制完整循环。章节标题不预填摘要，部分整合明确标部分。
+## Practice cycle
 
-## 表达循环
+1. Clarify roles, purpose and conditions. For sustained speech, let the learner choose the main line, 2–4 points, keywords and optionally 3–5 expressions. Begin simple interaction directly. Offer context, keywords or structure only if needed.
+2. Hear the first attempt through to completion. Default to objective reporting for retelling. Flexible targets are 2–3 minutes for a whole piece, 1–2 for a section and 2–4 for long-source integration. Ask 3–5 follow-ups on clarity, reasons, evidence, evaluation or personal relevance. Reduce or omit them for short sections. Ask one question at a time. Avoid sentence-by-sentence interruption while meaning is clear.
+3. Give focused feedback after discussion using the [quality framework](quality-framework.md). Practice one obstacle at a time, such as missing causality, sentence structure, collocation or cohesion. Shorten the cycle when little needs repair.
+4. Have the learner preserve their meaning and retry the task or segment in their own words. Compare improvements. Move fluent sections into integration without endless correction.
+5. Change the question, audience, conditions or purpose. Assess independent transfer separately from repair.
 
-提示和追问默认英语，复杂说明可用中文。支持文字、转写或可访问用户音频，按主 skill 的媒介边界评价。
+Check facts, order and qualifications. Separate source views, inference and personal opinions. The learner may disagree. Use Reporter for facts, Actor for plausible role inference and Analyst for reasons, evidence and alternative explanations. Select only relevant roles. Keep health or financial claims attributed to their sources without personal advice.
 
-1. **提纲**：持续表达时用户自拟主线、2–4 个要点和少量关键词，可选 3–5 项目标表达；简单互动可直接说。用户卡住再给情境、关键词或结构提示。
-2. **首答**：完整表达选定任务。材料复述默认客观 Reporter；普通全文约 2–3 分钟、局部约 1–2 分钟、长文整合约 2–4 分钟仅作可调目标。用户分条提交时等结束，不逐句纠错。
-3. **讨论**：按表达问 3–5 个澄清、原因、证据、评价或个人联系问题，逐个等待；局部短循环可减少或省略，讨论后集中反馈。
-4. **诊断与修复**：按主 skill 的反馈规则，选意义／组织、反复语言等重点，一次做一个补因果、重建结构、自然搭配或衔接练习。问题少就缩短，不以整段替代稿代练。
-5. **再表达**：用户保留主张，重做同一任务或有关片段，对比重点改善；已顺畅的局部可直接进入整合，不无限追求零错误。
-6. **迁移**：换问题、听众、情境或目的，独立使用本轮能力。原任务修复与新任务首答分别评价。
+## Review
 
-Reporter 区分事实、来源观点与限定；适合时可用 Actor 练合理角色推断，或 Analyst 练理由、证据和另一解释，不强制每篇三角色。观点不要求赞同作者，源文中的健康／金融观点按原文核对，不转成个人建议。
+For recurring issues, reuse a phrase in a new answer, rebuild grammar or practice transitions and causes. Only address sounds, stress, thought groups or rhythm when accessible audio shows intelligibility problems. Follow brief imitation with new sentences. Aim for intelligibility without imposing an accent. After a delay, answer a related question without the old draft and change conditions to test transfer.
 
-## 复习与保存
-
-持续卡点可练同一表达回答新问题、语法重建、过渡或因果解释；用户音频有实际可懂度问题时才做音素、重音、意群和节奏练习，短句跟读后用新句迁移，目标是可懂而非特定口音。
-
-间隔后不看旧稿回答同题或相关题，再换条件检查迁移。按 [记录协议](session-state.md) 保存范围、实际用户版本、提示与下一任务；收尾和沉淀按主 skill。
+Use the [session rules](session-state.md) to save the learner's actual versions, scope, support, changes, transfer evidence and next task. Apply the main skill's limits on assessment, model answers, closing and promotion.

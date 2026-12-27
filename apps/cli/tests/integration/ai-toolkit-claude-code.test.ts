@@ -55,7 +55,7 @@ test.skipIf(process.env.CTHU_TEST_CLAUDE_CODE !== '1')(
       );
       expect(
         await readFile(join(firstPlan.destination, '.mcp.json'), 'utf8'),
-      ).toContain('anki-bridge.mjs');
+      ).toContain('gateway-bridge.mjs');
 
       const parts = firstRelease.version.split('.').map(Number);
       const nextVersion = `${parts[0]}.${parts[1]}.${parts[2] + 1}`;

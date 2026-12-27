@@ -1,0 +1,42 @@
+transport: streamable-http
+url: https://mcp.shadowsnexus.com/mcp
+auth: oauth
+enabledTools:
+  - anki_get_api_version
+  - anki_get_sync_status
+  - anki_sync
+  - anki_get_deck_names
+  - anki_get_model_names
+  - anki_get_model_field_names
+  - anki_find_notes
+  - anki_get_notes_info
+  - anki_find_cards
+  - anki_get_cards_info
+  - anki_cards_to_notes
+  - anki_are_due
+  - anki_are_suspended
+  - anki_get_all_tags
+  - anki_add_note
+  - anki_update_note_fields
+  - anki_add_tags
+  - anki_remove_tags
+  - anki_change_deck
+  - obsidian_vault_list
+  - obsidian_vault_read
+  - obsidian_vault_write
+  - obsidian_vault_append
+  - obsidian_vault_patch
+  - obsidian_vault_get_document_map
+  - obsidian_search_query
+  - obsidian_search_simple
+  - obsidian_tag_list
+  - logseq-reading_read_graph_data
+  - logseq-reading_search_graph
+  - logseq-reading_list_notes
+  - logseq-reading_read_note
+  - logseq-reading_write_note
+  - logseq-tech-learning_read_graph_data
+  - logseq-tech-learning_search_graph
+  - logseq-tech-learning_list_notes
+  - logseq-tech-learning_read_note
+  - logseq-tech-learning_write_note

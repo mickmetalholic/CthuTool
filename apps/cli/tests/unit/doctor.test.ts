@@ -418,6 +418,39 @@ test('doctor reads actual local plugin manifests and distinguishes installed, ou
         }),
       ]),
     );
+    const work = join(
+      home,
+      process.platform === 'darwin'
+        ? 'Library/Application Support'
+        : 'AppData/Local',
+      'Claude-3p/local-agent-mode-sessions/account/profile/cowork_plugins',
+    );
+    const copy = join(work, 'org/org-provisioned/cthu-ai-toolkit');
+    const version = release.version;
+    await put(join(work, 'installed_plugins.json'), {
+      plugins: {
+        'cthu-ai-toolkit@org-provisioned': [{ version, installPath: copy }],
+      },
+    });
+    await put(join(copy, '.org-plugin-version'), { version });
+    await put(join(copy, '.claude-plugin/plugin.json'), {
+      name: 'cthu-ai-toolkit',
+      version,
+    });
+    const verified = await diagnoseToolkit(
+      release,
+      {
+        ...createDotfilesSystem(home),
+        which: async () => undefined,
+      },
+      paths,
+    );
+    expect(
+      verified.find((row) => row.id === 'toolkit.claude-3p.work'),
+    ).toMatchObject({
+      status: 'ok',
+      message: expect.stringContaining('Work sync verified'),
+    });
   } finally {
     if (dshHome === undefined) delete process.env.DSH_HOME;
     else process.env.DSH_HOME = dshHome;

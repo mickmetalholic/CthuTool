@@ -1,4 +1,1 @@
-transport: streamable-http
-urlConfigKey: mcp.logseq.reading.url
-auth: bearer
-apiKeyConfigKey: mcp.logseq.reading.apiKey
+transport: stdio

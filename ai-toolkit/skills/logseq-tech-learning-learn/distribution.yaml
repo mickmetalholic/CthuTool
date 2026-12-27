@@ -1,12 +1,12 @@
 targets:
   chatgpt-desktop: true
-  chatgpt-web: false
+  chatgpt-web: true
   antigravity: true
   hermes: true
   claude-3p: true
   deepseek-harness: true
 requiresSkills: [logseq, notion]
-whenAny: [logseq-tech-learning]
+requires: [cthu]
 resources:
   - agents/openai.yaml
   - references/notion-promotion.md

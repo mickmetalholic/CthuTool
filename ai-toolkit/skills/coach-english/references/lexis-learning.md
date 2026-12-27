@@ -1,38 +1,38 @@
-# 词汇项：词汇、搭配与句框
+# Words, collocations and sentence frames
 
-方法来源：[Structured Vocabulary Practice](https://app.notion.com/p/Structured-Vocabulary-Practice-3f5afceceb9080459a9cd8b3c6e75dc4)，2026-10-12 整合核对。日常执行本地协议，要求更新方法时再核对来源。
+Based on [Structured Vocabulary Practice](https://app.notion.com/p/Structured-Vocabulary-Practice-3f5afceceb9080459a9cd8b3c6e75dc4), checked 2026-10-12. Use this guide routinely. Recheck the source when asked to update the method.
 
-## 范围与选材
+## Choose the target
 
-包括单词（尤其具体事物、专业与文化概念）、搭配、习语、短语动词、固定表达和句框。选择承载目标意义的最小可复用单位；具体名词可独立学习，不强制变成搭配网络。先区分识别与主动使用目标，低优先级识别词不要求都能产出。
+Cover single words including concrete, technical and cultural terms, collocations, idioms, phrasal verbs, fixed expressions and frames. Pick the smallest reusable unit carrying the intended meaning. Concrete nouns can stand alone. Separate recognition and active use. Low-priority recognition words need no production drill.
 
-词汇项是内容档：识别与理解检验在内容侧进行，主动使用经 [说协议](speaking-practice.md)／[写协议](writing-practice.md) 落到个人句、短对话、复述或短写作。
+Check recognition and meaning here. Practice production through [speaking](speaking-practice.md) or [writing](writing-practice.md) in personal sentences, short exchanges, retellings or brief texts.
 
-按用户指定项目／原句确定当前义项与语域，再查 word/chunk 及 lexis 证据；定位规则见 [资料约定](vault-contract.md)。无笔记仍可学习，不确定用法查可靠词典／语料，生成例句与来源引文分开标明。
+Use the selected item or source sentence to identify sense and register. Consult word or chunk notes and lexis evidence under the [vault rules](vault-contract.md). Continue even without a note. Verify uncertain usage in reliable dictionaries or corpora. Label generated examples separately from quotations.
 
-未指定时优先到期、需提示和反复错误，再从旧 Again/Hard、较早 last review 或未验证项目补充，可混合 word 与 chunk；通常 3–5 项，指定单项则集中处理。阅读／听力输入先理解整体，再选与需求有关的语言，不收每个生词或反复打断泛读泛听。
+Prioritize due, prompted or repeatedly missed items, then legacy Again/Hard entries, older last reviews or unverified items. Usually mix 3–5 words and chunks. Stay with a single requested item. Understand a reading or listening passage before selecting useful language. Avoid interrupting extensive input for every unknown word.
 
-## 关联已有主题
+## Link to topics
 
-先查表达笔记的 wikilink、topic 标签及 lexis 记录，再按相关概念搜索 `$English/$topic/`。主题按语义适用性选择，不要求正文已出现该表达；优先用户指定，其次当前单元、普通材料与真实需求，只读最相关的 1–2 页。
+Check the expression's wikilinks, topic tags and lexis history, then search `$English/$topic/` by related concepts. Choose semantic fit even if the expression is absent. Prefer the user's topic, then the current unit, source or real need. Read only one or two relevant pages.
 
-简短说明关联哪个主题、要表达什么，从现有内容准备个人化句子、回应或话轮。仅有标签索引时查少量关联笔记；无素材可给标明教练改编的情境，不冒充用户经历。找不到自然主题就用原句或实际情境，不强行新建主题，也不启动完整话题课程或查 IELTS 题单。
+Explain the connection and communicative purpose briefly. Use existing material for a personalized sentence or exchange. For a tag index, consult a few linked notes. Label invented situations as coach adaptations. If nothing fits, keep the original situation. Skip forced new topics, full topic lessons and IELTS searches.
 
-应用后按需换另一个自然适用主题，或改变对象、目的、条件，保持当前义项与模式。例如 pose a challenge 可用于 Technology 的数据安全，也可迁移到 Work and Career 的工作变化；不为凑主题换义项。
+Transfer to another suitable topic or change audience, purpose or conditions while keeping the sense and construction. For example, use “pose a challenge” with data security in Technology and changing jobs in Work and Career.
 
-## 理解、提取与应用
+## Teach and retrieve
 
-1. 新内容先解释；有证据的旧内容先提取；只有笔记而无证据时用一个短任务判断起点。
-2. 结合原句讲当前意义、语域及必要模式：介词、动词形式、可数性、固定和可替换部分；需要时补 1–3 个常见搭配及一个易错点。具体名词可用图片、定义、类别、用途；习语和短语动词说明影响使用的固定部分、可分性等条件。不铺开所有义项和近义词。
-3. 新项目可按观察 → 替换 → 个人化练习；例如 end up doing 先辨模式，再表达自己的经历。随后另起意义／情境提取任务，不在同题展示目标答案；目标形式已给出的题只证明使用，不能证明主动提取。
-4. 用个人句、短对话、复述或短写作实际应用，处理最重要的 1–2 个问题并重做，再换条件独立使用。识别目标用新语境理解检查即可。
+1. Explain new items. Retrieve previously evidenced items first. For a note without evidence, use one brief diagnostic task.
+2. Use the source sentence to explain sense, register and essential patterns such as prepositions, verb forms, countability and fixed or variable parts. Add 1–3 common collocations and one pitfall when useful. Use pictures, definitions, classes and functions for nouns. Explain constraints such as separability for phrasal verbs and fixed parts for idioms. Avoid exhaustive lists.
+3. Move from noticing to substitution to personalization, for example with “end up doing”. Then give a separate meaning or context cue without the answer. Supplying the form tests use only.
+4. Elicit actual production, address one or two key problems, retry, then change conditions for independent use. For recognition, check understanding in a new context.
 
-持续卡点才加针对性练习：搭配补全、介词／模式重建、少量近义语境对比或情境到表达的提取；能用时直接应用。自然表达扩展遵循主 skill 的反馈规则，不堆同义词。
+Use completion, pattern reconstruction, brief near-synonym contrasts or situational recall only for persistent difficulties. Move straight to application when ready. Use the main feedback rules for natural alternatives.
 
-## 巩固与记录
+## Review and record
 
-复习按主 skill 的状态与间隔调整；低价值项可退出活跃队列。用户要求或适合巩固时，可取近期 5–10 个实用表达做短复述、互动或写作，不新增固定周期任务。
+Adjust intervals to evidence and retire low-value items. On request or when useful, consolidate 5–10 recent expressions in a short retelling, exchange or text without adding a recurring task.
 
-有实际输出后更新同一 lexis 条目：当前义项／目标、来源、主题链接与交流任务、用户片段、首次／修复／迁移、媒介与提示、状态和复习日期。计划关联标待练，未建永久页如实注明。可保存的个人句、用法或主题关联按 [沉淀协议](knowledge-promotion.md) 进入候选。
+After output, update the same lexis entry with sense, goal, source, topic links, task, learner excerpt, first attempt, repair, transfer, medium, prompts, status and review date. Mark planned links pending and missing pages absent. Route reusable personal examples, usage and topic links through [promotion](knowledge-promotion.md).
 
-Anki 仅在用户要求制作时执行相应流程。优先一个情境或词块缺口对应一个清楚的提取任务，识别词可由原句测当前义项，音频用于实际听辨／发音需求，避免歧义提示和重复卡。
+Use the Anki workflow only on request. Prefer one clear retrieval per context or chunk gap. Recognition cards may test the source sense. Use audio for real listening or pronunciation needs. Avoid ambiguous cues and duplicates.

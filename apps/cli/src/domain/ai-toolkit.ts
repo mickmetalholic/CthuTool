@@ -13,13 +13,14 @@ import {
   chcConfigPath,
   defaultAnkiLocalUrl,
   defaultAnkiRemoteUrl,
-  obsidianApiKey,
   obsidianRemoteApiKey,
   obsidianRemoteUrlKey,
-  obsidianUrlKey,
+  obsidianVaultKey,
   readAnkiLocalUrl,
   readAnkiUrl,
   readConfig,
+  readObsidianVault,
+  toolkitGatewayUrl,
 } from './chc-config-store';
 import {
   type LogseqServer,
@@ -28,12 +29,11 @@ import {
   logseqSettings,
 } from './logseq-mcp';
 import {
-  type ObsidianLocalSettings,
   type ObsidianRemoteSettings,
-  obsidianLocalSettings,
   obsidianRemoteSettings,
   readObsidianCredential,
 } from './obsidian-mcp.mjs';
+import { locateVault } from './obsidian-vault';
 
 export const toolkitId = 'cthu-ai-toolkit';
 export const toolkitName = 'Cthu AI Toolkit';
@@ -86,6 +86,7 @@ type ToolkitMcp = {
   name: string;
   targets: ToolkitTarget[];
   directory?: string;
+  localGraph?: LogseqServer;
   entry?: string;
   tool?: string;
   resources?: string[];
@@ -94,7 +95,6 @@ type ToolkitMcp = {
   antigravityName?: string;
   urlConfigKey?:
     | typeof ankiUrlKey
-    | typeof obsidianUrlKey
     | typeof obsidianRemoteUrlKey
     | LogseqServer['urlKey'];
   url?: string;
@@ -338,6 +338,24 @@ export async function readToolkitRelease(
         const mcpFile = join(directory, 'mcp.yaml');
         try {
           const mcp = await readDeclaration(directory, 'mcp.yaml');
+          if (
+            name === 'obsidian' &&
+            (mcp.transport !== 'stdio' || definition.mode !== 'standalone')
+          )
+            throw new Error('Local Obsidian requires standalone stdio');
+          if (definition.mode === 'local-graph') {
+            rejectUnknownFields(mcp, ['transport']);
+            const graph = logseqServers.find((item) => item.name === name);
+            if (
+              !graph ||
+              mcp.transport !== 'stdio' ||
+              targets.includes('chatgpt-web')
+            )
+              throw new Error(
+                'A local graph requires a known Logseq stdio server on a local target.',
+              );
+            return { name, targets, localGraph: graph, enabledTools: [] };
+          }
           if (mcp.transport === 'stdio') {
             if (definition.mode === undefined) return undefined;
             if (definition.mode !== 'standalone')
@@ -407,17 +425,12 @@ export async function readToolkitRelease(
           const anki =
             mcp.urlConfigKey === ankiUrlKey ||
             mcp.urlConfigKey === 'mcp.anki.url';
-          const obsidian =
-            mcp.urlConfigKey === obsidianUrlKey ||
-            mcp.urlConfigKey === obsidianRemoteUrlKey;
-          const obsidianKey =
-            mcp.urlConfigKey === obsidianRemoteUrlKey
-              ? obsidianRemoteApiKey
-              : obsidianApiKey;
+          const obsidian = mcp.urlConfigKey === obsidianRemoteUrlKey;
           const logseq = logseqServers.find(
             (server) =>
               server.name === name || server.urlKey === mcp.urlConfigKey,
           );
+          const gateway = name === 'cthu';
           const configured = anki || obsidian || Boolean(logseq);
           const hosted =
             typeof mcp.url === 'string' &&
@@ -427,13 +440,17 @@ export async function readToolkitRelease(
             (mcp.url !== undefined && !hosted)
           )
             throw new Error('Unsupported MCP URL source');
+          if (gateway && (!hosted || mcp.url !== toolkitGatewayUrl))
+            throw new Error('Expected the trusted Cthu MCP Portal URL');
           if (configured === hosted)
             throw new Error('Declare exactly one supported MCP URL source');
           if (anki && mcp.auth !== undefined)
             throw new Error('Anki MCP URLs cannot declare auth');
           if (
             obsidian &&
-            (mcp.auth !== 'bearer' || mcp.apiKeyConfigKey !== obsidianKey)
+            (mcp.auth !== 'bearer' ||
+              name !== 'obsidian-remote' ||
+              mcp.apiKeyConfigKey !== obsidianRemoteApiKey)
           )
             throw new Error(
               'Obsidian MCP requires bearer authentication using its API key',
@@ -458,6 +475,7 @@ export async function readToolkitRelease(
             throw new Error('Hosted MCP URLs require OAuth');
           if (
             hosted &&
+            !gateway &&
             targets.some(
               (target) => target !== 'hermes' && target !== 'claude-3p',
             )
@@ -465,8 +483,9 @@ export async function readToolkitRelease(
             throw new Error('Hosted OAuth MCP supports Hermes and Claude 3P');
           const enabledTools = strings(mcp.enabledTools ?? [], 'enabledTools');
           if (
-            (anki && !enabledTools.length) ||
-            ((hosted || obsidian || logseq) && enabledTools.length) ||
+            ((anki || gateway) && !enabledTools.length) ||
+            (((hosted && !gateway) || obsidian || logseq) &&
+              enabledTools.length) ||
             enabledTools.some((tool) => !/^[a-zA-Z0-9_-]+$/.test(tool))
           )
             throw new Error('enabledTools must match the MCP URL source');
@@ -477,9 +496,8 @@ export async function readToolkitRelease(
               ? { urlConfigKey: logseq.urlKey, auth: 'bearer' as const }
               : obsidian
                 ? {
-                    urlConfigKey: mcp.urlConfigKey as
-                      | typeof obsidianUrlKey
-                      | typeof obsidianRemoteUrlKey,
+                    urlConfigKey:
+                      obsidianRemoteUrlKey as typeof obsidianRemoteUrlKey,
                     auth: 'bearer' as const,
                   }
                 : anki
@@ -755,7 +773,7 @@ export async function planToolkitTarget(
   paths: ToolkitPaths,
   readObsidianKey: (
     home: string,
-    settings: ObsidianLocalSettings | ObsidianRemoteSettings,
+    settings: ObsidianRemoteSettings,
   ) => Promise<string | undefined> = readObsidianCredential,
   readLogseqKey: (
     home: string,
@@ -768,26 +786,37 @@ export async function planToolkitTarget(
   const selectedMcp = release.mcp.filter((server) =>
     server.targets.includes(target),
   );
-  const obsidianServers = selectedMcp.filter(
-    (server) =>
-      server.urlConfigKey === obsidianUrlKey ||
-      server.urlConfigKey === obsidianRemoteUrlKey,
-  );
   const skipped: SkippedComponent[] = [];
+  let vault: string | undefined;
+  if (
+    selectedMcp.some((server) => server.name === 'obsidian' && server.entry)
+  ) {
+    const location = await locateVault(
+      paths.home,
+      await readObsidianVault(paths.home),
+    );
+    vault = location.root;
+    if (!vault)
+      skipped.push({
+        kind: 'mcp',
+        name: 'obsidian',
+        reason: `${location.reason} · chc config set ${obsidianVaultKey} <path>`,
+      });
+  }
   const bearerBindings: Record<string, ToolkitMcpBinding> = {};
   const bearerServers = selectedMcp.filter(
     (server) => server.auth === 'bearer',
   );
-  const config = bearerServers.length
-    ? await readConfig(chcConfigPath(paths.home))
-    : undefined;
-  for (const server of obsidianServers) {
-    const remote = server.urlConfigKey === obsidianRemoteUrlKey;
-    const key = remote ? obsidianRemoteApiKey : obsidianApiKey;
+  const graphs = selectedMcp.filter((server) => server.localGraph);
+  const config =
+    bearerServers.length || graphs.length
+      ? await readConfig(chcConfigPath(paths.home))
+      : undefined;
+  for (const server of bearerServers) {
+    if (server.urlConfigKey !== obsidianRemoteUrlKey) continue;
+    const key = obsidianRemoteApiKey;
     try {
-      const settings = remote
-        ? obsidianRemoteSettings(config)
-        : obsidianLocalSettings(config);
+      const settings = obsidianRemoteSettings(config);
       const apiKey = await readObsidianKey(paths.home, settings);
       if (apiKey) {
         bearerBindings[server.name] = {
@@ -812,6 +841,23 @@ export async function planToolkitTarget(
     }
   }
   const localBindings = new Map<string, { root: string; graph: string }>();
+  for (const { name, localGraph: graph } of graphs) {
+    if (!graph) continue;
+    const root = await localGraph(graph, config, paths.home).catch(
+      () => undefined,
+    );
+    if (!root) {
+      skipped.push({
+        kind: 'mcp',
+        name,
+        reason: `Local graph unavailable or disabled · check ${graph.localKey}`,
+      });
+      continue;
+    }
+    if ([...localBindings.values()].some((binding) => binding.root === root))
+      throw new Error('Logseq graphs must use different local directories.');
+    localBindings.set(name, { root, graph: graph.graph });
+  }
   for (const server of bearerServers) {
     const logseq = logseqServers.find(
       (item) => item.urlKey === server.urlConfigKey,
@@ -851,11 +897,16 @@ export async function planToolkitTarget(
   }
   const mcp = selectedMcp.filter(
     (server) =>
-      server.auth !== 'bearer' ||
-      localBindings.has(server.name) ||
-      Object.hasOwn(bearerBindings, server.name),
+      (server.name !== 'obsidian' || !!vault) &&
+      (!server.localGraph || localBindings.has(server.name)) &&
+      (server.auth !== 'bearer' ||
+        localBindings.has(server.name) ||
+        Object.hasOwn(bearerBindings, server.name)),
   );
-  if (target === 'chatgpt-web' && mcp.length)
+  if (
+    target === 'chatgpt-web' &&
+    mcp.some((server) => server.name !== 'cthu' || server.auth !== 'oauth')
+  )
     throw new Error(
       `${target} binding adapter is unavailable for ${mcp.map(({ name }) => name).join(', ')}`,
     );
@@ -879,7 +930,15 @@ export async function planToolkitTarget(
       source,
       Buffer.from(`\nawait serveLogseq(${JSON.stringify(options)});\n`),
     ]);
-    stdioBindings[name] = { entry, serverName: name };
+    // Antigravity counts the plugin and local server prefixes towards 64 chars.
+    const shortName = name === 'logseq-reading' ? 'ls-read' : 'ls-tech';
+    stdioBindings[name] = {
+      entry,
+      serverName:
+        target === 'antigravity' && graphs.some((g) => g.name === name)
+          ? shortName
+          : name,
+    };
   }
 
   for (const {
@@ -914,6 +973,8 @@ export async function planToolkitTarget(
       appMessages,
       claudeCode,
     };
+    if (name === 'obsidian' && vault)
+      stdioBindings[name].env = { CTHU_TOOLKIT_OBSIDIAN_VAULT: vault };
     if (name === 'anki-local') {
       const url = (await readAnkiLocalUrl(paths.home)) ?? defaultAnkiLocalUrl;
       stdioBindings[name].env = { CTHU_TOOLKIT_ANKI_LOCAL_URL: url };
@@ -997,12 +1058,49 @@ export async function planToolkitTarget(
     whenAny,
   } of selection.active) {
     try {
-      const skill = await readComponentFile(directory, 'SKILL.md');
+      let skill = await readComponentFile(directory, 'SKILL.md');
+      const packagedResources = [...resources];
+      if (
+        target === 'antigravity' &&
+        (name === 'logseq' || name === 'logseq-tech-learning-learn')
+      ) {
+        let text = Buffer.from(skill).toString('utf8');
+        for (const graph of graphs) {
+          const alias = stdioBindings[graph.name]?.serverName;
+          if (alias && alias !== graph.name)
+            text = text.replaceAll(
+              `\`${graph.name}\``,
+              `\`${graph.name}\` (local MCP: \`${alias}\`)`,
+            );
+        }
+        // Antigravity truncates a skill body at 24 KB. Keep all study rules accessible.
+        if (
+          name === 'logseq-tech-learning-learn' &&
+          Buffer.byteLength(text) > 24000
+        ) {
+          const start = text.search(/^## 2\. /m);
+          const end = text.search(/^## 3\. /m);
+          const resource = 'references/learning-path.md';
+          if (start < 0 || end <= start || resources.includes(resource))
+            throw new Error('Cannot extract the learning path for Antigravity');
+          files[`skills/${name}/${resource}`] = Buffer.from(
+            text.slice(start, end),
+          );
+          packagedResources.push(resource);
+          text =
+            text.slice(0, start) +
+            '## 2. Naming, outlines and registration\n\nBefore starting a lesson, read and follow [section 2 in full](references/learning-path.md).\n\n' +
+            text.slice(end);
+          if (Buffer.byteLength(text) > 24000)
+            throw new Error('Learning skill exceeds Antigravity body limit');
+        }
+        skill = Buffer.from(text);
+      }
       skills.push({
         name,
         description: skillDescription(skill, name),
         dependencies: { requiresSkills, requires, requiresAny, whenAny },
-        resources,
+        resources: packagedResources,
       });
       files[`skills/${name}/SKILL.md`] = skill;
       for (const resource of resources) {
@@ -1026,7 +1124,15 @@ export async function planToolkitTarget(
   for (const { name, entry, url: hostedUrl, auth, enabledTools } of mcp) {
     if (entry || localBindings.has(name)) continue;
     if (hostedUrl) {
-      mcpBindings[name] = { url: hostedUrl, enabledTools, auth };
+      // Hosts without reliable native OAuth negotiation use the same allowlisted stdio adapter as direct releases.
+      const bridge =
+        name === 'cthu' &&
+        ['hermes', 'claude-3p', 'deepseek-harness'].includes(target);
+      mcpBindings[name] = {
+        url: hostedUrl,
+        enabledTools,
+        auth: bridge ? undefined : auth,
+      };
       continue;
     }
     if (auth === 'bearer') {

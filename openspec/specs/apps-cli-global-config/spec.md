@@ -8,7 +8,7 @@ Let local CHC users discover supported settings, inspect the value and source cu
 
 ### Requirement: Global configuration lists effective settings
 
-The CLI SHALL expose `chc config list [namespace]` as the read-only configuration view. The default human view SHALL present a table with the configuration key, effective value, and source, including registered keys with unset values. The inventory SHALL cover the active CLI source, managed PowerShell and zsh completion, the Dotfiles source and host, the local and remote Anki URLs, Obsidian local MCP settings including the endpoint and credential status, and the read-only Notion token presence check. The CLI SHALL provide `chc config get <key>` and support the shared single-result JSON contract for reads. Raw credentials, legacy Codex plugin sources, and Toolkit install receipts SHALL stay outside this inventory.
+The CLI SHALL expose `chc config list [namespace]` as the read-only configuration view. The default human view SHALL present a table with the configuration key, effective value, and source, including registered keys with unset values. The inventory SHALL cover the active CLI source, managed PowerShell and zsh completion, the Dotfiles source and host, the local and remote Anki URLs, the local Obsidian Vault path and remote URL and credential status, and the read-only Notion token presence check. The CLI SHALL provide `chc config get <key>` and support the shared single-result JSON contract for reads. Raw credentials, legacy Codex plugin sources, and Toolkit install receipts SHALL stay outside this inventory.
 
 #### Scenario: Viewing settings with mixed sources
 
@@ -106,21 +106,28 @@ SHALL remain callable for compatibility.
 - **AND** the configuration inventory, interactive dashboard, and key completion expose only the applicable completion setting
 - **AND** only the existing source registry or shell profile is updated as appropriate
 
-### Requirement: Obsidian local MCP settings and endpoint-scoped authentication
+### Requirement: Obsidian Vault selection and remote authentication
 
-The local Obsidian MCP configuration SHALL expose `mcp.obsidian.local.url` and
-`mcp.obsidian.local.apiKey`. Its default SHALL be `http://127.0.0.1:27123/mcp/`.
-Local endpoint selection SHALL accept HTTP or HTTPS loopback addresses and
-normalize root URLs to `/mcp/`. Authentication SHALL validate the connection
-and store the credential by normalized MCP URL in the local credential store.
-The configuration inventory SHALL exclude Vault paths and certificate settings.
+The CLI SHALL use the optional absolute `obsidian.vaultPath` for local Toolkit access.
+A usable Vault SHALL be a readable directory containing a real `.obsidian` directory.
+When unset, CHC SHALL inspect the platform's Obsidian registry on Windows, macOS,
+and Linux. Local access SHALL require neither a URL nor a key. CHC SHALL ignore
+legacy local HTTP settings and leave existing credentials untouched.
+
+#### Scenario: Selecting a Vault automatically
+
+- **WHEN** exactly one usable Vault is registered and no explicit path is saved
+- **THEN** CHC shows that path with source System without persisting it
+
+#### Scenario: Avoiding an unintended Vault
+
+- **WHEN** several registered Vaults are usable without a saved path or the saved path is invalid
+- **THEN** CHC skips local access and suggests `chc config set obsidian.vaultPath <path>`
+- **AND** the available remote connection remains independent
 
 The optional `mcp.obsidian.remote.url` SHALL default to `https://obsidian-mcp.shadowsnexus.com/mcp/` and accept an absolute HTTPS MCP URL
 without credentials, query, or fragment. Unsetting this key SHALL restore the default URL. `mcp.obsidian.remote.apiKey` SHALL use
-the same endpoint-scoped credential storage and connection validation as local
-authentication. Both settings SHALL appear in the Obsidian configuration group.
-The interactive configuration dashboard SHALL treat both credentials as optional
-and explain that either key enables Obsidian and its dependent skills.
+endpoint-scoped storage after validating the remote connection. Both settings SHALL appear in the Obsidian group. The dashboard SHALL distinguish legacy direct credentials from the current Toolkit gateway, which requires no backend key in CHC.
 
 #### Scenario: Configuring a remote endpoint
 
@@ -133,39 +140,18 @@ and explain that either key enables Obsidian and its dependent skills.
 - **THEN** CHC displays the default remote address and accepts its endpoint-scoped key without requiring a URL override
 - **AND** the remote connection remains optional until its key is configured
 
-#### Scenario: Connecting to the default local HTTP endpoint
-
-- **WHEN** the Obsidian plugin HTTP server is enabled on port 27123 and no URL is explicitly configured
-- **THEN** CHC connects to `http://127.0.0.1:27123/mcp/`
-- **AND** specifying `http://127.0.0.1:27123/` selects the same endpoint
-- **AND** remote host URLs are rejected by the local configuration
-
-#### Scenario: Saving the API key
-
-- **WHEN** a user runs `chc config set mcp.obsidian.local.apiKey` and authenticates with a valid MCP URL and API key
-- **THEN** CHC saves an endpoint-scoped credential
-- **AND** the next local Toolkit distribution can read the credential
-
-#### Scenario: Upgrading existing settings
-
-- **WHEN** an existing configuration contains a legacy Vault-scoped credential
-- **THEN** CHC can read the credential using the saved legacy path for lookup
-- **AND** the configuration inventory and native MCP connection use the URL and API key
-- **AND** the old Vault profile files remain untouched
-
 ### Requirement: Unified configuration setters
 
 The CLI SHALL expose `chc config set <key> [value]` for all writable configuration keys.
 Omitting a value in an interactive terminal SHALL open a selection prompt for enumerable values, including CLI source, completion switches, and published hosts, with the current option selected when available. Free-form values SHALL use a text prompt with the effective non-secret value displayed as a placeholder and accepted on empty submission. Credentials SHALL use a masked prompt displaying the configuration status. Non-interactive callers SHALL supply explicit
 values or `--stdin` for the MCP API key. Source and host setters SHALL apply the
 existing Dotfiles binding validation and migration workflow. The interactive menu SHALL
-invoke the same setters. The older `chc config dotfiles bind` and
-`chc config obsidian auth local` invocations SHALL remain hidden compatibility aliases.
+invoke the same setters. The older `chc config dotfiles bind` invocation SHALL remain a hidden compatibility alias.
 
 #### Scenario: Configuring a regular value or secret
 
 - **WHEN** a user runs `chc config set mcp.anki.remote.url <url>` or
-  `chc config set mcp.obsidian.local.apiKey`
+  `chc config set mcp.obsidian.remote.apiKey`
 - **THEN** CHC validates and persists the selected setting using its existing storage
 - **AND** a credential is accepted only through a masked prompt or standard input
 

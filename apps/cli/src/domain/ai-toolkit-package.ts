@@ -16,7 +16,7 @@ const portableSchema =
 const portableMcpSchema =
   'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json';
 const description = 'CthuTool workflows distributed to supported AI tools.';
-export const toolkitMcpBridgeFile = 'mcp/anki-bridge.mjs';
+export const toolkitMcpBridgeFile = 'mcp/gateway-bridge.mjs';
 export const hermesObsidianKeyEnv = 'CTHU_TOOLKIT_OBSIDIAN_API_KEY';
 export function hermesBearerKeyEnv(name: string) {
   return name === 'obsidian'
@@ -28,11 +28,21 @@ export function claudeCodePluginDirectory(plan: ToolkitPlan) {
   return join(dirname(plan.directory), `${plan.pluginId}-code`);
 }
 
-function localMcpServer(enabledTools: string[], args: string[]) {
+function localMcpServer(
+  name: string,
+  binding: ToolkitPlan['mcpBindings'][string],
+  args: string[],
+) {
   return {
     command: 'node',
     args,
-    env: { CTHU_TOOLKIT_ANKI_TOOLS: JSON.stringify(enabledTools) },
+    env:
+      name === 'cthu'
+        ? {
+            CTHU_TOOLKIT_GATEWAY_URL: binding.url,
+            CTHU_TOOLKIT_GATEWAY_TOOLS: JSON.stringify(binding.enabledTools),
+          }
+        : { CTHU_TOOLKIT_ANKI_TOOLS: JSON.stringify(binding.enabledTools) },
   };
 }
 
@@ -106,7 +116,7 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
     { type: 'http', url: binding.url, headers: bearerHeaders(binding.apiKey) },
   ]);
   const stdio = Object.entries(plan.stdioBindings);
-  const readBridge = () => readFile(join(source, 'mcp/anki/bridge.mjs'));
+  const readBridge = () => readFile(join(source, 'mcp/cthu/bridge.mjs'));
   const hookCommand = (
     root: string,
     { entry, feedback }: ToolkitPlan['hooks'][number],
@@ -165,12 +175,29 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
       });
       break;
     }
-    case 'chatgpt-web':
+    case 'chatgpt-web': {
+      // ChatGPT marks imported MCP manifests desktop-only, even for HTTPS.
+      // The logical cthu dependency is supplied by the host's OAuth connection.
+      if (
+        stdio.length ||
+        mcp.some(
+          ([name, binding]) => name !== 'cthu' || binding.auth !== 'oauth',
+        )
+      )
+        throw new Error('Unsupported ChatGPT Web connection');
+      const apps: Record<string, { id: string }> = {};
+      if (plan.mcpBindings.cthu)
+        apps.cthu = { id: 'asdk_app_6b315925aa3c8191b33a51d044c2ac15' };
+      if (plan.skills.some(({ name }) => name === 'notion'))
+        apps.notion = { id: 'asdk_app_69c18c28f1188191bf5b8445c4ab0a2e' };
+      const hasApps = Object.keys(apps).length > 0;
+      if (hasApps) add('.app.json', { apps });
       add('plugin.json', {
         $schema: portableSchema,
         ...manifest,
         extensions: {
           'com.openai': {
+            ...(hasApps ? { apps: './.app.json' } : {}),
             interface: {
               displayName: toolkitName,
               shortDescription: 'CthuTool workflows',
@@ -180,6 +207,7 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
         },
       });
       break;
+    }
     case 'hermes':
       add('plugin.json', { $schema: portableSchema, ...manifest });
       if (mcp.length || stdio.length) {
@@ -191,7 +219,7 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
               name,
               {
                 type: 'stdio',
-                ...localMcpServer(binding.enabledTools, [
+                ...localMcpServer(name, binding, [
                   `\${PLUGIN_ROOT}/${toolkitMcpBridgeFile}`,
                 ]),
               },
@@ -299,7 +327,7 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
               name,
               {
                 type: 'stdio',
-                ...localMcpServer(binding.enabledTools, [
+                ...localMcpServer(name, binding, [
                   `\${CLAUDE_PLUGIN_ROOT}/${toolkitMcpBridgeFile}`,
                 ]),
               },
@@ -416,7 +444,7 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
                   transport: 'stdio',
                   serverName: name,
                   // The desktop profile can import this tarball independently of CHC's staging directory.
-                  ...localMcpServer(binding.enabledTools, [
+                  ...localMcpServer(name, binding, [
                     '--input-type=module',
                     '--eval',
                     bridge,
@@ -506,7 +534,7 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
                 name,
                 {
                   type: 'stdio',
-                  ...localMcpServer(binding.enabledTools, [
+                  ...localMcpServer(name, binding, [
                     `\${CLAUDE_PLUGIN_ROOT}/${toolkitMcpBridgeFile}`,
                   ]),
                 },

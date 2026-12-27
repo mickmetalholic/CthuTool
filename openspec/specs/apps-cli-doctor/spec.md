@@ -40,42 +40,22 @@ Doctor SHALL reuse the configuration providers, source-aware update planning, Do
 #### Scenario: Checking configured connections
 
 - **WHEN** Doctor checks configured Anki, Obsidian, and Notion integrations
-- **THEN** Doctor SHALL read the active AnkiConnect collection and deck list, list remote Anki decks using `get_deck_names` and list each configured Obsidian vault root
+- **THEN** Doctor SHALL read the active AnkiConnect collection and deck list, verify local Vault readability and compare the cthu discovery response against the expected tools
 - **AND** Doctor SHALL verify the Notion API token with `GET /v1/users/me` without requiring a Dotfiles checkout or reading database metadata or rows
 - **AND** Anki connection checks SHALL be independent of sync state and SHALL NOT query sync status or initiate sync
 - **AND** Doctor SHALL NOT contact the host-managed Notion MCP endpoint or inspect its OAuth session
 
-- **AND** it checks each configured Obsidian MCP connection, marks unconfigured endpoints as skipped and indicates whether the Toolkit will include Obsidian
+- **AND** it checks local Obsidian Vault readability even offline and checks the remote connection when online, marks unconfigured endpoints as skipped and indicates whether the Toolkit will include Obsidian
 - **AND** it distinguishes an OAuth challenge from a verified remote connection
 - **AND** it uses bounded connection requests and reports failures without exposing credentials
 
-#### Scenario: Checking both routes of each graph
+#### Scenario: Checking local graphs alongside the gateway
 
-- **WHEN** Doctor checks a Logseq graph
-- **THEN** it SHALL report separate `.local` and `.remote` checks for that graph
-- **AND** the local check SHALL invoke the Markdown listing operation independently of the HTTPS probe
-- **AND** a missing remote key SHALL be reported on the remote row with the corresponding key setup command
-- **AND** a configured remote SHALL initialize, discover tools and verify a known read-only operation even when the local operation succeeds or fails
-- **AND** the checks SHALL preserve each service's evidence, omit private paths and payloads, and keep the selected distribution route unchanged
-
-#### Scenario: One endpoint fails
-
-- **WHEN** a Logseq or Obsidian endpoint passes the read check and the other fails without blocking distribution
-- **THEN** the failing endpoint SHALL show a warning and the working endpoint SHALL keep its own result
-- **AND** the failure SHALL NOT be hidden by a healthy fallback
-
-#### Scenario: Local Logseq route prevents distribution
-
-- **WHEN** a configured local graph is invalid or automatic graph discovery is ambiguous
-- **THEN** Doctor SHALL report a local error even when the remote check succeeds or is skipped offline
-- **AND** Doctor SHALL retain independent remote evidence and identify that distribution cannot select that remote route
-
-#### Scenario: No usable route
-
-- **WHEN** an online check verifies neither enabled endpoint for a Logseq graph, Obsidian, or Anki
-- **THEN** the failed routes SHALL be errors and Doctor SHALL exit with a nonzero status
-- **AND** another Logseq graph SHALL NOT satisfy the unavailable graph
-- **AND** a reachable server requesting authentication SHALL NOT count as a verified read
+- **WHEN** Doctor checks a gateway release
+- **THEN** each graph SHALL have an independent local check and invalid selections SHALL be reported
+- **AND** one gateway discovery check SHALL replace the four direct remote probes without sending backend credentials
+- **AND** a reachable OAuth challenge SHALL be reported separately from verified discovery
+- **AND** offline mode SHALL skip network discovery
 
 #### Scenario: Distinguishing skipped from unverified
 
@@ -102,7 +82,7 @@ Doctor SHALL reuse the configuration providers, source-aware update planning, Do
 - **WHEN** Doctor inspects the configured Toolkit release
 - **THEN** it compares local plugin manifests or native inventory versions to the release across all supported targets and reports disabled, missing, outdated, and unverifiable states
 - **AND** Claude Work and Code are shown separately
-- **AND** the ChatGPT Web publication receipt and Claude Work sync receipt are identified as local evidence rather than live account verification
+- **AND** the ChatGPT Web publication receipt and Claude Work's verified local inventory and synchronized files are identified as local evidence independent of live account verification
 
 #### Scenario: Running offline
 

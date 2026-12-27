@@ -9,6 +9,7 @@ import {
   readDshDesktopToolkit,
   toolkitPathsFor,
 } from '../infra/ai-toolkit-installers';
+import { claudeWorkSynced, workSyncHint } from '../infra/claude-work-sync';
 import { createCodexConfigPaths } from '../infra/codex-config-paths';
 import type { DotfilesSystem } from '../infra/dotfiles/system';
 import {
@@ -136,19 +137,17 @@ export async function diagnoseToolkit(
       );
     return make(
       target,
-      target === 'chatgpt-web' || surface === 'work' ? 'warning' : 'ok',
+      target === 'chatgpt-web' ? 'warning' : 'ok',
       target === 'chatgpt-web'
         ? `${installed} · Published receipt · Live status unknown`
         : surface === 'work'
-          ? `${installed} · Sync receipt only`
+          ? `${installed} · Work sync verified`
           : `${installed} · Inventory verified`,
       surface,
       `${evidence}\nSource: ${release.version} · Installed: ${installed} · Host tool execution unverified.`,
       target === 'chatgpt-web'
         ? 'Verify the published plugin in the signed-in ChatGPT account.'
-        : surface === 'work'
-          ? 'Open Claude Work and confirm Toolkit tools are loaded.'
-          : undefined,
+        : undefined,
     );
   };
 
@@ -298,14 +297,7 @@ export async function diagnoseToolkit(
         ? missing('claude-3p', 'work')
         : unavailable('claude-3p', 'Host not detected', 'work');
     }
-    const receipt = await readToolkitRecord(
-      join(paths.state, 'claude-3p-sync.json'),
-    );
-    const synced =
-      receipt?.version === manifest.version &&
-      receipt?.pluginId === toolkitId &&
-      typeof receipt.marker === 'string' &&
-      !!receipt.marker.trim();
+    const synced = await claudeWorkSynced(paths, manifest.version);
     if (
       isToolkitReleaseVersion(manifest.version) &&
       compareVersions(manifest.version, release.version) !== 0
@@ -316,7 +308,7 @@ export async function diagnoseToolkit(
         synced,
         'work',
         synced
-          ? 'Installed manifest and local Work sync receipt'
+          ? 'Claude Work inventory and matching local plugin files'
           : 'Work sync unverified',
       );
     if (!synced)
@@ -326,14 +318,14 @@ export async function diagnoseToolkit(
         `${isToolkitReleaseVersion(manifest.version) ? manifest.version : 'Unknown version'} · Work sync unverified`,
         'work',
         undefined,
-        'Open Claude Work and confirm the Toolkit has synced.',
+        workSyncHint,
       );
     return version(
       'claude-3p',
       manifest.version,
       true,
       'work',
-      'Installed manifest and local Work sync receipt',
+      'Claude Work inventory and matching local plugin files',
     );
   }
 

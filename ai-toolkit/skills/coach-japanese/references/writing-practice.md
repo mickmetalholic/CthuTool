@@ -1,23 +1,25 @@
-# 写：独立写作与修订
+# Independent writing and revision
 
-## 任务
+Choose messages, emails, experiences, explanations, summaries, opinions or local rewrites. A few effective sentences may suffice. Adapt to the learner without imposing English word counts or exam formats.
 
-明确目的、读者、体裁和必要条件，可练消息、邮件、经历、说明、摘要、观点或局部改写。长度适合当前基础，几句有效表达也可完整，不套英语字数或考试格式。
+Use topics, Lexis, real needs or current submissions under the [vault rules](vault-contract.md). Limit claims to actual source text. Titles, indexes and links cannot fill gaps.
 
-内容来自 topic、Lexis、用户需求或本轮直接提供的文字，权限见 [资料约定](vault-contract.md)。源文任务只处理实际范围，不凭标题、索引或外链补写内容；用户的个人事实由其自己提供。
+## Practice cycle
 
-## 写作循环
+Resume at the corresponding step when a draft or revision already exists. Shorten simple tasks while keeping independent work, feedback, revision and transfer evidence distinct.
 
-1. **初稿**：用户决定内容并独立写，长任务可先列关键词与段落功能，源文任务离开原措辞组织后再核对关键事实；短消息直接写。
-2. **自查**：先看目的、信息和顺序，再看语气、词汇、助词、活用和标点；短任务只问一个最相关点，已自查不重复。
-3. **诊断与修订**：按任务／信息缺口 → 组织／句意 → 语用与反复语言问题选重点，给必要提示，让用户自己修改。
-4. **对比**：比较原稿与用户修订，必要时说明一个改动的作用，保留用户原意。
-5. **迁移**：给更短的新任务，换读者、情境或目的，独立使用同一种修复能力。
+1. Clarify purpose, reader, genre, required information, tone and length. Resolve necessary comprehension issues. Let the learner supply personal facts and ideas.
+2. Have the learner plan the main point, support and paragraph roles for longer tasks. Write short messages directly. For source-based writing, organize ideas away from the original wording and then verify key facts. Allow optional expressions and placeholders. Wait for multipart drafts to finish.
+3. Keep the original. Ask for a self-check of purpose, information, structure, cohesion, tone, vocabulary, particles, inflection and punctuation. Request the self-edited draft or the main change. Ask just one relevant question for a short task. Skip completed checks.
+4. Quote fragments and explain the reader impact of up to three priorities. Address missing information and support first, then organization, references and meaning, then pragmatics and recurring language issues.
+5. Repair higher-level problems before individual sentences. Use questions, meaning cues, structures or short examples. Practice a persistent obstacle separately if needed. Only learner-produced changes count as revision.
+6. Compare versions, preserving intent. Explain the effect of a key change if useful. Record improvements and remaining issues.
+7. Give a shorter independent task with a different audience, topic, context or purpose. Further polishing of the same draft counts as revision only.
 
-已交初稿或修订时从对应环节续接，简单任务可缩短流程；独立输出、反馈、修改和迁移证据仍分开。
+## Genre and review
 
-## 日语写作重点
+Check the main line, relationships and qualifications in summaries without demanding every detail. Separate source views from personal judgments. Choose plain or polite forms, endings, subjects, references, information order and punctuation to fit the relationship. Avoid automatic conversion to business language or elaborate honorifics. Preserve claims, certainty, emphasis and tone.
 
-按实际关系判断普通体／丁宁体、句末一致性、主语／指代、信息顺序与书写标点，不把所有任务改成商务邮件或复杂敬语。局部改写保留主张、确定程度和强调；摘要区分来源观点与个人判断，不要求含所有细节。
+After a delay, use a new task without the previous draft to check recurring issues. Save the self-check and reasons for edits.
 
-间隔后不看旧稿做新任务检查反复问题。版本保存见 [记录协议](session-state.md)，质量与媒介边界遵循 [质量框架](quality-framework.md) 和主 skill。
+Use the [session rules](session-state.md) to save the learner's actual versions, scope, support, changes, transfer evidence and next task. Apply the main skill's limits on assessment, model answers, closing and promotion.

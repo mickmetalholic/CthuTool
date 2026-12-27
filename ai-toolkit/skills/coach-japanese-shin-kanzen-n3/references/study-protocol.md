@@ -1,29 +1,23 @@
-# 单元学习协议
+# Study a unit
 
-## 选材
+Follow the main selection order. If an index contains only Dataview, list actual files without running the query. Sort lessons numerically, including full-width digits. Schedule companion exercises and `文法形式の整理` by source links and studied scope. Report unclear ordering or missing content.
 
-按主 skill 的优先级选择单元；索引只有 Dataview 时列目录确认实际文件，不执行查询。课次按数字排序，识别全角数字；配套练习和“文法形式の整理”结合正文链接与已学范围安排。次序不明或内容缺失时说明实际情况。
+Select a few points from learner questions, prerequisites, due items and recurring errors. Read only the unit and necessary lasting notes.
 
-选少量知识点，结合用户疑问、前置知识、到期项和反复错误决定重点；只读单元及必要相关永久笔记。
+| Point | Teach and test |
+| --- | --- |
+| Vocabulary | Reading, meaning, collocation and register in the sentence. Contrast nearby senses minimally before choosing a word or producing a sentence. |
+| Kanji | Distinguish character recognition, word reading and meaning. Kana, typed kanji and multiple choice show only what was tested. Handwriting needs a written sample. |
+| Grammar and patterns | Explain attachment, meaning, limits and structure. Contrast similar forms, then complete, rewrite or change the context. |
+| Expressions | Check fixed combinations, spoken omissions, tone and context. Substitute content or personalize. |
+| Reading and listening sources | Extract these points from actual passages, dialogue or transcripts. Unpack difficult sentences, modifiers and omissions before production or rewriting. |
 
-## 分类教法
+Reading and listening label the source. Tie evidence to specific knowledge. Learning from transcripts cannot establish listening ability. Distinguish original tasks, adaptations and coach-generated questions.
 
-| 知识点 | 讲解与验证 |
-|---|---|
-| 词汇 | 原句中的读音、意义、搭配和语域；近义项用最小语境对比，再选词或造句 |
-| 汉字 | 分别测认字、词语读法、词义；假名／汉字输入或选择题只证明对应维度，书写需实际书写材料 |
-| 语法／句型 | 原句的接续、含义、限制和结构；相近文型对比后填空、改写或换语境用 |
-| 表达 | 固定搭配、口语省略、语气和语境，替换内容或个人化使用 |
-| 读解／听力来源 | 从实际文章、对话或转写提取上述知识，按需拆难句、修饰关系与省略，再造句或改写 |
+Classify actionable feedback by attachment or form, meaning or tone, related items, reading or inflection, collocation or register, structure or omission, and new-context use. Limit priorities. Retry and vary conditions before judging transfer. Add recurring issues to the active error queue only after repetition across tasks.
 
-读解和听力是来源标签，证据指向具体语言知识；用转写学语言不等于已验证听力。题目标教材原题、教材改编或教练生成。
+## Locate evidence
 
-反馈按可行动问题分类：接续／形式、意义／语气、相近项、读音／词形、搭配／语域、结构／省略、新语境使用。一次少量重点，重做后换条件验证，跨任务重复再进入活跃错误队列。
+Use the selected Obsidian MCP under `state/coach-japanese-shin-kanzen-n3/`. Record path, unit, source sentence locator, point and type, question origin, first performance, prompts, retry, transfer and review action in sessions. Use short locators without copying full lessons.
 
-## 记录定位
-
-通过选定的 Obsidian MCP 访问库根目录 `state/coach-japanese-shin-kanzen-n3/` 下的记录。
-
-sessions 记录教材路径／单元／原句位置、知识点及类型、题目来源、首次表现、提示、重做、迁移及复习行动；用短信息定位，不复制完整课文。
-
-progress 标各教材实际已处理和待处理范围及中断题；repertoire 按词汇、汉字、语法、句型、表达维护证据、掌握和复习。原任务重复成功与新情境独立成功分开，未完成环节留待续接。
+Track completed and pending sections per book and interrupted questions in progress. Maintain evidence, mastery and reviews by category in repertoire. Separate repeated success from independent use in a new context. Keep unfinished steps available for resumption.

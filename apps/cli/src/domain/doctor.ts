@@ -23,7 +23,7 @@ import {
   configKeys,
   configLabels,
   groupConfigEntries,
-  hasObsidianCredential,
+  hasObsidianAccess,
   notionTokenKey,
   obsidianCredentialKeys,
   readChcConfig,
@@ -32,13 +32,12 @@ import {
   ankiLocalUrlKey,
   ankiUrlKey,
   chcConfigPath,
-  obsidianApiKey,
   obsidianRemoteApiKey,
   obsidianRemoteUrlKey,
-  obsidianUrlKey,
+  obsidianVaultKey,
   readConfig,
 } from './chc-config-store';
-import { probeLocalAnki, probeRemoteAnki } from './doctor-mcp';
+import { probeGateway, probeLocalAnki, probeRemoteAnki } from './doctor-mcp';
 import { diagnoseToolkit } from './doctor-toolkit';
 import {
   localAnkiTools,
@@ -60,7 +59,6 @@ import {
   logseqSettings,
 } from './logseq-mcp';
 import {
-  obsidianLocalSettings,
   obsidianRemoteSettings,
   readObsidianCredential,
 } from './obsidian-mcp.mjs';
@@ -148,7 +146,9 @@ function configFinding(entry: ConfigEntry) {
       group,
       key,
       name,
-      obsidianCredentialKeys.has(key) ? 'skipped' : 'warning',
+      key === obsidianVaultKey || key.endsWith('.apiKey')
+        ? 'skipped'
+        : 'warning',
       'Not configured',
       configure,
     );
@@ -183,9 +183,9 @@ function configFinding(entry: ConfigEntry) {
 
 export function doctorConfiguration(entries: readonly ConfigEntry[]) {
   const checks: DoctorCheck[] = [];
-  const obsidianRequirement = hasObsidianCredential(entries)
-    ? 'Obsidian Toolkit distribution has a configured endpoint.'
-    : 'Toolkit skips Obsidian and its coaches until a local or remote API key is configured.';
+  const obsidianRequirement = hasObsidianAccess(entries)
+    ? 'Direct Obsidian access configured. Toolkit remote access uses cthu.'
+    : 'Optional direct connection. Toolkit uses the cthu gateway.';
   for (const { label: category, entries: settings } of groupConfigEntries(
     entries,
   )) {
@@ -366,6 +366,39 @@ function readFinding(
   };
 }
 
+async function diagnoseGateway(
+  url: string,
+  enabled: string[],
+  offline: boolean,
+  system: DotfilesSystem,
+) {
+  const id = 'cthu',
+    name = 'Cthu MCP Gateway';
+  if (offline) return skippedConnection(id, name, true);
+  const result = await probeGateway(url, system.fetch, enabled);
+  if (typeof result === 'object')
+    return readFinding(id, name, result, 'Check the Portal tool policy.');
+  if (result === 'oauth_required')
+    return finding(
+      'Connections',
+      id,
+      name,
+      'warning',
+      'OAuth required · endpoint reachable',
+      'Authorize cthu in your AI tool.',
+      'Tool inventory has not been verified.',
+    );
+  return finding(
+    'Connections',
+    id,
+    name,
+    'error',
+    result === 'incompatible'
+      ? 'Gateway tool inventory mismatch'
+      : 'Gateway connection failed',
+    'Check DNS, access and the Portal tool policy.',
+  );
+}
 async function diagnoseAnki(
   root: string,
   enabledTools: readonly string[],
@@ -377,7 +410,9 @@ async function diagnoseAnki(
   const remote = entries.get(ankiUrlKey);
   const localUrl = typeof local?.value === 'string' ? local.value : undefined;
   const remoteUrl =
-    typeof remote?.value === 'string' ? remote.value : undefined;
+    enabledTools.length && typeof remote?.value === 'string'
+      ? remote.value
+      : undefined;
   const localTask =
     !offline && localUrl
       ? probeLocalAnki(localUrl, system.fetch)
@@ -449,6 +484,7 @@ async function diagnoseAnki(
       tools: bridge,
     };
   }
+  if (!enabledTools.length) return [makeLocal(localResult)];
   const makeRemote = (remoteResult: Awaited<typeof remoteTask>) =>
     remoteResult === undefined
       ? skippedConnection('anki.remote', 'Remote Anki', offline)
@@ -496,10 +532,7 @@ async function diagnoseBearerEndpoint(
     id: string;
     name: string;
     kind: 'logseq' | 'obsidian';
-    apiKey:
-      | LogseqServer['apiKey']
-      | typeof obsidianApiKey
-      | typeof obsidianRemoteApiKey;
+    apiKey: LogseqServer['apiKey'] | typeof obsidianRemoteApiKey;
     action: string;
     connect: () => Promise<{ url: string; key: string | undefined }>;
   },
@@ -534,25 +567,39 @@ async function diagnoseBearerEndpoint(
   }
 }
 
+function diagnoseVault(entries: Map<ConfigKey, ConfigEntry>) {
+  const entry = entries.get(obsidianVaultKey);
+  return finding(
+    'Connections',
+    'obsidian',
+    'Obsidian Local',
+    entry?.source === 'Unavailable'
+      ? 'warning'
+      : entry?.value
+        ? 'ok'
+        : 'skipped',
+    entry?.issue ??
+      (entry?.value
+        ? 'Local Markdown Vault readable'
+        : 'No local Vault selected'),
+    entry?.value ? undefined : configHints[obsidianVaultKey],
+  );
+}
 function diagnoseObsidian(
   entries: Map<ConfigKey, ConfigEntry>,
   offline: boolean,
   system: DotfilesSystem,
-  remote = false,
 ) {
   return diagnoseBearerEndpoint(entries, offline, {
-    id: remote ? 'obsidian.remote' : 'obsidian',
-    name: remote ? 'Obsidian Remote' : 'Obsidian Local',
+    id: 'obsidian.remote',
+    name: 'Obsidian Remote',
     kind: 'obsidian',
-    apiKey: remote ? obsidianRemoteApiKey : obsidianApiKey,
-    action: remote
-      ? 'Check the remote Obsidian service and vault permissions.'
-      : 'Open Obsidian and enable Local REST API with MCP.',
+    apiKey: obsidianRemoteApiKey,
+    action: 'Check the remote Obsidian service and vault permissions.',
     async connect() {
-      const config = await readConfig(chcConfigPath(system.home));
-      const settings = remote
-        ? obsidianRemoteSettings(config)
-        : obsidianLocalSettings(config);
+      const settings = obsidianRemoteSettings(
+        await readConfig(chcConfigPath(system.home)),
+      );
       return {
         url: settings.url,
         key: await readObsidianCredential(system.home, settings),
@@ -932,6 +979,7 @@ export async function runDoctor(
   const toolkitRelease = await readToolkitRelease(toolkitRoot).catch(
     () => undefined,
   );
+  const portal = toolkitRelease?.mcp.find((s) => s.name === 'cthu' && s.url);
   const panelNames = new Set(
     toolkitRelease?.mcp
       .filter((server) => server.entry && server.tool)
@@ -958,11 +1006,14 @@ export async function runDoctor(
   );
   for (const [id, name] of [
     ['anki.local', 'Local Anki'],
-    ['anki.remote', 'Remote Anki'],
+    portal ? ['cthu', 'Cthu MCP Gateway'] : ['anki.remote', 'Remote Anki'],
     ['obsidian', 'Obsidian Local'],
-    ['obsidian.remote', 'Obsidian Remote'],
+    ...(portal ? [] : [['obsidian.remote', 'Obsidian Remote']]),
     ...logseqServers.flatMap((server) =>
-      Object.values(graphEndpoints(server)).map(({ id, name }) => [id, name]),
+      (portal
+        ? [graphEndpoints(server).local]
+        : Object.values(graphEndpoints(server))
+      ).map(({ id, name }) => [id, name]),
     ),
     ['notion', 'Notion API'],
   ])
@@ -986,7 +1037,7 @@ export async function runDoctor(
   const sensitive = [
     entries.get(ankiUrlKey)?.value,
     entries.get(ankiLocalUrlKey)?.value,
-    entries.get(obsidianUrlKey)?.value,
+    entries.get(obsidianVaultKey)?.value,
     entries.get(obsidianRemoteUrlKey)?.value,
     ...logseqServers.flatMap((server) => [
       entries.get(server.urlKey)?.value,
@@ -1074,16 +1125,33 @@ export async function runDoctor(
         ),
       ),
       track(
-        Promise.all([
-          diagnoseObsidian(entries, offline, system),
-          diagnoseObsidian(entries, offline, system, true),
-        ]).then(([local, remote]) =>
-          assessEndpoints('Obsidian', local, remote, offline),
-        ),
+        portal?.url
+          ? Promise.all([
+              diagnoseVault(entries),
+              diagnoseGateway(portal.url, portal.enabledTools, offline, system),
+            ])
+          : Promise.all([
+              diagnoseVault(entries),
+              diagnoseObsidian(entries, offline, system),
+            ]).then(([local, remote]) =>
+              assessEndpoints('Obsidian', local, remote, offline),
+            ),
       ),
       Promise.all(
         logseqServers.map((server) =>
-          track(diagnoseLogseq(entries, offline, system.home, server)),
+          track(
+            portal
+              ? diagnoseLocalLogseq(server, system.home).then(({ check }) => [
+                  check.status === 'error'
+                    ? {
+                        ...check,
+                        status: 'warning' as const,
+                        message: 'Local graph unavailable · use cthu',
+                      }
+                    : check,
+                ])
+              : diagnoseLogseq(entries, offline, system.home, server),
+          ),
         ),
       ),
       Promise.all(

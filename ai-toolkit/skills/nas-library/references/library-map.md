@@ -1,33 +1,33 @@
-# KAELTHAS 目录地图
+# KAELTHAS library map
 
-根据 2026-10-31 只读盘点整理。只记录用途和路由，不记录会过期的文件数量。操作前实时核实。根路径为 \\KAELTHAS；\\KAELTHAS\00.Sports\P 及其后代始终排除。
+Use the read-only inventory from 2026-10-31 as a routing guide. Verify live locations before acting. The root is `\\KAELTHAS`. Always exclude `\\KAELTHAS\00.Sports\P` and its descendants.
 
-## 个人事务
+## Personal
 
-| 共享 | 优先查看的同类区域 |
+| Share | Check first |
 | --- | --- |
-| 00.Finance | Archive：财务、银行、账单资料 |
-| 00.Housing | 租房合同、按日期的租赁资料、公租房 |
-| 00.Learning | Obsidian 备份、Inbox |
-| 00.Project | 项目及运营课程 |
-| 00.Sports | 仅 Basketball、Riding；其他范围不访问 |
-| 00.Travel | 按目的地/日期的旅行、孤独星球；注意根层还混有车辆资料 |
-| 00.Utility | Archive、Bookmarks Backups、Personal Documents、Software |
-| 00.Working | CQCCSTP 软考、Frontend Developer 求职/简历、Archive |
+| 00.Finance | Archive for financial records, banking and bills |
+| 00.Housing | Leases, dated rental records and public housing |
+| 00.Learning | Obsidian backups, Inbox |
+| 00.Project | Project and operations courses |
+| 00.Sports | Access only Basketball and Riding |
+| 00.Travel | Trips by destination and date, Lonely Planet, some vehicle files at the root |
+| 00.Utility | Archive, Bookmarks Backups, Personal Documents, Software |
+| 00.Working | CQCCSTP exams, Frontend Developer applications and resumes, Archive |
 
-## 阅读、收听
+## Reading and listening
 
-| 共享 | 结构与注意事项 |
+| Share | Layout and caveats |
 | --- | --- |
-| 01.Audio Books | Audio Book Library 按作者组织；Inbox 为待整理合集 |
-| 01.Books | Book Library 为 Calibre 托管书库；另有 Inbox、Archive |
-| 01.Comics | Comic / Manga 各有 Library、Inbox、Archive；另有待核实/待归档/待删除，目录名不构成操作授权 |
-| 01.Magazines | Magazine Library 为 Calibre 托管书库；另有 Inbox、Archive |
-| 02.Listening | Music 下 Albums、Classical Albums、Live、Music Library、Music Videos；另有 Podcast 和 Inbox |
+| 01.Audio Books | Audio Book Library by author, Inbox for unsorted collections |
+| 01.Books | Calibre-managed Book Library, Inbox, Archive |
+| 01.Comics | Comic and Manga each have Library, Inbox and Archive. Pending review, archive or deletion names grant no permission. |
+| 01.Magazines | Calibre-managed Magazine Library, Inbox, Archive |
+| 02.Listening | Music contains Albums, Classical Albums, Live, Music Library and Music Videos. Also check Podcast and Inbox. |
 
-## 影视
+## Video
 
-下列共享的正式入库必须按 Emby 命名；不要照搬 Inbox 中的原始发布名。系列使用季度/集数，单片使用片名/年份。
+Use Emby names for library imports to the following shares. Replace raw Inbox release names with season and episode numbers for series or title and year for standalone films.
 
 - 03.American TV Shows 1
 - 03.Animation 1
@@ -41,41 +41,41 @@
 - 03.Movies 1
 - 03.TW TV Shows 1
 
-未来出现其他 TV Shows、Animation、Anime、Documentaries 或 Movies 共享时同样应用 Emby 规则。
+Apply the same conventions to future TV Shows, Animation, Anime, Documentaries and Movies shares.
 
-- 03.Variety Shows 1：综艺、访谈、脱口秀、读书节目；参考同节目现场结构，分季节目可采用 Emby 剧集结构，不为凑规则编造集数。
-- 03.Others：Cross Talk、Opera & Drama、Screenshots、Sketch、春晚和其他视频。
-- 主库、Inbox、源文件备份分别检索和报告。缺少某区域时不假定存在，更不为查询而创建目录。
+- 03.Variety Shows 1 contains variety, interviews, talk shows and book programs. Follow the existing show structure. Use Emby seasons where appropriate and never invent episode numbers.
+- 03.Others contains Cross Talk, Opera & Drama, Screenshots, Sketch, Spring Festival galas and other videos.
+- Search and report the main library, Inbox and source backups separately. Verify each area exists and never create folders for a search.
 
-## 游戏
+## Games
 
-| 共享 | 结构 |
+| Share | Layout |
 | --- | --- |
-| 04.Arcade | 街机合集 |
-| 04.Inbox | 旧 ROM、模拟器、掌机备份、攻略；存在混放文件 |
-| 04.Microsoft | Xbox、Xbox 360、Xbox One |
-| 04.Nintendo | GB/GBC/GBA、FC/SFC、N64、NDS/3DS、GameCube、Wii/Wii U、Switch |
-| 04.Others | Books、Devices、Tools、Video Gaming Emulators、Videos；Video Game Book Library 需核实 Calibre 管理状态 |
-| 04.PC 1 | Cracked、Dos、DRM Free、Inbox、Origin、Steam |
-| 04.PC 2 | Cracked 下按系列组织 |
-| 04.Sega | Dreamcast、Sega Genesis、Sega Saturn、Sega ST-V |
+| 04.Arcade | Arcade collections |
+| 04.Inbox | Older ROMs, emulators, handheld backups, guides and mixed files |
+| 04.Microsoft | Xbox, Xbox 360, Xbox One |
+| 04.Nintendo | GB/GBC/GBA, FC/SFC, N64, NDS/3DS, GameCube, Wii/Wii U, Switch |
+| 04.Others | Books, Devices, Tools, Video Gaming Emulators, Videos. Check whether Calibre manages Video Game Book Library. |
+| 04.PC 1 | Cracked, Dos, DRM Free, Inbox, Origin, Steam |
+| 04.PC 2 | Cracked grouped by series |
+| 04.Sega | Dreamcast, Sega Genesis, Sega Saturn, Sega ST-V |
 | 04.Sony 1 | PlayStation 3 |
-| 04.Sony 2 | PlayStation、PlayStation 2、PlayStation Portable、PlayStation Vita |
+| 04.Sony 2 | PlayStation, PlayStation 2, PlayStation Portable, PlayStation Vita |
 
-平台内参考 Roms、BIOS、Saves、Devices、Tools、Archive 等实际子目录。保留 ROM、补丁、说明书及存档的区别。
+Inspect each platform's Roms, BIOS, Saves, Devices, Tools and Archive folders. Keep ROMs, patches, manuals and saves distinct.
 
-## 学习、创作和备份
+## Learning, creative work and backups
 
-| 共享 | 路由 |
+| Share | Likely locations |
 | --- | --- |
-| 05.Language | English、Japanese、Cantonese、French、General、Inbox |
-| 06.Tech | Computer Science、Web、Machine Learning、Big Data、Blockchain、General、Inbox |
-| 07.Music | Course、Instrument、Material、Music Score、Softwares、Inbox；用于音乐学习和制作，收听资源优先 02.Listening |
-| 08.Arts | Arts、Avatars、Photographs、Pictures、Stickers、Softwares、Inbox |
-| 09.Business | Economics、Stock Market、Inbox |
-| 10.Science | Math、Inbox |
-| 11.Social Science | 当前主要在 Inbox 内分 History、Philosophy、Politics、Religion、地图集 |
-| docker | 仅凭共享文件列表不能判断容器是否存在；先核实用途再规划 |
-| personal_folder | Backup 为主机/路由器备份，Photos 为照片/手机备份 |
+| 05.Language | English, Japanese, Cantonese, French, General, Inbox |
+| 06.Tech | Computer Science, Web, Machine Learning, Big Data, Blockchain, General, Inbox |
+| 07.Music | Course, Instrument, Material, Music Score, Softwares, Inbox for study and production. Prefer 02.Listening for listening. |
+| 08.Arts | Arts, Avatars, Photographs, Pictures, Stickers, Softwares, Inbox |
+| 09.Business | Economics, Stock Market, Inbox |
+| 10.Science | Math, Inbox |
+| 11.Social Science | Mostly under Inbox by History, Philosophy, Politics, Religion and atlases |
+| docker | Verify purpose first. A share listing cannot establish whether containers exist. |
+| personal_folder | Backup for hosts and routers, Photos for pictures and phone backups |
 
-英语重点检查 Courses、Dictionary、Grammar/Lexis/Listening/Reading/Speaking/Writing、IELTS、TOFEL 及 Inbox。日语重点检查 Courses、Dictionary、Japanese Listening/Reading、JLPT、Inbox、Archive。这些只是候选路由，书籍和课程仍以现场同类目录为准。
+For English check Courses, Dictionary, Grammar/Lexis/Listening/Reading/Speaking/Writing, IELTS, TOFEL and Inbox. For Japanese check Courses, Dictionary, Japanese Listening/Reading, JLPT, Inbox and Archive. Verify comparable live folders when placing books and courses.
