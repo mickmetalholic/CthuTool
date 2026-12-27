@@ -8,9 +8,15 @@ import { delimiter, join } from 'node:path';
 export async function createFakeSkillsNpxEnv(
   root: string,
 ): Promise<NodeJS.ProcessEnv> {
-  const binRoot = join(root, 'fake-skills-bin');
+  // Exercise a real entrypoint path that would break if passed through a shell unquoted.
+  const binRoot = join(root, 'fake skills & tools');
   const scriptPath = join(binRoot, 'fake-npx.mjs');
-  const script = `const args = process.argv.slice(2);\nif (args[0] === '--yes' && args[1] === 'skills@1.5.19' && args.includes('list')) {\n  process.stdout.write('[]');\n} else {\n  process.stderr.write('unexpected fake npx args: ' + args.join(' '));\n  process.exitCode = 1;\n}\n`;
+  const script = `import { deepStrictEqual } from 'node:assert';
+deepStrictEqual(process.argv.slice(2), [
+  '--yes', 'skills@1.5.19', 'list', '--global', '--agent', 'codex', '--json',
+]);
+process.stdout.write('[]');
+`;
 
   await mkdir(binRoot, { recursive: true });
   await writeFile(scriptPath, script, 'utf8');

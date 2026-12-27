@@ -63,7 +63,7 @@ describe('source candidate presentation', () => {
   test('abbreviates only paths contained by the home directory', () => {
     expect(abbreviateHomePath('/Users/example', '/Users/example')).toBe('~');
     expect(abbreviateHomePath('/Users/example/project', '/Users/example')).toBe(
-      '~/project',
+      join('~', 'project'),
     );
     expect(
       abbreviateHomePath('/Users/example-other/project', '/Users/example'),
@@ -122,7 +122,7 @@ describe('source candidate presentation', () => {
       expect(presentation).toMatchObject({
         selector: 'remote',
         state: 'not installed',
-        displayPath: '~/.cthutool/source/CthuTool',
+        displayPath: join('~', '.cthutool', 'source', 'CthuTool'),
         hint: 'Selecting remote will install and switch to it.',
         actionable: true,
       });

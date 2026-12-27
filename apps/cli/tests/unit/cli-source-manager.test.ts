@@ -98,7 +98,14 @@ async function createFixture(): Promise<SourceFixture> {
     'user.email',
     'cthutool@example.invalid',
   ]);
-  await runGitChecked(main, ['add', '.']);
+  // The fixture must include the shipped bundle even when a global ignore excludes dist/.
+  await runGitChecked(main, [
+    'add',
+    '-f',
+    '--',
+    'package.json',
+    committedCliBundlePath,
+  ]);
   await runGitChecked(main, ['commit', '-m', 'Initial CLI bundle']);
   await runGitChecked(main, ['worktree', 'add', '--detach', linked]);
 
