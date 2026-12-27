@@ -20,6 +20,7 @@ and reference reading paths.
 | [AI tooling](ai-tooling.md) | Optional engineering skills, committed OpenSpec workflows and ownership. |
 | [Issue tracker](agents/issue-tracker.md) | GitHub Issues, acceptance criteria and handoffs. |
 | [Domain docs](agents/domain.md) | [Glossary](../GLOSSARY.md) and [architecture decision records](adr/). |
+| [OpenSpec handoff](openspec-handoff.md) | One-time audit of historical requirements, regression checks and remaining manual verification. |
 | `agent-migration.md` | Safe migration from legacy CthuDesktop data into environment-scoped Agent storage. |
 | `agent-deployment-security.md` | Personal-use public-deployment and static Agent-secret boundary. |
 | `agent-release.md` | Signed UI-free Agent bundle, publication, and rollback contract. |

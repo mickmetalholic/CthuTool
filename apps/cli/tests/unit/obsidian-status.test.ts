@@ -115,11 +115,21 @@ describe('Obsidian status presentation', () => {
   });
 
   test('quotes repair arguments without interpreting shell characters', async () => {
-    const path = "/tmp/space ' quote $(printf unsafe) `echo unsafe`";
-    const proc = Bun.spawn(
-      ['/bin/sh', '-c', `printf '%s' ${quoteVaultPath(path, 'linux')}`],
-      { stdout: 'pipe' },
-    );
+    const windows = process.platform === 'win32';
+    const path = windows
+      ? "C:\\Notes O'Brien $(1+1) `t"
+      : "/tmp/space ' quote $(printf unsafe) `echo unsafe`";
+    const quoted = quoteVaultPath(path);
+    const command = windows
+      ? [
+          'powershell.exe',
+          '-NoProfile',
+          '-NonInteractive',
+          '-Command',
+          `[Console]::Write(${quoted})`,
+        ]
+      : ['/bin/sh', '-c', `printf '%s' ${quoted}`];
+    const proc = Bun.spawn(command, { stdout: 'pipe' });
     expect(await new Response(proc.stdout).text()).toBe(path);
     expect(await proc.exited).toBe(0);
     expect(quoteVaultPath("C:\\Notes O'Brien", 'win32')).toBe(
