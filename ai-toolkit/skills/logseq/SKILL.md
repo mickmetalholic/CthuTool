@@ -18,7 +18,12 @@ graph. Never redirect a failed operation to the other graph. If the selected
 server is missing, explain which connection needs configuring in CHC and ask
 the user to reload the plugin after distribution.
 
-Local servers edit the machine's OneDrive Markdown files. Use literal search,
+CHC selects one connection per graph at distribution time. A failed HTTPS
+request must not be retried against local files. Check `chc logseq status`
+and redistribute after a route change. Verify uncertain writes on the original
+connection before retrying.
+
+Local servers edit the selected graph's Markdown files. Use literal search,
 filename titles and stored block IDs. Read the exact path with `read_note`,
 preview edits with its version, then use `dry_run: false` for authorized commits.
 After a conflict, read again and reconcile. Keep the deletion backup ID.

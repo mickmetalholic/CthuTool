@@ -37,9 +37,9 @@ automation, call the direct subcommands.
 
 ## AI Toolkit distribution
 
-- Inspect `chc ai-toolkit status --details --json` for the last saved result.
-  It describes prior distribution, not the current source contents or whether
-  a host has loaded them.
+- Inspect `chc ai-toolkit status --json`. Compare the saved `result` with the
+  per-target skills, dependencies and skipped components in `currentPlan.targets`.
+  A plan does not establish what a running host has loaded.
 - Preview from the active CHC source with
   `chc ai-toolkit distribute --target <target> --dry-run --details --json`.
   Targets are `chatgpt-desktop`, `chatgpt-web`, `antigravity`, `hermes`,
@@ -89,7 +89,7 @@ The remote service defaults to `https://obsidian-mcp.shadowsnexus.com/mcp/`.
 Set `mcp.obsidian.remote.url` to override the HTTPS endpoint and use
 `chc config set mcp.obsidian.remote.apiKey` to enable it. Keys are
 validated and stored per endpoint. Redistribute to include each configured
-connection; at least one local or remote API key is sufficient. The Obsidian
+connection. With neither key, the Toolkit skips Obsidian and its coaches. The Obsidian
 skill prefers local and falls back to remote before starting work. Use
 `chc doctor` to check both connections.
 

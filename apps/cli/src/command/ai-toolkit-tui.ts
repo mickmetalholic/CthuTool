@@ -16,7 +16,7 @@ import {
   type OpenTui,
   tuiPalette,
 } from '../runtime/terminal-ui';
-import type { ToolkitStatusView } from './ai-toolkit-output';
+import { dependencyLabel, type ToolkitStatusView } from './ai-toolkit-output';
 
 type Page = 'skills' | 'mcp' | 'hooks' | 'status';
 const pages: Page[] = ['skills', 'mcp', 'hooks', 'status'];
@@ -351,11 +351,15 @@ export function mountToolkitStatus(
         }),
       );
     };
-    const list = (items: readonly { name: string; description?: string }[]) => {
+    const list = (items: ToolkitStatusView['agents'][number]['skills']) => {
       if (!items.length) line('No items', palette.muted);
-      for (const { name, description } of items) {
+      for (const { name, description, dependencies } of items) {
         const width = contentWidth - 3;
         const lines = wrapTerminalText(terminalText(name), width);
+        const dependency = dependencyLabel(dependencies);
+        const dependencyLines = dependency
+          ? wrapTerminalText(terminalText(dependency), width)
+          : [];
         const descriptionLines = description
           ? description
               .split(/\r?\n/)
@@ -363,7 +367,8 @@ export function mountToolkitStatus(
           : [];
         const row = new ui.BoxRenderable(renderer, {
           width: '100%',
-          height: lines.length + descriptionLines.length,
+          height:
+            lines.length + descriptionLines.length + dependencyLines.length,
           marginBottom: descriptionLines.length ? 1 : 0,
           flexShrink: 0,
           flexDirection: 'row',
@@ -383,6 +388,15 @@ export function mountToolkitStatus(
             attributes: descriptionLines.length ? ui.TextAttributes.BOLD : 0,
           }),
         );
+        if (dependencyLines.length)
+          item.add(
+            text(dependencyLines.join('\n'), {
+              fg: palette.accent,
+              height: dependencyLines.length,
+              truncate: false,
+              wrapMode: 'none',
+            }),
+          );
         if (descriptionLines.length)
           item.add(
             text(descriptionLines.join('\n'), {
@@ -419,7 +433,13 @@ export function mountToolkitStatus(
       line('Package contents unavailable', palette.muted);
       if (view.error) line(view.error, palette.yellow);
     } else {
-      line(`Current plan · ${view.releaseVersion}`, palette.muted);
+      const skipped = agent.skipped.filter(({ kind }) =>
+        page === 'skills' ? kind === 'skill' : page === 'mcp' && kind === 'mcp',
+      );
+      line(
+        `Current plan · ${view.releaseVersion}${skipped.length ? ` · ${skipped.length} skipped` : ''}`,
+        palette.muted,
+      );
       if (page === 'mcp' && agent.codeMcp) {
         line(`Work · ${agent.mcp.length}`, palette.accent);
         list(agent.mcp.map((name) => ({ name })));
@@ -430,6 +450,13 @@ export function mountToolkitStatus(
         list(agent.skills);
       } else {
         list(agent[page].map((name) => ({ name })));
+      }
+      if (skipped.length) {
+        line('');
+        line(`Skipped (${skipped.length})`, palette.yellow);
+        list(
+          skipped.map(({ name, reason }) => ({ name, description: reason })),
+        );
       }
     }
     const footer = new ui.BoxRenderable(renderer, {

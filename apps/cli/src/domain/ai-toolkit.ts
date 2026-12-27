@@ -1,6 +1,11 @@
 import { lstat, readdir, readFile, realpath, stat } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { parse } from 'yaml';
+import {
+  resolveToolkitSkills,
+  type SkillDependencies,
+  type SkippedComponent,
+} from './ai-toolkit-dependencies';
 import { readBearerCredential } from './bearer-mcp.mjs';
 import {
   ankiUrlKey,
@@ -71,6 +76,7 @@ type ToolkitSkill = {
   description?: string;
   targets: ToolkitTarget[];
   resources: string[];
+  requiresSkills: string[];
   requires: string[];
   requiresAny: string[];
   whenAny: string[];
@@ -143,7 +149,13 @@ export type ToolkitPlan = {
   target: ToolkitTarget;
   version: string;
   pluginId: string;
-  skills: { name: string; description: string; resources: string[] }[];
+  skills: {
+    name: string;
+    description: string;
+    resources: string[];
+    dependencies: SkillDependencies;
+  }[];
+  skipped: SkippedComponent[];
   bindings: string[];
   mcpBindings: Record<string, ToolkitMcpBinding>;
   stdioBindings: Record<
@@ -289,10 +301,19 @@ export async function readToolkitRelease(
         rejectUnknownFields(definition, [
           'targets',
           'resources',
+          'requiresSkills',
           'requires',
           'requiresAny',
           'whenAny',
         ]);
+        const requiresSkills = strings(
+          definition.requiresSkills === undefined
+            ? []
+            : definition.requiresSkills,
+          'requiresSkills',
+        );
+        if (requiresSkills.some((id) => !identifier.test(id)))
+          throw new Error('requiresSkills must contain valid skill names');
         const description = await readComponentFile(directory, 'SKILL.md')
           .then((skill) => skillDescription(skill, name))
           .catch(() => undefined);
@@ -302,6 +323,7 @@ export async function readToolkitRelease(
           description,
           targets,
           resources: strings(definition.resources ?? [], 'resources'),
+          requiresSkills,
           requires: strings(definition.requires ?? [], 'requires'),
           requiresAny: strings(definition.requiresAny ?? [], 'requiresAny'),
           whenAny: strings(definition.whenAny ?? [], 'whenAny'),
@@ -751,6 +773,7 @@ export async function planToolkitTarget(
       server.urlConfigKey === obsidianUrlKey ||
       server.urlConfigKey === obsidianRemoteUrlKey,
   );
+  const skipped: SkippedComponent[] = [];
   const bearerBindings: Record<string, ToolkitMcpBinding> = {};
   const bearerServers = selectedMcp.filter(
     (server) => server.auth === 'bearer',
@@ -758,37 +781,34 @@ export async function planToolkitTarget(
   const config = bearerServers.length
     ? await readConfig(chcConfigPath(paths.home))
     : undefined;
-  if (obsidianServers.length) {
-    for (const server of obsidianServers) {
-      try {
-        const settings =
-          server.urlConfigKey === obsidianRemoteUrlKey
-            ? obsidianRemoteSettings(config)
-            : obsidianLocalSettings(config);
-        const apiKey = await readObsidianKey(paths.home, settings);
-        if (apiKey)
-          bearerBindings[server.name] = {
-            url: settings.url,
-            enabledTools: server.enabledTools,
-            auth: 'bearer',
-            apiKey,
-          };
-      } catch {
-        // The other endpoint may still be configured and usable.
+  for (const server of obsidianServers) {
+    const remote = server.urlConfigKey === obsidianRemoteUrlKey;
+    const key = remote ? obsidianRemoteApiKey : obsidianApiKey;
+    try {
+      const settings = remote
+        ? obsidianRemoteSettings(config)
+        : obsidianLocalSettings(config);
+      const apiKey = await readObsidianKey(paths.home, settings);
+      if (apiKey) {
+        bearerBindings[server.name] = {
+          url: settings.url,
+          enabledTools: server.enabledTools,
+          auth: 'bearer',
+          apiKey,
+        };
+        continue;
       }
-    }
-    if (
-      !obsidianServers.some((server) =>
-        Object.hasOwn(bearerBindings, server.name),
-      )
-    ) {
-      const commands = obsidianServers.map(
-        (server) =>
-          `chc config set ${server.urlConfigKey === obsidianRemoteUrlKey ? obsidianRemoteApiKey : obsidianApiKey}`,
-      );
-      throw new Error(
-        `${target} requires at least one configured Obsidian MCP. Run ${commands.join(' or ')}.`,
-      );
+      skipped.push({
+        kind: 'mcp',
+        name: server.name,
+        reason: `No key · chc config set ${key}`,
+      });
+    } catch {
+      skipped.push({
+        kind: 'mcp',
+        name: server.name,
+        reason: `Cannot read endpoint or key · check ${key}`,
+      });
     }
   }
   const localBindings = new Map<string, { root: string; graph: string }>();
@@ -807,15 +827,26 @@ export async function planToolkitTarget(
     try {
       const settings = logseqSettings(logseq, config);
       const apiKey = await readLogseqKey(paths.home, settings);
-      if (apiKey)
+      if (apiKey) {
         bearerBindings[server.name] = {
           url: settings.url,
           auth: 'bearer',
           apiKey,
           enabledTools: server.enabledTools,
         };
+        continue;
+      }
+      skipped.push({
+        kind: 'mcp',
+        name: server.name,
+        reason: `No local graph selected or remote key · check ${logseq.localKey} or ${logseq.apiKey}`,
+      });
     } catch {
-      // A locked credential store or invalid optional endpoint is reported by chc doctor.
+      skipped.push({
+        kind: 'mcp',
+        name: server.name,
+        reason: `Cannot read endpoint or key · check ${logseq.apiKey}`,
+      });
     }
   }
   const mcp = selectedMcp.filter(
@@ -949,38 +980,28 @@ export async function planToolkitTarget(
     }
   }
 
+  const selection = resolveToolkitSkills(
+    target,
+    selections,
+    new Set(selectedMcp.map((server) => server.name)),
+    bindingNames,
+  );
+  skipped.push(...selection.skipped);
   for (const {
     directory,
     name,
+    resources,
+    requiresSkills,
     requires,
     requiresAny,
     whenAny,
-    resources,
-  } of selections) {
-    for (const binding of whenAny) {
-      if (!selectedMcp.some((server) => server.name === binding))
-        throw new Error(
-          `${target} has no declared ${binding} conditional MCP for ${name}`,
-        );
-    }
-    if (whenAny.length && !whenAny.some((binding) => bindingNames.has(binding)))
-      continue;
-    for (const binding of requires) {
-      if (!bindingNames.has(binding))
-        throw new Error(`${target} has no ${binding} binding for ${name}`);
-    }
-    if (
-      requiresAny.length &&
-      !requiresAny.some((binding) => bindingNames.has(binding))
-    )
-      throw new Error(
-        `${target} has none of ${requiresAny.join(', ')} required for ${name}`,
-      );
+  } of selection.active) {
     try {
       const skill = await readComponentFile(directory, 'SKILL.md');
       skills.push({
         name,
         description: skillDescription(skill, name),
+        dependencies: { requiresSkills, requires, requiresAny, whenAny },
         resources,
       });
       files[`skills/${name}/SKILL.md`] = skill;
@@ -1081,6 +1102,7 @@ export async function planToolkitTarget(
     version: release.version,
     pluginId,
     skills,
+    skipped,
     bindings: [...bindingNames],
     mcpBindings,
     stdioBindings,

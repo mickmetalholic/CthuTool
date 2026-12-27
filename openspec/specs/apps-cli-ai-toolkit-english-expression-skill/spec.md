@@ -8,7 +8,7 @@ Create English Expression notes through the Toolkit Anki connection and show the
 
 ### Requirement: English expression card creation
 
-The Toolkit SHALL distribute an `anki-create-english-expression-card` skill wherever its remote Anki binding is supported. It SHALL use the shared `anki` skill's sync and write workflow.
+The Toolkit SHALL distribute an `anki-create-english-card` skill wherever its remote Anki binding is supported. It SHALL use the shared `anki` skill's sync and write workflow.
 
 #### Scenario: Marked expressions
 

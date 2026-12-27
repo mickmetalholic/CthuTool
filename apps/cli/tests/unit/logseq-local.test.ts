@@ -130,6 +130,20 @@ test('Windows and macOS select the correct OneDrive graph and reject ambiguous d
     'Multiple',
   );
 });
+test('forced HTTPS ignores an available OneDrive graph until the override is reset', async () => {
+  const config = () => readConfig(chcConfigPath(home));
+  await updateLogseqPath(home, reading, 'remote');
+  for (const platform of ['win32', 'darwin'] as const)
+    expect(
+      await localGraph(reading, await config(), home, platform),
+    ).toBeUndefined();
+  await updateLogseqPath(home, reading);
+  for (const platform of ['win32', 'darwin'] as const)
+    expect(await localGraph(reading, await config(), home, platform)).toBe(
+      root,
+    );
+});
+
 test('explicit setting survives URL edits and never falls back to another graph or HTTPS', async () => {
   const config = () => readConfig(chcConfigPath(home));
   await updateLogseqPath(home, tech, 'remote');

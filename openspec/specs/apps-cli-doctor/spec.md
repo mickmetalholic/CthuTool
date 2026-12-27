@@ -45,7 +45,7 @@ Doctor SHALL reuse the configuration providers, source-aware update planning, Do
 - **AND** Anki connection checks SHALL be independent of sync state and SHALL NOT query sync status or initiate sync
 - **AND** Doctor SHALL NOT contact the host-managed Notion MCP endpoint or inspect its OAuth session
 
-- **AND** it checks each configured Obsidian MCP connection and reports whether at least one endpoint has an API key for Toolkit distribution
+- **AND** it checks each configured Obsidian MCP connection, marks unconfigured endpoints as skipped and indicates whether the Toolkit will include Obsidian
 - **AND** it distinguishes an OAuth challenge from a verified remote connection
 - **AND** it uses bounded connection requests and reports failures without exposing credentials
 

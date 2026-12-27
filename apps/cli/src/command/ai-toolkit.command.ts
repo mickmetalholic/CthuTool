@@ -60,6 +60,7 @@ import {
   formatDistributionFailures,
   formatToolkitDistribution,
   formatToolkitStatus,
+  type StatusSource,
   toolkitStatusSource,
   toolkitStatusView,
   withToolkitProgress,
@@ -243,12 +244,27 @@ async function statusFor(
   return previous;
 }
 
-function outputJson(subcommand: string, rows: Record<string, unknown>[]) {
+function outputJson(
+  subcommand: string,
+  rows: Record<string, unknown>[],
+  source?: StatusSource,
+) {
   const failed = rows.some((row) => row.status === 'failed');
   writeJsonValue(processOutput, {
     ok: !failed,
     command: `ai-toolkit ${subcommand}`,
     result: rows,
+    ...(source
+      ? {
+          currentPlan:
+            'plans' in source
+              ? {
+                  version: source.version,
+                  targets: Object.fromEntries(source.plans),
+                }
+              : source,
+        }
+      : {}),
   });
   if (failed) process.exitCode = 1;
 }
@@ -356,6 +372,7 @@ export function createAiToolkitCommand(
                     version: release.version,
                     pluginId: plan.pluginId,
                     skills: [],
+                    skipped: plan.skipped,
                     bindings: [],
                     hooks: [],
                     status: 'skipped',
@@ -532,13 +549,9 @@ export function createAiToolkitCommand(
               }
             }),
           );
-          if (scope.context.json) {
-            outputJson('status', rows);
-            return;
-          }
           const failed = rows.filter((row) => row.status === 'failed');
           if (failed.length) process.exitCode = 1;
-          if (scope.context.quiet) {
+          if (scope.context.quiet && !scope.context.json) {
             for (const row of failed)
               processOutput.stderr.write(`${row.target}: ${row.detail}\n`);
             return;
@@ -549,6 +562,10 @@ export function createAiToolkitCommand(
               (release) => toolkitStatusSource(release, paths),
               (error: unknown) => ({ error: message(error) }),
             );
+          if (scope.context.json) {
+            outputJson('status', rows, source);
+            return;
+          }
           const statusRows = toolkitTargets.map((target, index) => ({
             target,
             result: rows[index],

@@ -416,12 +416,17 @@ their respective MCP selections when they differ. The Status tab shows the
 last recorded distribution, its saved skill, MCP and hook names and pending
 actions. Older records with missing inventories are marked unavailable. The
 Skills, MCP and Hooks tabs preview the current source and this machine's
-configuration, including conditional Logseq connections. A blocked plan is
+configuration. The Skills tab lists direct skill and MCP dependencies. The
+Skills and MCP tabs show skipped components and their reasons separately.
+Missing or cyclic skill dependencies block the affected target. A blocked plan is
 reported separately for its target. The MCP and Status tabs inspect the local
 Notion OAuth configuration in Hermes and Claude Work. `Configured (OAuth)`
 means the local binding matches the Toolkit declaration. Sign-in and workspace
 access are verified in the agent. `Agent-managed` means the host supplies its
-own Notion connection, including Claude Code. JSON continues to return saved results.
+own Notion connection, including Claude Code. JSON keeps saved results in
+`result` and reports the current release under `currentPlan`. Each entry in
+`currentPlan.targets` contains its skills with `dependencies`, MCP and hook names,
+and `skipped` items with reasons, or a planning error.
 Use `--details` to include saved artifact and destination paths.
 
 The OpenTUI runtime is fetched with npm on the first interactive use when
@@ -587,8 +592,9 @@ An absolute graph directory selects local Markdown. Use `remote` to force HTTPS.
 Reset restores the platform default. A missing default graph uses
 its remote endpoint if a credential is configured. Distribution packages one
 stdio server per local graph and pins the resolved directory. Redistribute on
-each computer after a route change and reload the client. A running local
-server never retries an operation over HTTPS. Keep generated packages private.
+each computer after a route change and reload the client. Each graph has one
+connection per distribution. A failed operation never switches between local
+files and HTTPS. Keep generated packages private.
 
 For a standalone MCP client use `chc logseq mcp --graph reading` or
 `chc logseq mcp --graph tech-learning`. These commands and `logseq call`
@@ -599,8 +605,8 @@ echo '{"path":"pages/Example.md"}' | chc logseq call --graph reading --tool read
 chc logseq call --graph tech-learning --tool list_learning_topics
 ```
 
-Use `$logseq-tech-learning-learn` or `$learn` to explicitly open the learning coach. Both
-entries require the Tech Learning connection. The local read-only inventory
+Use `$logseq-tech-learning-learn` to explicitly open the learning coach.
+It requires the Tech Learning connection. The local read-only inventory
 reports page status, the next Outline block, duplicate status properties and
 unreadable pages. It scans eligible Markdown pages without the literal search
 limit and may download OneDrive files. Remote connections use the tools
@@ -674,8 +680,9 @@ The remote MCP endpoint defaults to
 `https://obsidian-mcp.shadowsnexus.com/mcp/`. Run
 `chc config set mcp.obsidian.remote.apiKey` to enable it, or set
 `mcp.obsidian.remote.url` to override the HTTPS address. Run
-`chc ai-toolkit distribute` to install the configured connections. At least one
-local or remote API key is required; either connection can be used independently.
+`chc ai-toolkit distribute` to install the configured connections. Either API key
+enables the Obsidian workflows. Without a key the Toolkit skips both endpoints,
+the Obsidian skill and five coaches. Other configured workflows remain available.
 The skill prefers local and falls back to remote before starting work. Use
 `chc doctor` to check authentication and connectivity.
 

@@ -144,7 +144,14 @@ function configFinding(entry: ConfigEntry) {
         : entry.issue,
     );
   if (entry.source === 'Unset')
-    return finding(group, key, name, 'warning', 'Not configured', configure);
+    return finding(
+      group,
+      key,
+      name,
+      obsidianCredentialKeys.has(key) ? 'skipped' : 'warning',
+      'Not configured',
+      configure,
+    );
   if (typeof entry.value === 'boolean')
     return finding(
       group,
@@ -178,7 +185,7 @@ export function doctorConfiguration(entries: readonly ConfigEntry[]) {
   const checks: DoctorCheck[] = [];
   const obsidianRequirement = hasObsidianCredential(entries)
     ? 'Obsidian Toolkit distribution has a configured endpoint.'
-    : 'Obsidian Toolkit distribution requires a local or remote API key.';
+    : 'Toolkit skips Obsidian and its coaches until a local or remote API key is configured.';
   for (const { label: category, entries: settings } of groupConfigEntries(
     entries,
   )) {
@@ -308,16 +315,17 @@ export function assessEndpoints(
   service: string,
   local: DoctorCheck,
   remote: DoctorCheck,
+  offline = false,
 ): DoctorCheck[] {
   const endpoints = [local, remote];
   if (
     local.status === 'ok' ||
     remote.status === 'ok' ||
-    remote.status === 'skipped'
+    (remote.status === 'skipped' && (offline || local.status === 'skipped'))
   )
     return endpoints;
   const reason =
-    local.status === 'skipped'
+    local.status === 'skipped' || remote.status === 'skipped'
       ? 'The only enabled endpoint failed.'
       : 'Neither local nor remote passed the read check.';
   return endpoints.map((check) =>
@@ -477,6 +485,7 @@ async function diagnoseAnki(
     'Anki',
     makeLocal(localResult),
     makeRemote(remoteResult),
+    offline,
   );
 }
 
@@ -502,7 +511,16 @@ async function diagnoseBearerEndpoint(
   const source = entries.get(apiKey)?.source;
   if (source === 'Unavailable')
     return fail('Credential store or URL unavailable');
-  if (source !== 'Saved') return fail('API key not configured');
+  if (source !== 'Saved')
+    return kind === 'obsidian'
+      ? finding(
+          'Connections',
+          id,
+          name,
+          'skipped',
+          'Optional endpoint not configured',
+        )
+      : fail('API key not configured');
   try {
     const { url, key } = await connect();
     if (!key) return fail('API key not available');
@@ -646,10 +664,15 @@ export async function diagnoseLogseq(
   ]);
   // Distribution selects one transport. A working remote cannot rescue an
   // invalid explicit path or an ambiguous local graph.
-  return assessEndpoints(server.label, local.check, {
-    ...remote,
-    message: `${local.remoteRoute ? 'Remote route' : 'Not selected'} · ${remote.message}`,
-  });
+  return assessEndpoints(
+    server.label,
+    local.check,
+    {
+      ...remote,
+      message: `${local.remoteRoute ? 'Remote route' : 'Not selected'} · ${remote.message}`,
+    },
+    offline,
+  );
 }
 
 async function diagnosePanel(
@@ -1055,7 +1078,7 @@ export async function runDoctor(
           diagnoseObsidian(entries, offline, system),
           diagnoseObsidian(entries, offline, system, true),
         ]).then(([local, remote]) =>
-          assessEndpoints('Obsidian', local, remote),
+          assessEndpoints('Obsidian', local, remote, offline),
         ),
       ),
       Promise.all(

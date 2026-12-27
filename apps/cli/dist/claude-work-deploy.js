@@ -7015,6 +7015,54 @@ var $stringify = publicApi.stringify;
 var $visit = visit.visit;
 var $visitAsync = visit.visitAsync;
 
+// src/domain/ai-toolkit-dependencies.ts
+function resolveToolkitSkills(target, selected, declared, bound) {
+  const skills = new Map(selected.map((skill) => [skill.name, skill]));
+  const visiting = new Set;
+  const resolved = new Map;
+  function visit2(name) {
+    if (resolved.has(name))
+      return resolved.get(name);
+    const skill = skills.get(name);
+    if (!skill || visiting.has(name)) {
+      const path = [...visiting, name].join(" → ");
+      throw new Error(`${target} ${skill ? "skill dependency cycle" : "missing skill dependency"}: ${path}`);
+    }
+    visiting.add(name);
+    let reason;
+    for (const dependency of skill.requiresSkills) {
+      const skipped2 = visit2(dependency);
+      if (skipped2)
+        reason ??= `${dependency} → ${skipped2}`;
+    }
+    for (const binding of skill.whenAny) {
+      if (!declared.has(binding))
+        throw new Error(`${target} has no declared ${binding} conditional MCP for ${name}`);
+    }
+    if (skill.whenAny.length && !skill.whenAny.some((binding) => bound.has(binding)))
+      reason ??= `No configured MCP · ${skill.whenAny.join(" or ")}`;
+    if (!reason) {
+      for (const binding of skill.requires) {
+        if (!bound.has(binding))
+          throw new Error(`${target} has no ${binding} binding for ${name}`);
+      }
+      if (skill.requiresAny.length && !skill.requiresAny.some((binding) => bound.has(binding)))
+        throw new Error(`${target} has none of ${skill.requiresAny.join(", ")} required for ${name}`);
+    }
+    visiting.delete(name);
+    resolved.set(name, reason);
+    return reason;
+  }
+  const skipped = [];
+  const active = selected.filter(({ name }) => {
+    const reason = visit2(name);
+    if (reason)
+      skipped.push({ kind: "skill", name, reason });
+    return !reason;
+  });
+  return { active, skipped };
+}
+
 // src/domain/bearer-mcp.mjs
 import { spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
@@ -8430,10 +8478,14 @@ async function readToolkitRelease(root) {
       rejectUnknownFields(definition, [
         "targets",
         "resources",
+        "requiresSkills",
         "requires",
         "requiresAny",
         "whenAny"
       ]);
+      const requiresSkills = strings(definition.requiresSkills === undefined ? [] : definition.requiresSkills, "requiresSkills");
+      if (requiresSkills.some((id) => !identifier.test(id)))
+        throw new Error("requiresSkills must contain valid skill names");
       const description = await readComponentFile(directory2, "SKILL.md").then((skill) => skillDescription(skill, name)).catch(() => {
         return;
       });
@@ -8443,6 +8495,7 @@ async function readToolkitRelease(root) {
         description,
         targets,
         resources: strings(definition.resources ?? [], "resources"),
+        requiresSkills,
         requires: strings(definition.requires ?? [], "requires"),
         requiresAny: strings(definition.requiresAny ?? [], "requiresAny"),
         whenAny: strings(definition.whenAny ?? [], "whenAny")
@@ -8697,26 +8750,36 @@ async function planToolkitTarget(release, target, paths2, readObsidianKey = read
   const selections = release.skills.filter((skill) => skill.targets.includes(target));
   const selectedMcp = release.mcp.filter((server) => server.targets.includes(target));
   const obsidianServers = selectedMcp.filter((server) => server.urlConfigKey === obsidianUrlKey || server.urlConfigKey === obsidianRemoteUrlKey);
+  const skipped = [];
   const bearerBindings = {};
   const bearerServers = selectedMcp.filter((server) => server.auth === "bearer");
   const config = bearerServers.length ? await readConfig(chcConfigPath(paths2.home)) : undefined;
-  if (obsidianServers.length) {
-    for (const server of obsidianServers) {
-      try {
-        const settings = server.urlConfigKey === obsidianRemoteUrlKey ? obsidianRemoteSettings(config) : obsidianLocalSettings(config);
-        const apiKey = await readObsidianKey(paths2.home, settings);
-        if (apiKey)
-          bearerBindings[server.name] = {
-            url: settings.url,
-            enabledTools: server.enabledTools,
-            auth: "bearer",
-            apiKey
-          };
-      } catch {}
-    }
-    if (!obsidianServers.some((server) => Object.hasOwn(bearerBindings, server.name))) {
-      const commands = obsidianServers.map((server) => `chc config set ${server.urlConfigKey === obsidianRemoteUrlKey ? obsidianRemoteApiKey : obsidianApiKey}`);
-      throw new Error(`${target} requires at least one configured Obsidian MCP. Run ${commands.join(" or ")}.`);
+  for (const server of obsidianServers) {
+    const remote = server.urlConfigKey === obsidianRemoteUrlKey;
+    const key = remote ? obsidianRemoteApiKey : obsidianApiKey;
+    try {
+      const settings = remote ? obsidianRemoteSettings(config) : obsidianLocalSettings(config);
+      const apiKey = await readObsidianKey(paths2.home, settings);
+      if (apiKey) {
+        bearerBindings[server.name] = {
+          url: settings.url,
+          enabledTools: server.enabledTools,
+          auth: "bearer",
+          apiKey
+        };
+        continue;
+      }
+      skipped.push({
+        kind: "mcp",
+        name: server.name,
+        reason: `No key · chc config set ${key}`
+      });
+    } catch {
+      skipped.push({
+        kind: "mcp",
+        name: server.name,
+        reason: `Cannot read endpoint or key · check ${key}`
+      });
     }
   }
   const localBindings = new Map;
@@ -8734,14 +8797,27 @@ async function planToolkitTarget(release, target, paths2, readObsidianKey = read
     try {
       const settings = logseqSettings(logseq, config);
       const apiKey = await readLogseqKey(paths2.home, settings);
-      if (apiKey)
+      if (apiKey) {
         bearerBindings[server.name] = {
           url: settings.url,
           auth: "bearer",
           apiKey,
           enabledTools: server.enabledTools
         };
-    } catch {}
+        continue;
+      }
+      skipped.push({
+        kind: "mcp",
+        name: server.name,
+        reason: `No local graph selected or remote key · check ${logseq.localKey} or ${logseq.apiKey}`
+      });
+    } catch {
+      skipped.push({
+        kind: "mcp",
+        name: server.name,
+        reason: `Cannot read endpoint or key · check ${logseq.apiKey}`
+      });
+    }
   }
   const mcp = selectedMcp.filter((server) => server.auth !== "bearer" || localBindings.has(server.name) || Object.hasOwn(bearerBindings, server.name));
   if (target === "chatgpt-web" && mcp.length)
@@ -8831,31 +8907,23 @@ await serveLogseq(${JSON.stringify(options)});
       throw new Error(`${target} hook ${name} (${feedback}): ${error instanceof Error ? error.message : String(error)}`, { cause: error });
     }
   }
+  const selection = resolveToolkitSkills(target, selections, new Set(selectedMcp.map((server) => server.name)), bindingNames);
+  skipped.push(...selection.skipped);
   for (const {
     directory: directory3,
     name,
+    resources,
+    requiresSkills,
     requires,
     requiresAny,
-    whenAny,
-    resources
-  } of selections) {
-    for (const binding of whenAny) {
-      if (!selectedMcp.some((server) => server.name === binding))
-        throw new Error(`${target} has no declared ${binding} conditional MCP for ${name}`);
-    }
-    if (whenAny.length && !whenAny.some((binding) => bindingNames.has(binding)))
-      continue;
-    for (const binding of requires) {
-      if (!bindingNames.has(binding))
-        throw new Error(`${target} has no ${binding} binding for ${name}`);
-    }
-    if (requiresAny.length && !requiresAny.some((binding) => bindingNames.has(binding)))
-      throw new Error(`${target} has none of ${requiresAny.join(", ")} required for ${name}`);
+    whenAny
+  } of selection.active) {
     try {
       const skill = await readComponentFile(directory3, "SKILL.md");
       skills.push({
         name,
         description: skillDescription(skill, name),
+        dependencies: { requiresSkills, requires, requiresAny, whenAny },
         resources
       });
       files[`skills/${name}/SKILL.md`] = skill;
@@ -8921,6 +8989,7 @@ await serveLogseq(${JSON.stringify(options)});
     version: release.version,
     pluginId,
     skills,
+    skipped,
     bindings: [...bindingNames],
     mcpBindings,
     stdioBindings,

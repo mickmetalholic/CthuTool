@@ -1,6 +1,6 @@
 ---
-name: anki-create-english-expression-card
-description: Create English Expression Anki notes from marked expressions in a sentence or excerpt. Use only when explicitly invoked as $anki-create-english-expression-card.
+name: anki-create-english-card
+description: Create English Expression Anki notes from marked expressions in a sentence or excerpt. Use only when explicitly invoked as $anki-create-english-card.
 ---
 
 # English Expression cards

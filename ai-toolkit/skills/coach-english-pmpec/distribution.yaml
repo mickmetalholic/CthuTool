@@ -5,6 +5,6 @@ targets:
   hermes: true
   claude-3p: true
   deepseek-harness: true
-requiresAny: [obsidian, obsidian-remote]
+requiresSkills: [obsidian]
 resources:
   - agents/openai.yaml

@@ -42,6 +42,7 @@ import {
 import {
   buildToolkitPackage,
   claudeCodePluginDirectory,
+  hermesBearerKeyEnv,
   hermesObsidianKeyEnv,
   toolkitMcpBridgeFile,
 } from '../../src/domain/ai-toolkit-package';
@@ -131,7 +132,7 @@ async function fixtureSource() {
   const fixture = join(home, 'toolkit');
   await cp(source, fixture, { recursive: true });
   for (const name of [
-    'anki-create-english-expression-card',
+    'anki-create-english-card',
     'anki-create-japanese-card',
     'cthutool-cli',
     'english-story-retelling',
@@ -139,7 +140,6 @@ async function fixtureSource() {
     'nas-library',
     'logseq',
     'logseq-tech-learning-learn',
-    'learn',
     'notion',
     'notion-manage',
     'notion-review-notes',
@@ -156,7 +156,10 @@ async function fixtureSource() {
   const ankiDistribution = join(fixture, 'skills/anki/distribution.yaml');
   await writeFile(
     ankiDistribution,
-    (await readFile(ankiDistribution, 'utf8')).replace('[anki-local]', '[]'),
+    (await readFile(ankiDistribution, 'utf8')).replace(
+      '[anki-local, anki]',
+      '[]',
+    ),
   );
   return fixture;
 }
@@ -195,6 +198,165 @@ async function portableFixture() {
 }
 
 describe('Cthu AI Toolkit', () => {
+  test('validates skill paths and cycles even behind an unavailable conditional MCP', async () => {
+    const root = await fixtureSource();
+    const target = 'chatgpt-desktop';
+    const targets = enabledTargets(target);
+    await fixtureSkill(root, 'child', { targets, requiresSkills: ['middle'] });
+    await fixtureSkill(root, 'middle', { targets, requiresSkills: ['parent'] });
+    await fixtureSkill(root, 'parent', { targets: enabledTargets('hermes') });
+    const plan = async () =>
+      planToolkitTarget(await readToolkitRelease(root), target, paths);
+    await expect(plan()).rejects.toThrow('child → middle → parent');
+    const file = join(root, 'skills/parent/distribution.yaml');
+    await json(file, { targets, requiresSkills: ['parent'] });
+    await expect(plan()).rejects.toThrow(
+      'skill dependency cycle: child → middle → parent → parent',
+    );
+    await json(file, { targets, requiresSkills: ['child'] });
+    await expect(plan()).rejects.toThrow('child → middle → parent → child');
+    await json(file, { targets, requiresSkills: ['anki', 'anki'] });
+    await expect(plan()).rejects.toThrow(
+      'requiresSkills contains duplicate entry',
+    );
+    await json(file, { targets, requiresSkills: 'anki' });
+    await expect(plan()).rejects.toThrow('requiresSkills must be a list');
+    await json(file, { targets, requiresSkills: ['anki'] });
+    const valid = await plan();
+    expect(valid.skills.map((s) => s.name)).toEqual([
+      'anki',
+      'child',
+      'middle',
+      'parent',
+    ]);
+    const release = await readToolkitRelease(source);
+    const ob = release.skills.find((s) => s.name === 'obsidian');
+    if (!ob) throw Error('missing fixture');
+    ob.requiresSkills = ['coach-english'];
+    await expect(
+      planToolkitTarget(release, target, paths, async () => undefined),
+    ).rejects.toThrow('skill dependency cycle');
+  });
+
+  test('unconfigured optional MCPs omit only their transitive dependents on all local targets', async () => {
+    const release = await readToolkitRelease(source);
+    for (const target of toolkitTargets) {
+      const plan = await planTarget(
+        release,
+        target,
+        paths,
+        async () => undefined,
+        async () => undefined,
+      );
+      const names = plan.skills.map((s) => s.name);
+      if (target === 'chatgpt-web') {
+        expect(plan.skipped).toEqual([]);
+        expect(names).toContain('notion-manage');
+        continue;
+      }
+      expect(names).toEqual(
+        expect.arrayContaining([
+          'anki',
+          'anki-create-english-card',
+          'metadata',
+          'nas-library',
+          'notion-manage',
+        ]),
+      );
+      expect(plan.bindings).toEqual(
+        expect.arrayContaining(['anki', 'anki-local']),
+      );
+      for (const name of [
+        'obsidian',
+        ...obsidianCoachSkills,
+        'logseq',
+        'logseq-tech-learning-learn',
+      ]) {
+        expect(names).not.toContain(name);
+        expect(
+          plan.skipped.some((s) => s.kind === 'skill' && s.name === name),
+        ).toBe(true);
+        expect(plan.files[`skills/${name}/SKILL.md`]).toBeUndefined();
+      }
+      for (const name of [
+        'obsidian',
+        'obsidian-remote',
+        'logseq-reading',
+        'logseq-tech-learning',
+      ]) {
+        expect(plan.bindings).not.toContain(name);
+        expect(
+          plan.skipped.some((s) => s.kind === 'mcp' && s.name === name),
+        ).toBe(true);
+      }
+      await buildToolkitPackage(plan, source);
+      await expect(
+        access(join(plan.directory, 'skills/obsidian')),
+      ).rejects.toThrow();
+      await access(join(plan.directory, 'skills/anki/SKILL.md'));
+      if (target === 'hermes') {
+        const file = join(home, '.hermes', '.env');
+        await mkdir(dirname(file), { recursive: true });
+        await writeFile(
+          file,
+          `OTHER=value\n${hermesObsidianKeyEnv}=old\n${hermesBearerKeyEnv('obsidian-remote')}=old\n`,
+        );
+        await configureHermesToolkitCredential(plan);
+        expect(await readFile(file, 'utf8')).toBe('OTHER=value\n');
+      }
+    }
+    const nested = release.skills.find((s) => s.name === 'nas-library');
+    if (!nested) throw Error('missing fixture');
+    nested.requiresSkills.push('coach-english');
+    const plan = await planToolkitTarget(
+      release,
+      'chatgpt-desktop',
+      paths,
+      async () => {
+        throw Error('never leak fixture secret');
+      },
+    );
+    expect(
+      plan.skipped.find((s) => s.name === 'nas-library')?.reason,
+    ).toContain('coach-english → obsidian →');
+    expect(JSON.stringify(plan.skipped)).not.toContain('never leak');
+    expect(plan.skills.map((s) => s.name)).toContain('metadata');
+    expect(plan.skills.map((s) => s.name)).not.toContain('nas-library');
+  });
+
+  test('the shared Anki skill requires both MCPs and card skills use the shared skill', async () => {
+    const release = await readToolkitRelease(source);
+    for (const missing of ['anki', 'anki-local']) {
+      await expect(
+        planToolkitTarget(
+          { ...release, mcp: release.mcp.filter((s) => s.name !== missing) },
+          'chatgpt-desktop',
+          paths,
+        ),
+      ).rejects.toThrow(`has no ${missing} binding for anki`);
+    }
+    const plan = await planToolkitTarget(release, 'chatgpt-desktop', paths);
+    for (const skill of plan.skills.filter((s) =>
+      s.name.startsWith('anki-create-'),
+    )) {
+      expect(skill.dependencies).toEqual({
+        requiresSkills: ['anki'],
+        requires: [],
+        requiresAny: [],
+        whenAny: [],
+      });
+    }
+    for (const name of ['anki', 'metadata', 'notion', 'obsidian', 'logseq']) {
+      await expect(
+        planToolkitTarget(
+          { ...release, skills: release.skills.filter((s) => s.name !== name) },
+          'chatgpt-desktop',
+          paths,
+        ),
+      ).rejects.toThrow('missing skill dependency');
+    }
+  });
+
   test('packages the NAS library and its scripts for all local targets', async () => {
     const release = await readToolkitRelease(source);
     const resources = [
@@ -232,6 +394,7 @@ describe('Cthu AI Toolkit', () => {
     const release = await readToolkitRelease(source);
     const reading = 'logseq-reading';
     const tech = 'logseq-tech-learning';
+    const coach = 'logseq-tech-learning-learn';
     const keys = new Map([
       [reading, 'fixture-reading-token'],
       [tech, 'fixture-tech-token'],
@@ -259,14 +422,13 @@ describe('Cthu AI Toolkit', () => {
       expect(Boolean(plan.files['skills/logseq/agents/openai.yaml'])).toBe(
         selected.length > 0,
       );
-      for (const name of ['logseq-tech-learning-learn', 'learn']) {
-        expect(plan.skills.some((skill) => skill.name === name)).toBe(
-          selected.includes(tech),
-        );
-        expect(Boolean(plan.files[`skills/${name}/SKILL.md`])).toBe(
-          selected.includes(tech),
-        );
-      }
+      expect(plan.skills.some((skill) => skill.name === coach)).toBe(
+        selected.includes(tech),
+      );
+      expect(Boolean(plan.files[`skills/${coach}/SKILL.md`])).toBe(
+        selected.includes(tech),
+      );
+      expect(plan.files['skills/learn/SKILL.md']).toBeUndefined();
     }
     const web = await planFor('chatgpt-web', [reading, tech]);
     expect(web.bindings.some((name) => name.startsWith('logseq-'))).toBe(false);
@@ -280,17 +442,18 @@ describe('Cthu AI Toolkit', () => {
     )) {
       const plan = await planFor(target, [reading, tech]);
       await buildToolkitPackage(plan, source);
-      for (const name of ['logseq-tech-learning-learn', 'learn']) {
-        const directory = join(plan.directory, 'skills', name);
-        const agent = parseYaml(
-          await readFile(join(directory, 'agents/openai.yaml'), 'utf8'),
-        );
-        expect(agent.policy.allow_implicit_invocation).toBe(false);
-        expect(agent.interface.default_prompt).toContain(`$${name}`);
-        expect(await readFile(join(directory, 'SKILL.md'), 'utf8')).toContain(
-          `name: ${name}`,
-        );
-      }
+      const directory = join(plan.directory, 'skills', coach);
+      const agent = parseYaml(
+        await readFile(join(directory, 'agents/openai.yaml'), 'utf8'),
+      );
+      expect(agent.policy.allow_implicit_invocation).toBe(false);
+      expect(agent.interface.default_prompt).toContain(`$${coach}`);
+      const instructions = await readFile(join(directory, 'SKILL.md'), 'utf8');
+      expect(instructions).toContain(`name: ${coach}`);
+      expect(instructions).not.toContain('$learn');
+      await expect(
+        access(join(plan.directory, 'skills/learn')),
+      ).rejects.toThrow();
       expect(
         await readFile(
           join(
@@ -366,7 +529,7 @@ describe('Cthu AI Toolkit', () => {
     }
   });
 
-  test('the local tech graph alone ships both learning entries and serves the read-only inventory', async () => {
+  test('the local tech graph ships only the full coach entry and serves the read-only inventory', async () => {
     const release = await readToolkitRelease(source);
     const root = join(home, 'Study');
     for (const sub of ['pages', 'journals'])
@@ -377,7 +540,8 @@ describe('Cthu AI Toolkit', () => {
     expect(
       plan.files['skills/logseq-tech-learning-learn/SKILL.md'],
     ).toBeDefined();
-    expect(plan.files['skills/learn/SKILL.md']).toBeDefined();
+    expect(plan.files['skills/learn/SKILL.md']).toBeUndefined();
+    expect(plan.mcpBindings['logseq-tech-learning']).toBeUndefined();
     expect(plan.mcpBindings['logseq-reading']).toBeUndefined();
     expect(plan.stdioBindings['logseq-reading']).toBeUndefined();
     const { entry } = plan.stdioBindings['logseq-tech-learning'];
@@ -527,15 +691,15 @@ describe('Cthu AI Toolkit', () => {
     expect(plan.mcpBindings['logseq-reading']).toBeUndefined();
     expect(plan.mcpBindings['logseq-tech-learning'].apiKey).toBe('tech-only');
     expect(plan.mcpBindings['obsidian-remote'].apiKey).toBe('remote-only');
-    await expect(
-      planTarget(
-        release,
-        'chatgpt-desktop',
-        paths,
-        async () => undefined,
-        async () => 'other-key',
-      ),
-    ).rejects.toThrow('at least one configured Obsidian MCP');
+    const other = await planTarget(
+      release,
+      'chatgpt-desktop',
+      paths,
+      async () => undefined,
+      async () => 'other-key',
+    );
+    expect(other.bindings).toContain('logseq-tech-learning');
+    expect(other.skills.some((skill) => skill.name === 'obsidian')).toBe(false);
   });
 
   test('the default remote Obsidian connection is optional until its key is configured', async () => {
@@ -672,9 +836,6 @@ describe('Cthu AI Toolkit', () => {
         expect(code.mcpServers['obsidian-remote']).toEqual(binding);
       }
     }
-    await expect(
-      planTarget(release, 'chatgpt-desktop', paths, async () => undefined),
-    ).rejects.toThrow('chc config set mcp.obsidian.remote.apiKey');
   });
   test('packages native Obsidian HTTP MCP for every local target and excludes it from ChatGPT Web', async () => {
     const url = 'http://127.0.0.1:27125/mcp/';
@@ -796,9 +957,18 @@ describe('Cthu AI Toolkit', () => {
         expect(code.mcpServers.obsidian).toEqual(binding);
       }
     }
-    await expect(
-      planTarget(release, 'chatgpt-desktop', paths, async () => undefined),
-    ).rejects.toThrow('chc config set mcp.obsidian.local.apiKey');
+    const noKeys = await planToolkitTarget(
+      release,
+      'chatgpt-desktop',
+      paths,
+      async () => undefined,
+    );
+    for (const key of ['local', 'remote'])
+      expect(
+        noKeys.skipped.some((item) =>
+          item.reason.includes(`chc config set mcp.obsidian.${key}.apiKey`),
+        ),
+      ).toBe(true);
     expect(
       (
         await planTarget(release, 'chatgpt-web', paths, async () => {
@@ -976,6 +1146,11 @@ describe('Cthu AI Toolkit', () => {
         ok: false,
         command: 'ai-toolkit status',
       });
+      expect(jsonStatus.currentPlan.version).toBe(release.version);
+      expect(
+        jsonStatus.currentPlan.targets['chatgpt-desktop'].skills[0]
+          .dependencies,
+      ).toBeDefined();
       expect(jsonStatus.result.slice(0, 2)).toEqual([
         { ...codex, target: 'chatgpt-desktop' },
         { ...chatgpt, target: 'chatgpt-web' },
@@ -1049,7 +1224,7 @@ describe('Cthu AI Toolkit', () => {
         preview,
       ).agents[0].fields.join(' '),
     ).toContain('unavailable');
-    const blocked = await toolkitStatusSource(
+    const optional = await toolkitStatusSource(
       release,
       paths,
       (rel, host, dirs) =>
@@ -1061,12 +1236,24 @@ describe('Cthu AI Toolkit', () => {
           async () => undefined,
         ),
     );
-    expect(toolkitStatusView(rows, blocked).agents[0].planError).toContain(
-      'Obsidian',
+    const current = toolkitStatusView(rows, optional).agents[0];
+    expect(current.planError).toBeUndefined();
+    expect(current.skipped).toContainEqual(
+      expect.objectContaining({
+        kind: 'skill',
+        name: 'coach-english',
+        reason: expect.stringContaining('obsidian →'),
+      }),
     );
-    expect(
-      toolkitStatusView(rows, blocked).agents[0].fields.join(' '),
-    ).toContain('legacy-skill');
+    expect(current.fields.join(' ')).toContain('legacy-skill');
+    const summary = formatToolkitStatus(rows, optional, {
+      columns: 110,
+      color: false,
+    });
+    expect(summary).toContain('Skipped (');
+    expect(summary).toContain('Skills · anki');
+    expect(summary).toContain('mcp.obsidian.remote.apiKey');
+    expect(summary).not.toContain(fixtureObsidianKey);
     expect(
       toolkitStatusView(rows, {
         error: 'missing checkout',
@@ -1155,7 +1342,7 @@ describe('Cthu AI Toolkit', () => {
       columns: 104,
       color: false,
     });
-    expect(status).toContain('anki-create-english-expression-card');
+    expect(status).toContain('anki-create-english-card');
     expect(status).toContain('Create English Expression Anki notes');
     expect(status).toContain('anki-create-japanese-card');
     expect(status).toContain('language-coach');
@@ -1261,8 +1448,11 @@ describe('Cthu AI Toolkit', () => {
         };
         try {
           await setup.renderOnce();
-          assert.ok(frame().includes('anki-create-english-expression-card'));
+          assert.ok(frame().includes('anki-create-english-card'));
           assert.ok(frame().includes('Create English Expression Anki notes'));
+          assert.ok(frame().includes('MCP · anki-local + anki'));
+          assert.ok(frame().includes('Skills · anki'));
+          assert.ok(frame().includes('skipped'));
           assert.ok(frame().includes('6 agents'));
           assert.equal(frame().split('╭').length - 1, 1);
           assert.ok(frame().includes('Esc Exit'));
@@ -1275,13 +1465,13 @@ describe('Cthu AI Toolkit', () => {
           await setup.mockInput.pressArrow('left');
           await setup.mockInput.pressArrow('up');
           await setup.renderOnce();
-          assert.ok(frame().includes('anki-create-english-expression-card'));
+          assert.ok(frame().includes('anki-create-english-card'));
           const at = locate('•  anki');
           for (let i = 0; i < 128 && !frame().includes('extra-skill-'); i++) {
             await setup.mockMouse.scroll(at.x, at.y, 'down');
             await setup.renderOnce();
           }
-          assert.ok(!frame().includes('anki-create-english-expression-card'));
+          assert.ok(!frame().includes('anki-create-english-card'));
           assert.ok(frame().includes('extra-skill-'));
           await click('ChatGPT Web');
           assert.ok(frame().includes('english-story-retelling'));
@@ -1763,8 +1953,9 @@ describe('Cthu AI Toolkit', () => {
       expect(body).toContain(`\`$${skill.name}\``);
       expect(body).not.toContain('或要求使用本教练');
     }
+    expect(entries.some((entry) => entry.name === 'learn')).toBe(false);
     for (const name of [
-      'learn',
+      'logseq-tech-learning-learn',
       'english-story-retelling',
       ...obsidianCoachSkills,
     ])
@@ -2773,7 +2964,7 @@ describe('Cthu AI Toolkit', () => {
     const release = await readToolkitRelease(source);
     const plan = await planToolkitTarget(release, 'chatgpt-desktop', paths);
     expect(plan.skills.map(({ name }) => name)).toContain(
-      'anki-create-english-expression-card',
+      'anki-create-english-card',
     );
     expect(plan.skills.map(({ name }) => name)).toContain(
       'anki-create-japanese-card',

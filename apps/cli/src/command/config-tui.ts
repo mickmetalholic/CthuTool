@@ -498,10 +498,7 @@ function setting(
   entry: ConfigEntry,
   obsidianConfigured: boolean,
 ): DashboardRow {
-  const missing =
-    (required.has(entry.key) ||
-      (!obsidianConfigured && obsidianCredentialKeys.has(entry.key))) &&
-    entry.source === 'Unset';
+  const missing = required.has(entry.key) && entry.source === 'Unset';
   const unavailable = entry.source === 'Unavailable';
   const value =
     entry.value === null
@@ -536,8 +533,8 @@ function setting(
       ...(!obsidianConfigured && obsidianCredentialKeys.has(entry.key)
         ? [
             {
-              text: 'Configure either local or remote Obsidian MCP.',
-              tone: 'yellow' as const,
+              text: 'Optional · Set either API key to include Obsidian and its coaches.',
+              tone: 'muted' as const,
             },
           ]
         : []),
@@ -568,17 +565,9 @@ export function configDashboard(
   entries: readonly ConfigEntry[],
 ): DashboardView {
   const obsidianConfigured = hasObsidianCredential(entries);
-  const missing =
-    entries.filter(
-      (entry) => required.has(entry.key) && entry.source === 'Unset',
-    ).length +
-    (!obsidianConfigured &&
-    entries.some(
-      (entry) =>
-        obsidianCredentialKeys.has(entry.key) && entry.source === 'Unset',
-    )
-      ? 1
-      : 0);
+  const missing = entries.filter(
+    (entry) => required.has(entry.key) && entry.source === 'Unset',
+  ).length;
   const unavailable = entries.filter(
     (entry) => entry.source === 'Unavailable',
   ).length;

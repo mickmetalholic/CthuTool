@@ -119,8 +119,8 @@ The optional `mcp.obsidian.remote.url` SHALL default to `https://obsidian-mcp.sh
 without credentials, query, or fragment. Unsetting this key SHALL restore the default URL. `mcp.obsidian.remote.apiKey` SHALL use
 the same endpoint-scoped credential storage and connection validation as local
 authentication. Both settings SHALL appear in the Obsidian configuration group.
-The interactive configuration dashboard SHALL treat the local and remote
-credentials as a single requirement satisfied by either configured endpoint.
+The interactive configuration dashboard SHALL treat both credentials as optional
+and explain that either key enables Obsidian and its dependent skills.
 
 #### Scenario: Configuring a remote endpoint
 

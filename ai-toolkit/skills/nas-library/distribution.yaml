@@ -5,6 +5,7 @@ targets:
   hermes: true
   claude-3p: true
   deepseek-harness: true
+requiresSkills: [metadata]
 resources:
   - agents/openai.yaml
   - references/emby.md

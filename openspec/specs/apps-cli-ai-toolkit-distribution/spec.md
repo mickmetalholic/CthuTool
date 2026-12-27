@@ -10,6 +10,14 @@ Distribute Cthu AI Toolkit as a versioned plugin across supported AI tools. Each
 
 The toolkit SHALL derive the contents of the `chatgpt-desktop`, `chatgpt-web`, `antigravity`, `hermes`, `claude-3p`, and `deepseek-harness` packages from per-skill, per-MCP, and per-hook declarations. A declaration beside `SKILL.md` SHALL specify explicit target keys and MAY list packaged resources, required logical tool bindings, and alternative bindings (`requiresAny`, at least one must be included). A standalone MCP server SHALL have its own definition and explicit target declaration under `ai-toolkit/mcp/<id>/`. A hook SHALL select targets in `ai-toolkit/hooks/<id>/distribution.yaml` and MAY select a companion MCP by ID for each target. A companion MCP SHALL have its own definition and derive its package placement from the selecting hook. For each selected package, the planner SHALL include the selected standalone servers and the selected hook's companion servers in the host's native format. It SHALL check that required skill bindings, hook adapters, companion servers, and resources are available for their targets. `toolkit.yaml` SHALL declare the Toolkit version.
 
+#### Scenario: Resolve skill prerequisites per target
+
+- **WHEN** a selected skill declares `requiresSkills`
+- **THEN** the planner SHALL resolve direct and transitive prerequisites within that target, independent of declaration order
+- **AND** missing or disabled prerequisite declarations and cycles SHALL fail that target with the dependency path
+- **AND** an optional MCP condition that omits a prerequisite SHALL also omit all dependents, preserving unrelated components
+- **AND** both Anki card skills SHALL require the shared Anki skill, which SHALL require both local and remote Anki bindings
+
 #### Scenario: DeepSeek skill invocation policy
 
 - **WHEN** the Toolkit registers a packaged skill in DeepSeek Harness
@@ -159,7 +167,8 @@ The CLI SHALL expose `chc ai-toolkit distribute` with optional `--target <name|a
 - **AND** Claude Work and Code list their respective MCP servers when their selections differ
 - **AND** pending actions for the current release and recorded failures display their details, and `--details` also shows saved artifact and destination paths
 - **AND** the MCP and Status tabs and the static summary SHALL show local Notion MCP configuration for Hermes and Claude Work separately from saved results, distinguish host-managed connections, and avoid network probes or claims about OAuth session health
-- **AND** `--json` continues to return the saved distribution results
+- **AND** status SHALL show skill dependencies and skipped components with reasons in both interactive and static output
+- **AND** `--json` SHALL preserve the saved distribution results under `result` and provide the credential-free current plan separately under `currentPlan`
 
 #### Scenario: Status opens an interactive Toolkit dashboard
 
@@ -247,19 +256,19 @@ neither Logseq skills nor connections.
 #### Scenario: Technical learning through Logseq
 
 - **WHEN** the selected local target binds `logseq-tech-learning` over stdio or HTTPS
-- **THEN** it SHALL include the explicit-only `logseq-tech-learning-learn` skill, its `learn` shortcut and the Notion promotion reference
+- **THEN** it SHALL include only `logseq-tech-learning-learn` as the explicit learning entry point, with its Notion promotion reference
 - **AND** the learning workflow SHALL use the technical graph exclusively and honor existing progress on its topic pages
 - **AND** the local technical server SHALL support a read-only page inventory that separates conflicting headers and unavailable files from learning counts and ignores block-level status properties
 - **AND** the inventory SHALL distinguish explicit TODO and DONE markers from unmarked learning blocks on deferred pages
-- **AND** a reading-only installation SHALL omit both learning entries and the learning inventory
+- **AND** a reading-only installation SHALL omit the learning entry and the learning inventory
 
 ### Requirement: Native Obsidian MCP distribution
 
 The five supported local hosts SHALL receive native Streamable HTTP connections
 for the local `obsidian` endpoint, `obsidian-remote`, or both, using separately
 stored endpoint-scoped bearer keys. An endpoint without a readable key SHALL be
-omitted if the other endpoint is configured. At least one configured endpoint
-SHALL be required. The shared Obsidian skill SHALL prefer the local connection
+omitted. The Obsidian skill and its coaches SHALL be selected only when at least
+one endpoint is configured. The shared Obsidian skill SHALL prefer the local connection
 when available and fall back to the remote connection before work begins.
 Hermes SHALL use a distinct environment variable for each bearer credential.
 
@@ -286,8 +295,8 @@ within the open Vault SHALL be directed by the applicable skill.
 #### Scenario: Both credentials are missing
 
 - **WHEN** distribution selects Obsidian and neither endpoint has a readable credential
-- **THEN** CHC reports the local and remote API key configuration commands for that target
-- **AND** the previous installed plugin is preserved
+- **THEN** CHC SHALL omit both Obsidian connections, the base skill and its coaches while continuing to package unrelated components
+- **AND** status SHALL show the skipped components and the local and remote API key configuration commands
 
 #### Scenario: Re-distributing an updated credential
 

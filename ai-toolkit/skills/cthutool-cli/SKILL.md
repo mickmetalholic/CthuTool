@@ -29,10 +29,11 @@ installation health matters. CHC and Cthu AI Toolkit have independent versions.
 | Inspect or change CLI settings | `chc config list/get/set/unset` |
 | Open the human-operated configuration menu | `chc config` |
 | Diagnose configuration, connections, updates, and plugins | `chc doctor` |
-| Bind a host, check software, manage home files, or publish a Notion plan snapshot | `chc dotfiles` |
+| Review live Notion Dev Tools, apply selected changes, or add home files | `chc dotfiles` |
 | Preview, distribute, or inspect Cthu AI Toolkit releases | `chc ai-toolkit` |
 | Inspect or switch CLI source | `chc config get/set chc.source` |
 | Update CHC | `chc update` |
+| Inspect Logseq graph routes or run a local tool | `chc logseq status/mcp/call` |
 | Configure local or remote Obsidian MCP | `chc config set` |
 | Inspect, install, or update Obsidian Enhancer | `chc obsidian status/install` |
 | Discover/run a bundled script or convert comics | `chc scripts` |

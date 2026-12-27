@@ -35,6 +35,29 @@ targets:
 Each declaration must enable at least one target. The CLI rejects missing,
 unknown, or invalid target values while reading the release.
 
+## Skill dependencies
+
+Each skill lists its direct dependencies in its own `distribution.yaml`.
+
+| Key | Effect on this target |
+| --- | --- |
+| `requiresSkills` | Resolve all named skills recursively. Missing declarations, disabled prerequisites and dependency cycles fail the target with the dependency path. |
+| `requires` | All named MCPs must be included. |
+| `requiresAny` | At least one of the named MCPs must be included. |
+| `whenAny` | All names must be declared for this target. If none is configured, omit the skill and its dependents. |
+
+For example, both card skills declare `requiresSkills: [anki]`. The shared
+`anki` skill owns `requires: [anki-local, anki]`. These checks cover package
+contents. Runtime availability and synchronization follow the skill's rules.
+The five coaches depend on the `obsidian` skill. Its `whenAny` condition
+determines whether any of them are included. The technical learning coach
+also requires a specific graph even when Reading enables the base skill.
+
+Use `chc ai-toolkit status` to see direct dependencies, skipped components
+and the reasons for those omissions. A missing host-managed Notion connection
+is handled at use time. A workflow's dependency on the `notion` skill never
+forces a host to install a second Notion server.
+
 For explicit-only skills, set `policy.allow_implicit_invocation: false` in
 `agents/openai.yaml` and include it in the skill's resources. The DeepSeek
 provider maps the policy to model invocation while keeping user invocation
@@ -84,15 +107,16 @@ graph is omitted. ChatGPT Web receives neither the skill nor the connections.
 The skill routes requests by graph and keeps failed operations on their original
 graph. See the CLI README for setup and credential handling.
 
-The technical graph also enables `$logseq-tech-learning-learn` and the explicit shortcut
-`$learn`. Both open the same learning workflow. Only `logseq-tech-learning`
-is eligible for study records. Reading-only installations keep the general
+Use `$logseq-tech-learning-learn` to start the technical learning workflow.
+Only `logseq-tech-learning` is eligible for study records.
+Reading-only installations keep the general
 `logseq` skill. The local technical server offers `list_learning_topics` to
 inspect page properties and Outline progress without updating the graph.
 
 Obsidian uses native Streamable HTTP MCP connections for the five local Toolkit
-targets, including Claude Work and Code. Configure at least one of local or
-remote MCP. For local access, enable **Local REST API with MCP** in the open
+targets, including Claude Work and Code. Either local or remote credentials
+enable the Obsidian skill and its coaches. If neither key is available,
+distribution omits these components and continues. For local access, enable **Local REST API with MCP** in the open
 Vault and enable its HTTP server on the loopback interface.
 
 ```shell

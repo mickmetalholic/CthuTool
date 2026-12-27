@@ -10,6 +10,10 @@ import {
   toolkitTargetLabels,
   toolkitTargets,
 } from '../domain/ai-toolkit';
+import type {
+  SkillDependencies,
+  SkippedComponent,
+} from '../domain/ai-toolkit-dependencies';
 import { readBearerCredential } from '../domain/bearer-mcp.mjs';
 import { readObsidianCredential } from '../domain/obsidian-mcp.mjs';
 import { inspectNotionMcp } from '../infra/ai-toolkit-notion-status';
@@ -63,15 +67,33 @@ export type StatusRow = {
   result: Record<string, unknown>;
 };
 type Contents = {
-  skills: { name: string; description?: string }[];
+  skills: {
+    name: string;
+    description?: string;
+    dependencies?: SkillDependencies;
+  }[];
+  skipped?: SkippedComponent[];
   mcp: string[];
   hooks: string[];
   codeMcp?: string[];
 };
 type StatusPlan = (Contents | { error: string }) & { notionMcp?: string };
-type StatusSource =
+export type StatusSource =
   | { version: string; plans: Map<ToolkitTarget, StatusPlan> }
   | { error: string };
+
+export function dependencyLabel(deps?: SkillDependencies) {
+  if (!deps) return '';
+  const { requiresSkills, requires, requiresAny, whenAny } = deps;
+  return [
+    requiresSkills.length && `Skills · ${requiresSkills.join(', ')}`,
+    requires.length && `MCP · ${requires.join(' + ')}`,
+    requiresAny.length && `MCP · ${requiresAny.join(' or ')}`,
+    whenAny.length && `When available · ${whenAny.join(' or ')}`,
+  ]
+    .filter(Boolean)
+    .join('   ');
+}
 
 // Only check credential presence. Reuse each lookup across targets and discard
 // private bindings, paths and generated files before constructing the view.
@@ -116,9 +138,11 @@ export async function toolkitStatusSource(
       plans.set(target, {
         notionMcp,
         codeMcp: codeMcp?.length !== plan.bindings.length ? codeMcp : undefined,
-        skills: plan.skills.map(({ name, description }) => ({
+        skipped: plan.skipped,
+        skills: plan.skills.map(({ name, description, dependencies }) => ({
           name,
           description,
+          dependencies,
         })),
         mcp: plan.bindings,
         hooks: plan.hooks.map(({ name }) => name),
@@ -434,6 +458,7 @@ export function toolkitStatusView(
       codeMcp,
       hooks,
       hasContents,
+      skipped: contents?.skipped ?? [],
       fields,
     };
   });
@@ -533,7 +558,7 @@ export function formatToolkitStatus(
           if (stacked)
             body.push(...wrapTerminalText(group, innerWidth).map(c.cyan));
           let first = true;
-          for (const { name, description } of skills) {
+          for (const { name, description, dependencies } of skills) {
             for (const line of wrapTerminalText(
               terminalText(name),
               available,
@@ -545,6 +570,14 @@ export function formatToolkitStatus(
               body.push(`${prefix}${c.bold(line)}`);
               first = false;
             }
+            const dependency = dependencyLabel(dependencies);
+            if (dependency)
+              body.push(
+                ...wrapTerminalText(
+                  terminalText(dependency),
+                  available - 2,
+                ).map((line) => ' '.repeat(nameIndent + 2) + c.cyan(line)),
+              );
             if (description)
               body.push(
                 ...description
@@ -584,6 +617,17 @@ export function formatToolkitStatus(
       );
     }
 
+    if (agent.skipped.length) {
+      body.push(c.yellow(`Skipped (${agent.skipped.length})`));
+      for (const { name, kind, reason } of agent.skipped) {
+        const detail = `${kind === 'skill' ? 'Skill' : 'MCP'} · ${name} — ${reason}`;
+        body.push(
+          ...wrapTerminalText(terminalText(detail), innerWidth - 2).map(
+            (line) => `  ${c.dim(line)}`,
+          ),
+        );
+      }
+    }
     const history = fields.length
       ? ['Last recorded distribution', ...fields]
       : [];

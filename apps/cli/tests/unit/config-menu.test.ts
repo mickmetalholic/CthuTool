@@ -114,7 +114,7 @@ test('configuration dashboard preserves required-setting notices and read-only t
   ).toEqual(['dotfiles.device']);
 });
 
-test('Obsidian settings require either endpoint and count a missing pair once', () => {
+test('Obsidian credentials are optional with either or neither key', () => {
   const local: ConfigEntry = {
     key: 'mcp.obsidian.local.apiKey',
     source: 'Unset',
@@ -127,14 +127,8 @@ test('Obsidian settings require either endpoint and count a missing pair once', 
     value: null,
     configure: '',
   };
-  const missing = configDashboard([local, remote]);
-  expect(
-    missing.summary?.some((line) => line.text.includes('1 required missing')),
-  ).toBe(true);
-  expect(
-    missing.sections.find((section) => section.id === 'Obsidian')?.marker,
-  ).toBe('!');
   for (const entries of [
+    [local, remote],
     [{ ...local, source: 'Saved' as const, value: 'Configured' }, remote],
     [local, { ...remote, source: 'Saved' as const, value: 'Configured' }],
   ]) {

@@ -21,7 +21,13 @@ Use the connected Notion tools. Fetch the [Knowledge Vault Notes view](https://a
 - **Stages below 6 or unset**. Include `Learning` and `Archived` notes when Notion's `Needs Review` formula is true. The formula includes first reviews, notes due today, and overdue notes.
 - **Stage 6**. Include `Learning` notes due for long-term review. They are due 90 calendar days after `Last Reviewed`, or today if that date is empty. A stage-6 `Archived` note has finished its review schedule. `Archived` is a value of the `Status` property.
 
-Call `query_data_sources` for the first queue using this payload and the verified data source URL:
+Use the connected tools following the `notion` skill. If the host supports the
+`query_data_sources` rows schema, the following example implements the first
+queue. Substitute the verified data source URL. Otherwise map both queues to
+the host's filters or enumerate the scoped notes and evaluate the same criteria
+from verified properties. A formula reference alone cannot establish eligibility
+when the server did not apply the formula filter. Mark unresolved rows as partial.
+Follow the host's continuation token until each queue is exhausted.
 
 ```json
 {
@@ -99,7 +105,7 @@ Call `query_data_sources` for the first queue using this payload and the verifie
 }
 ```
 
-For the long-term query, reuse the same payload and keep the `Type(Manual)` filter. Replace the other filters with the three below. Substitute the user's local calendar date minus 90 calendar days (`YYYY-MM-DD`) for `CUTOFF_DATE`:
+For the rows example of the long-term query, reuse the same payload and keep the `Type(Manual)` filter. Replace the other filters with the three below. Substitute the user's local calendar date minus 90 calendar days (`YYYY-MM-DD`) for `CUTOFF_DATE`:
 
 ```json
 [
@@ -139,7 +145,7 @@ For the long-term query, reuse the same payload and keep the `Type(Manual)` filt
 ]
 ```
 
-Merge the queues by page ID. A row matched by the formula filter is due even when the cell is represented by a `formulaResult://` reference. If a rows query reports `has_more` without a cursor, retain that queue's filters and split it into disjoint creation-date ranges. Use `created_time` as both `property` and `propertyType`, with `date_is_before` and `date_is_on_or_after` using the same `YYYY-MM-DD` cutoff. Split only ranges still reporting more rows. If a single day still overflows or a query fails, use an available authorized paginated Notion API query with the same filters or report partial coverage. Announce an empty queue only after both queries succeed with complete coverage.
+Merge the queues by page ID. A row matched by the formula filter is due even when the cell is represented by a `formulaResult://` reference. If the connector supports creation-time filters and a rows query reports `has_more` without a cursor, retain that queue's filters and split it into disjoint creation-date ranges. Use `created_time` as both `property` and `propertyType`, with `date_is_before` and `date_is_on_or_after` using the same `YYYY-MM-DD` cutoff. Split only ranges still reporting more rows. If a single day still overflows or a query fails, use an available authorized paginated Notion API query with the same filters or report partial coverage. Announce an empty queue only after both queries succeed with complete coverage.
 
 ## Guide the session
 
@@ -165,7 +171,12 @@ Use the user's local calendar date when they report completing the review. Below
 
 When Remembered first reaches stage `6`, or when the user completes a stage-6 review, ask them to choose **归档 / Archive** or **90 天后再复习 / Review again in 90 days**. Accept a choice provided with the completion message. Wait for the choice before writing. Preserve stage `6` for either choice. Archive sets `Status` to `Archived` and ends the schedule. Review again sets `Status` to `Learning` and schedules the next review 90 days from the recorded completion date. Apply this choice at every long-term review.
 
-Call `update_page` with `command: "update_properties"` and the selected `page_id`. In one `properties` object, set `date:Last Reviewed:start` to the completion date, `date:Last Reviewed:end` to `null`, and `date:Last Reviewed:is_datetime` to `0`. Include the absolute numeric `Review Stage` when it changes. Include `Status` when recording a stage-6 scheduling choice. For long-term reviews, calculate and show the next date in the chat using the 90-day rule. Notion's formula fields continue to reflect its original stage schedule.
+Update only the selected note's review properties in one operation using the
+host's supported schema. Map the completion date to a date without time or
+end, preserve unrelated properties and skip any unchanged fields. If the
+connector cannot represent the required changes together, report the pending
+update without advancing the queue. For a connector with flattened date fields,
+call `update_page` with `command: "update_properties"` and the selected `page_id`. In that example, set `date:Last Reviewed:start` to the completion date, `date:Last Reviewed:end` to `null`, and `date:Last Reviewed:is_datetime` to `0`. Include the absolute numeric `Review Stage` when it changes. Include `Status` when recording a stage-6 scheduling choice. For long-term reviews, calculate and show the next date in the chat using the 90-day rule. Notion's formula fields continue to reflect its original stage schedule.
 
 Refetch to verify the saved date, expected stage, and status. After a timeout or an unclear response, check the page before retrying. If the target values are already saved, count the review once. Retry the same absolute values once only if the note is still eligible and the original date, stage, and status are still present. If eligibility or review state differs or cannot be verified, report the write as unconfirmed and refresh before accepting another result for that note.
 

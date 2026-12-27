@@ -755,6 +755,14 @@ test('local and remote health keeps a usable fallback and fails only after both 
     detail: 'evidence',
     action: 'repair',
   });
+  expect(
+    assessEndpoints(
+      'Anki',
+      endpoint('local', 'warning'),
+      endpoint('remote', 'skipped'),
+      true,
+    )[0].status,
+  ).toBe('warning');
   for (const [local, remote, expected] of [
     ['ok', 'ok', ['ok', 'ok']],
     ['ok', 'warning', ['ok', 'warning']],
@@ -762,7 +770,8 @@ test('local and remote health keeps a usable fallback and fails only after both 
     ['warning', 'warning', ['error', 'error']],
     ['skipped', 'ok', ['skipped', 'ok']],
     ['skipped', 'warning', ['skipped', 'error']],
-    ['warning', 'skipped', ['warning', 'skipped']],
+    ['warning', 'skipped', ['error', 'skipped']],
+    ['skipped', 'skipped', ['skipped', 'skipped']],
   ] as const) {
     const results = assessEndpoints(
       'Logseq Reading',

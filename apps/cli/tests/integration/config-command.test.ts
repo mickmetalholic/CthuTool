@@ -470,7 +470,7 @@ test('doctor offline reports all diagnostic groups without modifying configurati
       expect.objectContaining({
         id: key,
         category: key.includes('.logseq.') ? 'Logseq' : 'Obsidian',
-        status: 'warning',
+        status: key.includes('.logseq.') ? 'warning' : 'skipped',
         action: `chc config set ${key}`,
       }),
     ]);

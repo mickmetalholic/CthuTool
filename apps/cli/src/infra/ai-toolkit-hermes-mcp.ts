@@ -17,10 +17,9 @@ export async function configureHermesToolkitCredential(plan: ToolkitPlan) {
   const managed = new Set(assignments.keys());
   for (const server of logseqServers)
     managed.add(hermesBearerKeyEnv(server.name));
-  if (plan.mcpBindings.obsidian || plan.mcpBindings['obsidian-remote']) {
-    managed.add(hermesBearerKeyEnv('obsidian'));
-    managed.add(hermesBearerKeyEnv('obsidian-remote'));
-  }
+  // Remove stale Toolkit keys even when the new package omits both endpoints.
+  managed.add(hermesBearerKeyEnv('obsidian'));
+  managed.add(hermesBearerKeyEnv('obsidian-remote'));
 
   const expectedPath = join(dirname(dirname(plan.destination)), '.env');
   let path = expectedPath;

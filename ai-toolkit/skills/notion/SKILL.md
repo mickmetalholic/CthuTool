@@ -30,6 +30,25 @@ the connection or a required capability is unavailable, report the limitation.
 When a verified page or database is accessible, return its link for any pending
 manual action. Follow the host's approval prompts.
 
+## Adapt to the connected tools
+
+Treat tool names and example payloads in every workflow as examples for one
+connector. Inspect the host's current schemas before constructing requests.
+Match capabilities and parameter types, including wrappers, IDs, pagination,
+date representation and relation values. Never send an unsupported parameter
+or assume that changing the tool prefix is sufficient.
+
+- Map a library to its verified database and data source. Use an available
+  filtered query, view, or paginated listing. Apply any unsupported filters
+  to fetched properties only when you can read the needed values. Preserve
+  the original predicate, including nested alternatives and empty values.
+  Search hits alone cannot establish complete coverage.
+- For updates, map the intended fields to the host's property update operation.
+  Use its native date, number and status types. Do not replace the page body
+  to simulate a property edit. For a missing write capability, keep the draft
+  or pending change and return the page link. Never try a second connection
+  to repeat an uncertain write.
+
 ## Read current data
 
 - Fetch the target page or database. For database records, discover the live
