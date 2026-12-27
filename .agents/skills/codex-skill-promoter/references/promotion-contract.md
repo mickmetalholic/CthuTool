@@ -2,8 +2,7 @@
 
 This reference defines eligibility, compatibility, and the single-confirmation
 transaction for `$codex-skill-promoter`. Current Git state is irrelevant to
-read-only discovery. A selected run later creates its own scoped branch and
-OpenSpec change.
+read-only discovery. A selected run later creates its own scoped branch and PR.
 
 ## Project ownership
 
@@ -97,11 +96,12 @@ Present a Markdown candidate table with name, exact source and mode,
 ownership/provenance, file summary and fingerprint, Codex and Hermes
 compatibility/warnings, target/collision choice, exact original-removal path,
 and action. Include any Hermes replacement and Codex staging path. Default
-each row to **Skip**. A **Promote** selection includes verified retirement of
-the original active source and OpenSpec proposal → implementation → archive →
-PR. For collisions, show existing identity and file differences and require
-merge, replace, or rename in that same confirmation. No mutation occurs if
-selection is empty or canceled. Ask again only if the reviewed scope changes.
+each row to **Skip**. A **Promote** selection authorizes implementation on an
+isolated branch, verification in both agents, guarded retirement of the
+original active source, a commit, a push and one PR. For collisions, show
+existing identity and file differences and require merge, replace, or rename
+in that same confirmation. No mutation occurs if selection is empty or canceled.
+Ask again only if the reviewed scope changes.
 
 ## Provenance sidecar
 
@@ -174,7 +174,7 @@ required references, and explicit invocation. For Hermes, identify a supported
 Skill location and verify discovery and an explicit representative invocation.
 The CthuCodex cache alone is not a Hermes installation. A Hermes original
 remains active until its non-conflicting replacement works alongside it. If
-that cannot be established, keep the original and stop before archive and PR.
+that cannot be established, keep the original and stop before retirement and PR.
 
 ## Safe copy and retirement
 
@@ -188,9 +188,9 @@ explicitly reviewed target; rename to a validated lowercase hyphenated name.
 
 After one candidate confirmation, use an isolated task checkout from the
 intended repository's default branch. Do not include the caller's unrelated
-changes. Create and validate a scoped OpenSpec proposal, specs/design/tasks
-before editing the plugin target. Install from that checkout with
-`chc codex install`, then verify both agents as above.
+changes. Use the confirmed selection to plan the expected behavior and
+representative invocations in both agents before editing the plugin target.
+Install from that checkout with `chc codex install`, then verify both agents as above.
 
 Before removing any original, recheck its unchanged exact package path,
 non-symlinked containment, file list, fingerprint, ownership, native evidence
@@ -204,8 +204,8 @@ root may satisfy retirement; report its exact location and verify the old path
 is absent. Otherwise preserve all originals. Verify Codex and Hermes remain
 available after retirement.
 
-Complete the change's tasks and validation, archive only that change, inspect
-affected main specs, stage an exact path allowlist, review the diff, and open
-one PR. Do not publish neighboring OpenSpec changes, generated adapters, or
-unrelated local work. Stop on a real conflict, failed verification, or denied
-operation and report reviewable state; routine stages need no second prompt.
+Stage only the reviewed plugin files and related tests and documentation.
+Inspect the diff before committing and pushing the task branch. Open one PR
+with the verification results. Exclude unrelated work, private paths and
+local evidence. Stop on a real conflict, failed verification or denied
+operation and report the current state. Routine stages need no second prompt.

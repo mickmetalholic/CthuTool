@@ -16,7 +16,6 @@ The repository has several documentation layers:
 | Package-local development commands | nearest package `README.md` |
 | Development workflow and handoffs | `AGENTS.md` and [GitHub Issues](https://github.com/mickmetalholic/CthuTool/issues) |
 | Shared terms and architecture decisions | `GLOSSARY.md` and `docs/adr/` |
-| Existing OpenSpec requirements and changes | `openspec/specs/` and `openspec/changes/` |
 | Repository-managed Codex plugin notes | `codex/plugins/cthu-codex/README.md` |
 
 Use this docs site for user and operator reading paths. Use the source files above when changing package behavior, requirements, or project-owned Codex assets.

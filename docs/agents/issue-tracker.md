@@ -16,6 +16,3 @@ criteria. Include a reproducer for bugs.
   Otherwise write `Part of #123` and `Blocked by #124` in the child issue.
 - Link changes with `Refs #123`. Use `Closes #123` only when the PR completes the
   acceptance criteria. Keep any pending manual checks visible in the handoff.
-
-For an existing OpenSpec change, link to its directory and keep the task list
-there. Avoid copying the same checklist into GitHub.

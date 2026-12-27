@@ -25,5 +25,5 @@ the Agent WSS path remains private-network only and Agents do not carry
 Cloudflare Access credentials. That external path does not replace the
 Backend's private-peer check, and a direct public Backend port is unsupported.
 
-Main requirements remain in the backend `apps-backend-agent-*` specs; the local
-runtime requirements are in the ordered Agent changes until archive/sync.
+See [Agent runtime](/architecture/desktop-runtime/) for environment isolation
+and [Backend APIs](/reference/backend-apis/) for registry operations.

@@ -10,20 +10,11 @@ This directory holds low-risk, portable Codex-facing notes for the repository.
 Follow [AGENTS.md](../AGENTS.md) for new work. Restore optional project skills
 using the [AI tooling guide](../docs/ai-tooling.md#optional-matt-pocock-skills).
 
-Generated OpenSpec workflow skills for existing changes live under the shared surface:
-
-```text
-.agents/skills/openspec-*
-```
-
-These generated Skills are committed. To upgrade them, use the OpenSpec CLI as
-documented in `docs/ai-tooling.md`; no checkout setup is required.
+Repository-authored skills are available directly from `.agents/skills/`.
 
 Normal root dependency installation configures the tracked `.githooks`
 directory for commit checks. If package scripts were suppressed, run
 `pnpm setup:git-hooks` when those checks are wanted.
-
-Do not hand-edit generated `openspec-*` skills. Do not recreate a parallel OpenSpec tree under `.codex/skills`.
 
 ## Related ownership
 

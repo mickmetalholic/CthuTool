@@ -55,12 +55,8 @@ Backend port is unsupported.
 `apps/web` is the independently deployed management console. Local machine
 controls cross only the authenticated, versioned loopback Agent bridge.
 
-## Requirements Sources
+## Verification
 
-- Backend image delivery: `openspec/specs/apps-backend-image-ci/spec.md`
-- Backend public browser API: `openspec/specs/apps-backend-browser-public-api/spec.md`
-- Backend observability: `openspec/specs/apps-backend-observability/spec.md`
-- Backend agent registry: `openspec/specs/apps-backend-agent-registry/spec.md`
-- Backend browser auth: `openspec/specs/apps-backend-browser-auth/spec.md`
-- Backend sites config: `openspec/specs/apps-backend-sites-config/spec.md`
-- Web shell: `openspec/specs/apps-web-project-shell/spec.md`
+`apps/backend/e2e/agent-registry.e2e-spec.ts` checks Agent registration and
+disconnects. `apps/web/tests/shell.test.ts` covers the console's backend
+health state. See [Backend APIs](/reference/backend-apis/) for the endpoints.

@@ -1,6 +1,6 @@
 ---
 name: codex-skill-promoter
-description: Review local Codex and Hermes Skills, including categorized Hermes packages and uncertain origins, then promote an explicitly confirmed set into CthuCodex. Preserve both agents' availability and retire verified originals through a scoped OpenSpec change and PR. Exclude third-party and managed Skills.
+description: Review local Codex and Hermes Skills, including categorized Hermes packages and uncertain origins, then promote an explicitly confirmed set into CthuCodex. Preserve both agents' availability and retire verified originals on an isolated branch with one PR. Exclude third-party and managed Skills.
 ---
 
 # Codex Skill Promoter
@@ -84,15 +84,15 @@ retired. Resolve an existing target through an explicit merge, replace, or
 rename choice in this same confirmation; show both identities and changed
 files. Do not infer a collision choice or a promotion from naming or recency.
 
-State that choosing **Promote** authorizes this entire selected run: one
-scoped OpenSpec proposal, implementation, Codex installation, Hermes
-availability check, guarded original retirement, change archive, and PR.
+Explain that choosing **Promote** authorizes one isolated task branch,
+implementation, Codex installation, verification in both agents, guarded
+original retirement, a commit, a push and one PR for the selected set.
 Default every row to **Skip**. If all rows are skipped or the user cancels,
 stop without writing. Re-present the table only if a newly discovered
 collision or scope change makes the confirmation stale; do not ask for
 routine intermediate approvals.
 
-## 3. Prepare and propose the selected change
+## 3. Prepare the selected promotion
 
 After confirmation, locate the intended CthuTool repository and prepare an
 isolated task branch/worktree from its default branch. Do not stash, reset,
@@ -102,10 +102,10 @@ identity, exact package containment, provenance evidence or user attestation,
 eligibility, fingerprint, compatibility, and
 collision choice before copying; stop if any reviewed fact changed.
 
-Create one area-named OpenSpec change for the selected set. Write its
-`proposal.md`, affected delta specs, design when needed, and `tasks.md` **before**
-editing the plugin Skill. Validate the proposal and retain its change name
-for the later archive. Do not edit generated OpenSpec adapters.
+Before editing the plugin, record the selected targets, expected behavior
+and a representative invocation for each agent in the working plan. Use the
+confirmed table as the scope. Link an existing issue if applicable. Do not
+publish a new issue without separate authorization.
 
 ## 4. Adapt, implement, and verify both agents
 
@@ -125,8 +125,8 @@ classifications distinct and leave Hermes's ledger, usage, and markers unchanged
 
 Copy only reviewed files to the confirmed plugin target, using a temporary
 sibling and atomic rename where supported. Apply only the selected collision
-resolution. Validate the Skill and OpenSpec delta, then install the selected
-checkout with `chc codex install` using the resolved repository, home, Codex
+resolution. Validate the Skill and run the affected contract tests.
+Install the selected checkout with `chc codex install` using the resolved repository, home, Codex
 home, and personal plugin-cache paths. Verify the plugin registration and
 installed files, and explicitly load/invoke the result in Codex. A successful
 installer exit alone is insufficient.
@@ -138,9 +138,9 @@ references, and an explicit representative invocation. For an existing Hermes
 original, the replacement must work *while the original still exists*.
 Plugin-cache presence and format checks alone do not prove Hermes usage.
 If either agent cannot load the required behavior, keep all originals and
-stop before retirement, archive, or PR.
+stop before retirement or PR.
 
-## 5. Retire originals, archive, and open the PR
+## 5. Retire originals and open the PR
 
 For every selected original and temporary staging tree, recheck the exact
 resolved path is the unchanged, non-symlinked selected package within its
@@ -158,11 +158,11 @@ resolved absolute location and the moved content. Otherwise preserve the
 original and stop. Verify each old path is absent and both replacements
 remain available. Do not edit or mirror other Hermes Skills.
 
-Complete tasks and validations, archive **only this change**, and inspect the
-main-spec updates. Stage an exact allowlist of selected plugin files,
-documentation/tests, this change's archive, and affected main specs. Review
-the staged diff for unrelated files and generated adapters. Commit, push the
-task branch, and open one reviewable PR; do not merge it. The initial
-selection includes these routine steps, so continue without another prompt.
+Stage an exact allowlist of selected plugin files and relevant tests and
+documentation. Review the staged diff for unrelated files, secrets and
+machine-specific paths. Commit, push the task branch and open one reviewable PR
+with the selected scope, verification results for both agents and retirement
+outcome. Omit private paths and local evidence from the PR. Leave it unmerged.
+The initial selection covers these steps, so continue without another prompt.
 Report any authorization, tooling, verification, or PR failure with the
 reviewable branch and unchanged originals where applicable.

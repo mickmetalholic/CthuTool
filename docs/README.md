@@ -4,8 +4,7 @@ This directory contains engineering decisions, cross-package notes and shared as
 The primary user-facing documentation lives in `../apps/docs/`.
 
 Keep development commands in the nearest package `README.md`. Follow
-[AGENTS.md](../AGENTS.md) for new work. Existing OpenSpec changes continue
-to use their own task lists.
+[AGENTS.md](../AGENTS.md) for new work. See [the handoff](openspec-handoff.md) for historical requirements.
 
 The browsable documentation site lives in `../apps/docs/` and provides the
 user-facing deployment, installation, module usage, operations, architecture,
@@ -16,8 +15,8 @@ and reference reading paths.
 | Document | Purpose |
 | --- | --- |
 | `../README.md` | Repository entry point: prerequisites, common commands, workspace layout, and documentation routing. |
-| `../apps/docs/` | Astro Starlight documentation site for users, operators, architecture readers, and OpenSpec browsing. |
-| [AI tooling](ai-tooling.md) | Optional engineering skills, committed OpenSpec workflows and ownership. |
+| `../apps/docs/` | Astro Starlight documentation site for users, operators and architecture readers. |
+| [AI tooling](ai-tooling.md) | Optional engineering skills, project workflows and ownership. |
 | [Issue tracker](agents/issue-tracker.md) | GitHub Issues, acceptance criteria and handoffs. |
 | [Domain docs](agents/domain.md) | [Glossary](../GLOSSARY.md) and [architecture decision records](adr/). |
 | [OpenSpec handoff](openspec-handoff.md) | One-time audit of historical requirements, regression checks and remaining manual verification. |
@@ -36,7 +35,6 @@ and reference reading paths.
   health checks.
 - `../codex/plugins/cthu-codex/README.md` documents the repository-managed
   CthuCodex plugin.
-- `../openspec/specs/` contains existing capability requirements. Check them against current tests and documentation.
 
 ## Reading Routes
 
@@ -44,7 +42,6 @@ and reference reading paths.
 - New contributor: start with `../README.md`, then read the package README for
   the area you are changing.
 - Agent or browser implementation work: read `agent-migration.md`,
-  `agent-deployment-security.md`, `browser-auth.md`, and the relevant OpenSpec
-  capability specs.
-- CLI implementation work: read `../apps/cli/README.md` and the `apps-cli-*`
-  OpenSpec specs.
+  `agent-deployment-security.md`, `browser-auth.md`, and the relevant package tests.
+- CLI implementation work: read [the CLI guide](../apps/cli/README.md) and check
+  the [unit](../apps/cli/tests/unit/) and [integration](../apps/cli/tests/integration/) tests.

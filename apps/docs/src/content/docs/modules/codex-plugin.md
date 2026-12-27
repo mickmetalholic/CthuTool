@@ -49,14 +49,15 @@ Selected promoted Skills still target the plugin.
 `$codex-skill-promoter` scans eligible local Hermes and Codex Skills read-only
 without checking the caller's Git state. It shows a candidate table with names,
 sources, provenance, files, compatibility, targets, collisions, and exact
-original-removal paths; every row defaults to Skip. Hermes candidates require
-a dedicated Evolution marker. One confirmed selection starts an isolated task
-branch, proposes a scoped OpenSpec change, implements and validates the
-agent-neutral Skill with Codex and Hermes adapters, installs and verifies both
-agent entry points, retires unchanged originals, archives the change, and opens
-a PR. If either agent cannot load the replacement, the original stays active
-and the run stops. Bundled, Hub-managed, protected, external,
-organization-managed, opted-out, and unprovenanced Hermes Skills are excluded.
+original-removal paths; every row defaults to Skip. When Hermes creation
+history is uncertain, confirm the exact source path and fingerprint before
+promotion. Bundled, Hub-managed, protected, external, organization-managed
+and opted-out Skills remain excluded.
+
+One confirmed selection authorizes an isolated branch and one PR. The
+promoter adapts the Skill, installs it and verifies representative invocations
+in Codex and Hermes before retiring unchanged originals. If either replacement
+fails verification, originals stay active and the run stops.
 
 ## CthuTool CLI Skill
 
@@ -557,7 +558,6 @@ permission limits and unrelated cross-library memberships remain intact.
 
 - Plugin README: `codex/plugins/cthu-codex/README.md`
 - Book Library skill: `codex/plugins/cthu-codex/skills/notion-manage/references/books.md`
-- Requirements: `openspec/specs/codex-plugins-cthu-codex-anki-mcp/spec.md`, `openspec/specs/codex-plugins-cthu-codex-language-coach/spec.md`, `openspec/specs/codex-plugins-cthu-codex-japanese-sentence-skill/spec.md`, `openspec/specs/codex-plugins-cthu-codex-japanese-vocabulary-skill/spec.md`, `openspec/specs/codex-plugins-cthu-codex-english-expression-skill/spec.md`, `openspec/specs/codex-plugins-cthu-codex-notion-channel-skill/spec.md`, `openspec/specs/codex-plugins-cthu-codex-notion-album-skill/spec.md`, `openspec/specs/codex-plugins-cthu-codex-notion-movie-library-skill/spec.md`
 
 ## Notion cover workflow
 

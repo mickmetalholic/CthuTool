@@ -79,10 +79,7 @@ Thumbs.db
 .agents/*
 !.agents/skills/
 .opencode/
-.zcode/*
-!.zcode/skills/
-
-# Legacy generated OpenSpec copies under agent dirs (do not reintroduce)
+.zcode/
 .codex/skills/
 .claude/skills/
 

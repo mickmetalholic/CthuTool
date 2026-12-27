@@ -5,14 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "check:openspec-index": "node ./scripts/check-openspec-index.mjs",
     "build": "astro build",
     "preview": "astro preview",
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
     "typecheck": "astro check",
     "lint": "biome check .",
-    "validate": "pnpm run check:openspec-index && pnpm run build && pnpm run typecheck"
+    "validate": "pnpm run test && pnpm run build && pnpm run typecheck"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.9",

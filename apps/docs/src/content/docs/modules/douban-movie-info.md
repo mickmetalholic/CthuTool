@@ -18,8 +18,7 @@ execution required by backend-directed work. The former Desktop-only Douban
 lookup UI has no deployed-Web replacement and is intentionally removed from the
 client surface; backend APIs remain.
 
-## Authoritative Sources
+## Verification
 
-- Backend requirements: `openspec/specs/apps-backend-douban-movie-info/spec.md`
-- Legacy removed requirement: `openspec/specs/apps-desktop-douban-movie-info/spec.md`
-- Agent/browser requirements are introduced by the ordered local-Agent changes.
+`apps/backend/src/modules/douban-movie-info/douban-movie-info.parser.spec.ts`
+checks the parser against captured fixtures without contacting the live site.

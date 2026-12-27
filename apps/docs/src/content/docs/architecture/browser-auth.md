@@ -20,8 +20,5 @@ bundles, and profile paths do not move to the backend.
 The CLI controls Agent lifecycle and can report bounded browser readiness, but
 it does not store profiles, inspect browser storage, or execute browser work.
 
-## Requirements Sources
-
-- Backend browser auth: `openspec/specs/apps-backend-browser-auth/spec.md`
-- Local Agent requirements: the ordered Agent changes until archive/sync.
-- Browser sites config: `openspec/specs/packages-config-browser-sites/spec.md`
+See [Browser Auth](/modules/browser-auth/) for the login flow and
+[Data Security](/operations/data-security/) for storage boundaries.
