@@ -2,9 +2,7 @@
 
 ## Metadata sources
 
-Use metadata sources in order: TMDB Movie, then IMDb, then Douban. Fall back
-when the higher-priority source is unavailable or lacks the requested field.
-Verify the same movie identity across sources and disclose material conflicts.
+Follow the `metadata` skill’s `references/sources.md` for movies.
 A fallback source URL must not be written into another catalog's URL property.
 On creation, try to fill all three verified catalog links: TMDB, IMDb, and Douban.
 Link completeness is independent of the metadata priority above.
@@ -43,4 +41,4 @@ verify these live instead of forcing cached defaults.
   selection workflow](people-organizations.md#new-people-while-adding-movies-or-dramas)
   for missing people. Only user-selected missing people may be created and linked;
   clarify ambiguous matches and preserve existing person records.
-- Follow [cover handling](covers.md), matching the selected movie.
+- Follow [cover handling](metadata/covers.md), matching the selected movie.

@@ -2,7 +2,21 @@ import { execFileSync } from 'node:child_process';
 import { lstat } from 'node:fs/promises';
 import path from 'node:path';
 
-const blocked = ['00.sports', 'p'];
+export const systemDirectories = [
+  '#recycle',
+  '.snapshot',
+  '@eaDir',
+  '.git',
+  '.caltrash',
+  '.calnotes',
+  '.yacreaderlibrary',
+  '$RECYCLE.BIN',
+  'System Volume Information',
+  '.Trashes',
+];
+export const isSystemName = (name) =>
+  systemDirectories.some((part) => part.toLowerCase() === name.toLowerCase()) ||
+  /^\.nas-copy-.*\.partial$/i.test(name);
 const invalidSegment = (part) =>
   !part ||
   part === '.' ||
@@ -11,7 +25,36 @@ const invalidSegment = (part) =>
     part,
   );
 
-function nasParts(value) {
+export function validateRelative(value, role = 'source') {
+  if (value.includes('\\'))
+    throw new Error('Use forward slashes within shares.');
+  const parts = value.split('/');
+  if (parts.some(invalidSegment))
+    throw new Error('Invalid share-relative path.');
+  if (
+    role !== 'exclude' &&
+    (parts.some(isSystemName) ||
+      (parts[0].toLowerCase() === '00.sports' &&
+        !/^(basketball|riding)$/i.test(parts[1] ?? '')))
+  )
+    throw new Error(
+      'The excluded NAS directory is blocked before filesystem access.',
+    );
+  if (
+    role === 'destination' &&
+    parts.some((p) =>
+      /^(?:(?:video game )?book library|magazine library|metadata\.db)$/i.test(
+        p,
+      ),
+    )
+  )
+    throw new Error(
+      'Calibre managed library: use the application import workflow.',
+    );
+  return value;
+}
+
+function nasParts(value, role) {
   const normalized = value
     .replaceAll('\\', '/')
     .replace(/^\/\/\?\/UNC\//i, '//');
@@ -24,11 +67,7 @@ function nasParts(value) {
   ) {
     throw new Error('Use an unambiguous canonical KAELTHAS share path.');
   }
-  if (blocked.every((part, index) => parts[index]?.toLowerCase() === part)) {
-    throw new Error(
-      'The excluded NAS directory is blocked before filesystem access.',
-    );
-  }
+  validateRelative(parts.join('/'), role);
   return parts;
 }
 
@@ -81,7 +120,7 @@ export function createNasPathResolver(platform = process.platform, mountData) {
   function resolve(value, role) {
     if (typeof value !== 'string' || !value || value.includes('\0'))
       throw new Error('An absolute path is required.');
-    let parts = nasParts(value);
+    let parts = nasParts(value, role);
     if (!parts && windows) {
       const match = /^([a-z]:)[\\/](.*)$/i.exec(value);
       if (!match)
@@ -92,7 +131,7 @@ export function createNasPathResolver(platform = process.platform, mountData) {
         (entry) => entry.DeviceID.toLowerCase() === match[1].toLowerCase(),
       );
       if (mapping) {
-        parts = nasParts(`${mapping.ProviderName}\\${match[2]}`);
+        parts = nasParts(`${mapping.ProviderName}\\${match[2]}`, role);
         if (!parts)
           throw new Error('Could not verify the network drive mapping.');
       }
@@ -119,9 +158,21 @@ export function createNasPathResolver(platform = process.platform, mountData) {
         throw new Error(
           `Mount smb://KAELTHAS/${encodeURIComponent(parts[0])} exactly once in Finder before importing.`,
         );
+      const native = paths.join(matching[0].path, ...parts.slice(1));
+      const key = (s) => s.normalize('NFC').toLowerCase();
+      if (
+        getMounts().some(
+          (m) =>
+            m.path !== matching[0].path &&
+            key(m.path).startsWith(key(matching[0].path) + '/') &&
+            (key(native) === key(m.path) ||
+              key(native).startsWith(key(m.path) + '/')),
+        )
+      )
+        throw new Error('Nested mount in NAS path.');
       return {
         canonical: canonicalNasPath(parts),
-        native: paths.join(matching[0].path, ...parts.slice(1)),
+        native,
         share: matching[0].path,
       };
     }
@@ -176,4 +227,31 @@ export async function inspectPath(file) {
       throw new Error(`Destination ancestor is not a directory: ${current}`);
   }
   return info;
+}
+
+// Check both known managed paths (above) and locally discovered Calibre roots.
+export async function inspectDestination(destination) {
+  const parent = path.dirname(destination.native);
+  const relative = path.relative(destination.share, parent);
+  if (
+    relative === '..' ||
+    relative.startsWith('..' + path.sep) ||
+    path.isAbsolute(relative)
+  )
+    throw new Error('Destination outside share.');
+  for (let dir = parent; ; dir = path.dirname(dir)) {
+    const info = await inspectPath(dir);
+    if (info && !info.isDirectory())
+      throw new Error('Destination parent is not a directory.');
+    if (
+      !path.relative(destination.share, dir) &&
+      destination.canonical.split('\\')[3]?.toLowerCase() === '00.sports'
+    )
+      break;
+    if (info && (await inspectPath(path.join(dir, 'metadata.db'))))
+      throw new Error('Possible Calibre library: review in the application.');
+    if (!path.relative(destination.share, dir)) break;
+    if (path.dirname(dir) === dir)
+      throw new Error('Cannot resolve share root.');
+  }
 }

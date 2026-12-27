@@ -14,12 +14,12 @@ resources:
   - references/channels.md
   - references/classical-works.md
   - references/comics.md
-  - references/covers.md
   - references/documentaries.md
   - references/dramas.md
   - references/game-relations.md
   - references/games.md
   - references/knowledge.md
+  - references/metadata/covers.md
   - references/movies.md
   - references/music-releases.md
   - references/music-resolver.md

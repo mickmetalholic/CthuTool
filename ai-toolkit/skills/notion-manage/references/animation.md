@@ -2,9 +2,9 @@
 
 ## Metadata sources
 
-Use IMDb first, then Douban when IMDb is unavailable or lacks the requested field.
-Match the same work/season/part and disclose material conflicts. Douban URLs must
-not be written into the IMDb property.
+Follow the `metadata` skill’s `references/sources.md` for animation.
+Respect catalog terms for individual
+lookups. Only a matching IMDb title URL belongs in the IMDb property.
 
 ## Target and fields
 
@@ -43,6 +43,6 @@ Adding an entry does not imply `Has Document`.
   not characters; preserve original versus dubbed voice-language distinctions and
   clarify ambiguity. Preserve multiple/unrelated credits, and clarify missing or
   ambiguous people before affected relation writes. Do not create or edit people here.
-- Follow [cover handling](covers.md) for the selected work/season.
+- Follow [cover handling](metadata/covers.md) for the selected work/season.
 
 Keep Research & Archive status distinct from actual removal; clarify ambiguous archive requests.

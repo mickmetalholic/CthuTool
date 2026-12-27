@@ -2,10 +2,8 @@
 
 ## Metadata sources
 
-Use IGDB for as much factual metadata as possible, including title, genre, release
-date, developer, and series. Use other verified sources only for unavailable IGDB
-records or fields, identify the fallback source, and preserve the intended game
-and edition scope. Do not replace available verified IGDB data merely for convenience.
+Follow the `metadata` skill’s `references/sources.md` for games.
+Do not use a store listing as the IGDB link or a port date for the original.
 
 
 Template hint (2026-10-09): `49c354ca-caee-4aea-93dc-e49ffa783cc9`.

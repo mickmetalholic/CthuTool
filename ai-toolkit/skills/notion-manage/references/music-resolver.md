@@ -16,10 +16,18 @@ Pass JSON through stdin, for example:
 
 Run with `node scripts/resolve-album.mjs` from this skill directory. A direct
 MusicBrainz URL may be passed in `raw`; a concrete Release resolves to its group.
-The helper uses an identifying User-Agent and serial, bounded requests. Discogs
-search requires `DISCOGS_TOKEN`; direct Master lookup can work without it. Report
-blocked lookups, never expose credentials, and retain useful source links rather
-than dumping raw upstream payloads.
+The helper identifies itself and spaces MusicBrainz requests, including
+retries, at least 1.1 seconds apart. Each attempt has a 10-second timeout.
+Allow up to two retries for transient failures. Defer long Retry-After waits.
+Discogs search needs `DISCOGS_TOKEN`. Direct Master reads may also require
+authorization. Never expose credentials or dump remote error pages.
+
+Read each source's status separately even on a successful CLI exit. Keep
+verified evidence if the other source is `blocked` or `unavailable`. A Discogs
+Master marked `unverified` is only a candidate when the Release Group could
+not be established. Follow the browser fallback in the `metadata` skill for
+the affected source before consulting supplements. Never infer an empty
+field from failed access, or use a candidate as a verified match.
 
 Recommendations require score 80 for MusicBrainz or 78 for Discogs and an 8-point
 margin. Direct identifiers skip ranking, not identity and conflict checks.

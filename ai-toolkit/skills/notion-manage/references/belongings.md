@@ -4,6 +4,12 @@ Manage the user's personal physical belongings and storage containers. This is a
 separate library, not an extension of Apps, Games, or Knowledge. Public product
 catalogs are not an authority for what the user owns or where it is stored.
 
+The user and existing inventory are primary. Only for requested objective
+specifications, supplement from the manufacturer's official page for the
+confirmed model and variant. Use public model identifiers only. Never send
+private labels, serial numbers or locations to a public service. Keep the
+item's identity and personal facts unchanged.
+
 ## Target and observed schema
 
 - Database: `https://app.notion.com/p/7f6dfec720e54f2095ff10bc971a4e35`.

@@ -162,6 +162,13 @@ Notion connection already available in their host. The skills check for that
 connection at use time and do not read `NOTION_TOKEN`. The separate Dotfiles
 Notion CLI remains a token-based workflow.
 
+`nas-library` and explicit `$notion-manage` requests use the [metadata skill](skills/metadata/SKILL.md) and its [per-field lookup sequence](skills/metadata/references/workflow.md).
+Read each library's primary sources in order. Try the same source in the
+host browser when retrieval is incomplete, then consult supplemental sources
+for unresolved fields. Hosts without a browser continue with the next source.
+The optional album helper reports failures by service. No additional MCP
+or API key is required for the shared workflow.
+
 For ChatGPT Web, connect the official Notion plugin under **Settings → Plugins**
 and authorize the workspace containing your libraries. The Toolkit ZIP provides
 the skills. Notion access comes from the connection available in the conversation,
@@ -175,3 +182,7 @@ distribute it to the DSH Web profile. Hermes uses the numbered text
 flow; Claude Code omits the panel server. ChatGPT Web receives the review skill without the local panel because its
 plugin package cannot start a local stdio server; a hosted HTTPS MCP would be a
 separate deployment.
+
+## NAS library
+
+The five local targets include `nas-library`. Search checks the authorized UGOS endpoint and verifies ranked multilingual matches. Use `audit-nas.mjs` for read-only media checks and `plan-nas.mjs` to preview an explicit copy plan. Only `import-nas.mjs` with the confirmed plan hash can execute a copy. Requested Notion comparisons use the host connection for read-only lookups. ChatGPT Web includes shared `metadata` without the NAS scripts.

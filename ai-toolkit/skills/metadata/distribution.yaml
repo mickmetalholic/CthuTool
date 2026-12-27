@@ -1,0 +1,13 @@
+targets:
+  chatgpt-desktop: true
+  chatgpt-web: true
+  antigravity: true
+  hermes: true
+  claude-3p: true
+  deepseek-harness: true
+resources:
+  - references/artwork.md
+  - references/browser.md
+  - references/identity.md
+  - references/sources.md
+  - references/workflow.md

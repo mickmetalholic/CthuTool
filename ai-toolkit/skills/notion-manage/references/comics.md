@@ -2,14 +2,10 @@
 
 ## Metadata sources
 
-Use Goodreads for English-language editions, even when a mainland Chinese edition
-exists. For non-English entries, use Douban when the intended work/volume has a
-mainland Chinese publication; otherwise use Goodreads. Verify mainland publication
-rather than infer it from a Chinese title, a Taiwan/Hong Kong edition, or a Douban
-listing alone. If publication status is unclear, report it rather than assume no
-mainland edition exists. Match the intended work, volume, and edition; clarify any
-edition conflict instead of silently switching editions. A Goodreads reference is
-not a defect by itself. This source rule does not change the shared cover workflow.
+Follow the `metadata` skill’s `references/sources.md` for comics.
+Series-level creator credits do not establish a translation or imprint.
+Use the primary catalog for `Reference`. Respect service terms for individual
+lookups and avoid copying catalog datasets.
 
 Template hint (2026-10-09): `7557bce9-7b38-4e18-a1f7-2a7b84fd71c4`.
 
@@ -39,6 +35,6 @@ Observed shared icon: gray `book` (not `book-closed`). Do not assume a personal 
 - Publication completion is not personal reading completion. Finishing one
   volume does not mark the whole work `Read` without corresponding user intent.
   Keep `Research & Archive` distinct from `Read`.
-- Follow [cover handling](covers.md), matching the work and identified edition.
+- Follow [cover handling](metadata/covers.md), matching the work and identified edition.
 
 Default new comics to `Want to Read` unless requested otherwise. Preserve related people and access channels on removal.

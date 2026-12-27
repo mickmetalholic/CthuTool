@@ -1,6 +1,6 @@
 ---
 name: nas-library
-description: 查询、读取和规划存入个人 KAELTHAS NAS 文件库。用于“NAS 里有没有某文件/书/电影/课程”“帮我找 NAS 资源”“这个文件存到哪里”“把文件存入 NAS”等请求。影视按 Emby 命名，其他资料参照同类目录；所有存入均先展示具体计划、等待用户确认，再执行。
+description: 查询、读取和规划存入个人 KAELTHAS NAS 文件库，核查影视缺集、版本、外挂字幕，按需与 Notion 收藏对照。用于“NAS 里有没有某文件/书/电影/课程”“帮我找 NAS 资源”“这个文件存到哪里”“把文件存入 NAS”等请求。影视按 Emby 命名，其他资料参照同类目录；所有存入均先展示具体计划、等待用户确认，再执行。
 ---
 
 # NAS 文件库
@@ -16,7 +16,7 @@ Windows 和 macOS 统一通过绿联官方 `unc` CLI 查询 KAELTHAS（UGOS Pro�
 
 ## 首次使用
 
-检查 `unc version` 和 `unc auth status`。如果 `unc` 未安装，向用户提供对应平台的安装命令并等待其安装。Toolkit 统一管理技能，安装 CLI 时跳过绿联自带技能。
+检查 `unc version` 和 `unc auth status`。脚本要求令牌有效且授权地址为 `https://nas.shadowsnexus.com`（允许默认端口 443），其余请求固定使用该地址。地址不符时停止，先核实设备，不自动改绑。如果 `unc` 未安装，向用户提供对应平台的安装命令并等待其安装。Toolkit 统一管理技能，安装 CLI 时跳过绿联自带技能。
 
 Windows PowerShell：
 
@@ -37,7 +37,7 @@ curl -fsSL https://cli.ugnas.com/install.sh | UNC_NO_SKILLS=1 sh
 
 ## 查询与读取
 
-1. 根据类型和关键词选择最可能的共享，实时检查主库、Inbox、Archive 等相关位置。标题可用中文名、原名、英文名或系列名分别检索。
+1. 根据类型和关键词选择最可能的共享，实时检查主库、Inbox、Archive 等相关位置。按文件名直接查时无需联网查作品。作品检索先用已有名称，缺少别名、遇到同名或需要确认版本、季集时，调用 Toolkit 的 `metadata` 基础技能。仅用公开作品信息核实中文名、原名、英文名和作品 ID，不能把私有文件名、目录或收藏情况发给外部网站。
 2. 用 `scripts/search-nas.mjs` 按文件名/目录名定向搜索。脚本通过 `unc search title` 查询服务器，使用 `unc file stat` 核实命中，Windows 和 macOS 使用同一入口。先小范围，必要时扩大；避免无目的全盘递归。默认只读名称、大小、路径等元数据；仅在回答问题确有需要时打开候选文件内容。
 3. 返回完整路径、格式、大小和所在区域。目录命中不等于确认内部文件齐全；需要时再检查具体文件、分季和配套资源。
 4. 未命中时说明搜索了哪些位置，以及超时、数量上限或权限错误。`IndexCoverageUnverified` 表示索引覆盖和时效未证实完整。需要完整核实范围时检查 NAS 搜索索引状态、缩小查询范围或提高结果上限；存在截断或未覆盖区域时，不断言“整个 NAS 没有”。
@@ -48,7 +48,15 @@ curl -fsSL https://cli.ugnas.com/install.sh | UNC_NO_SKILLS=1 sh
 node "<skill-dir>/scripts/search-nas.mjs" --root "05.Language/English" --keyword "Grammar" --suffix pdf --limit 200
 ~~~
 
-`--root`、`--keyword` 和 `--exclude` 可重复，多个关键词默认任一命中。默认递归，`--direct-only` 只搜索所选目录的直接子项。脚本输出 JSON，包括 `SearchBackend`（`unc`）、实际搜索范围、结果上限及错误。`Path` 是 Windows UNC 路径，`SmbUrl` 是 macOS 可使用的 SMB 地址，`NasPath` 是 UGOS 服务端路径。macOS 需要读取文件时先通过 Finder 或系统 SMB 挂载核实实际本地挂载路径。
+`--root`、`--keyword`、`--alias` 和 `--exclude` 可重复，多个关键词默认任一命中。默认递归，`--direct-only` 只搜索所选目录的直接子项。脚本输出 JSON，包括 `SearchBackend`（`unc`）、实际搜索范围、结果上限及错误。`Path` 是 Windows UNC 路径，`SmbUrl` 是 macOS 可使用的 SMB 地址，`NasPath` 是 UGOS 服务端路径。macOS 需要读取文件时先通过 Finder 或系统 SMB 挂载核实实际本地挂载路径。
+
+给每个已核实的别名单独传入 `--alias`。每个词独立分页，合并同路径的 `MatchedKeywords`，核实文件状态后按名称匹配程度、目录和视频优先级排序，附件靠后。`ResultLimit` 或 `SearchIncomplete` 时缩小范围或提高上限。排名不证明身份，逐项核对年份、作者、季集和版本。
+
+~~~sh
+node "<skill-dir>/scripts/search-nas.mjs" --root "01.Books" --keyword "沙丘" --alias "Dune"
+~~~
+
+用户要求核查影视完整性时，在确认具体作品目录后按 [影视检查](references/emby.md#只读检查) 操作。仅在用户要求对照 Notion 与 NAS 时按 [跨库查询](references/notion-lookup.md) 操作，普通 NAS 请求不读取 Notion。
 
 ## 存入：先计划，确认后执行
 

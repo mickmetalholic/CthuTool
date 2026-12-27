@@ -1,5 +1,10 @@
 # Music Releases
 
+## Metadata sources
+
+Follow the `metadata` skill’s `references/sources.md` for music releases.
+Douban remains a catalog link and artwork source.
+
 ## Target and fields
 
 - Database: `https://app.notion.com/p/e50b0eeaf5f14a858c93c5442c0f9d66`
@@ -64,7 +69,7 @@ page/rollup reads when needed rather than querying nonexistent columns.
   distinct releases. Clarify ambiguous matches and do not create or edit related
   pages as a side effect.
   Never write `Composers` or `Work Type` directly or change a work to force a rollup.
-- Follow [cover handling](covers.md), matching the selected release; cover sourcing
+- Follow [cover handling](metadata/covers.md), matching the selected release; cover sourcing
   does not change MusicBrainz/Discogs metadata authority.
 
 For requested `Works` matching, read [Classical Work](classical-works.md).

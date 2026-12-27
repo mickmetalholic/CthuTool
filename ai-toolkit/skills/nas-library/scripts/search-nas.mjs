@@ -2,68 +2,59 @@ import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, posix } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
-const systemDirectories = [
-  '#recycle',
-  '.snapshot',
-  '@eaDir',
-  '.git',
-  '.caltrash',
-  '.calnotes',
-  '.yacreaderlibrary',
-];
-const blockedRoot = '00.Sports/P';
-const lower = (value) => value.toLowerCase();
+import { validateRelative, systemDirectories } from './nas-import-paths.mjs';
+
+const endpoint = 'https://nas.shadowsnexus.com';
+const lower = (value) => value.normalize('NFC').toLowerCase();
 const within = (path, root) =>
-  lower(path) === lower(root) || lower(path).startsWith(`${lower(root)}/`);
-const isSystemPath = (path) =>
-  path
-    .split('/')
-    .some((part) =>
-      systemDirectories.some((name) => lower(part) === lower(name)),
-    );
-
-function relativePath(value) {
-  if (
-    !value ||
-    value
-      .split('/')
-      .some(
-        (part) =>
-          !part ||
-          part === '.' ||
-          part === '..' ||
-          /[\\<>:"|?*\x00-\x1f]|[ .]$/.test(part),
-      )
-  ) {
-    throw new Error(
-      'Use a share-relative path, for example 05.Language/English.',
-    );
-  }
-  return value;
+  lower(path) === lower(root) || lower(path).startsWith(lower(root) + '/');
+const normalized = (value) =>
+  lower(value.normalize('NFKC'))
+    .replace(/[\p{P}\p{S}\s]+/gu, ' ')
+    .trim();
+const video = /^\.(?:mkv|mp4|mov|m4v|avi|ts|m2ts|webm|wmv|mpg|mpeg|iso)$/i;
+const attachment = /^\.(?:srt|ass|ssa|vtt|idx|sub|sup|nfo|jpg|jpeg|png|webp)$/i;
+function rank(entry, terms) {
+  const file = posix.basename(entry.NasPath);
+  const stem = normalized(
+    entry.Kind === 'File'
+      ? file.slice(0, file.length - entry.Extension.length)
+      : file,
+  );
+  const match = terms.some((t) => stem === t)
+    ? 0
+    : terms.some((t) => stem.startsWith(t + ' '))
+      ? 1
+      : terms.some((t) => stem.includes(t))
+        ? 2
+        : 3;
+  const kind =
+    entry.Kind === 'Directory'
+      ? 0
+      : video.test(entry.Extension)
+        ? 1
+        : attachment.test(entry.Extension)
+          ? 3
+          : 2;
+  return [kind === 3 ? 1 : 0, match, kind];
 }
 
-function allowed(path) {
-  if (within(path, blockedRoot) || isSystemPath(path)) return false;
-  if (within(path, '00.Sports')) {
-    return (
-      within(path, '00.Sports/Basketball') || within(path, '00.Sports/Riding')
-    );
-  }
-  return true;
+function parseOptions() {
+  return parseArgs({
+    options: {
+      root: { type: 'string', multiple: true },
+      keyword: { type: 'string', multiple: true },
+      alias: { type: 'string', multiple: true },
+      exclude: { type: 'string', multiple: true },
+      suffix: { type: 'string' },
+      limit: { type: 'string', default: '200' },
+      'direct-only': { type: 'boolean' },
+    },
+  }).values;
 }
-
-const { values: options } = parseArgs({
-  options: {
-    root: { type: 'string', multiple: true },
-    keyword: { type: 'string', multiple: true },
-    exclude: { type: 'string', multiple: true },
-    suffix: { type: 'string' },
-    limit: { type: 'string', default: '200' },
-    'direct-only': { type: 'boolean' },
-  },
-});
 
 const installPath = join(
   homedir(),
@@ -75,6 +66,7 @@ const executable = existsSync(installPath) ? installPath : 'unc';
 
 function invoke(args, keyword) {
   const command = [...args, '--format', 'json', '--timeout', '15'];
+  if (args[0] !== 'auth') command.push('--server-url', endpoint);
   if (keyword !== undefined) command.push('--', keyword);
   const processResult = spawnSync(executable, command, {
     encoding: 'utf8',
@@ -110,14 +102,24 @@ function invoke(args, keyword) {
   return response;
 }
 
-function search() {
-  const roots = [...new Set((options.root ?? []).map(relativePath))];
-  const keywords = [...new Set(options.keyword ?? [])];
-  const excluded = [blockedRoot, ...(options.exclude ?? []).map(relativePath)];
-  const limit = Number(options.limit);
+export function search(options, invokeUnc = invoke) {
+  const roots = [
+    ...new Set((options.root ?? []).map((path) => validateRelative(path))),
+  ];
+  const keywords = [
+    ...new Set(
+      [...(options.keyword ?? []), ...(options.alias ?? [])].map((t) =>
+        t.trim(),
+      ),
+    ),
+  ];
+  const excluded = (options.exclude ?? []).map((path) =>
+    validateRelative(path, 'exclude'),
+  );
+  const limit = Number(options.limit ?? 200);
   if (
     !roots.length ||
-    !keywords.length ||
+    !options.keyword?.length ||
     keywords.some((word) => !word.trim()) ||
     !Number.isInteger(limit) ||
     limit < 1 ||
@@ -128,16 +130,25 @@ function search() {
     );
   }
   for (const root of roots) {
-    if (!allowed(root) || excluded.some((path) => within(root, path))) {
+    if (excluded.some((path) => within(root, path))) {
       throw new Error(
         `Excluded search root: ${root}. Choose an allowed subdirectory.`,
       );
     }
   }
-  if (!invoke(['auth', 'status']).authenticated)
+  const auth = invokeUnc(['auth', 'status']);
+  if (auth.authenticated !== true || auth.token_valid !== true)
     throw new Error('unc is not authorized. Run unc auth login first.');
 
-  const shares = invoke([
+  if (
+    !/^https:\/\/nas\.shadowsnexus\.com(?::443)?\/?$/i.test(
+      auth.server_url ?? '',
+    )
+  )
+    throw new Error(
+      'Unexpected NAS server. Check unc auth status for KAELTHAS.',
+    );
+  const shares = invokeUnc([
     'file',
     'ls-root',
     '--root',
@@ -187,8 +198,7 @@ function search() {
   const errors = [];
 
   for (const keyword of keywords) {
-    if (matches.size >= limit) break;
-    const count = limit - matches.size + 1;
+    const count = Math.max(100, limit + 1);
     const args = [
       'search',
       'title',
@@ -206,16 +216,30 @@ function search() {
       args.push('--suffix', options.suffix.replace(/^\./, ''));
     let task;
     try {
-      task = invoke(args, keyword).data;
+      task = invokeUnc(args, keyword).data;
       let page = task.results;
-      let next = task.next_offset;
-      if (task.status !== 'TASK_STATUS_COMPLETED' || page.error)
+      let next = task.next_offset ?? page?.next_offset;
+      let seen = 0,
+        offset = 0;
+      if (task.status !== 'TASK_STATUS_COMPLETED' || !page || page.error)
         reasons.add('SearchIncomplete');
       while (page) {
+        if (
+          page.error ||
+          (page.total_count > 0 && !Array.isArray(page.ordered_items))
+        )
+          reasons.add('SearchIncomplete');
         for (const entry of page.ordered_items ?? []) {
+          seen++;
+          if (typeof entry?.file_path !== 'string') {
+            reasons.add('UnexpectedSearchPath');
+            continue;
+          }
           const scope = scopes.find(
             (candidate) =>
-              within(entry.file_path, candidate.nas) &&
+              entry.file_path.startsWith(candidate.nas + '/') &&
+              (!options['direct-only'] ||
+                posix.dirname(entry.file_path) === candidate.nas) &&
               lower(entry.file_path) !== lower(candidate.nas),
           );
           if (!scope) {
@@ -223,50 +247,62 @@ function search() {
             continue;
           }
           const relative = `${scope.relative}${entry.file_path.slice(scope.nas.length)}`;
-          if (
-            !allowed(relative) ||
-            excluded.some((path) => within(relative, path))
-          ) {
+          if (excluded.some((path) => within(relative, path))) {
             reasons.add('ExcludedIndexEntry');
             continue;
           }
           try {
-            relativePath(relative);
+            validateRelative(relative);
           } catch {
             reasons.add('UnexpectedSearchPath');
             continue;
           }
-          if (matches.size >= limit && !matches.has(lower(relative))) {
-            reasons.add('ResultLimit');
-            break;
-          }
-          matches.set(lower(relative), { relative, nas: entry.file_path });
+          const key = lower(relative);
+          const candidate = matches.get(key) ?? {
+            relative,
+            nas: entry.file_path,
+            terms: new Set(),
+          };
+          candidate.terms.add(keyword);
+          matches.set(key, candidate);
         }
-        if (matches.size >= limit || next == null) break;
-        const previous = next;
-        page = invoke([
+        if (next == null) break;
+        if (seen >= count) {
+          reasons.add('ResultLimit');
+          break;
+        }
+        if (
+          !task.task_id ||
+          !Number.isSafeInteger(Number(next)) ||
+          Number(next) <= offset ||
+          !page.ordered_items?.length
+        ) {
+          reasons.add('SearchIncomplete');
+          break;
+        }
+        offset = Number(next);
+        const response = invokeUnc([
           'search',
           'results',
           task.task_id,
           '--offset',
-          String(next),
+          String(offset),
           '--limit',
-          String(Math.min(limit - matches.size + 1, 100)),
+          String(Math.min(count - seen, 100)),
         ]).data;
-        next = page.next_offset;
-        if (next === previous) {
-          reasons.add('SearchIncomplete');
-          break;
-        }
+        page = response?.results ?? response;
+        next = response?.next_offset ?? page?.next_offset;
+        if (!page || response?.error) reasons.add('SearchIncomplete');
       }
-      if (matches.size >= limit || Number(task.results.total_count) >= count)
-        reasons.add('ResultLimit');
+      const total = Number(page?.total_count ?? task.results?.total_count);
+      if (seen >= count || total >= count) reasons.add('ResultLimit');
+      else if (total > seen) reasons.add('SearchIncomplete');
     } catch (error) {
       errors.push({ Keyword: keyword, Error: error.message });
     } finally {
       if (task?.task_id && !task.task_removed) {
         try {
-          invoke(['search', 'rm', task.task_id]);
+          invokeUnc(['search', 'rm', task.task_id]);
         } catch (error) {
           errors.push({ Error: error.message });
         }
@@ -279,7 +315,7 @@ function search() {
   for (let offset = 0; offset < candidates.length; offset += 50) {
     const batch = candidates.slice(offset, offset + 50);
     try {
-      const response = invoke([
+      const response = invokeUnc([
         'file',
         'stat',
         ...batch.map((entry) => entry.nas),
@@ -304,6 +340,7 @@ function search() {
         results.push({
           Path: `\\\\KAELTHAS\\${candidate.relative.replaceAll('/', '\\')}`,
           NasPath: candidate.nas,
+          MatchedKeywords: [...candidate.terms],
           SmbUrl: `smb://KAELTHAS/${candidate.relative.split('/').map(encodeURIComponent).join('/')}`,
           Kind: directory ? 'Directory' : 'File',
           Bytes: directory ? null : stat.size,
@@ -315,29 +352,38 @@ function search() {
       errors.push({ Error: error.message });
     }
   }
-  console.log(
-    JSON.stringify(
-      {
-        SearchBackend: 'unc',
-        Roots: scopes.map((scope) => scope.relative),
-        Keywords: keywords,
-        ExcludedNasPaths: [...excludePaths],
-        Limit: limit,
-        CompleteWithinDeclaredScope: false,
-        StopReasons: [...reasons],
-        Errors: errors,
-        Results: results,
-      },
-      null,
-      2,
-    ),
+  const terms = keywords.map(normalized).filter(Boolean);
+  const ranked = results.map((entry) => ({ entry, score: rank(entry, terms) }));
+  ranked.sort(
+    (a, b) =>
+      a.score[0] - b.score[0] ||
+      a.score[1] - b.score[1] ||
+      a.score[2] - b.score[2] ||
+      a.entry.NasPath.localeCompare(b.entry.NasPath, 'en', { numeric: true }),
   );
-  if (errors.length) process.exitCode = 1;
+  if (results.length > limit) reasons.add('ResultLimit');
+  return {
+    SearchBackend: 'unc',
+    Roots: scopes.map((scope) => scope.relative),
+    Keywords: keywords,
+    ExcludedNasPaths: [...excludePaths],
+    Limit: limit,
+    CompleteWithinDeclaredScope: false,
+    StopReasons: [...reasons],
+    Errors: errors,
+    Results: ranked.slice(0, limit).map((item) => item.entry),
+  };
 }
-
-try {
-  search();
-} catch (error) {
-  console.error(error.message);
-  process.exitCode = 1;
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  try {
+    const result = search(parseOptions());
+    console.log(JSON.stringify(result, null, 2));
+    if (result.Errors.length) process.exitCode = 1;
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
 }

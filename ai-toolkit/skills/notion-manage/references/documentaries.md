@@ -2,9 +2,8 @@
 
 ## Metadata sources
 
-Use IMDb first, then Douban when IMDb is unavailable or lacks the requested field.
-Match the same film/series/season/episode and disclose material conflicts. Douban
-URLs must not be written into the IMDb property.
+Follow the `metadata` skill’s `references/sources.md` for documentaries.
+Distinguish regional cuts and original premieres from rebroadcast dates.
 
 ## Target and fields
 
@@ -25,7 +24,7 @@ Do not change schema, options, formulas, or views as a side effect.
 
 - On creation, try to fill IMDb, TMDB, and Douban links for the matching scope.
   Use TMDB Movie for films and TV/season/episode URLs for television records;
-  disclose series-level links when no scoped entry exists. Metadata priority remains IMDb then Douban.
+  disclose series-level links when no scoped entry exists.
 - Distinguish a film, entire series, season, and episode. Verify title, year,
   broadcaster/creator, and season/episode context as relevant. Same names or a
   shared parent-series IMDb URL do not establish duplication. Use the IMDb title
@@ -40,4 +39,4 @@ Do not change schema, options, formulas, or views as a side effect.
 - Covers prefer matching TMDB artwork, then IMDb, using verified direct image URLs.
   For seasonal records, use the matching season poster rather than another season
   or an episode still. If neither source is usable, use the matching Douban image
-  with the manual handoff in [cover handling](covers.md).
+  with the manual handoff in [cover handling](metadata/covers.md).

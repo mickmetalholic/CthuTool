@@ -10,6 +10,10 @@ resources:
   - references/emby.md
   - references/import.md
   - references/library-map.md
+  - references/notion-lookup.md
+  - scripts/audit-nas.mjs
+  - scripts/walk-nas.mjs
+  - scripts/plan-nas.mjs
   - scripts/nas-import-paths.mjs
   - scripts/import-nas.mjs
   - scripts/search-nas.mjs

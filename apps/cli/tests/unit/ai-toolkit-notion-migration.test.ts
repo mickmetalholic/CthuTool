@@ -1,8 +1,9 @@
 import { afterEach, expect, test } from 'bun:test';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { unzipSync } from 'fflate';
 import { parse as parseYaml } from 'yaml';
 import {
   planToolkitTarget as planTarget,
@@ -28,6 +29,7 @@ const planToolkitTarget: typeof planTarget = (
 
 const source = join(import.meta.dir, '../../../../ai-toolkit');
 const notionSkills = [
+  'metadata',
   'notion',
   'english-story-retelling',
   'notion-manage',
@@ -62,9 +64,36 @@ test('Notion skills and review panel follow host capabilities', async () => {
         plan.skills.some((skill) => skill.name === name),
       ),
     ).toBe(true);
-    expect(
-      Object.hasOwn(plan.files, 'skills/notion-manage/references/covers.md'),
-    ).toBe(true);
+    const root = 'skills/notion-manage';
+    const workflow = [
+      'workflow',
+      'identity',
+      'browser',
+      'sources',
+      'artwork',
+    ].map((name) => `skills/metadata/references/${name}.md`);
+    workflow.push(
+      `${root}/references/metadata/covers.md`,
+      'skills/metadata/SKILL.md',
+    );
+    expect(plan.files[`${root}/references/covers.md`]).toBeUndefined();
+    for (const [path, data] of Object.entries(plan.files)) {
+      if (
+        !/^skills\/(?:notion-manage|metadata|nas-library)\//.test(path) ||
+        !path.endsWith('.md')
+      )
+        continue;
+      const content = new TextDecoder().decode(data);
+      for (const [, link] of content.matchAll(
+        /\]\((?!https?:)([^)#]+\.md)(?:#[^)]*)?\)/g,
+      )) {
+        const linked = posix.join(posix.dirname(path), link);
+        expect(
+          Object.hasOwn(plan.files, linked),
+          `${target}: ${path} → ${linked}`,
+        ).toBe(true);
+      }
+    }
     expect(
       Object.hasOwn(plan.files, 'skills/notion/references/templates.md'),
     ).toBe(true);
@@ -77,8 +106,29 @@ test('Notion skills and review panel follow host capabilities', async () => {
     expect(plan.bindings.includes('notion-review')).toBe(
       panelTargets.has(target),
     );
-    if (!panelTargets.has(target)) continue;
     await buildToolkitPackage(plan, source);
+    const archive =
+      target === 'chatgpt-web'
+        ? unzipSync(await readFile(plan.artifact))
+        : undefined;
+    for (const path of [
+      ...workflow,
+      `${root}/scripts/resolve-album.mjs`,
+      `${root}/agents/openai.yaml`,
+    ]) {
+      const original = await readFile(join(source, path), 'utf8');
+      const packaged = archive
+        ? archive[`${plan.pluginId}/${path}`]
+        : await readFile(join(plan.directory, path));
+      expect(new TextDecoder().decode(packaged), `${target}: ${path}`).toEqual(
+        original,
+      );
+      if (target === 'claude-3p')
+        expect(
+          await readFile(join(claudeCodePluginDirectory(plan), path), 'utf8'),
+        ).toEqual(original);
+    }
+    if (!panelTargets.has(target)) continue;
     expect(
       await readFile(join(plan.directory, 'mcp/notion-review/v1.html'), 'utf8'),
     ).toContain('ui/message');

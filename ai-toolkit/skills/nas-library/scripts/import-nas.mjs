@@ -4,7 +4,11 @@ import { link, mkdir, open, readFile, unlink, utimes } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { createNasPathResolver, inspectPath } from './nas-import-paths.mjs';
+import {
+  createNasPathResolver,
+  inspectDestination,
+  inspectPath,
+} from './nas-import-paths.mjs';
 
 async function hashHandle(handle) {
   const hash = createHash('sha256');
@@ -16,7 +20,7 @@ async function hashHandle(handle) {
   return hash.digest('hex');
 }
 
-async function hashFile(file) {
+export async function hashFile(file) {
   await inspectPath(file);
   const handle = await open(
     file,
@@ -78,6 +82,7 @@ async function snapshot(item, resolve) {
   const shareInfo = await inspectPath(destination.share);
   if (!shareInfo?.isDirectory())
     throw new Error('Destination share is unavailable.');
+  await inspectDestination(destination);
   if (await inspectPath(destination.native))
     throw new Error(
       'Destination already exists; resolve and approve the conflict first.',
@@ -100,10 +105,10 @@ async function snapshot(item, resolve) {
 function sameFile(left, right) {
   return Boolean(
     right &&
-      left.size === right.size &&
-      left.mtimeNs === right.mtimeNs &&
-      left.ino === right.ino &&
-      left.dev === right.dev,
+    left.size === right.size &&
+    left.mtimeNs === right.mtimeNs &&
+    left.ino === right.ino &&
+    left.dev === right.dev,
   );
 }
 
@@ -153,6 +158,7 @@ async function copyVerified(snapshot, resolverFactory) {
   }
   try {
     await verifyShare();
+    await inspectDestination(destination);
     await inspectPath(parent);
     await mkdir(parent, { recursive: true });
     await inspectPath(parent);
@@ -269,7 +275,9 @@ export async function runImport(
     for (const item of plan.Items) {
       try {
         const checked = await snapshot(item, resolve);
-        const key = checked.destination.canonical.toLowerCase();
+        const key = checked.destination.canonical
+          .normalize('NFC')
+          .toLowerCase();
         if (destinations.has(key))
           throw new Error('Two plan items resolve to the same destination.');
         destinations.add(key);
@@ -280,7 +288,7 @@ export async function runImport(
             checked.destination.canonical.split('\\').slice(0, 4).join('\\'),
             relative.replaceAll('/', '\\'),
           );
-          directories.set(canonical.toLowerCase(), canonical);
+          directories.set(canonical.normalize('NFC').toLowerCase(), canonical);
           parent = path.dirname(parent);
         }
         checks.push({ Status: 'Ready', Item: checked.item, Error: null });
@@ -291,7 +299,7 @@ export async function runImport(
     for (const check of checks) {
       if (
         check.Status === 'Ready' &&
-        directories.has(check.Item.Destination.toLowerCase())
+        directories.has(check.Item.Destination.normalize('NFC').toLowerCase())
       ) {
         check.Status = 'Blocked';
         check.Error =

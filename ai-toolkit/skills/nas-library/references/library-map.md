@@ -10,7 +10,7 @@
 | 00.Housing | 租房合同、按日期的租赁资料、公租房 |
 | 00.Learning | Obsidian 备份、Inbox |
 | 00.Project | 项目及运营课程 |
-| 00.Sports | 仅 Basketball、Riding；其他范围需核实，P 不访问 |
+| 00.Sports | 仅 Basketball、Riding；其他范围不访问 |
 | 00.Travel | 按目的地/日期的旅行、孤独星球；注意根层还混有车辆资料 |
 | 00.Utility | Archive、Bookmarks Backups、Personal Documents、Software |
 | 00.Working | CQCCSTP 软考、Frontend Developer 求职/简历、Archive |

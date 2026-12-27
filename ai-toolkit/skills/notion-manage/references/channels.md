@@ -1,5 +1,12 @@
 # Channels
 
+## Metadata sources
+
+Primary: the channel homepage on the requested platform. If the rendered
+homepage still lacks public metadata, supplement from the platform's official
+API and then its RSS feed when available. Verify the same stable account ID.
+Feed item titles and upload links do not identify a channel by themselves.
+
 ## Database and fields
 
 Database: `https://app.notion.com/p/2c52c070ae2f42dbad20a3b4ff7764f3`
@@ -51,7 +58,7 @@ Ready items can complete independently of those needing clarification.
   explicitly delegates automatic classification, use supported unambiguous
   options and report the choice. Ask when classification remains ambiguous.
 - For a user-requested or attached existing tab, prefer the exact attachment.
-  The shared in-app browser fallback also applies to failed public channel metadata
+  The shared browser fallback in the `metadata` skill also applies to failed public channel metadata
   retrieval; open the matching homepage in a task tab rather than navigating the
   attached tab. Do not guess an existing browser or tab. If the tool requires metadata enumeration to
   claim an attachment, use it only to match the exact reference and discard

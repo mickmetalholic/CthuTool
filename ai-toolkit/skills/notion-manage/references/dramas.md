@@ -2,9 +2,7 @@
 
 ## Metadata sources
 
-Use metadata sources in order: TMDB TV, then IMDb, then Douban. Fall back
-when the higher-priority source is unavailable or lacks the requested field.
-Match the same series/season/part across sources and disclose material conflicts.
+Follow the `metadata` skill’s `references/sources.md` for dramas.
 A fallback source URL must not be written into another catalog's URL property.
 On creation, try to fill all three verified catalog links: TMDB, IMDb, and Douban.
 Link completeness is independent of the metadata priority above; match each link

@@ -1,5 +1,16 @@
 # Apps
 
+## Metadata sources
+
+Primary sources in order: official product site, publisher's GitHub Releases,
+WinGet, Homebrew, then official application stores. Use the relevant sources
+for each field. Verify publisher, repository, package or store ID and release
+channel. Prefer the publisher for product naming and canonical URL, and
+platform-specific listings for platform support. A legacy package name may
+survive a rebrand. Verify continuity before matching it. Do not infer local
+installation from a listing. Leave unresolved values pending. Use only the
+official website for the app icon and keep Dev Tools outside this workflow.
+
 ## Target and fields
 
 - Database: `https://app.notion.com/p/0faf46d7187d4c12849f798b8160dba1`.

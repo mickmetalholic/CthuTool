@@ -85,8 +85,7 @@ provide independent work CRUD. Music enrichment can use the optional skill-local
 resolver. Implicit invocation remains disabled; the separate library entry points
 have been removed. Shared CRUD, naming, data-protection, and verification rules live
 in the entry point; `references/templates.md` owns template/icon operations and
-`references/covers.md` owns cover handling. Library references retain their specific
-sources, schema hints, identities, and relation permissions. Source: `ai-toolkit/skills/notion-manage/SKILL.md`.
+`references/metadata/covers.md` owns cover handling. The shared `metadata` skill owns public catalog order, identity checks, browser fallback and artwork selection. Library references retain field-specific rules, schema hints and relation permissions. Source: `ai-toolkit/skills/notion-manage/SKILL.md`.
 
 Creation and requested name changes use verified original-language titles in their
 original script. Books instead use the selected edition's published title: Chinese
@@ -96,18 +95,27 @@ matching. Channels, apps, people, and organizations use verified official/self-u
 names; personal notes and inventory items retain the user's own labels.
 Unrelated updates do not rename entries.
 
-Metadata sources follow these library-specific preferences. Ordered fallbacks apply
-when the preferred source is unavailable or lacks the requested field; all sources
-must match the selected work, edition, or season. Report material conflicts.
+For each missing field try the current primary source first. When access fails or
+the record is only partially rendered, try that same record in the host browser
+before switching sources. Skip the browser when unavailable or when a complete
+page lacks the field. Check all relevant primary sources before consulting
+supplements. Match the work, edition and season and report material conflicts.
+Verify dedicated catalog links independently on creation.
 
-| Library | Metadata sources |
-| --- | --- |
-| Books | Chinese-language editions: Douban; English-language editions: Goodreads |
-| Comics | English editions: Goodreads; otherwise verified mainland publication: Douban, no mainland publication: Goodreads |
-| Movies | TMDB Movie → IMDb → Douban |
-| Dramas | TMDB TV → IMDb → Douban |
-| Games | IGDB wherever possible; identify other sources used for gaps |
-| Documentaries / Animation | IMDb → Douban |
+| Library | Primary sources | Supplemental examples |
+| --- | --- | --- |
+| Books | Douban for Chinese editions, Goodreads for English editions | Publisher, Open Library, Google Books |
+| Comics | Goodreads for English editions or no mainland publication, otherwise Douban | Publisher, Bangumi, AniList, National Diet Library |
+| Movies | TMDB Movie → IMDb → Douban | Wikidata, distributor |
+| Dramas | TMDB TV → IMDb → Douban | TVmaze, broadcaster, Wikidata |
+| Documentaries | TMDB → IMDb → Douban | BBC, PBS, producer |
+| Animation | TMDB → IMDb → Douban | Bangumi, AniList, official site |
+| Games | IGDB | Steam, GOG, console stores, developer |
+| Music | MusicBrainz and Discogs by field | Apple Music, label, Bandcamp for supporting evidence |
+| Knowledge | Original resource, GitHub for GitHub resources | None |
+| Channels | Platform homepage | Official API, RSS |
+| Apps | Official site, GitHub Releases, WinGet, Homebrew, official app stores | None |
+| Belongings | User and inventory | Manufacturer for requested objective specifications |
 
 Belongings Inventory records are personal possessions, not catalog entries:
 recorded prices, dates, ownership, groupings, and locations must come from the
@@ -192,10 +200,10 @@ and failed or unsupported template application falls back to a verified platform
 icon where possible. Batches report each item's outcome and allow independent
 ready items to complete. Uncertain writes are checked before retries.
 
-Browser access is optional and limited to an explicitly selected or attached tab.
-It is read-only, without navigation, unrelated tab content, or private browser
-state. A blocked, unsupported, or changing tab requires a ready homepage or URL
-for that item. Pasted URLs and Notion-only queries do not access browser state.
+For an explicitly attached tab, read only the requested channel without
+navigation. A blocked, unsupported or changing tab requires a ready homepage
+or URL. For public lookup failures the agent may open the matching homepage
+in a separate task tab. Notion-only queries need no browser.
 Deletion affects only Notion records through available reversible trash/archive;
 it never follows, unfollows, or changes platform accounts. Unsupported operations
 and incomplete query coverage are reported explicitly.
@@ -424,17 +432,20 @@ permission limits and unrelated cross-library memberships remain intact.
 
 ## Notion cover workflow
 
-New media entries and requested cover completion use verified direct image URLs:
-Goodreads for English books; TMDB Movie then IMDb for movies; TMDB TV then IMDb
-for other dramas; matching TMDB TV season posters for multi-season dramas; IGDB for
-games; IMDb for documentaries and animation. Except for missing seasonal TMDB posters, other cases,
-including Chinese books, comics, music releases, and missing direct-link covers,
-use the matching Douban cover downloaded as an image file.
+For new media entries and requested cover changes, follow the source order in
+`references/metadata/covers.md`. Check the original page in the host browser
+when the image could not be retrieved. Verify the edition or season before
+using supplemental artwork. Multi-season dramas require the exact TMDB season
+poster. A documentary image from Douban always requires manual handoff.
 
-Set verified direct image URLs through the connected Notion `update_page` cover
-operation. If the host supports file uploads, use its connected upload flow for a
-Douban image. Otherwise keep the downloaded image and provide its path and Notion
-page link for manual setup. The Toolkit workflow does not use `NOTION_TOKEN`.
+Set verified image URLs through the connected Notion tool. When a URL is
+rejected, use the connected upload flow where supported. Otherwise provide
+the matching image or source and the Notion page link for manual setup.
+The Toolkit workflow does not use `NOTION_TOKEN`.
 Cover writes are refetched to verify success.
 Existing covers are preserved unless replacement is requested. Knowledge, channels,
 apps, and people/organizations need no covers; their icon rules remain separate.
+
+## NAS library
+
+The five local targets include `nas-library`. Search checks the authorized UGOS endpoint and verifies ranked multilingual matches. Use `audit-nas.mjs` for read-only media checks and `plan-nas.mjs` to preview an explicit copy plan. Only `import-nas.mjs` with the confirmed plan hash can execute a copy. Requested Notion comparisons use the host connection for read-only lookups. ChatGPT Web includes shared `metadata` without the NAS scripts.

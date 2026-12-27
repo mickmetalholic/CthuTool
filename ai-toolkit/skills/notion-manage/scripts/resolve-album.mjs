@@ -315,13 +315,16 @@ export function scoreDiscogsCandidate(candidate, query) {
   let score = 0;
   const title = candidate.title ?? '';
   const artist = candidate.artist ?? candidate.artists?.map((value) => value.name).join(', ') ?? '';
-  const plainTitle = title.includes(' - ') ? title.slice(title.indexOf(' - ') + 3) : title;
+  const prefix = title.indexOf(' - ');
+  const plainTitle = prefix > 0 && normalizeText(title.slice(0, prefix)) === normalizeText(query.artist)
+    ? title.slice(prefix + 3) : title;
   const titleSimilarity = tokenSimilarity(query.title, plainTitle);
   if (normalizeText(query.title) === normalizeText(plainTitle)) {
     score += 40;
     evidence.push('exact normalized title');
   } else {
     score += Math.round(titleSimilarity * 24);
+    conflicts.push(`title mismatch: ${plainTitle || 'missing'}`);
   }
   if (normalizeText(query.artist) === normalizeText(artist)) {
     score += 30;
@@ -406,10 +409,29 @@ export function normalizeGenres(master, existingOptions = []) {
   return { selected, missing };
 }
 
+const maxRetryWaitMs = 10_000;
+const transientStatuses = new Set([408, 429, 500, 502, 503, 504]);
+
+class MetadataError extends Error {
+  constructor(service, reason, status) {
+    super(`${service} request failed (${reason})`);
+    this.status = status;
+  }
+}
+
+function failedSource(error) {
+  if (!(error instanceof MetadataError)) throw error;
+  return {
+    status: [401, 403, 429].includes(error.status) ? 'blocked' : 'unavailable',
+    conflicts: [error.message],
+  };
+}
+
 function retryDelayMs(response, attempt) {
-  const retryAfter = Number(response.headers.get('retry-after'));
-  if (Number.isFinite(retryAfter) && retryAfter >= 0) return Math.min(retryAfter * 1000, 10_000);
-  return Math.min(500 * 2 ** attempt, 4_000);
+  const raw = response?.headers.get('retry-after')?.trim();
+  const delay = raw && /^\d+$/.test(raw) ? Number(raw) * 1000 : Date.parse(raw ?? '') - Date.now();
+  const backoff = Math.min(500 * 2 ** attempt, 4_000);
+  return Number.isNaN(delay) ? backoff : Math.max(delay, backoff);
 }
 
 function discogsResetDelayMs(response) {
@@ -422,40 +444,60 @@ function discogsResetDelayMs(response) {
 export function createAlbumMetadataResolver({
   fetchFn = globalThis.fetch,
   sleepFn = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  nowFn = Date.now,
   userAgent = DEFAULT_USER_AGENT,
   musicBrainzIntervalMs = 1100,
   discogsToken = process.env.DISCOGS_TOKEN,
   maxRetries = 2,
+  timeoutMs = 10_000,
 } = {}) {
   if (typeof fetchFn !== 'function') throw new TypeError('fetchFn is required');
-  let lastMusicBrainzRequestAt = 0;
+  let lastMusicBrainzRequestAt = -Infinity;
   let musicBrainzQueue = Promise.resolve();
 
   async function fetchJson(url, { service, auth = false } = {}) {
     const headers = { Accept: 'application/json', 'User-Agent': userAgent };
     if (auth && discogsToken) headers.Authorization = `Discogs token=${discogsToken}`;
     for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
-      const response = await fetchFn(url, { headers });
-      if (response.ok) {
-        if (service === 'discogs') {
-          const delay = discogsResetDelayMs(response);
-          if (delay > 0) await sleepFn(delay);
+      // Retries count against the same rate limit as initial requests.
+      if (service === 'musicbrainz') {
+        const wait = musicBrainzIntervalMs - (nowFn() - lastMusicBrainzRequestAt);
+        if (wait > 0) await sleepFn(wait);
+        lastMusicBrainzRequestAt = nowFn();
+      }
+      const signal = AbortSignal.timeout(timeoutMs);
+      let response;
+      let failure;
+      try {
+        response = await fetchFn(url, { headers, signal });
+        if (response.ok) {
+          const data = await response.json();
+          if (!data || typeof data !== 'object' || data.error)
+            throw new MetadataError(service, 'invalid metadata');
+          if (service === 'discogs') {
+            const delay = discogsResetDelayMs(response);
+            if (delay > 0) await sleepFn(delay);
+          }
+          return data;
         }
-        return await response.json();
+        // Do not echo challenge pages or credentials returned by a remote service.
+        await response.body?.cancel().catch(() => {});
+        failure = new MetadataError(service, response.status, response.status);
+        if (!transientStatuses.has(response.status)) throw failure;
+      } catch (error) {
+        if (error instanceof MetadataError) throw error;
+        if (error instanceof SyntaxError) throw new MetadataError(service, 'invalid JSON');
+        failure = new MetadataError(service, signal.aborted ? 'timeout' : 'network error');
       }
-      if (![429, 503].includes(response.status) || attempt === maxRetries) {
-        const body = await response.text().catch(() => '');
-        throw new Error(`${service ?? 'metadata'} request failed (${response.status}): ${body.slice(0, 160)}`);
-      }
-      await sleepFn(retryDelayMs(response, attempt));
+      const delay = retryDelayMs(response, attempt);
+      // Defer rather than retry earlier than a long server-requested wait.
+      if (attempt === maxRetries || delay > maxRetryWaitMs) throw failure;
+      await sleepFn(delay);
     }
   }
 
   function musicBrainzRequest(path, params = {}) {
     const run = async () => {
-      const wait = Math.max(0, musicBrainzIntervalMs - (Date.now() - lastMusicBrainzRequestAt));
-      if (wait > 0) await sleepFn(wait);
-      lastMusicBrainzRequestAt = Date.now();
       const url = new URL(`${MUSICBRAINZ_BASE_URL}/${path}`);
       url.searchParams.set('fmt', 'json');
       for (const [key, value] of Object.entries(params)) if (value !== undefined) url.searchParams.set(key, String(value));
@@ -472,13 +514,16 @@ export function createAlbumMetadataResolver({
     const query = [`releasegroup:${escape(title)}`, `artist:${escape(artist)}`];
     if (year) query.push(`firstreleasedate:${year}`);
     const body = await musicBrainzRequest('release-group', { query: query.join(' AND '), limit });
-    return body['release-groups'] ?? [];
+    if (!Array.isArray(body['release-groups'])) throw new MetadataError('musicbrainz', 'missing results');
+    return body['release-groups'];
   }
 
   async function lookupReleaseGroup(id) {
-    return await musicBrainzRequest(`release-group/${canonicalUuid(id)}`, {
+    const group = await musicBrainzRequest(`release-group/${canonicalUuid(id)}`, {
       inc: 'artist-credits+url-rels',
     });
+    if (group.id !== canonicalUuid(id) || !group.title) throw new MetadataError('musicbrainz', 'unverified release group');
+    return group;
   }
 
   async function lookupRelease(id) {
@@ -490,7 +535,7 @@ export function createAlbumMetadataResolver({
   async function releaseToReleaseGroup(id) {
     const release = await lookupRelease(id);
     const group = release['release-group'];
-    if (!group?.id) throw new Error(`MusicBrainz Release ${id} has no Release Group`);
+    if (release.id !== canonicalUuid(id) || !group?.id) throw new MetadataError('musicbrainz', 'unverified release or missing release group');
     return {
       release: {
         id: release.id,
@@ -504,10 +549,12 @@ export function createAlbumMetadataResolver({
   }
 
   async function lookupDiscogsMaster(id) {
-    return await fetchJson(`${DISCOGS_BASE_URL}/masters/${Number(id)}`, {
+    const master = await fetchJson(`${DISCOGS_BASE_URL}/masters/${Number(id)}`, {
       service: 'discogs',
       auth: Boolean(discogsToken),
     });
+    if (Number(master.id) !== Number(id) || !master.title) throw new MetadataError('discogs', 'unverified master');
+    return master;
   }
 
   async function searchDiscogsMasters({ title, artist, year, limit = 5 }) {
@@ -521,7 +568,8 @@ export function createAlbumMetadataResolver({
     if (year) url.searchParams.set('year', String(year));
     url.searchParams.set('per_page', String(limit));
     const body = await fetchJson(url, { service: 'discogs', auth: true });
-    return { status: 'ok', results: (body.results ?? []).filter((item) => item.type === 'master') };
+    if (!Array.isArray(body.results)) throw new MetadataError('discogs', 'missing results');
+    return { status: 'ok', results: body.results.filter((item) => item.type === 'master') };
   }
 
   async function resolveMusicBrainz(input) {
@@ -548,10 +596,19 @@ export function createAlbumMetadataResolver({
 
   async function resolve(input) {
     const directDiscogs = (input.urls ?? []).find((url) => url.kind === 'discogs-master');
+    const directMusicBrainz = input.urls?.some((url) =>
+      ['musicbrainz-release-group', 'musicbrainz-release'].includes(url.kind));
     let discogsSeed;
     let enriched = { ...input };
-    if (directDiscogs && (!input.title || !input.artist)) {
-      discogsSeed = await lookupDiscogsMaster(directDiscogs.id);
+    if (directDiscogs && !directMusicBrainz && (!input.title || !input.artist)) {
+      try {
+        discogsSeed = await lookupDiscogsMaster(directDiscogs.id);
+      } catch (error) {
+        return {
+          input, discogs: failedSource(error),
+          musicBrainz: { status: 'blocked', conflicts: ['Missing title or artist for search'] },
+        };
+      }
       enriched = {
         ...input,
         title: input.title || discogsSeed.title,
@@ -561,39 +618,46 @@ export function createAlbumMetadataResolver({
         year: input.year || (Number(discogsSeed.year) || undefined),
       };
     }
-    const musicBrainz = await resolveMusicBrainz(enriched);
+    let musicBrainz;
+    try {
+      musicBrainz = discogsSeed && !enriched.artist
+        ? { status: 'blocked', conflicts: ['Missing artist for search'] }
+        : await resolveMusicBrainz(enriched);
+    } catch (error) {
+      musicBrainz = failedSource(error);
+    }
     let discogs;
-    if (musicBrainz.releaseGroup) {
-      const artists = candidateArtists(musicBrainz.releaseGroup);
-      const year = candidateYear(musicBrainz.releaseGroup);
-      if (discogsSeed) {
-        const candidate = scoreDiscogsCandidate(
-          { ...discogsSeed, type: 'master' },
-          { title: musicBrainz.releaseGroup.title, artist: artists.join(', '), year },
-        );
-        discogs = {
-          status: candidate.eligible ? 'direct' : 'conflict',
-          master: discogsSeed,
-          candidate,
-          relationships: extractDiscogsMasterUrls(musicBrainz.releaseGroup),
-          conflicts: candidate.conflicts,
-        };
-      } else {
+    try {
+      if (musicBrainz.releaseGroup) {
+        const group = musicBrainz.releaseGroup;
         discogs = await resolveDiscogs(
-          musicBrainz.releaseGroup,
-          { title: musicBrainz.releaseGroup.title, artist: artists.join(', '), year },
+          group,
+          { title: group.title, artist: candidateArtists(group).join(', '), year: candidateYear(group) },
           directDiscogs,
+          discogsSeed,
         );
+      } else if (directDiscogs) {
+        // Keep the evidence for review without asserting a cross-catalog match.
+        discogs = {
+          status: 'unverified',
+          master: discogsSeed ?? await lookupDiscogsMaster(directDiscogs.id),
+          conflicts: ['MusicBrainz Release Group not confirmed'],
+        };
       }
+    } catch (error) {
+      discogs = failedSource(error);
     }
     return { input: enriched, musicBrainz, discogs };
   }
 
-  async function resolveDiscogs(releaseGroup, query, directUrl) {
+  async function resolveDiscogs(releaseGroup, query, directUrl, seed) {
     const relationships = extractDiscogsMasterUrls(releaseGroup);
     const requested = directUrl?.kind === 'discogs-master' ? [directUrl] : relationships;
     if (requested.length === 1) {
-      const master = await lookupDiscogsMaster(requested[0].id);
+      if (relationships.length && !relationships.some(({ id }) => id === Number(requested[0].id))) {
+        return { status: 'conflict', relationships, conflicts: ['Discogs Master differs from MusicBrainz links'] };
+      }
+      const master = seed ?? await lookupDiscogsMaster(requested[0].id);
       const scored = scoreDiscogsCandidate({ ...master, type: 'master' }, query);
       return {
         status: scored.eligible ? 'direct' : 'conflict',
@@ -612,6 +676,8 @@ export function createAlbumMetadataResolver({
     const selection = selectRecommended(candidates, { threshold: 78, margin: 8 });
     if (!selection.recommended) return { ...selection, relationships };
     const master = await lookupDiscogsMaster(selection.recommended.id);
+    const candidate = scoreDiscogsCandidate({ ...master, type: 'master' }, query);
+    if (!candidate.eligible) return { status: 'conflict', candidate, relationships, conflicts: candidate.conflicts };
     return { ...selection, status: 'searched', master, relationships };
   }
 

@@ -40,6 +40,15 @@ Template hints verified on 2026-12-20; refetch Type(Manual) defaults before sele
 
 ## Essential safeguards
 
+- Keep the original resource as the primary source. The only additional
+  lookup supported here is GitHub for GitHub resources. Read the canonical
+  repository, release or file via the available GitHub connection, public API
+  or page. If retrieval fails, inspect that same resource in the browser.
+  Verify owner, repository, upstream vs fork, tag or commit, path and fragment.
+  Preserve pinned links. Never substitute the latest release or repository
+  root for a versioned target. Use only public evidence for public searches.
+  Keep private repository lookups within the authorized connection.
+
 - Preserve resource scope: a course versus a lesson, paper versus revision, article
   versus collection, and repository versus release are not
   interchangeable. Normalize only non-identifying tracking parameters; retain
