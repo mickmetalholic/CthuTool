@@ -1,10 +1,11 @@
 # CthuTool Docs
 
-This directory contains legacy cross-package source notes and shared assets.
+This directory contains engineering decisions, cross-package notes and shared assets.
 The primary user-facing documentation lives in `../apps/docs/`.
 
-Keep package-local development commands in the nearest package `README.md`, and
-keep normative requirements in OpenSpec under `openspec/specs/`.
+Keep development commands in the nearest package `README.md`. Follow
+[AGENTS.md](../AGENTS.md) for new work. Existing OpenSpec changes continue
+to use their own task lists.
 
 The browsable documentation site lives in `../apps/docs/` and provides the
 user-facing deployment, installation, module usage, operations, architecture,
@@ -16,7 +17,9 @@ and reference reading paths.
 | --- | --- |
 | `../README.md` | Repository entry point: prerequisites, common commands, workspace layout, and documentation routing. |
 | `../apps/docs/` | Astro Starlight documentation site for users, operators, architecture readers, and OpenSpec browsing. |
-| `ai-tooling.md` | Committed OpenSpec Skills for Codex, Cursor, OpenCode, Pi, and ZCode; ownership and invocation reference. |
+| [AI tooling](ai-tooling.md) | Optional engineering skills, committed OpenSpec workflows and ownership. |
+| [Issue tracker](agents/issue-tracker.md) | GitHub Issues, acceptance criteria and handoffs. |
+| [Domain docs](agents/domain.md) | [Glossary](../GLOSSARY.md) and [architecture decision records](adr/). |
 | `agent-migration.md` | Safe migration from legacy CthuDesktop data into environment-scoped Agent storage. |
 | `agent-deployment-security.md` | Personal-use public-deployment and static Agent-secret boundary. |
 | `agent-release.md` | Signed UI-free Agent bundle, publication, and rollback contract. |
@@ -32,7 +35,7 @@ and reference reading paths.
   health checks.
 - `../codex/plugins/cthu-codex/README.md` documents the repository-managed
   CthuCodex plugin.
-- `../openspec/specs/` contains the current capability requirements.
+- `../openspec/specs/` contains existing capability requirements. Check them against current tests and documentation.
 
 ## Reading Routes
 

@@ -41,18 +41,18 @@ Biome checks root-managed source under `apps/**` and `packages/**`, excluding ge
 
 ## AI Tooling
 
-The repository does not use the legacy `reasonix.toml`. Reasonix 0.53.2
-discovers project skills from the shared `.agents/skills` surface, which is
-committed to this repository.
+Follow `AGENTS.md` for new work. The optional engineering skills are restored
+from `skills-lock.json` per worktree. Reasonix discovers project skills under
+`.agents/skills` without the legacy `reasonix.toml`.
 
 OpenSpec workflow skills are committed under `.agents/skills` for Codex,
 Cursor, OpenCode, and Pi, and under `.zcode/skills` for ZCode. Do not hand-edit
 generated workflow files.
 
-Install the OpenSpec CLI to run the committed workflows:
+Only OpenSpec workflows need the matching CLI.
 
 ```bash
-npm install -g @fission-ai/openspec@latest
+npm install -g @fission-ai/openspec@1.13.0
 openspec doctor --json
 ```
 
