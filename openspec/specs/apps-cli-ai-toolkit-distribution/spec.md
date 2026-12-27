@@ -158,6 +158,7 @@ The CLI SHALL expose `chc ai-toolkit distribute` with optional `--target <name|a
 - **AND** noninteractive human-readable output summarizes recorded results and presents width-adaptive terminal cards for the targets
 - **AND** Claude Work and Code list their respective MCP servers when their selections differ
 - **AND** pending actions for the current release and recorded failures display their details, and `--details` also shows saved artifact and destination paths
+- **AND** the MCP and Status tabs and the static summary SHALL show local Notion MCP configuration for Hermes and Claude Work separately from saved results, distinguish host-managed connections, and avoid network probes or claims about OAuth session health
 - **AND** `--json` continues to return the saved distribution results
 
 #### Scenario: Status opens an interactive Toolkit dashboard
@@ -238,7 +239,9 @@ neither Logseq skills nor connections.
 - **WHEN** CHC resolves a local graph directory
 - **THEN** it SHALL package a graph-specific stdio MCP without retrieving that graph's bearer credential
 - **AND** the server SHALL restrict edits to Markdown pages and dated journals, preview by default, compare versions, and back up replaced or deleted files
-- **AND** restoration SHALL require a missing note and its own deletion backup
+- **AND** restoration SHALL require a missing note and its own deletion backup, preserving even empty and whitespace-only originals
+- **AND** literal search SHALL expose continuation and unreadable files instead of silently discarding matches
+- **AND** block lookup SHALL ignore fenced examples and reject ambiguous UUIDs in the selected note
 - **AND** an unavailable local graph SHALL NOT redirect a tool call to HTTPS
 
 #### Scenario: Technical learning through Logseq
@@ -247,6 +250,7 @@ neither Logseq skills nor connections.
 - **THEN** it SHALL include the explicit-only `logseq-tech-learning-learn` skill, its `learn` shortcut and the Notion promotion reference
 - **AND** the learning workflow SHALL use the technical graph exclusively and honor existing progress on its topic pages
 - **AND** the local technical server SHALL support a read-only page inventory that separates conflicting headers and unavailable files from learning counts and ignores block-level status properties
+- **AND** the inventory SHALL distinguish explicit TODO and DONE markers from unmarked learning blocks on deferred pages
 - **AND** a reading-only installation SHALL omit both learning entries and the learning inventory
 
 ### Requirement: Native Obsidian MCP distribution

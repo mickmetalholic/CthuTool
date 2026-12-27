@@ -396,6 +396,10 @@ export function mountToolkitStatus(
         scroll?.add(row);
       }
     };
+    if ((page === 'mcp' || page === 'status') && agent.notionMcp) {
+      line(agent.notionMcp, palette.accent);
+      line('');
+    }
     if (page === 'status') {
       line('Last recorded distribution', palette.muted);
       if (agent.fields.length) {

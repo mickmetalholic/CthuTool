@@ -36,6 +36,7 @@ export type Manifest = {
   }[];
   files: Record<string, string>;
 };
+export const notionApiVersion = '2026-03-11';
 export type Sources = {
   version: 1;
   apiVersion: string;
@@ -175,7 +176,7 @@ export async function readSources(source: string): Promise<Sources> {
       .join() !== 'hosts,software,toolsets' ||
     new Set(Object.values(s.sources ?? {})).size !== 3 ||
     s.version !== 1 ||
-    s.apiVersion !== '2026-03-11' ||
+    s.apiVersion !== notionApiVersion ||
     !['software', 'toolsets', 'hosts'].every((g) =>
       /^[a-f0-9-]{36}$/.test(s.sources?.[g]),
     )

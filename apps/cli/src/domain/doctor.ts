@@ -1,5 +1,9 @@
 import { join } from 'node:path';
-import { NotionError, redactSecrets } from '../infra/dotfiles/notion-http';
+import {
+  NotionApi,
+  NotionError,
+  redactSecrets,
+} from '../infra/dotfiles/notion-http';
 import { loadSnapshot, resolveSource } from '../infra/dotfiles/source';
 import {
   createDotfilesSystem,
@@ -44,7 +48,7 @@ import {
   type ReadCheck,
   toolDetail,
 } from './doctor-tools';
-import { requireNotionToken, verifyNotionAccess } from './dotfiles/auth';
+import { requireNotionToken } from './dotfiles/auth';
 import { diagnose } from './dotfiles/environment';
 import {
   assertCompatibleHost,
@@ -53,8 +57,7 @@ import {
 } from './dotfiles/model';
 import {
   type LogseqServer,
-  localGraph,
-  localSetting,
+  logseqLocation,
   logseqServers,
   logseqSettings,
 } from './logseq-mcp';
@@ -552,44 +555,60 @@ function graphEndpoints(server: LogseqServer) {
 
 async function diagnoseLocalLogseq(server: LogseqServer, home: string) {
   const { id, name } = graphEndpoints(server).local;
+  let root: string | undefined;
   try {
     const config = await readConfig(chcConfigPath(home));
-    if (localSetting(server, config) === 'remote')
-      return finding(
-        'Connections',
-        id,
-        name,
-        'skipped',
-        'Local graph explicitly disabled',
-        undefined,
-        `${server.localKey} = remote`,
-      );
-    const root = await localGraph(server, config, home);
+    const location = await logseqLocation(server, config, home);
+    root = location.root;
+    if (location.setting === 'remote')
+      return {
+        remoteRoute: true,
+        check: finding(
+          'Connections',
+          id,
+          name,
+          'skipped',
+          'Local graph explicitly disabled',
+          undefined,
+          `${server.localKey} = remote`,
+        ),
+      };
     if (!root)
-      return finding(
+      return {
+        remoteRoute: true,
+        check: finding(
+          'Connections',
+          id,
+          name,
+          'warning',
+          'No local graph found',
+          configHints[server.localKey],
+        ),
+      };
+    return {
+      remoteRoute: false,
+      check: readFinding(
+        id,
+        name,
+        await probeLocalGraph(server, root),
+        configHints[server.localKey],
+        'Selected · Local Markdown',
+      ),
+    };
+  } catch {
+    return {
+      remoteRoute: false,
+      check: finding(
         'Connections',
         id,
         name,
-        'warning',
-        'No local graph found',
+        'error',
+        root
+          ? 'Selected local graph unreadable · no automatic fallback'
+          : 'Distribution blocked · invalid or ambiguous local graph',
         configHints[server.localKey],
-      );
-    return readFinding(
-      id,
-      name,
-      await probeLocalGraph(server, root),
-      configHints[server.localKey],
-      'Local Markdown',
-    );
-  } catch {
-    return finding(
-      'Connections',
-      id,
-      name,
-      'warning',
-      'Local graph unavailable, ambiguous or unreadable',
-      configHints[server.localKey],
-    );
+      ),
+    };
   }
 }
 
@@ -627,7 +646,12 @@ export async function diagnoseLogseq(
     diagnoseLocalLogseq(server, home),
     diagnoseRemoteLogseq(entries, offline, home, server),
   ]);
-  return assessEndpoints(server.label, local, remote);
+  // Distribution selects one transport. A working remote cannot rescue an
+  // invalid explicit path or an ambiguous local graph.
+  return assessEndpoints(server.label, local.check, {
+    ...remote,
+    message: `${local.remoteRoute ? 'Remote route' : 'Not selected'} · ${remote.message}`,
+  });
 }
 
 async function diagnosePanel(
@@ -657,7 +681,7 @@ async function diagnosePanel(
   }
 }
 
-async function diagnoseNotion(
+export async function diagnoseNotion(
   entries: Map<ConfigKey, ConfigEntry>,
   offline: boolean,
   system: DotfilesSystem,
@@ -673,67 +697,28 @@ async function diagnoseNotion(
       configHints[notionTokenKey],
     );
   try {
-    const { source } = await resolveSource(system);
     const signal = AbortSignal.timeout(12_000);
-    const client = await verifyNotionAccess(
-      {
-        ...system,
-        fetch: (input, options) =>
-          system.fetch(input, {
-            ...options,
-            signal: options?.signal
-              ? AbortSignal.any([signal, options.signal])
-              : signal,
-          }),
-      },
-      source,
-      requireNotionToken(system),
+    const api = new NotionApi(requireNotionToken(system), (input, options) =>
+      system.fetch(input, {
+        ...options,
+        signal: options?.signal
+          ? AbortSignal.any([signal, options.signal])
+          : signal,
+      }),
     );
-    const sources = Object.entries(client.config.sources);
-    if (!sources.length) throw new Error('No data sources');
-    const results: string[] = [];
-    let failures = 0;
-    for (const [name, id] of sources) {
-      try {
-        const sample = await client.request<{ results?: unknown }>(
-          `data_sources/${id}/query`,
-          { page_size: 1 },
-        );
-        if (!Array.isArray(sample?.results))
-          throw new Error('Unexpected result');
-        results.push(`${name}: query verified`);
-      } catch (error) {
-        failures++;
-        const status =
-          error instanceof NotionError && error.status
-            ? `HTTP ${error.status}`
-            : signal.aborted
-              ? 'time limit reached'
-              : 'invalid response';
-        results.push(`${name}: ${status}`);
-      }
-    }
-    return finding(
-      'Connections',
-      'notion',
-      'Notion API',
-      failures ? 'warning' : 'ok',
-      `${sources.length - failures}/${sources.length} data sources readable`,
-      failures
-        ? 'Check integration access and the configured data source IDs.'
-        : undefined,
-      [
-        'GET users/me and metadata verified · read-only query (limit 1)',
-        ...results,
-      ].join('\n'),
-    );
+    const identity = await api.identity();
+    if (!identity?.id) throw new Error('Missing Notion identity');
+    return {
+      ...finding('Connections', 'notion', 'Notion API', 'ok', 'Connected'),
+      verified: 'GET users/me',
+    };
   } catch (error) {
     const message =
       error instanceof NotionError
         ? error.code === 'notion_auth_required'
           ? 'Token rejected'
           : error.code === 'notion_permission'
-            ? 'Data source access denied'
+            ? 'API access denied'
             : 'Notion request failed'
         : 'Could not verify Notion access';
     return finding(
@@ -987,7 +972,6 @@ export async function runDoctor(
       Object.values(graphEndpoints(server)).map(({ id, name }) => [id, name]),
     ),
     ['notion', 'Notion API'],
-    ['notion.mcp', 'Notion MCP'],
   ])
     pending('Connections', id, name);
   for (const { id, name } of panelsToCheck) pending('Connections', id, name);
@@ -1077,22 +1061,9 @@ export async function runDoctor(
         bundleReadable ? undefined : 'chc update',
         `Node --check: ${bundleReadable ? 'passed' : 'failed'} · ${installed.installDir}${installed.commit ? ` · ${installed.commit.slice(0, 12)}` : ''}${installed.dirty ? ' · Dirty checkout' : ''}`,
       );
-  const notionMcp = offline
-    ? skippedConnection('notion.mcp', 'Notion MCP', true)
-    : finding(
-        'Connections',
-        'notion.mcp',
-        'Notion MCP',
-        'warning',
-        'Host OAuth session unverified',
-        'Check tools/list in your signed-in agent.',
-        'Only the host can confirm its OAuth session. The Notion API check uses a separate token.',
-      );
-
   publish([
     installation,
     finding('CHC', 'chc.runtime', 'Node.js', 'ok', process.version),
-    notionMcp,
   ]);
 
   const [update, anki, vaultChecks, logseq, panels, notion, toolkit, dotfiles] =
@@ -1179,7 +1150,6 @@ export async function runDoctor(
     ...logseq.flat(),
     ...panels,
     notion,
-    notionMcp,
     ...toolkit,
     ...dotfiles,
   ];

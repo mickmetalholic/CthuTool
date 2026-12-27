@@ -40,9 +40,10 @@ Doctor SHALL reuse the configuration providers, source-aware update planning, Do
 #### Scenario: Checking configured connections
 
 - **WHEN** Doctor checks configured Anki, Obsidian, and Notion integrations
-- **THEN** Doctor SHALL read the active AnkiConnect collection and deck list, list remote Anki decks using `get_deck_names`, list each configured Obsidian vault root and query each configured Notion data source with a limit of one
+- **THEN** Doctor SHALL read the active AnkiConnect collection and deck list, list remote Anki decks using `get_deck_names` and list each configured Obsidian vault root
+- **AND** Doctor SHALL verify the Notion API token with `GET /v1/users/me` without requiring a Dotfiles checkout or reading database metadata or rows
 - **AND** Anki connection checks SHALL be independent of sync state and SHALL NOT query sync status or initiate sync
-- **AND** it SHALL report host-managed Notion OAuth separately from Notion API token health
+- **AND** Doctor SHALL NOT contact the host-managed Notion MCP endpoint or inspect its OAuth session
 
 - **AND** it checks each configured Obsidian MCP connection and reports whether at least one endpoint has an API key for Toolkit distribution
 - **AND** it distinguishes an OAuth challenge from a verified remote connection
@@ -59,9 +60,15 @@ Doctor SHALL reuse the configuration providers, source-aware update planning, Do
 
 #### Scenario: One endpoint fails
 
-- **WHEN** local or remote Logseq or Obsidian passes the read check but the other endpoint fails
+- **WHEN** a Logseq or Obsidian endpoint passes the read check and the other fails without blocking distribution
 - **THEN** the failing endpoint SHALL show a warning and the working endpoint SHALL keep its own result
 - **AND** the failure SHALL NOT be hidden by a healthy fallback
+
+#### Scenario: Local Logseq route prevents distribution
+
+- **WHEN** a configured local graph is invalid or automatic graph discovery is ambiguous
+- **THEN** Doctor SHALL report a local error even when the remote check succeeds or is skipped offline
+- **AND** Doctor SHALL retain independent remote evidence and identify that distribution cannot select that remote route
 
 #### Scenario: No usable route
 

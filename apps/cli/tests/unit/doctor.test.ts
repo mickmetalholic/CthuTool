@@ -22,6 +22,7 @@ import {
   assessEndpoints,
   type DoctorCheck,
   diagnoseLogseq,
+  diagnoseNotion,
   doctorConfiguration,
   summarizeDoctor,
 } from '../../src/domain/doctor';
@@ -38,6 +39,48 @@ import {
 import { logseqServers } from '../../src/domain/logseq-mcp';
 import { createDotfilesSystem } from '../../src/infra/dotfiles/system';
 import { displayWidth } from '../../src/runtime/terminal-text';
+
+test('Notion Doctor only checks the token identity, without a Dotfiles checkout or database reads', async () => {
+  const entries = new Map<ConfigKey, ConfigEntry>([
+    [
+      notionTokenKey,
+      {
+        key: notionTokenKey,
+        source: 'Environment',
+        value: 'fixture-token',
+        configure: configHints[notionTokenKey],
+      },
+    ],
+  ]);
+  const requests: string[] = [];
+  const system = {
+    ...createDotfilesSystem(),
+    environment: { NOTION_TOKEN: 'fixture-token' },
+    fetch: async (
+      input: Parameters<typeof fetch>[0],
+      options?: RequestInit,
+    ) => {
+      requests.push(`${options?.method} ${input}`);
+      return Response.json({ id: 'fixture-id' });
+    },
+  };
+  expect((await diagnoseNotion(entries, true, system)).status).toBe('skipped');
+  expect((await diagnoseNotion(new Map(), false, system)).status).toBe(
+    'warning',
+  );
+  const result = await diagnoseNotion(entries, false, system);
+  expect(requests).toEqual(['GET https://api.notion.com/v1/users/me']);
+  expect(result).toMatchObject({ status: 'ok', verified: 'GET users/me' });
+  expect(JSON.stringify(result)).not.toContain('fixture-id');
+  const rejected = await diagnoseNotion(entries, false, {
+    ...system,
+    fetch: async () => new Response(null, { status: 401 }),
+  });
+  expect(rejected).toMatchObject({
+    status: 'warning',
+    message: 'Token rejected',
+  });
+});
 
 test('Doctor shows every active setting in config groups without revealing credentials', () => {
   const active = Object.keys(configHints).filter(
@@ -505,6 +548,38 @@ test('Anki connectivity requires a deck read and never falls back to sync tools'
   expect(calls).toEqual(Array(4).fill('get_deck_names'));
 });
 
+test('remote Logseq validates list_notes result arrays without exposing note names', async () => {
+  const probe = (reply: unknown) =>
+    verifyRead('logseq', ['list_notes'], async (name, args) => {
+      expect(name).toBe('list_notes');
+      expect(args).toEqual({});
+      return reply;
+    });
+  for (const result of [[], ['private-note.md', 'private-page.md']]) {
+    const check = await probe({
+      isError: false,
+      structuredContent: { result },
+      content: result.map((text) => ({ type: 'text', text })),
+    });
+    expect(check.verified).toBe('list_notes');
+    expect(check.issue).toBeUndefined();
+    expect(check.evidence).toContain(String(result.length));
+    expect(JSON.stringify(check)).not.toContain('private');
+  }
+  for (const reply of [
+    { isError: true, structuredContent: { result: [] } },
+    { structuredContent: { success: false, result: [] } },
+    { structuredContent: { error: 'private failure', result: [] } },
+    { structuredContent: { result: 'private-note.md' } },
+    { structuredContent: { result: [false] } },
+  ]) {
+    const failed = await probe(reply);
+    expect(failed.issue).toBeTruthy();
+    expect(failed.verified).toBeUndefined();
+    expect(JSON.stringify(failed)).not.toContain('private');
+  }
+});
+
 test('local Logseq invokes its list tool without disclosing filenames, and fails for an unusable graph', async () => {
   const root = await mkdtemp(join(tmpdir(), 'chc-local-doctor-'));
   try {
@@ -629,6 +704,8 @@ test('Logseq checks local and remote independently, reporting a failed fallback 
       server,
     );
     expect(local.status).toBe('ok');
+    expect(local.message).toContain('Selected');
+    expect(remote.message).toContain('Not selected');
     expect(local.id).toBe(`logseq.${server.profile}.local`);
     expect(remote.id).toBe(`logseq.${server.profile}.remote`);
     expect(remote.status).toBe('warning');
@@ -644,10 +721,22 @@ test('Logseq checks local and remote independently, reporting a failed fallback 
     expect(summarizeDoctor(failed).error).toBeGreaterThan(0);
     expect(failed[0].action).toContain(hint);
     expect(failed[1].action).toContain(key);
+    const blocked = await diagnoseLogseq(new Map(), true, home, server);
+    expect(blocked[0].status).toBe('error');
+    expect(blocked[0].message).toContain('Distribution blocked');
+    expect(blocked[1].status).toBe('skipped');
+    expect(
+      assessEndpoints(server.label, blocked[0], {
+        ...remote,
+        status: 'ok',
+        verified: 'list_notes',
+      }).map((row) => row.status),
+    ).toEqual(['error', 'ok']);
     await setLocal('remote');
     const disabled = await diagnoseLogseq(new Map(), false, home, server);
     expect(disabled.map((row) => row.status)).toEqual(['skipped', 'error']);
     expect(disabled[0].detail).toContain('remote');
+    expect(disabled[1].message).toContain('Remote route');
   } finally {
     await rm(home, { recursive: true, force: true });
   }

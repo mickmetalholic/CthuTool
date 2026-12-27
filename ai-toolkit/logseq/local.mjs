@@ -117,41 +117,51 @@ async function learningFormat(root) {
   }
 }
 
-// Ignore task-like examples inside fences and count only direct children of
-// Outline chapters. Tabs and spaces are both common in Logseq Markdown.
+// Treat a fenced block's opening bullet as a block, but never interpret its
+// examples as properties, sibling boundaries or learning tasks.
+function* outlineLines(lines) {
+  let fence;
+  for (const [index, line] of lines.entries()) {
+    const block = /^([ \t]*)-(?:\s+(.*)|$)/.exec(line);
+    const title = (block ? block[2] ?? '' : line).trim();
+    if (fence) {
+      const closing = line.trim();
+      if (closing.startsWith(fence) && /^(?:`+|~+)$/.test(closing))
+        fence = undefined;
+      continue;
+    }
+    fence = /^(?:```+|~~~+)/.exec(title)?.[0];
+    if (!block && fence) continue;
+    const indent = block?.[1].replaceAll('\t', '    ').length;
+    yield { index, indent, title };
+  }
+}
+
 function learningOutline(lines) {
   const stack = [];
   const chapters = [];
   let next = null;
   let total = 0;
   let done = 0;
-  let fence;
-  for (const line of lines) {
-    const block = /^([ \t]*)-\s+(.*)$/.exec(line);
-    const title = block ? block[2].trim() : line.trim();
-    if (fence) {
-      if (title.startsWith(fence) && !title.slice(fence.length).trim())
-        fence = undefined;
-      continue;
-    }
-    const marker = /^(?:```+|~~~+)/.exec(title);
-    if (marker) fence = marker[0];
-    if (!block) continue;
-    const indent = block[1].replaceAll('\t', '    ').length;
+  let todo = 0;
+  for (const { indent, title } of outlineLines(lines)) {
+    if (indent === undefined) continue;
     while (stack.length && stack.at(-1).indent >= indent) stack.pop();
     stack.push({ indent, title });
     if (stack[0].title !== 'Outline') continue;
     if (stack.length === 2) chapters.push(title);
     if (stack.length !== 3) continue;
     total++;
-    if (title.startsWith('DONE ')) done++;
-    else
+    if (/^DONE\s+/.test(title)) done++;
+    else {
+      if (/^TODO\s+/.test(title)) todo++;
       next ??= {
         chapter: stack[1].title,
         block: title.replace(/^TODO\s+/, ''),
       };
+    }
   }
-  return { chapters, total, done, next };
+  return { chapters, total, done, todo, next };
 }
 
 async function learningTopics(root) {
@@ -213,45 +223,74 @@ async function learningTopics(root) {
   };
 }
 
-async function search(root, query) {
+async function search(root, query, cursor) {
   if (!query.trim()) throw new Error('Empty query');
   const needle = query.toLowerCase();
   const hits = [];
-  for (const path of await paths(root)) {
-    const text = await read(join(root, path));
-    if (text === null) continue;
-    for (const [i, line] of text.split(/\r?\n/).entries()) {
+  const unreadable = [];
+  const files = await paths(root);
+  // Resume at the first omitted match, even when a single file fills the page.
+  // Resolve only enumerated paths and reject stale, cross-query cursors.
+  const [, start, offset, digest] =
+    /^([^:]+):(\d+):([a-f0-9]{64})$/.exec(cursor ?? '') ?? [];
+  const first = cursor === undefined ? 0 : files.indexOf(start);
+  if (first < 0) throw new Error('Invalid search cursor; restart search');
+  for (let file = first; file < files.length; file++) {
+    const path = files[file];
+    const text = await read(join(root, path)).catch(() => null);
+    const resume = path === start;
+    if (resume && (text === null || digest !== hash(needle, path, text, offset)))
+      throw new Error('Search cursor expired; restart search');
+    if (text === null) {
+      unreadable.push(path);
+      continue;
+    }
+    const lines = text.split(/\r?\n/);
+    for (let i = resume ? Number(offset) : 0; i < lines.length; i++) {
+      const line = lines[i];
       const index = line.toLowerCase().indexOf(needle);
       if (index < 0) continue;
+      if (hits.length === 50)
+        return {
+          hits,
+          unreadable,
+          truncated: true,
+          next_cursor: [path, i, hash(needle, path, text, String(i))].join(':'),
+        };
       hits.push({
         path,
         line: i + 1,
         excerpt: line.slice(Math.max(0, index - 80), index + 240),
       });
-      if (hits.length === 50) return hits;
     }
   }
-  return hits;
+  return { hits, unreadable, truncated: false, next_cursor: null };
 }
 function findBlock(markdown, id) {
   if (!uuid.test(id)) throw new Error('Invalid block UUID');
-  const lines = markdown.split(/\r?\n/);
-  const index = lines.findIndex(
-    (line) => line.trim().toLowerCase() === 'id:: ' + id.toLowerCase(),
-  );
-  if (index < 0) throw new Error('Block not found');
-  let start = index;
-  const bullet = /^([ \t]*)-(?:\s|$)/;
-  while (start >= 0 && !bullet.test(lines[start])) start--;
-  if (start < 0) throw new Error('Block not found');
-  const indent = lines[start].match(bullet)[1].length;
-  let end = index + 1;
-  while (end < lines.length) {
-    const next = lines[end].match(bullet);
-    if (next && next[1].length <= indent) break;
-    end++;
+  const target = id.toLowerCase();
+  const lines = markdown.replace(/^\uFEFF/, '').split(/\r?\n/);
+  let block;
+  let match;
+  let end = lines.length;
+  for (const { index, indent, title } of outlineLines(lines)) {
+    if (indent !== undefined) {
+      if (match && end === lines.length && indent <= match.indent) end = index;
+      block = { index, indent };
+      continue;
+    }
+    if (!block) continue;
+    const property = /^id::[ \t]+(\S+)$/i.exec(title);
+    if (property?.[1].toLowerCase() !== target) continue;
+    if (match)
+      throw new Error('Duplicate block UUID; confirm the exact block with read_note');
+    match = block;
   }
-  return { line: start + 1, markdown: lines.slice(start, end).join('\n') };
+  if (!match) throw new Error('Block not found');
+  return {
+    line: match.index + 1,
+    markdown: lines.slice(match.index, end).join('\n'),
+  };
 }
 async function lookup(root, { target_type, query }) {
   const i = target_type === 'block' ? query.lastIndexOf('|') : -1;
@@ -335,7 +374,7 @@ async function change(root, graph, home, name, args) {
   if (
     !deleting &&
     (typeof next !== 'string' ||
-      !next.trim() ||
+      (name !== 'restore_note' && !next.trim()) ||
       next.includes('\0') ||
       Buffer.byteLength(next) > limit ||
       Buffer.from(next).toString() !== next)
@@ -398,7 +437,9 @@ function tool(name, description, properties) {
     inputSchema: {
       type: 'object',
       properties,
-      required: Object.keys(properties).filter((key) => key !== 'dry_run'),
+      required: Object.keys(properties).filter(
+        (key) => key !== 'dry_run' && key !== 'cursor',
+      ),
       additionalProperties: false,
     },
   };
@@ -417,8 +458,12 @@ export const localTools = [
   ),
   tool(
     'search_graph',
-    'Search literal text, up to 50 lines. May download OneDrive files.',
-    { method: { type: 'string', enum: ['literal'] }, query: string },
+    'Search literal text. Follow next_cursor with the same query for more hits. Check unreadable on every page. May download OneDrive files.',
+    {
+      method: { type: 'string', enum: ['literal'] },
+      query: string,
+      cursor: string,
+    },
   ),
   tool(
     'write_note',
@@ -494,7 +539,7 @@ export async function callLocal(
     case 'list_notes':
       return paths(root);
     case 'search_graph':
-      return search(root, args.query);
+      return search(root, args.query, args.cursor);
     case 'read_graph_data':
       return lookup(root, args);
     default:

@@ -127,7 +127,7 @@ export const configLabels: Record<ConfigKey, string> = {
   [ankiLocalUrlKey]: 'Local Anki URL',
   [ankiUrlKey]: 'Remote Anki MCP URL',
   [obsidianUrlKey]: 'Local Obsidian MCP URL',
-  [obsidianApiKey]: 'Obsidian Local REST API key',
+  [obsidianApiKey]: 'Local Obsidian API key',
   [obsidianRemoteUrlKey]: 'Remote Obsidian MCP URL',
   [obsidianRemoteApiKey]: 'Remote Obsidian API key',
   [obsidianVaultKey]: 'Obsidian Vault directory',

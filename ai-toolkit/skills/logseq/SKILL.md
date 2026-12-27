@@ -24,6 +24,13 @@ preview edits with its version, then use `dry_run: false` for authorized commits
 After a conflict, read again and reconcile. Keep the deletion backup ID.
 A local save does not confirm cloud sync. Never switch to HTTPS on a local error.
 
+For local `search_graph`, read `hits`. For deduplication, backlink checks or
+other exhaustive searches, pass `next_cursor` as `cursor` with the same query
+until `truncated` is false. Restart on a stale cursor. Collect `unreadable`
+across pages and report gaps. If coverage is incomplete, resolve the exact
+target before creating a page or claiming it is absent. On duplicate UUIDs,
+read the file and confirm the intended block before editing.
+
 Inspect the selected server's available tools and input schemas first. Host
 prefixes can vary. Use its read-only search and page or block lookup capabilities
 to resolve the actual title and block UUID. Read the parent and relevant siblings

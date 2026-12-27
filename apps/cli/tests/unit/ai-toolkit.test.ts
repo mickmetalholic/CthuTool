@@ -36,6 +36,7 @@ import {
   selectToolkitTargets,
   type ToolkitPaths,
   toolkitIconPath,
+  toolkitId,
   toolkitTargets,
 } from '../../src/domain/ai-toolkit';
 import {
@@ -1068,6 +1069,62 @@ describe('Cthu AI Toolkit', () => {
     ).toContain('legacy-skill');
   });
 
+  test('status inspects current Notion bindings separately from saved inventory and OAuth', async () => {
+    const release = await readToolkitRelease(source);
+    const server = release.mcp.find((entry) => entry.name === 'notion');
+    if (!server?.url || !paths.claudeRoot)
+      throw new Error('Missing Notion fixture');
+    const rows = [
+      {
+        target: 'hermes' as const,
+        result: { status: 'installed', bindings: ['notion'] },
+      },
+      { target: 'claude-3p' as const, result: { status: 'not_distributed' } },
+      {
+        target: 'chatgpt-desktop' as const,
+        result: { status: 'not_distributed' },
+      },
+    ];
+    const preview = () =>
+      toolkitStatusSource(release, paths, planToolkitTarget);
+    const missing = toolkitStatusView(rows, await preview()).agents;
+    expect(missing[0].notionMcp).toContain('Missing');
+    expect(missing[0].fields.join(' ')).toContain('Recorded MCP');
+    expect(missing[1].notionMcp).toContain('Work: Missing');
+    expect(missing[2].notionMcp).toContain('Agent-managed');
+
+    const config = join(home, '.hermes', 'config.yaml');
+    const work = join(paths.claudeRoot, toolkitId, '.mcp.json');
+    await json(config, {
+      mcp_servers: { notion: { url: server.url, auth: 'oauth' } },
+      other: 'private-setting',
+    });
+    await json(work, {
+      mcpServers: { notion: { type: 'http', url: server.url, oauth: true } },
+    });
+    const configured = await preview();
+    const view = toolkitStatusView(rows, configured);
+    expect(view.agents[0].notionMcp).toContain('Configured (OAuth)');
+    expect(view.agents[1].notionMcp).toContain('Code: Agent-managed');
+    const output = formatToolkitStatus(rows, configured, {
+      columns: 104,
+      color: false,
+    });
+    expect(output).toContain('Work: Configured (OAuth)');
+    expect(output).not.toContain('private-setting');
+    expect(output).not.toContain(server.url);
+
+    await writeFile(
+      config,
+      'mcp_servers: { notion: { auth: oauth, url: private-setting } }',
+    );
+    await writeFile(work, 'private-setting');
+    const broken = toolkitStatusView(rows, await preview()).agents;
+    expect(broken[0].notionMcp).toContain('Config mismatch');
+    expect(broken[1].notionMcp).toContain('Unreadable config');
+    expect(JSON.stringify(broken)).not.toContain('private-setting');
+  });
+
   test('status lists planned contents and the different Claude Work and Code MCP servers', async () => {
     const release = await readToolkitRelease(source);
     const configured = await toolkitStatusSource(
@@ -1228,6 +1285,7 @@ describe('Cthu AI Toolkit', () => {
           assert.ok(frame().includes('No items'));
           await click('Claude Desktop');
           await click('MCP ' + view.agents.find((agent) => agent.target === 'claude-3p').mcp.length);
+          assert.ok(frame().includes('Notion MCP'));
           assert.ok(frame().includes('Work'));
           assert.ok(frame().includes('Code'));
           assert.ok(frame().includes('notion-review'));

@@ -97,7 +97,11 @@ export async function verifyRead(
   }
   const items = Array.isArray(data)
     ? data
-    : (value?.files ?? value?.pages ?? value?.notes ?? value?.items);
+    : (value?.files ??
+      value?.pages ??
+      value?.notes ??
+      value?.items ??
+      (name === 'list_notes' ? value?.result : undefined));
   if (!Array.isArray(items)) return invalid;
   if (items.some((item) => typeof item !== 'string' && !record(item)))
     return invalid;

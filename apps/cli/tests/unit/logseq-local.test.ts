@@ -46,11 +46,11 @@ const call = async <N extends string>(
   name: N,
   args: Record<string, unknown> = {},
 ) =>
-  (await callLocal({ graph: 'reading', root, home }, name, args)) as N extends
-    | 'search_graph'
-    | 'list_notes'
-    ? unknown[]
-    : Record<string, unknown>;
+  (await callLocal(
+    { graph: 'reading', root, home },
+    name,
+    args,
+  )) as N extends 'list_notes' ? unknown[] : Record<string, unknown>;
 
 test('OneDrive defaults are muted placeholders until explicitly overridden', async () => {
   const mac = join(
@@ -211,6 +211,7 @@ test('learning inventory is tech-only, reads every page header and resolves Outl
     aliases: '[[JS]]',
     total: 2,
     done: 1,
+    todo: 1,
     next: { chapter: 'Loading', block: 'Lazy loading' },
   });
   expect(topics.find((topic) => topic.title === 'Legacy')?.next).toEqual({
@@ -218,11 +219,48 @@ test('learning inventory is tech-only, reads every page header and resolves Outl
     block: 'Topic',
   });
   expect(topics.at(-1)?.next).toBeUndefined();
+  expect(topics.at(-1)?.todo).toBeUndefined();
   expect(await readFile(join(root, 'pages', 'Code___Modules.md'), 'utf8')).toBe(
     page,
   );
   await note('Code___Modules', 'status:: #DONE');
   expect(await query()).toMatchObject({ counts: { '#NOW': 0, '#DONE': 2 } });
+});
+
+test('learning inventory distinguishes a paused first task from an unstarted topic', async () => {
+  const outline = 'status:: #LATER\n- Outline\n  - Basics\n    - ';
+  await writeFile(join(root, 'pages', 'Fresh.md'), `${outline}Topic`);
+  await writeFile(join(root, 'pages', 'Paused.md'), `${outline}TODO Topic`);
+  const inventory = await callLocal(
+    { graph: tech.graph, root, home },
+    'list_learning_topics',
+  );
+  expect(inventory).toMatchObject({
+    topics: [
+      { title: 'Fresh', total: 1, todo: 0, done: 0 },
+      { title: 'Paused', total: 1, todo: 1, done: 0 },
+    ],
+  });
+});
+
+test('restoring a deleted blank file preserves the exact backup without allowing blank writes', async () => {
+  for (const markdown of ['', ' \t\r\n']) {
+    await writeFile(join(root, path), markdown);
+    const current = await call('read_note', { path });
+    const edit = { path, version: current.version, dry_run: false };
+    await expect(call('write_note', { ...edit, markdown })).rejects.toThrow();
+    const deletion = await call('delete_note', edit);
+    const missing = await call('read_note', { path });
+    const restore = {
+      path,
+      version: missing.version,
+      backup_id: deletion.backup_id,
+    };
+    expect(await call('restore_note', restore)).toMatchObject({ markdown });
+    expect((await call('read_note', { path })).exists).toBe(false);
+    await call('restore_note', { ...restore, dry_run: false });
+    expect(await readFile(join(root, path), 'utf8')).toBe(markdown);
+  }
 });
 
 test('version checks, preview, backup, delete and restore use exact Markdown', async () => {
@@ -270,12 +308,82 @@ test('version checks, preview, backup, delete and restore use exact Markdown', a
     error: 'conflict',
   });
 });
+test('literal search resumes within a note, lists unreadable files and rejects stale cursors', async () => {
+  const search = (cursor?: unknown) =>
+    call('search_graph', {
+      method: 'literal',
+      query: 'match',
+      ...(cursor ? { cursor } : {}),
+    });
+  const file = join(root, 'pages', 'A.md');
+  await writeFile(file, 'match\n'.repeat(51));
+  await writeFile(join(root, 'pages', 'B.md'), 'x'.repeat(1024 * 1024 + 1));
+  await writeFile(join(root, 'pages', 'C.md'), 'match');
+  const first = await search();
+  expect(first.hits).toHaveLength(50);
+  expect(first.truncated).toBe(true);
+  expect(typeof first.next_cursor).toBe('string');
+  expect(await search(first.next_cursor)).toEqual({
+    hits: [
+      { path: 'pages/A.md', line: 51, excerpt: 'match' },
+      { path: 'pages/C.md', line: 1, excerpt: 'match' },
+    ],
+    unreadable: ['pages/B.md'],
+    truncated: false,
+    next_cursor: null,
+  });
+  await expect(search('../invalid')).rejects.toThrow('cursor');
+  await expect(
+    call('search_graph', {
+      method: 'literal',
+      query: 'changed',
+      cursor: first.next_cursor,
+    }),
+  ).rejects.toThrow('cursor');
+  await writeFile(file, 'match\n'.repeat(49));
+  await expect(search(first.next_cursor)).rejects.toThrow('cursor');
+  expect(await search()).toMatchObject({ truncated: false, next_cursor: null });
+});
+
+test('UUID lookup skips fenced IDs and fake sibling bullets, and refuses duplicate properties', async () => {
+  const id = 'aabbccdd-0000-0000-0000-000000000001';
+  const lookup = () =>
+    call('read_graph_data', {
+      target_type: 'block',
+      query: `测试/Book|${id}`,
+    });
+  const example = ['- Example', '  ~~~md', '- fake', `  id:: ${id}`, '  ~~~~'];
+  const actual = [
+    '- Real',
+    `  id:: ${id}`,
+    '  ```',
+    '- fake sibling',
+    '  ```',
+    '  - child',
+  ];
+  const note = [...example, ...actual, '- Next'].join('\r\n');
+  await writeFile(join(root, path), note);
+  expect(await lookup()).toMatchObject({
+    line: 6,
+    markdown: actual.join('\n'),
+  });
+  await writeFile(join(root, path), `${note}\n  id:: ${id}`);
+  await expect(lookup()).rejects.toThrow('Duplicate block UUID');
+  await writeFile(join(root, path), example.join('\n'));
+  await expect(lookup()).rejects.toThrow('Block not found');
+});
+
 test('literal search, UUID block lookup, journal append and unsafe inputs', async () => {
   const id = 'aabbccdd-0000-0000-0000-000000000001';
   await writeFile(join(root, path), `- 示例\n  id:: ${id}\n  - child\n- next`);
   expect(
     await call('search_graph', { method: 'literal', query: '示例' }),
-  ).toEqual([{ path, line: 1, excerpt: '- 示例' }]);
+  ).toEqual({
+    hits: [{ path, line: 1, excerpt: '- 示例' }],
+    truncated: false,
+    next_cursor: null,
+    unreadable: [],
+  });
   const block = await call('read_graph_data', {
     target_type: 'block',
     query: `测试/Book|${id}`,

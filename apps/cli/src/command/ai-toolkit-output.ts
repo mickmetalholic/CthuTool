@@ -12,6 +12,7 @@ import {
 } from '../domain/ai-toolkit';
 import { readBearerCredential } from '../domain/bearer-mcp.mjs';
 import { readObsidianCredential } from '../domain/obsidian-mcp.mjs';
+import { inspectNotionMcp } from '../infra/ai-toolkit-notion-status';
 import { processOutput } from '../runtime/output';
 import {
   displayWidth,
@@ -67,8 +68,9 @@ type Contents = {
   hooks: string[];
   codeMcp?: string[];
 };
+type StatusPlan = (Contents | { error: string }) & { notionMcp?: string };
 type StatusSource =
-  | { version: string; plans: Map<ToolkitTarget, Contents | { error: string }> }
+  | { version: string; plans: Map<ToolkitTarget, StatusPlan> }
   | { error: string };
 
 // Only check credential presence. Reuse each lookup across targets and discard
@@ -78,7 +80,7 @@ export async function toolkitStatusSource(
   paths: ToolkitPaths,
   planner: typeof planToolkitTarget = planToolkitTarget,
 ): Promise<StatusSource> {
-  const plans = new Map<ToolkitTarget, Contents | { error: string }>();
+  const plans = new Map<ToolkitTarget, StatusPlan>();
   const checked = new Map<string, Promise<string | undefined>>();
   function configured(id: string, check: () => Promise<true | undefined>) {
     let pending = checked.get(id);
@@ -89,6 +91,7 @@ export async function toolkitStatusSource(
     return pending;
   }
   for (const target of toolkitTargets) {
+    const notionMcp = await inspectNotionMcp(release, target, paths);
     try {
       const plan = await planner(
         release,
@@ -111,6 +114,7 @@ export async function toolkitStatusSource(
             })
           : undefined;
       plans.set(target, {
+        notionMcp,
         codeMcp: codeMcp?.length !== plan.bindings.length ? codeMcp : undefined,
         skills: plan.skills.map(({ name, description }) => ({
           name,
@@ -121,6 +125,7 @@ export async function toolkitStatusSource(
       });
     } catch (error) {
       plans.set(target, {
+        notionMcp,
         error: error instanceof Error ? error.message : String(error),
       });
     }
@@ -360,6 +365,11 @@ export function toolkitStatusView(
         ? terminalText(result.version)
         : undefined;
     const plan = current?.plans.get(target);
+    const notionMcp = plan?.notionMcp
+      ? target === 'claude-3p'
+        ? `Notion MCP · Work: ${plan.notionMcp} · Code: Agent-managed`
+        : `Notion MCP · ${plan.notionMcp}`
+      : undefined;
     const planError = plan && 'error' in plan ? plan.error : undefined;
     const contents = plan && 'skills' in plan ? plan : undefined;
     const { skills = [], mcp = [], hooks = [], codeMcp } = contents ?? {};
@@ -419,6 +429,7 @@ export function toolkitStatusView(
       version,
       skills,
       mcp,
+      notionMcp,
       planError,
       codeMcp,
       hooks,
@@ -486,6 +497,8 @@ export function formatToolkitStatus(
     } = agent;
     const resultLabel = `${label}${version ? ` · ${version}` : ''}`;
     const header = cardHeader(name, resultLabel, innerWidth, c.bold, c[tone]);
+    if (agent.notionMcp)
+      body.push(...wrapTerminalText(agent.notionMcp, innerWidth).map(c.cyan));
     if (view.releaseVersion)
       body.push(
         ...wrapTerminalText(

@@ -302,12 +302,15 @@ read. Tool discovery does not verify permission to execute every operation.
 | Remote Anki | Doctor lists enabled MCP tools and verifies collection access with `get_deck_names`. |
 | Obsidian | Each configured endpoint lists the vault root and advertises the read and search tools used by the skill. |
 | Logseq | Each graph gets separate Local and Remote MCP rows. CHC lists local Markdown files and performs an authenticated remote read whenever the graph has a key. |
-| Notion | CHC checks the current API identity, metadata and a one-row query on each configured data source. The Agent's OAuth connection is reported separately as unverified. |
+| Notion | CHC verifies the API token with `GET /v1/users/me`. Use `chc dotfiles notion auth` for database access checks. Use `chc ai-toolkit status` to inspect the local Notion MCP configuration. |
 | Local display panels | Doctor starts the bundled servers, checks the declared tool and reads the UI resource over stdio. |
 
 Online, a failed endpoint is a warning if the other route works. When neither
 route works, Doctor reports errors and exits with code 1. Each Logseq graph
-is evaluated separately. A missing key includes a setup command. Doctor checks
+is evaluated separately. An invalid or ambiguous Logseq directory blocks
+distribution even if the independent remote probe succeeds. The remote route
+is used only when explicitly selected or when no default directory exists.
+A missing key includes a setup command. Doctor checks
 Anki connectivity independently of sync state.
 
 Use `--offline` to skip network probes. Local Logseq listings still run unless
@@ -419,7 +422,11 @@ last recorded distribution, its saved skill, MCP and hook names and pending
 actions. Older records with missing inventories are marked unavailable. The
 Skills, MCP and Hooks tabs preview the current source and this machine's
 configuration, including conditional Logseq connections. A blocked plan is
-reported separately for its target. JSON continues to return saved results.
+reported separately for its target. The MCP and Status tabs inspect the local
+Notion OAuth configuration in Hermes and Claude Work. `Configured (OAuth)`
+means the local binding matches the Toolkit declaration. Sign-in and workspace
+access are verified in the agent. `Agent-managed` means the host supplies its
+own Notion connection, including Claude Code. JSON continues to return saved results.
 Use `--details` to include saved artifact and destination paths.
 
 The OpenTUI runtime is fetched with npm on the first interactive use when
@@ -603,6 +610,14 @@ reports page status, the next Outline block, duplicate status properties and
 unreadable pages. It scans eligible Markdown pages without the literal search
 limit and may download OneDrive files. Remote connections use the tools
 advertised by the selected server. Check partial results before resuming.
+For deferred topics, positive `todo` or `done` counts indicate prior task
+markers. An unmarked outline can also have a suggested next block.
+
+Local `search_graph` returns `hits` (up to 50 matching lines), `unreadable`,
+`truncated` and `next_cursor`. Pass the cursor as `cursor` with the same query
+until the final page. Restart if the continuation file changed. Results exclude
+unreadable files on each page. Duplicate block UUIDs on a page require manual
+disambiguation. UUIDs and bullets in fenced examples are ignored for lookup.
 
 The local server reads UTF-8 Markdown up to 1 MiB, finds pages by filename
 and blocks by stored UUID, searches literal text, and supports journal appends.

@@ -1,4 +1,4 @@
-import type { Sources } from './source';
+import { notionApiVersion, type Sources } from './source';
 import type { HttpFetch } from './system';
 export class NotionError extends Error {
   constructor(
@@ -37,11 +37,11 @@ export type NotionPage = {
   properties: Record<string, NotionProperty>;
 };
 export type NotionSchema = { properties: Record<string, { type: string }> };
-export class NotionClient {
+export class NotionApi {
   constructor(
     private token: string,
-    readonly config: Sources,
     private requestFetch: HttpFetch = fetch,
+    private apiVersion = notionApiVersion,
     private sleep: (ms: number) => Promise<void> = (ms) =>
       new Promise((r) => setTimeout(r, ms)),
     private now = Date.now,
@@ -60,7 +60,7 @@ export class NotionClient {
             method: body === undefined ? 'GET' : 'POST',
             headers: {
               Authorization: `Bearer ${this.token}`,
-              'Notion-Version': this.config.apiVersion,
+              'Notion-Version': this.apiVersion,
               'Content-Type': 'application/json',
             },
             body: body === undefined ? undefined : JSON.stringify(body),
@@ -121,8 +121,22 @@ export class NotionClient {
       );
     }
   }
+  identity() {
+    return this.request<{ id: string }>('users/me');
+  }
+}
+export class NotionClient extends NotionApi {
+  constructor(
+    token: string,
+    readonly config: Sources,
+    requestFetch?: HttpFetch,
+    sleep?: (ms: number) => Promise<void>,
+    now?: () => number,
+  ) {
+    super(token, requestFetch, config.apiVersion, sleep, now);
+  }
   async verify() {
-    await this.request('users/me');
+    await this.identity();
     for (const id of Object.values(this.config.sources))
       await this.metadata(id);
   }
