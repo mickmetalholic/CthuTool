@@ -8,7 +8,7 @@ lives in the docs site:
 - `apps/docs/src/content/docs/reference/configuration.md`
 - `apps/docs/src/content/docs/operations/data-security.md`
 
-Keep normative requirements in OpenSpec:
+Existing OpenSpec references
 
 - `openspec/specs/apps-backend-browser-auth/spec.md`
 - `openspec/specs/apps-backend-browser-public-api/spec.md`

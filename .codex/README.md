@@ -7,7 +7,10 @@ This directory holds low-risk, portable Codex-facing notes for the repository.
 - `README.md` (this file)
 - Intentionally shared, portable Codex instructions when they are not generated adapters
 
-Generated OpenSpec workflow skills for Codex live under the shared surface:
+Follow [AGENTS.md](../AGENTS.md) for new work. Restore optional project skills
+using the [AI tooling guide](../docs/ai-tooling.md#optional-matt-pocock-skills).
+
+Generated OpenSpec workflow skills for existing changes live under the shared surface:
 
 ```text
 .agents/skills/openspec-*

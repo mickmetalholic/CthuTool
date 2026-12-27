@@ -53,6 +53,6 @@ Repository Internals
 - Agent owns local browser runtime, login windows, profiles, and browser-capable agent execution.
 - `@cthutool/browser-client` owns a typed third-party client surface for backend public browser sessions; it does not own Playwright runtime state.
 - CLI owns local command-line workflows and installable utility behavior.
-- OpenSpec owns normative capability requirements.
+- [Repository conventions](/repo/source-boundaries/) cover behavior changes and existing OpenSpec requirements.
 
 Use focused architecture, module, operations, and reference pages for implementation details and source links.

@@ -93,3 +93,17 @@ Thumbs.db
 .reasonix/
 
 .pnpm-store
+
+# skills:start
+/.agents/skills/code-review
+/.agents/skills/codebase-design
+/.agents/skills/diagnosing-bugs
+/.agents/skills/domain-modeling
+/.agents/skills/grill-with-docs
+/.agents/skills/grilling
+/.agents/skills/improve-codebase-architecture
+/.agents/skills/setup-matt-pocock-skills
+/.agents/skills/tdd
+/.agents/skills/to-spec
+/.agents/skills/to-tickets
+# skills:end

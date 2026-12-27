@@ -1,9 +1,9 @@
 ---
 title: OpenSpec Capability Specs
-description: Browse current OpenSpec capability areas.
+description: Browse existing OpenSpec capability areas.
 ---
 
-OpenSpec requirements remain authoritative under `openspec/specs/`. This page lists every current capability spec so readers can find the source spec quickly.
+This index covers existing specifications in `openspec/specs/`. New work follows the [repository workflow](/repo/source-boundaries/) and may have no OpenSpec entry.
 
 The list between the markers is checked by `pnpm --filter @cthutool/docs check:openspec-index`.
 
@@ -39,6 +39,11 @@ The list between the markers is checked by `pnpm --filter @cthutool/docs check:o
 - `apps-cli-command-discovery`
 - `apps-cli-cross-agent-skill-absorption`
 - `apps-cli-distribution-ci`
+- `apps-cli-dotfiles-host-binding`
+- `apps-cli-dotfiles-notion-credentials`
+- `apps-cli-dotfiles-notion-sync`
+- `apps-cli-dotfiles-runtime`
+- `apps-cli-machine-bootstrap`
 - `apps-cli-observability`
 - `apps-cli-obsidian-agents-link`
 - `apps-cli-self-installation`

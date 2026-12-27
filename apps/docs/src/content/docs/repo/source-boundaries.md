@@ -14,8 +14,8 @@ The docs site is the primary user and operator reading surface. It should reduce
 - Repository setup and workspace conventions remain in `README.md`.
 - Legacy cross-package runtime source notes remain in `docs/` until migrated or retired.
 - Package-local development commands remain in package README files.
-- Normative requirements remain in `openspec/specs/`.
-- Active proposals and implementation tasks remain in `openspec/changes/`.
+- New work follows `AGENTS.md`. Track multi-session tasks in GitHub Issues and keep behavior covered by tests, contracts and user documentation.
+- Shared terms live in `GLOSSARY.md`. Significant architecture decisions live in `docs/adr/`.
 
 ## Deployment vs Development
 
@@ -29,4 +29,4 @@ Pages under `apps/docs/src/content/docs/` can summarize, group, and route to sou
 
 ## OpenSpec
 
-OpenSpec specs are requirements, not general prose documentation. This site can expose them as a browsable capability section, but archived requirements stay authoritative under `openspec/specs/<capability>/spec.md`.
+Existing requirements remain available under `openspec/specs/<capability>/spec.md`. Check them against current behavior when planning changes. For work already tracked in `openspec/changes/`, keep the checklist there and link to it from any related issue.

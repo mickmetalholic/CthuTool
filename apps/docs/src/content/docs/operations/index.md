@@ -14,4 +14,4 @@ Use operations pages once services and clients are installed.
 | Site policy configuration | [Configuration](/deployment/configuration/) |
 | Upgrade and first-response checks | [Upgrade and Troubleshooting](/deployment/upgrade-troubleshooting/) |
 
-Operational docs describe current behavior only. Requirements remain under OpenSpec.
+Operational docs describe current behavior. See [source boundaries](/repo/source-boundaries/) for development plans and requirements.
