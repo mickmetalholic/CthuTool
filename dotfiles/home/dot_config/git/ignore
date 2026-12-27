@@ -3,6 +3,9 @@ Thumbs.db
 *.log
 .env
 .env.*
+!.env.example
+!.env.sample
+**/.claude/settings.local.json
 node_modules/
 dist/
 coverage/

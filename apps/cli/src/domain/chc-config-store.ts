@@ -90,6 +90,25 @@ export async function readConfig(
   }
 }
 
+export async function readDevice(home: string) {
+  const data = subsection(
+    (await readConfig(chcConfigPath(home))) ?? {},
+    'dotfiles',
+  );
+  return typeof data.device === 'string' && data.device
+    ? data.device
+    : undefined;
+}
+export async function setDevice(home: string, id?: string) {
+  await updateConfig(home, (current) => {
+    const next = { ...current };
+    const data = updated(subsection(current, 'dotfiles'), 'device', id);
+    if (Object.keys(data).length) next.dotfiles = data;
+    else delete next.dotfiles;
+    return next;
+  });
+}
+
 function mcpEntries(config: Record<string, unknown>) {
   return config.mcp === undefined ? {} : asRecord(config.mcp);
 }

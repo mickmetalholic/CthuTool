@@ -43,8 +43,9 @@ import {
   sourceChoiceLabel,
 } from './source-presentation';
 
-const required = new Set<ConfigKey>(['dotfiles.host', notionTokenKey]);
+const required = new Set<ConfigKey>(['dotfiles.device', notionTokenKey]);
 const resettable = new Set<ConfigKey>([
+  'dotfiles.device',
   ...logseqServers.flatMap((server) => [
     server.localKey,
     server.urlKey,
@@ -112,8 +113,7 @@ export function configEditor(entry: ConfigEntry): ConfigEditor | undefined {
   return undefined;
 }
 
-// All settings use the same modal editor, including masked credentials and
-// the separate steps of a Dotfiles binding.
+// All settings share one modal editor.
 export function promptConfigValue(
   ui: OpenTui,
   renderer: CliRenderer,

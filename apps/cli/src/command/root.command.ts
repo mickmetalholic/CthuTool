@@ -42,7 +42,7 @@ const rootCommandRegistrations: readonly CliCommandRegistration[] = [
     name: 'dotfiles',
     command: dotfilesCommand,
     visibility: 'public',
-    bareBehavior: 'help',
+    bareBehavior: 'run',
   },
   {
     name: 'logseq',

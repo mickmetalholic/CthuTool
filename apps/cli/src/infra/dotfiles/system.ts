@@ -3,7 +3,9 @@ import type { Stats } from 'node:fs';
 import { access, constants, readFile } from 'node:fs/promises';
 import { homedir, release } from 'node:os';
 import { delimiter, join } from 'node:path';
-import type { HostOS } from '../../domain/dotfiles/model';
+
+type HostOS = 'windows' | 'darwin' | 'linux';
+
 import { resolveNodeCommand } from '../node-command';
 export type CommandResult = { code: number; stdout: string; stderr: string };
 export type HttpFetch = (

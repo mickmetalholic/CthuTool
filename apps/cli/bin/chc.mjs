@@ -10,6 +10,7 @@ const args = process.argv.slice(2);
 const json = args.includes('--json') || args.includes('--json=true');
 const interactiveTui =
   (args[0] === 'doctor' ||
+    (args[0] === 'dotfiles' && (!args[1] || args[1].startsWith('-'))) ||
     (args[0] === 'config' &&
       (!args[1] || args[1].startsWith('-') || args[1] === 'menu')) ||
     (args[0] === 'ai-toolkit' && ['status', 'distribute'].includes(args[1]))) &&
@@ -43,13 +44,7 @@ if (major !== 26 || minor < 4) {
 } else if (interactiveTui && !process.execArgv.includes('--experimental-ffi')) {
   const child = spawn(
     process.execPath,
-    [
-      ...process.execArgv,
-      '--experimental-ffi',
-      '--disable-warning=ExperimentalWarning',
-      process.argv[1],
-      ...args,
-    ],
+    [...process.execArgv, '--experimental-ffi', process.argv[1], ...args],
     { stdio: 'inherit' },
   );
   // The child owns the terminal, including cleanup on Ctrl+C and termination.
@@ -66,10 +61,24 @@ if (major !== 26 || minor < 4) {
     process.off('SIGINT', ignoreInterrupt);
   }
 } else {
-  if (interactiveTui && process.execArgv.includes('--experimental-ffi')) {
-    // Let Node emit its FFI warning before OpenTUI attaches terminal listeners.
-    await import('node:ffi').catch(() => {});
-    await new Promise((resolve) => setImmediate(resolve));
+  if (interactiveTui) {
+    // Prime FFI synchronously before OpenTUI captures warnings in its console.
+    // Limit the filter to this one built-in and restore it before running CHC.
+    const emitWarning = process.emitWarning;
+    process.emitWarning = function (message, type, ...rest) {
+      if (
+        type === 'ExperimentalWarning' &&
+        message ===
+          'FFI is an experimental feature and might change at any time'
+      )
+        return;
+      return emitWarning.call(this, message, type, ...rest);
+    };
+    try {
+      process.getBuiltinModule('node:ffi');
+    } finally {
+      process.emitWarning = emitWarning;
+    }
   }
   await import(pathToFileURL(entrypoint).href);
 }

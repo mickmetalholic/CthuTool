@@ -8094,6 +8094,21 @@ async function readConfig(path) {
     throw new Error(`Unable to read CHC configuration at ${path}. Check that it is readable and contains a JSON object.`, { cause: error });
   }
 }
+async function readDevice(home) {
+  const data = subsection(await readConfig(chcConfigPath(home)) ?? {}, "dotfiles");
+  return typeof data.device === "string" && data.device ? data.device : undefined;
+}
+async function setDevice(home, id) {
+  await updateConfig(home, (current) => {
+    const next = { ...current };
+    const data = updated(subsection(current, "dotfiles"), "device", id);
+    if (Object.keys(data).length)
+      next.dotfiles = data;
+    else
+      delete next.dotfiles;
+    return next;
+  });
+}
 function mcpEntries(config) {
   return config.mcp === undefined ? {} : asRecord(config.mcp);
 }

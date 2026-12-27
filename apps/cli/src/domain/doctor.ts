@@ -4,7 +4,7 @@ import {
   NotionError,
   redactSecrets,
 } from '../infra/dotfiles/notion-http';
-import { loadSnapshot, resolveSource } from '../infra/dotfiles/source';
+import { installedSource } from '../infra/dotfiles/source';
 import {
   createDotfilesSystem,
   type DotfilesSystem,
@@ -49,12 +49,10 @@ import {
   toolDetail,
 } from './doctor-tools';
 import { requireNotionToken } from './dotfiles/auth';
-import { diagnose } from './dotfiles/environment';
-import {
-  assertCompatibleHost,
-  type PlanEntry,
-  resolvePlan,
-} from './dotfiles/model';
+
+import { templateProfile } from './dotfiles/configuration';
+import { deviceCatalog } from './dotfiles/live';
+import { inventory } from './dotfiles/software';
 import {
   type LogseqServer,
   logseqLocation,
@@ -160,7 +158,7 @@ function configFinding(entry: ConfigEntry) {
   const message =
     entry.source === 'Default'
       ? 'Default'
-      : key === 'dotfiles.host'
+      : key === 'dotfiles.device'
         ? String(entry.value)
         : key.endsWith('.apiKey')
           ? 'Saved'
@@ -727,7 +725,7 @@ export async function diagnoseNotion(
       'Notion API',
       'warning',
       message,
-      'chc dotfiles notion auth',
+      'chc config get notion.token',
     );
   }
 }
@@ -742,48 +740,33 @@ async function diagnoseDotfiles(
     checks.push(check);
     onCheck?.(check);
   };
-  let planEntries: PlanEntry[] = [];
-  let hostBound = false;
-  let snapshotReady = false;
   try {
-    const { source, binding } = await resolveSource(system);
-    const { catalog } = await loadSnapshot(source);
-    if (binding.host) {
-      hostBound = true;
-      assertCompatibleHost(catalog, binding.host, system);
-      planEntries = resolvePlan(catalog, binding.host).entries;
-    }
+    const profile = await templateProfile(system, installedSource());
     add(
-      finding(
-        'Dotfiles',
-        'dotfiles.snapshot',
-        'Published snapshot',
-        'ok',
-        'Valid',
-        undefined,
-        binding.host
-          ? `Host compatible · ${planEntries.length} software plan entries`
-          : 'Snapshot loaded · No host bound',
-      ),
+      finding('Dotfiles', 'dotfiles.profile', 'Git templates', 'ok', profile),
     );
-    snapshotReady = true;
   } catch {
     add(
       finding(
         'Dotfiles',
-        'dotfiles.snapshot',
-        'Published snapshot',
+        'dotfiles.profile',
+        'Git templates',
         'warning',
-        'Source, snapshot or host is invalid',
-        'chc dotfiles env doctor',
+        'Template profile unavailable',
+        'chc dotfiles diff --only config',
       ),
     );
   }
   try {
-    const health = await diagnose(offline ? [] : planEntries, system);
+    const prerequisites = await Promise.all(
+      ['git', 'chezmoi', 'mise'].map(async (command) => ({
+        command,
+        available: !!(await system.which(command)),
+      })),
+    );
     const missing = (
       await Promise.all(
-        health.prerequisites.map(async ({ command, available }) => {
+        prerequisites.map(async ({ command, available }) => {
           if (!available) return command;
           try {
             const probe = await system.run(command, ['--version']);
@@ -805,16 +788,16 @@ async function diagnoseDotfiles(
         missing.length
           ? `Missing or failed: ${missing.join(', ')}`
           : 'git · chezmoi · mise',
-        missing.length ? 'chc dotfiles init' : undefined,
+        missing.length
+          ? 'Install prerequisites before applying: git, chezmoi, mise.'
+          : undefined,
         'Executed --version for each discovered prerequisite. A successful exit and version output are required.',
       ),
     );
-    const identity =
-      !!(health.gitIdentity.name?.trim() && health.gitIdentity.email?.trim()) &&
-      (await system
-        .run('git', ['var', 'GIT_AUTHOR_IDENT'])
-        .then((result) => result.code === 0 && !!result.stdout.trim())
-        .catch(() => false));
+    const identity = await system
+      .run('git', ['var', 'GIT_AUTHOR_IDENT'])
+      .then((result) => result.code === 0 && !!result.stdout.trim())
+      .catch(() => false);
     add(
       finding(
         'Dotfiles',
@@ -828,79 +811,66 @@ async function diagnoseDotfiles(
         'Verified with git var GIT_AUTHOR_IDENT. Name and email are hidden.',
       ),
     );
-    if (offline || !snapshotReady || !planEntries.length) {
-      add(
-        finding(
-          'Dotfiles',
-          'dotfiles.software',
-          'Software health',
-          offline ? 'skipped' : 'warning',
-          offline
-            ? 'Offline mode'
-            : !snapshotReady
-              ? 'Snapshot unavailable'
-              : hostBound
-                ? 'Bound plan has no health checks'
-                : 'No host bound',
-          offline
-            ? undefined
-            : !snapshotReady
-              ? 'chc dotfiles env doctor'
-              : 'chc config set dotfiles.host',
-        ),
-      );
-    } else {
-      const failed = health.results.filter(({ checks }) =>
-        checks.some(({ status }) => status === 'missing'),
-      );
-      const manual = health.results.filter(({ checks }) =>
-        checks.some(({ status }) => status === 'manual'),
-      );
-      const verified = health.results.filter(
-        (row) => !failed.includes(row) && !manual.includes(row),
-      );
-      const status = health.blockingFailures
-        ? 'error'
-        : failed.length || manual.length
-          ? 'warning'
-          : verified.length
-            ? 'ok'
-            : 'warning';
-      add(
-        finding(
-          'Dotfiles',
-          'dotfiles.software',
-          'Software health',
-          status,
-          `${verified.length} verified · ${failed.length} missing · ${manual.length} manual`,
-          failed.length || manual.length
-            ? 'chc dotfiles env doctor'
-            : undefined,
-          [
-            failed.length
-              ? `Missing: ${failed.map(({ id }) => id).join(', ')}`
-              : '',
-            manual.length
-              ? `Manual: ${manual.map(({ id }) => id).join(', ')}`
-              : '',
-            `Verified: ${verified.map((row) => row.id).join(', ') || 'none'}`,
-          ]
-            .filter(Boolean)
-            .join('\n'),
-        ),
-      );
-    }
   } catch {
     add(
       finding(
         'Dotfiles',
-        'dotfiles.software',
-        'Software health',
+        'dotfiles.prerequisites',
+        'Prerequisites',
         'warning',
-        'Health check failed',
-        'chc dotfiles env doctor',
+        'Prerequisite check failed',
+        'chc dotfiles diff --only config',
       ),
     );
+  }
+  if (offline) {
+    add(
+      finding(
+        'Dotfiles',
+        'dotfiles.software',
+        'Dev Tools',
+        'skipped',
+        'Offline mode',
+      ),
+    );
+  } else {
+    try {
+      const { device, tools } = await deviceCatalog(system, installedSource());
+      const rows = await inventory(
+        system,
+        tools.filter((t) => t.selected),
+      );
+      const pending = rows.filter((row) => row.status !== 'ready');
+      add(
+        finding(
+          'Dotfiles',
+          'dotfiles.software',
+          'Dev Tools',
+          pending.length ? 'warning' : 'ok',
+          device.name +
+            ' · ' +
+            (rows.length - pending.length) +
+            '/' +
+            rows.length +
+            ' ready',
+          pending.length ? 'chc dotfiles diff --only tools' : undefined,
+          pending.map((row) => `${row.name} · ${row.status}`).join('\n'),
+        ),
+      );
+    } catch (error) {
+      add(
+        finding(
+          'Dotfiles',
+          'dotfiles.software',
+          'Dev Tools',
+          'warning',
+          error instanceof Error
+            ? redactSecrets(error.message)
+            : 'Dev Tools unavailable',
+          'chc config set dotfiles.device',
+        ),
+      );
+    }
   }
   return checks;
 }
@@ -984,10 +954,10 @@ export async function runDoctor(
       pending('AI Toolkit', `toolkit.${target}`, toolkitTargetLabels[target]);
   }
   for (const [id, name] of [
-    ['dotfiles.snapshot', 'Published snapshot'],
+    ['dotfiles.profile', 'Git templates'],
     ['dotfiles.prerequisites', 'Prerequisites'],
     ['dotfiles.git-identity', 'Git identity'],
-    ['dotfiles.software', 'Software health'],
+    ['dotfiles.software', 'Dev Tools'],
   ])
     pending('Dotfiles', id, name);
   const sensitive = [

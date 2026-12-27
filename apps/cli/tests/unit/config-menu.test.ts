@@ -45,7 +45,7 @@ test('source changes refresh the same configuration session and subsequent opera
   expect((await session.read())[0].value).toBe('initial');
   await session.apply('set', 'chc.source', async () => 'another checkout');
   expect((await session.read())[0].value).toBe('another checkout');
-  await session.apply('set', 'dotfiles.host', async () => 'windows-desktop');
+  await session.apply('set', 'dotfiles.device', async () => 'windows-desktop');
   await session.apply('set', 'chc.source', async () => undefined);
   expect((await session.read())[0].value).toBe('another checkout');
   expect(selectRoots).toEqual([
@@ -76,7 +76,7 @@ test('configuration dashboard preserves required-setting notices and read-only t
       configure: '',
     },
     { key: 'completion.zsh', value: false, source: 'System', configure: '' },
-    { key: 'dotfiles.host', value: null, source: 'Unset', configure: '' },
+    { key: 'dotfiles.device', value: null, source: 'Unset', configure: '' },
     {
       key: 'notion.token',
       value: null,
@@ -111,7 +111,7 @@ test('configuration dashboard preserves required-setting notices and read-only t
     view.sections
       .find((section) => section.id === 'Dotfiles')
       ?.rows.map((row) => row.id),
-  ).toEqual(['dotfiles.host']);
+  ).toEqual(['dotfiles.device']);
 });
 
 test('Obsidian settings require either endpoint and count a missing pair once', () => {

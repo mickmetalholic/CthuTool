@@ -93,8 +93,7 @@ test('config list displays values, sources, and unavailable settings', async () 
     'Effective value',
     'Source',
     'Dotfiles',
-    'dotfiles.host',
-    'windows-desktop',
+    'dotfiles.device',
     'mcp.obsidian.local.url',
     'mcp.obsidian.local.apiKey',
     'mcp.anki.remote.url',
@@ -150,8 +149,8 @@ test('config list displays values, sources, and unavailable settings', async () 
     source: 'Default',
   });
   expect(
-    rows.find((row: { key: string }) => row.key === 'dotfiles.host'),
-  ).toMatchObject({ value: 'windows-desktop' });
+    rows.find((row: { key: string }) => row.key === 'dotfiles.device'),
+  ).toMatchObject({ value: null });
   expect((await run('config', '--help')).out).toContain(
     'Configure CHC interactively',
   );

@@ -1,6 +1,7 @@
 import type {
   BoxRenderable,
   CliRenderer,
+  DiffRenderable,
   KeyEvent,
   ScrollBoxRenderable,
   TextOptions,
@@ -34,6 +35,9 @@ export type DashboardTone =
 export type DashboardLine = { text: string; tone?: DashboardTone };
 export type DashboardAction = { id: string; label: string };
 export type DashboardRow = {
+  diff?: import('./file-diff').DiffPreview;
+  secondDiff?: import('./file-diff').DiffPreview;
+  arrows?: { left: DashboardAction; right: DashboardAction };
   id: string;
   label: string;
   value?: string;
@@ -58,6 +62,9 @@ export type DashboardSection = {
   rows: DashboardRow[];
 };
 export type DashboardView = {
+  shortcuts?: Record<string, DashboardAction>;
+  hint?: string;
+  diffNavigation?: boolean;
   title: string;
   subtitle?: string;
   summary?: DashboardLine[];
@@ -85,6 +92,9 @@ export function mountDashboard(
   let layout: BoxRenderable | undefined;
   let detailScroll: ScrollBoxRenderable | undefined;
   let rowScroll: ScrollBoxRenderable | undefined;
+  const activeDiffs: DiffRenderable[] = [];
+  let renderedPatch: string | undefined;
+  let renderedSecondPatch: string | undefined;
   let actionRunning = false;
   let follow = true;
   let focus: 'groups' | 'items' = 'groups';
@@ -173,13 +183,18 @@ export function mountDashboard(
     const detailOffset =
       groupId === renderedGroup &&
       rowId === renderedRow &&
-      view.notice === renderedNotice
+      view.notice === renderedNotice &&
+      selectedRow()?.diff?.patch === renderedPatch &&
+      selectedRow()?.secondDiff?.patch === renderedSecondPatch
         ? (detailScroll?.scrollTop ?? 0)
         : 0;
     renderedGroup = groupId;
     renderedRow = rowId;
     renderedNotice = view.notice;
+    renderedPatch = selectedRow()?.diff?.patch;
+    renderedSecondPatch = selectedRow()?.secondDiff?.patch;
     layout?.destroyRecursively();
+    activeDiffs.length = 0;
     detailScroll = undefined;
     rowScroll = undefined;
     const compact = renderer.width < 76;
@@ -570,7 +585,7 @@ export function mountDashboard(
                   .join(' · ');
           button.add(
             text(truncateTerminalText(preview, valueWidth), {
-              fg: palette[entry.tone ?? 'muted'],
+              fg: palette[entry.valueTone ?? entry.tone ?? 'muted'],
               width: valueWidth,
               textAlign: 'right',
               marginLeft: 1,
@@ -624,6 +639,60 @@ export function mountDashboard(
         if (showValueInDetails && row.value !== undefined)
           addLine({ text: row.value, tone: row.tone });
         for (const line of row.lines) addLine(line);
+        for (const data of [row.diff, row.secondDiff]) {
+          if (!data) continue;
+          const sideBySide = data.mode !== 'unified' && renderer.width >= 124;
+          const mode = sideBySide ? 'split' : 'unified';
+          const stats = `+${data.added}  −${data.removed}   ·   ${data.hunks}${data.hunks === 1 ? ' hunk' : ' hunks'}`;
+          const heading = new ui.BoxRenderable(renderer, {
+            height: 1,
+            flexShrink: 0,
+            flexDirection: 'row',
+            marginTop: 1,
+          });
+          const size = sideBySide ? Math.floor(width / 2) : width;
+          heading.add(
+            text(
+              sideBySide ? `− ${data.from}` : `− ${data.from}  /  + ${data.to}`,
+              {
+                width: size,
+                fg: sideBySide ? palette.red : palette.text,
+                attributes: ui.TextAttributes.BOLD,
+              },
+            ),
+          );
+          if (sideBySide)
+            heading.add(
+              text(`+ ${data.to}`, {
+                width: size,
+                fg: palette.green,
+                attributes: ui.TextAttributes.BOLD,
+              }),
+            );
+          detail.add(text(`${stats}   ·   ${mode}`, { fg: palette.muted }));
+          detail.add(heading);
+          const activeDiff = new ui.DiffRenderable(renderer, {
+            diff: data.patch,
+            view: mode,
+            width: '100%',
+            flexShrink: 0,
+            wrapMode: 'char',
+            showLineNumbers: true,
+            lineNumberFg: palette.muted,
+            lineNumberBg: palette.background,
+            addedSignColor: palette.green,
+            removedSignColor: palette.red,
+            addedBg: '#133b2d',
+            removedBg: '#47242c',
+            addedLineNumberBg: '#184833',
+            removedLineNumberBg: '#532831',
+            contextBg: palette.background,
+            contextContentBg: palette.background,
+            fg: palette.text,
+          });
+          activeDiffs.push(activeDiff);
+          detail.add(activeDiff);
+        }
       } else {
         addLine({ text: view.notice ?? 'No items', tone: 'muted' });
       }
@@ -666,24 +735,47 @@ export function mountDashboard(
     });
     footer.add(
       text(
-        view.detailsOnly
-          ? '↑↓ Agents   Wheel Scroll'
-          : compact
-            ? `↑↓ ${focus === 'groups' ? 'Groups' : 'Items'}   ←→ Pane`
-            : `↑↓ ${focus === 'groups' ? 'Groups' : 'Items'}   ←→ / Tab Pane   PgUp/PgDn Scroll`,
+        view.diffNavigation
+          ? compact
+            ? 'Tab Pane'
+            : focus === 'groups'
+              ? '↑↓ Groups   Tab Files'
+              : '↑↓ Items   Tab Groups   PgUp/PgDn'
+          : view.detailsOnly
+            ? '↑↓ Agents   Wheel Scroll'
+            : compact
+              ? `↑↓ ${focus === 'groups' ? 'Groups' : 'Items'}   ←→ Pane`
+              : `↑↓ ${focus === 'groups' ? 'Groups' : 'Items'}   ←→ / Tab Pane   PgUp/PgDn Scroll`,
         { fg: palette.muted },
       ),
     );
+    const editingFile =
+      view.diffNavigation &&
+      focus === 'items' &&
+      row?.actions?.some((entry) => entry.id === 'edit');
     const footerStatus = text(
       view.busy || actionRunning
         ? `${frames[frame]} Working…`
-        : !view.detailsOnly && focus === 'groups' && row
-          ? 'Enter Select   Esc Exit'
-          : row?.actions?.length
-            ? row.actions.some((entry) => entry.id === 'unset')
-              ? 'Enter Edit  R Reset  Esc Exit'
-              : 'Enter Edit   Esc Exit'
-            : 'Esc Exit',
+        : editingFile
+          ? [
+              row?.arrows && '←→ Choice',
+              renderer.width < 88 ? 'Space ☑' : 'Space Toggle',
+              'M Edit',
+              'A Review',
+              renderer.width >= 118 && 'D Diff   N/P Hunk   Esc Exit',
+            ]
+              .filter(Boolean)
+              .join('   ')
+          : view.diffNavigation && renderer.width < 94
+            ? 'A Review   R Refresh   Esc Exit'
+            : (view.hint ??
+              (!view.detailsOnly && focus === 'groups' && row
+                ? 'Enter Select   Esc Exit'
+                : row?.actions?.length
+                  ? row.actions.some((entry) => entry.id === 'unset')
+                    ? 'Enter Edit  R Reset  Esc Exit'
+                    : 'Enter Edit   Esc Exit'
+                  : 'Esc Exit')),
       { fg: palette.accent },
     );
     busyText = view.busy ? footerStatus : undefined;
@@ -696,6 +788,46 @@ export function mountDashboard(
     if (key.name === 'escape' || (key.ctrl && key.name === 'c')) {
       key.preventDefault();
       if (!view.busy) renderer.destroy();
+      return;
+    }
+    const current = selectedRow();
+    if (
+      !key.ctrl &&
+      !key.meta &&
+      !view.busy &&
+      activeDiffs.length &&
+      detailScroll &&
+      ['n', 'p'].includes(key.name)
+    ) {
+      key.preventDefault();
+      const scroll = detailScroll;
+      const offsets = activeDiffs.flatMap((diff) => {
+        const origin = diff.y - scroll.y + scroll.scrollTop - 1;
+        return diff.getHunkRowOffsets().map((h) => h + origin);
+      });
+      const next =
+        key.name === 'n'
+          ? offsets.find((h) => h > scroll.scrollTop + 1)
+          : offsets.reverse().find((h) => h < scroll.scrollTop - 1);
+      if (next !== undefined) scroll.scrollTo(Math.max(0, next));
+      return;
+    }
+    const horizontal =
+      focus === 'items' && (key.name === 'left' || key.name === 'right')
+        ? current?.arrows?.[key.name]
+        : undefined;
+    const shortcut =
+      key.ctrl || key.meta
+        ? undefined
+        : (horizontal ?? view.shortcuts?.[key.name]);
+    if (
+      shortcut &&
+      current &&
+      !view.busy &&
+      (!['space', 'd', 'm', 't'].includes(key.name) || focus === 'items')
+    ) {
+      key.preventDefault();
+      action(shortcut, current);
       return;
     }
     if (key.name === 'pageup' || key.name === 'pagedown') {

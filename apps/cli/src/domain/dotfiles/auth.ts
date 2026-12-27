@@ -1,9 +1,4 @@
-import {
-  NotionClient,
-  NotionError,
-  rememberSecret,
-} from '../../infra/dotfiles/notion-http';
-import { readSources } from '../../infra/dotfiles/source';
+import { NotionError, rememberSecret } from '../../infra/dotfiles/notion-http';
 import type { DotfilesSystem } from '../../infra/dotfiles/system';
 
 export const notionTokenEnv = 'NOTION_TOKEN';
@@ -16,18 +11,4 @@ export function requireNotionToken(system: DotfilesSystem): string {
       'Notion Token missing. Set NOTION_TOKEN in your environment and run the command again.',
     );
   return rememberSecret(token);
-}
-
-export async function verifyNotionAccess(
-  system: DotfilesSystem,
-  source: string,
-  token: string,
-): Promise<NotionClient> {
-  const client = new NotionClient(
-    token,
-    await readSources(source),
-    system.fetch,
-  );
-  await client.verify();
-  return client;
 }

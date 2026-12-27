@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -22,11 +22,9 @@ try{
   const entry=join(installed,'apps/cli/bin/chc.mjs');const preload=join(work,'offline.mjs');
   writeFileSync(preload,"if(process.env.FIXTURE_OS)Object.defineProperty(process,'platform',{value:process.env.FIXTURE_OS});globalThis.fetch=async()=>{throw new Error('Unexpected network in offline package smoke')};");
   function invoke(args,extra={}){return execFileSync(node,['--import',pathToFileURL(preload).href,entry,...args],{cwd:work,env:{...env,PATH:join(work,'empty-bin'),...extra},encoding:'utf8',timeout:15000});}
-  for(const args of [['dotfiles'],['dotfiles','env'],['dotfiles','config'],['dotfiles','notion'],['dotfiles','notion','validate','--json'],['dotfiles','env','doctor','--json']])invoke(args);
-  // Simulated platform metadata exercises all published plans; it is not native OS acceptance.
-  for(const [host,os] of [['windows-desktop','win32'],['darwin-macbook-pro','darwin'],['darwin-mac-mini','darwin'],['linux-wsl','linux'],['linux-ubuntu-server','linux']]){
-    const result=JSON.parse(invoke(['dotfiles','env','setup','--host',host,'--dry-run','--json'],{FIXTURE_OS:os,WSL_DISTRO_NAME:host==='linux-wsl'?'fixture':''}));
-    if(!result.ok||!result.result.dryRun||result.result.source!==installed)throw new Error(`Packaged source resolution failed for ${host}`);
-  }
-  console.log(`Node ${process.version} standalone package: help, offline validation, missing-command doctor and five simulated host dry-runs passed.`);
+  for(const args of [['dotfiles','--help'],['dotfiles','diff','--help'],['dotfiles','add','--help'],['dotfiles','apply','--help']])invoke(args);
+  const failure=spawnSync(node,['--import',pathToFileURL(preload).href,entry,'dotfiles','diff','--only','config','--json'],{cwd:work,env:{...env,PATH:join(work,'empty-bin')},encoding:'utf8',timeout:15000});
+  const plan=JSON.parse(failure.stdout);
+  if(failure.status!==1||plan.result?.source!==installed||plan.result.errors.tools||!plan.result.errors.config)throw new Error('Packaged offline configuration did not use the installed source');
+  console.log(`Node ${process.version} standalone package: help, active source and isolated offline preview passed.`);
 }finally{rmSync(work,{recursive:true,force:true});}

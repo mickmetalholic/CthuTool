@@ -37,7 +37,7 @@ async function sandbox() {
   const log = join(home, 'calls');
   await script(
     join(bin, 'node'),
-    `if [ "$1" = '-p' ]; then printf '%s\\n' "$FAKE_BIN/node"; elif [ "$1" = '-e' ]; then exit 0; else printf 'chc %s\\n' "$*" >> "$CALLS"; if [[ "$*" == *'notion auth'* ]] && [ "\${AUTH_FAIL:-}" = 1 ]; then exit 7; fi; fi`,
+    `if [ "$1" = '-p' ]; then printf '%s\\n' "$FAKE_BIN/node"; elif [ "$1" = '-e' ]; then exit 0; else printf 'chc %s\\n' "$*" >> "$CALLS"; if [[ "$*" == *'config set dotfiles.device'* ]] && [ "\${AUTH_FAIL:-}" = 1 ]; then exit 7; fi; fi`,
   );
   await script(
     join(bin, 'npm'),
@@ -81,7 +81,7 @@ test('POSIX bootstrap uses SSH, actual default checkout, local installer and pin
     [
       join(root, 'scripts/bootstrap.sh'),
       '--no-interactive',
-      '--host',
+      '--device',
       'darwin-macbook-pro',
     ],
     { env: s.env },
@@ -90,8 +90,8 @@ test('POSIX bootstrap uses SSH, actual default checkout, local installer and pin
   expect(log).toContain(
     'git ls-remote git@github.com:mickmetalholic/CthuTool.git HEAD',
   );
-  expect(log).toContain('notion auth');
-  expect(log).toContain('dotfiles init');
+  expect(log).toContain('config set dotfiles.device');
+  expect(log).not.toContain('dotfiles apply');
   expect(log).not.toMatch(/git (clone|reset|pull|fetch)/);
   expect(log).not.toContain('UNEXPECTED');
   const launcher = await readFile(join(s.home, '.cthutool/bin/chc'), 'utf8');
@@ -102,7 +102,7 @@ test('POSIX bootstrap uses SSH, actual default checkout, local installer and pin
     [
       join(root, 'scripts/bootstrap.sh'),
       '--no-interactive',
-      '--host',
+      '--device',
       'darwin-macbook-pro',
     ],
     { env: s.env },
@@ -121,7 +121,7 @@ test('noninteractive SSH failure and explicit HTTPS conversion policy', async ()
       [
         join(root, 'scripts/bootstrap.sh'),
         '--no-interactive',
-        '--host',
+        '--device',
         'host',
       ],
       { env: { ...s.env, SSH_FAIL: '1' } },
@@ -134,7 +134,7 @@ test('noninteractive SSH failure and explicit HTTPS conversion policy', async ()
       [
         join(root, 'scripts/bootstrap.sh'),
         '--no-interactive',
-        '--host',
+        '--device',
         'host',
       ],
       {
@@ -151,7 +151,7 @@ test('noninteractive SSH failure and explicit HTTPS conversion policy', async ()
     [
       join(root, 'scripts/bootstrap.sh'),
       '--no-interactive',
-      '--host',
+      '--device',
       'host',
       '--configure-ssh-remote',
     ],
@@ -166,7 +166,7 @@ test('noninteractive SSH failure and explicit HTTPS conversion policy', async ()
     'remote set-url origin git@github.com:mickmetalholic/CthuTool.git',
   );
 });
-test('auth failure preserves installed launcher and does not run init', async () => {
+test('binding failure preserves installed launcher and does not apply changes', async () => {
   const s = await sandbox();
   await expect(
     exec(
@@ -174,7 +174,7 @@ test('auth failure preserves installed launcher and does not run init', async ()
       [
         join(root, 'scripts/bootstrap.sh'),
         '--no-interactive',
-        '--host',
+        '--device',
         'host',
       ],
       { env: { ...s.env, AUTH_FAIL: '1' } },
@@ -183,7 +183,7 @@ test('auth failure preserves installed launcher and does not run init', async ()
   expect(await readFile(join(s.home, '.cthutool/bin/chc'), 'utf8')).toContain(
     'CthuTool bootstrap launcher',
   );
-  expect(await readFile(s.log, 'utf8')).not.toContain('dotfiles init');
+  expect(await readFile(s.log, 'utf8')).not.toContain('dotfiles apply');
 });
 
 test('interactive SSH onboarding generates safely, passes agent/passphrase prompts and reuses the same key', async () => {
@@ -207,7 +207,7 @@ test('interactive SSH onboarding generates safely, passes agent/passphrase promp
     join(s.bin, 'ssh-keygen'),
     `while [ "$#" -gt 0 ]; do if [ "$1" = -f ]; then output="$2"; shift 2; else shift; fi; done; [ ! -e "$output" ] || exit 99; printf PRIVATE_MATERIAL > "$output"; chmod 600 "$output"; printf 'ssh-ed25519 PUBLIC_FIXTURE\\n' > "$output.pub"; printf 'key-generated\\n' >> "$CALLS"`,
   );
-  const harness = `import os,pty,select,sys,time\npid,fd=pty.fork()\nif pid==0: os.execvpe('bash',['bash',sys.argv[1],'--host','darwin-macbook-pro'],os.environ)\noutput=b''; answered=set(); end=time.time()+20\nwhile time.time()<end:\n if not select.select([fd],[],[],0.2)[0]: continue\n try: chunk=os.read(fd,65536)\n except OSError: break\n if not chunk: break\n output+=chunk\n for prompt,answer in [(b'Key number:',sys.argv[2].encode()+b'\\n'),(b'Passphrase for selected key:',b'test-passphrase\\n'),(b'Press Enter after registration',b'\\n')]:\n  if prompt in output and prompt not in answered:\n   if prompt==b'Press Enter after registration': open(os.environ['SSH_READY_FILE'],'w').write('registered')\n   os.write(fd,answer); answered.add(prompt)\nelse:\n os.kill(pid,9)\n_,status=os.waitpid(pid,0)\nprint(output.decode(errors='replace'))\nsys.exit(os.waitstatus_to_exitcode(status))`;
+  const harness = `import os,pty,select,sys,time\npid,fd=pty.fork()\nif pid==0: os.execvpe('bash',['bash',sys.argv[1],'--device','darwin-macbook-pro'],os.environ)\noutput=b''; answered=set(); end=time.time()+20\nwhile time.time()<end:\n if not select.select([fd],[],[],0.2)[0]: continue\n try: chunk=os.read(fd,65536)\n except OSError: break\n if not chunk: break\n output+=chunk\n for prompt,answer in [(b'Key number:',sys.argv[2].encode()+b'\\n'),(b'Passphrase for selected key:',b'test-passphrase\\n'),(b'Press Enter after registration',b'\\n')]:\n  if prompt in output and prompt not in answered:\n   if prompt==b'Press Enter after registration': open(os.environ['SSH_READY_FILE'],'w').write('registered')\n   os.write(fd,answer); answered.add(prompt)\nelse:\n os.kill(pid,9)\n_,status=os.waitpid(pid,0)\nprint(output.decode(errors='replace'))\nsys.exit(os.waitstatus_to_exitcode(status))`;
   const environment = { ...s.env, SSH_READY_FILE: ready, SSH_AUTH_SOCK: '' };
   const first = await exec(
     'python3',
@@ -271,7 +271,7 @@ test('fresh user runtime uses a checksummed complete Node/npm archive, resumes l
     `while [ "$#" -gt 0 ]; do if [ "$1" = -o ]; then output="$2"; shift 2; else shift; fi; done; cp "$RUNTIME_ARCHIVE" "$output"; printf runtime-download\\n >> "$CALLS"`,
   );
   const environment = { ...s.env, RUNTIME_ARCHIVE: archive };
-  await exec('bash', [standalone, '--no-interactive', '--host', 'host'], {
+  await exec('bash', [standalone, '--no-interactive', '--device', 'host'], {
     env: environment,
   });
   const launcher = join(s.home, '.cthutool/bin/chc');
@@ -280,7 +280,7 @@ test('fresh user runtime uses a checksummed complete Node/npm archive, resumes l
   await exec(launcher, ['source', 'status', '--no-interactive'], {
     env: environment,
   });
-  await exec('bash', [standalone, '--no-interactive', '--host', 'host'], {
+  await exec('bash', [standalone, '--no-interactive', '--device', 'host'], {
     env: environment,
   });
   expect(
@@ -293,7 +293,7 @@ test('fresh user runtime uses a checksummed complete Node/npm archive, resumes l
   await rm(runtime, { recursive: true });
   await writeFile(table, row.replace(hash, '0'.repeat(64)));
   await expect(
-    exec('bash', [standalone, '--no-interactive', '--host', 'host'], {
+    exec('bash', [standalone, '--no-interactive', '--device', 'host'], {
       env: environment,
     }),
   ).rejects.toThrow('checksum mismatch');
@@ -342,7 +342,12 @@ test('missing Git/OpenSSH are prepared by system-only prerequisite commands whil
   );
   await exec(
     'bash',
-    [join(root, 'scripts/bootstrap.sh'), '--no-interactive', '--host', 'host'],
+    [
+      join(root, 'scripts/bootstrap.sh'),
+      '--no-interactive',
+      '--device',
+      'host',
+    ],
     {
       env: { ...s.env, PATH: s.bin, SAVED_GIT: savedGit, SAVED_SSH: savedSsh },
     },

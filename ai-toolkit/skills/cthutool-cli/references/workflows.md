@@ -23,32 +23,17 @@ help before execution, particularly on older installations.
   The entry is read-only and reports presence without showing the secret.
 - Writable settings use `chc config set <key> [value]`. Omit the value for a
   human-operated selection or text prompt with the current non-secret value as
-  its default. Use explicit values for automation. Dotfiles binding
-  supports `set dotfiles.source <checkout> --host <id>` and
-  `set dotfiles.host <id>`. Obsidian API keys use a masked prompt or `--stdin`.
+  its default. Use explicit values for automation. Use `chc config set dotfiles.device <page-id>` for an explicit Notion device. Obsidian API keys use a masked prompt or `--stdin`.
 
 Use `chc config` for interactive human configuration in a terminal. For
 automation, call the direct subcommands.
 
 ## Dotfiles
 
-- `chc dotfiles init` prepares tooling, binds a published host, and reviews
-  existing home files. Inspect `--source`, `--host`, and `--migrate-from` in
-  live help. Binding or adoption changes local state; inspect the current
-  source and host first.
-- `chc dotfiles env doctor --json` diagnoses actual machine health and Git
-  identity without Notion. `chc dotfiles env setup --dry-run --json` previews
-  software installation; a subsequent `setup` can install software.
-- `chc dotfiles config diff --json` compares rendered templates with current
-  home files. `config add` adopts explicit files; `config apply` backs up and
-  applies changes with chezmoi conflict prompts. Review the diff and exact
-  paths before applying or adopting.
-- `chc dotfiles notion validate --json` checks the local plan snapshot offline.
-  `notion auth` verifies `NOTION_TOKEN` access, `notion diff` compares API data
-  with the snapshot, and `notion pull` publishes API data to local YAML and a
-  manifest. This Dotfiles flow still uses `NOTION_TOKEN`; the AI Toolkit's
-  OAuth Notion MCP does not replace it. `pull` does not commit or apply machine
-  changes. Check `--allow-retire` for an explicitly approved retirement.
+- `chc dotfiles diff --json` previews live Dev Tools and rendered home files from the active CLI source. Limit scope with `--only tools` or `--only config`. Config works offline.
+- `chc dotfiles` opens a review. First use suggests the matching machine and asks for confirmation. Scripts can explicitly bind a compatible device via `chc config set dotfiles.device <page-id>`.
+- Show the reviewed scope before applying. With approval, use `chc dotfiles apply --yes` in the same scope. Include `--upgrade` only on request. Check errors and outcomes. Keep extra tools installed.
+- `chc dotfiles add <path...>` imports explicit home files into the active Git checkout. Review the Git diff separately.
 
 ## AI Toolkit distribution
 

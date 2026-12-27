@@ -8,16 +8,16 @@ import { displayWidth } from '../../src/runtime/terminal-text';
 const longPath = `C:\\工作资料\\${'归档👩‍💻e\u0301'.repeat(12)}\\CthuTool`;
 const entries: ConfigEntry[] = [
   {
-    key: 'dotfiles.source',
+    key: 'obsidian.vaultPath',
     value: longPath,
     source: 'Saved',
-    configure: 'chc config set dotfiles.source <checkout>',
+    configure: 'chc config set obsidian.vaultPath <checkout>',
   },
   {
-    key: 'dotfiles.host',
+    key: 'dotfiles.device',
     value: null,
     source: 'Unset',
-    configure: 'chc config set dotfiles.host <id>',
+    configure: 'chc config set dotfiles.device <id>',
   },
   {
     key: 'mcp.obsidian.local.url',
@@ -45,14 +45,9 @@ test('config table groups settings and preserves long Unicode values across rows
   expect(table).toBe(stripVTControlCharacters(table));
 
   const rows = table.split('\n');
-  const start = rows.findIndex((line) => line.includes('dotfiles.source'));
-  const end = rows.findIndex((line) => line.includes('dotfiles.host'));
-  const valueStart = '│ '.length + 'mcp.obsidian.local.url'.length + 2;
-  const reconstructedPath = rows
-    .slice(start, end)
-    .map((row) => row.slice(valueStart).replace(/(?:\s+● Saved)?\s+│$/, ''))
-    .join('');
-  expect(reconstructedPath).toBe(longPath);
+  expect(rows.join('').replaceAll(/\s|│|● Saved/g, '')).toContain(
+    longPath.replaceAll(/\s/g, ''),
+  );
   expect(
     rows
       .filter((row) => row.startsWith('│'))

@@ -1,6 +1,4 @@
 import { homedir } from 'node:os';
-import { installedSource, readBinding } from '../infra/dotfiles/source';
-import { createDotfilesSystem } from '../infra/dotfiles/system';
 import { readCompletionProfile } from '../infra/shell-completion-profile';
 import { readBearerCredential } from './bearer-mcp.mjs';
 import {
@@ -18,6 +16,7 @@ import {
   readAnkiLocalUrl,
   readAnkiUrl,
   readConfig,
+  readDevice,
   readObsidianVault,
 } from './chc-config-store';
 import {
@@ -61,8 +60,7 @@ export const configHints = {
   [cliSourceKey]: `chc config set ${cliSourceKey} <selector>`,
   'completion.powershell': 'chc config set completion.powershell <true|false>',
   'completion.zsh': 'chc config set completion.zsh <true|false>',
-  'dotfiles.source': 'chc config set dotfiles.source <checkout>',
-  'dotfiles.host': 'chc config set dotfiles.host <id>',
+  'dotfiles.device': 'chc config set dotfiles.device <page-id>',
   [notionTokenKey]: `Set ${notionTokenEnv} in your environment`,
   [ankiLocalUrlKey]: `chc config set ${ankiLocalUrlKey} <url>`,
   [ankiUrlKey]: ankiUrlSetup,
@@ -84,7 +82,7 @@ const configCategories: { label: string; keys: readonly ConfigKey[] }[] = [
   { label: 'Shell completion', keys: completionKeys },
   {
     label: 'Dotfiles',
-    keys: ['dotfiles.source', 'dotfiles.host'],
+    keys: ['dotfiles.device'],
   },
   { label: 'Notion', keys: [notionTokenKey] },
   { label: 'Anki', keys: [ankiLocalUrlKey, ankiUrlKey] },
@@ -121,8 +119,7 @@ export const configLabels: Record<ConfigKey, string> = {
   [cliSourceKey]: 'CHC source',
   'completion.powershell': 'PowerShell completion',
   'completion.zsh': 'zsh completion',
-  'dotfiles.source': 'CthuTool checkout',
-  'dotfiles.host': 'Published host',
+  'dotfiles.device': 'Notion device',
   [notionTokenKey]: 'Notion API token',
   [ankiLocalUrlKey]: 'Local Anki URL',
   [ankiUrlKey]: 'Remote Anki MCP URL',
@@ -237,14 +234,10 @@ export async function readChcConfig(
       },
     })),
     {
-      keys: ['dotfiles.source', 'dotfiles.host'],
+      keys: ['dotfiles.device'],
       async read() {
-        const binding = await readBinding(createDotfilesSystem(home));
         return {
-          'dotfiles.source': binding.source
-            ? saved(binding.source, binding.configFile)
-            : { value: selectedSource ?? installedSource(), source: 'Default' },
-          'dotfiles.host': saved(binding.host, binding.configFile),
+          'dotfiles.device': saved(await readDevice(home), chcConfigPath(home)),
         };
       },
     },

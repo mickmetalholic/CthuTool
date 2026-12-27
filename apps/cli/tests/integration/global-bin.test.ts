@@ -1,5 +1,13 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
-import { copyFile, mkdir, mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import {
+  copyFile,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -129,6 +137,54 @@ describe('global bin', () => {
         'Unknown command',
       );
       expect(await proc.exited).not.toBe(0);
+    }
+  });
+
+  test('interactive dotfiles loads FFI quietly and preserves unrelated warnings', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'chc-tui-'));
+    try {
+      await mkdir(join(root, 'bin'));
+      await mkdir(join(root, 'dist'));
+      await copyFile(join(cliRoot, 'bin/chc.mjs'), join(root, 'bin/chc.mjs'));
+      await writeFile(
+        join(root, 'tty.mjs'),
+        `
+        process.stdin.isTTY = process.stdout.isTTY = true;
+        process.env.TERM = 'xterm';
+      `,
+      );
+      await writeFile(
+        join(root, 'dist/index.js'),
+        `
+        if (process.execArgv.includes('--experimental-ffi')) {
+          process.getBuiltinModule('node:ffi');
+          process.emitWarning('Other feature', 'ExperimentalWarning');
+          console.log('interactive');
+        } else console.log('plain');
+      `,
+      );
+      for (const args of [[], ['--upgrade'], ['--json'], ['diff']]) {
+        const proc = Bun.spawn(
+          ['node', '--import', './tty.mjs', 'bin/chc.mjs', 'dotfiles', ...args],
+          {
+            cwd: root,
+            stdout: 'pipe',
+            stderr: 'pipe',
+            stdin: 'ignore',
+          },
+        );
+        const out = await new Response(proc.stdout).text();
+        const err = await new Response(proc.stderr).text();
+        expect(await proc.exited).toBe(0);
+        const interactive = !args.length || args[0] === '--upgrade';
+        expect(out.trim()).toBe(interactive ? 'interactive' : 'plain');
+        expect(err).not.toContain('FFI is an experimental');
+        if (interactive)
+          expect(err).toContain('ExperimentalWarning: Other feature');
+        else expect(err).toBe('');
+      }
+    } finally {
+      await rm(root, { recursive: true, force: true });
     }
   });
 

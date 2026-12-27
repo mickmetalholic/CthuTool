@@ -1,6 +1,10 @@
 export EDITOR="{{ .defaults.editor }}"
 export PATH="$HOME/.local/bin:$PATH"
 
+if [ -r "$HOME/.profile.local" ]; then
+  . "$HOME/.profile.local"
+fi
+
 {{- $profile := joinPath .chezmoi.destDir ".profile" -}}
 {{- if stat $profile -}}
 {{- $existing := include $profile -}}

@@ -5,21 +5,21 @@ repo='git@github.com:mickmetalholic/CthuTool.git'
 destination="$HOME/Documents/GitHub/CthuTool"
 interactive=true
 configure_remote=false
-host=''
+device=''
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --dir) destination="${2:?--dir requires a path}"; shift 2 ;;
-    --host) host="${2:?--host requires a canonical ID}"; shift 2 ;;
+    --device) device="${2:?--device requires a Notion page ID}"; shift 2 ;;
     --no-interactive) interactive=false; shift ;;
     --configure-ssh-remote) configure_remote=true; shift ;;
-    --help) printf '%s\n' 'bootstrap.sh [--dir PATH] [--host ID] [--no-interactive] [--configure-ssh-remote]'; exit 0 ;;
+    --help) printf '%s\n' 'bootstrap.sh [--dir PATH] [--device ID] [--no-interactive] [--configure-ssh-remote]'; exit 0 ;;
     *) printf 'Unknown argument: %s\n' "$1" >&2; exit 1 ;;
   esac
 done
 [ -t 0 ] || interactive=false
 stage='prerequisites'
 fail() { printf '%s\n' "$*" >&2; exit 1; }
-trap 'printf "Bootstrap incomplete at %s. Completed prerequisites and checkout are preserved. Rerun this script; after installation resume with chc dotfiles notion auth, then chc dotfiles init --host <id>; resolve reported files with chc dotfiles config add <paths>.\n" "$stage" >&2' ERR
+trap 'printf "Bootstrap incomplete at %s. Completed prerequisites and checkout are preserved. Rerun this script; after installation resume with chc config set dotfiles.device and chc dotfiles.\n" "$stage" >&2' ERR
 [ "$(id -u)" != 0 ] || fail 'Run bootstrap as your regular user. System prerequisites use sudo individually; do not run the entire script with sudo.'
 case "$(uname -s)" in Darwin) os=darwin ;; Linux) os=linux ;; *) fail 'Supported systems: macOS/Linux; use bootstrap.ps1 on Windows.' ;; esac
 case "$(uname -m)" in x86_64|amd64) arch=x64 ;; arm64|aarch64) arch=arm64 ;; *) fail 'Unsupported architecture: x64 and arm64 only.' ;; esac
@@ -77,7 +77,7 @@ node_bin="$(dirname "$node_path")"
 export PATH="$node_bin:$PATH"
 "$node_path" -e "$node_check" || fail 'Node 26.4 or later in the 26.x release line is required (on Linux, ensure libatomic is installed).'
 command -v npm >/dev/null && npm --version >/dev/null || fail 'Node 26 is available but npm is missing.'
-[ "$interactive" = true ] || [ -n "$host" ] || fail 'Noninteractive bootstrap requires --host <published-id>.'
+[ "$interactive" = true ] || [ -n "$device" ] || fail 'Noninteractive bootstrap requires --device <page-id>.'
 stage='GitHub SSH'
 ssh_ready() {
   local answer code
@@ -162,11 +162,10 @@ for profile in "$HOME/.profile" "$HOME/.zshrc" "$HOME/.bashrc"; do
   fi
 done
 chc source status --no-interactive
-stage='Notion authentication'
-if [ "$interactive" = true ]; then chc dotfiles notion auth --source "$destination"; else chc dotfiles notion auth --source "$destination" --no-interactive; fi
-stage='host binding and file review'
-init_flags=(--source "$destination")
-[ "$interactive" = true ] || init_flags+=(--no-interactive)
-[ -z "$host" ] || init_flags+=(--host "$host")
-chc dotfiles init "${init_flags[@]}"
-printf '\nBootstrap complete. Open a new terminal. Review explicit next steps:\n  chc dotfiles env setup --dry-run\n  chc dotfiles env setup\n  chc dotfiles config add <pending-paths>  # when init reported pending files\n  chc dotfiles config diff\n  chc dotfiles config apply\n  mise install\n'
+stage='Notion device confirmation'
+if [ -n "$device" ]; then
+  chc config set dotfiles.device "$device" --no-interactive
+else
+  chc config set dotfiles.device
+fi
+printf '\nBootstrap complete. Open a new terminal and run chc dotfiles to review tools and configuration before applying.\n'

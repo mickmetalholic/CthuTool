@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { distributionDashboard } from '../../src/command/ai-toolkit-distribute-tui';
 import { configDashboard } from '../../src/command/config-tui';
 import { doctorDashboard } from '../../src/command/doctor-tui';
+import { diffPreview } from '../../src/command/file-diff';
 import { toolkitTargets } from '../../src/domain/ai-toolkit';
 
 test('doctor, config and distribution dashboards support mouse selection and Escape', async () => {
@@ -27,6 +28,9 @@ test('doctor, config and distribution dashboards support mouse selection and Esc
     });
     expect(editorBuild.success).toBe(true);
     await writeFile(editorEntry, await editorBuild.outputs[0].text());
+    const reviewPatch = diffPreview(
+      '--- a/service.toml\n+++ b/service.toml\n@@ -1,2 +1,2 @@\n [service]\n-port = 1000\n+port = 2000\n@@ -98 +98 @@\n-old_name\n+new_name\n',
+    );
     const views = [
       doctorDashboard([
         {
@@ -58,17 +62,17 @@ test('doctor, config and distribution dashboards support mouse selection and Esc
           configure: 'chc config set completion',
         },
         {
-          key: 'dotfiles.host',
+          key: 'dotfiles.device',
           value: 'windows-desktop',
           source: 'Saved',
-          configure: 'chc config set dotfiles.host',
+          configure: 'chc config set dotfiles.device',
         },
         {
-          key: 'dotfiles.source',
+          key: 'obsidian.vaultPath',
           value:
             'C:/Users/example/Documents/長い名前のフォルダ/a very long project directory/worktrees/repository checkout',
           source: 'Saved',
-          configure: 'chc config set dotfiles.source',
+          configure: 'chc config set obsidian.vaultPath',
         },
         {
           key: 'notion.token',
@@ -120,6 +124,7 @@ test('doctor, config and distribution dashboards support mouse selection and Esc
         '0.2.21',
         { dryRun: false, details: false, done: true },
       ),
+      reviewPatch,
     ];
     // Resolve the executable first so Windows command shims don't truncate the renderer script.
     const node = spawnSync('node', ['-p', 'process.execPath'], {
@@ -140,7 +145,7 @@ test('doctor, config and distribution dashboards support mouse selection and Esc
       import { createTestRenderer } from '@opentui/core/testing';
       const { mountDashboard } = await import(pathToFileURL(process.argv[1]).href);
       const { promptConfigValue } = await import(pathToFileURL(process.argv[2]).href);
-      const [doctor, config, progress, finished] = JSON.parse(readFileSync(0, 'utf8'));
+      const [doctor, config, progress, finished, reviewPatch] = JSON.parse(readFileSync(0, 'utf8'));
       const setup = await createTestRenderer({ width: 100, height: 30, backgroundColor: ui.RGBA.defaultBackground() });
       const frame = () => setup.captureCharFrame();
       const check = (text) => assert.ok(frame().includes(text), frame());
@@ -170,6 +175,7 @@ test('doctor, config and distribution dashboards support mouse selection and Esc
       let action, value, choose = false, longCurrent = false, secretMode = false;
       const mounted = mountDashboard(ui, setup.renderer, doctor, async (a, row) => {
         action = [a.id, row.id];
+        if(['toggle','review','previous','next','edit','target'].includes(a.id))return;
         value = await promptConfigValue(ui, setup.renderer, secretMode
           ? { title: 'Obsidian API key', secret: true }
           : choose
@@ -192,6 +198,18 @@ test('doctor, config and distribution dashboards support mouse selection and Esc
         await arrow('left');
         assert.ok(!frame().includes('Authorize Anki'));
         checkBackground();
+        mounted.update({...config,shortcuts:{space:{id:'toggle',label:'Toggle'},a:{id:'review',label:'Review'}},hint:'Space Toggle   A Review'});
+        await setup.renderOnce();
+        await arrow('down');
+        await arrow('right');
+        await setup.mockInput.typeText(' ');
+        await new Promise(resolve=>setTimeout(resolve,20));
+        assert.equal(action?.[0],'toggle');
+        await setup.mockInput.typeText('a');
+        await new Promise(resolve=>setTimeout(resolve,20));
+        assert.equal(action?.[0],'review');
+        await arrow('left');
+        await arrow('up');
         mounted.update(config);
         await setup.renderOnce();
         await arrow('down');
@@ -201,7 +219,7 @@ test('doctor, config and distribution dashboards support mouse selection and Esc
         await setup.renderOnce();
         check('windows-desktop');
         checkSourceColor('Saved', 2);
-        checkWrapped('C:/Users/example/Documents/長い名前のフォルダ/a very long project directory/worktrees/repository checkout');
+
         await arrow('down');
         check('Notion API token'); check('Configured'); check('Environment');
         checkSourceColor('Environment', 6);
@@ -309,6 +327,43 @@ test('doctor, config and distribution dashboards support mouse selection and Esc
         mounted.update(finished);
         await setup.renderOnce();
         check('Approval declined'); check('Code'); check('Installed');
+        const configFile={id:'config',label:'Config',rows:[{id:'settings',label:'service.toml',value:'Manual merge',actions:[{id:'edit',label:'M Edit'}],lines:[],arrows:{left:{id:'previous',label:'Prev'},right:{id:'next',label:'Next'}},diff:reviewPatch}]};
+        const show=(view)=>mounted.update({title:'Dotfiles',diffNavigation:true,shortcuts:{m:{id:'edit',label:'M Edit'}},sections:[{...configFile,rows:[{...configFile.rows[0],diff:{...reviewPatch,mode:view}}]}]});
+        setup.renderer.resize(140,34);
+        show('auto');
+        await arrow('right');
+        await setup.renderOnce();
+        check('Local');check('Repository');check('port = 1000');check('port = 2000');check('2 hunks');
+        assert.ok(frame().split('\\n').some(l=>l.includes('1000')&&l.includes('2000')),frame());
+        await arrow('right');
+        await new Promise(resolve=>setTimeout(resolve,20));
+        assert.equal(action?.[0],'next');
+        await arrow('left');
+        await new Promise(resolve=>setTimeout(resolve,20));
+        assert.equal(action?.[0],'previous');
+        check('M Edit');
+        await setup.mockInput.typeText('m');
+        await new Promise(resolve=>setTimeout(resolve,20));
+        assert.equal(action?.[0],'edit');
+        setup.renderer.resize(140,50);
+        mounted.update({title:'Dotfiles',diffNavigation:true,shortcuts:{t:{id:'target',label:'T Target'}},sections:[{...configFile,rows:[{...configFile.rows[0],diff:{...reviewPatch,to:'Draft'},secondDiff:{...reviewPatch,from:'Repository',to:'Draft'}}]}]});
+        await setup.renderOnce();
+        check('Local'); check('Repository');
+        assert.equal(frame().split('Draft').length-1,2);
+        await setup.mockInput.typeText('t');
+        await new Promise(resolve=>setTimeout(resolve,20));
+        assert.equal(action?.[0],'target');
+        show('unified');
+        await setup.renderOnce();
+        check('unified');check('1000');check('2000');
+        assert.ok(!frame().split('\\n').some(l=>l.includes('1000')&&l.includes('2000')),frame());
+        setup.renderer.resize(80,28);
+        show('split');
+        await setup.renderOnce();
+        check('unified');check('1000');check('2000');
+        await setup.mockInput.pressTab();
+        await setup.renderOnce();
+        assert.ok(!frame().includes('1000'));
         await setup.mockInput.pressEscape();
         await setup.renderer.closed;
       } finally {

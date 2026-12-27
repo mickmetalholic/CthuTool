@@ -40,7 +40,7 @@ chc config list mcp
 chc config get mcp.anki.remote.url
 chc config set mcp.anki.local.url <url>
 chc config set mcp.anki.remote.url <url>
-chc config set dotfiles.host <id>
+chc config set dotfiles.device <notion-page-id>
 chc config set mcp.obsidian.local.apiKey
 ```
 
@@ -179,3 +179,16 @@ legacy `--epubConcurrency` setting is accepted but has no separate scheduling
 effect; current PDF and EPUB files share `--concurrency`.
 
 Source reference: `apps/cli/README.md`.
+
+## Dotfiles
+
+`chc dotfiles` opens a review of the device's live Dev Tools and the active CHC repository's home templates. Confirm the matching Notion device on first use. Use `chc config set dotfiles.device` to change it.
+
+```sh
+chc dotfiles diff --json
+chc dotfiles diff --only config
+chc dotfiles apply --only tools --yes
+chc dotfiles add ~/.editorconfig
+```
+
+Use `--only config` for offline rendering. Upgrades require selection or `--upgrade`. Extra packages are kept. Review local differences before overwriting a file.

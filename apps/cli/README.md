@@ -287,7 +287,7 @@ Updates and warnings include actionable guidance; failures produce exit code
 1, while warnings and available updates alone produce exit code 0. Offline
 mode skips network connection probes, remote update planning and planned software
 health checks that might use the network. It still inspects local settings,
-plugin inventories, the Dotfiles snapshot and prerequisites.
+plugin inventories, the bound device’s live Dev Tools and prerequisites.
 Offline mode uses an already available TUI runtime or the static summary.
 
 In **Connections**, a successful service check requires a working read.
@@ -302,7 +302,7 @@ read. Tool discovery does not verify permission to execute every operation.
 | Remote Anki | Doctor lists enabled MCP tools and verifies collection access with `get_deck_names`. |
 | Obsidian | Each configured endpoint lists the vault root and advertises the read and search tools used by the skill. |
 | Logseq | Each graph gets separate Local and Remote MCP rows. CHC lists local Markdown files and performs an authenticated remote read whenever the graph has a key. |
-| Notion | CHC verifies the API token with `GET /v1/users/me`. Use `chc dotfiles notion auth` for database access checks. Use `chc ai-toolkit status` to inspect the local Notion MCP configuration. |
+| Notion | CHC verifies the API token with `GET /v1/users/me`. Use `chc dotfiles diff --only tools` to check device access. Use `chc ai-toolkit status` to inspect the local Notion MCP configuration. |
 | Local display panels | Doctor starts the bundled servers, checks the declared tool and reads the UI resource over stdio. |
 
 Online, a failed endpoint is a warning if the other route works. When neither
@@ -342,7 +342,7 @@ chc config list --json
 Open `chc config` in an interactive terminal to browse settings by category,
 inspect effective values and their sources, and edit writable settings. Click
 Edit or press Enter to change the selected item. All configuration editors,
-including masked credentials, Dotfiles host selection and source migration,
+including masked credentials, Notion device selection and CHC source switching,
 operate within the dashboard using the same validation as direct commands.
 Esc cancels an editor or exits the dashboard. A source switch updates the global
 CLI and refreshes the same dashboard using the selected checkout, even when
@@ -357,19 +357,14 @@ Use `chc config set <key> [value]` for every writable setting. Omit the
 value in a terminal to choose a supported option or enter a value. Text prompts show the current value as a placeholder and accept it when submitted empty. For example:
 
 ```shell
-chc config set dotfiles.source "<checkout>" --host <id>
-chc config set dotfiles.host <id>
+chc config set dotfiles.device <notion-page-id>
+chc config unset dotfiles.device
 chc config set mcp.anki.local.url <url>
 chc config set mcp.anki.remote.url <url>
 chc config set mcp.obsidian.local.apiKey
 ```
 
-Dotfiles source changes reuse the saved compatible host, or prompt for a host
-when needed. Explicit source migrations keep the existing `--migrate-from`
-option, and the interactive workflow asks before changing an existing source.
-Enter the Obsidian API key using the masked prompt or pass it through
-`--stdin`. Existing config bind and auth invocations remain available for
-older scripts.
+Dotfiles follows the active `chc.source`. Run `chc config set dotfiles.device` to choose another compatible device. Enter Obsidian API keys in the masked prompt or with `--stdin`.
 Use `chc config get chc.source` and `chc config set chc.source <selector>` to manage the CLI source.
 
 ## Cthu AI Toolkit
@@ -756,4 +751,4 @@ pnpm --filter @cthutool/cli typecheck
 
 ### Dotfiles
 
-`chc dotfiles init` binds a machine to an already published host. `env setup/doctor` manages the software environment. `config add/diff/apply` reviews and applies home files. `notion auth/diff/pull` reads `NOTION_TOKEN` from the environment for direct API access, and `notion validate` checks the local snapshot offline. Setup, home apply and `mise install` are separate explicit steps. See [the dotfiles guide](../../docs/dotfiles/README.md) for standalone SSH bootstrap, existing-source migration and first Notion alignment.
+Run `chc dotfiles` to confirm a Notion device, inspect its live Dev Tools alongside Git-managed home files, select changes and confirm. In Config, press Space to select files, ←/→ to choose an action, M to edit a temporary draft in VS Code or Cursor, T to choose local, repository or both, D for split or unified diff and A to review before applying. `chc dotfiles diff` previews the plan. `chc dotfiles apply --yes` runs the default selection, and `chc dotfiles add <path...>` imports explicit files. Use `--only config` on diff/apply for offline reviews and `--only tools` for software. See [the dotfiles guide](../../docs/dotfiles/README.md).

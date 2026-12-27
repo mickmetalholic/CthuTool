@@ -1,4 +1,4 @@
-import { notionApiVersion, type Sources } from './source';
+import { notionApiVersion } from './source';
 import type { HttpFetch } from './system';
 export class NotionError extends Error {
   constructor(
@@ -36,7 +36,6 @@ export type NotionPage = {
   id: string;
   properties: Record<string, NotionProperty>;
 };
-export type NotionSchema = { properties: Record<string, { type: string }> };
 export class NotionApi {
   constructor(
     private token: string,
@@ -124,26 +123,7 @@ export class NotionApi {
   identity() {
     return this.request<{ id: string }>('users/me');
   }
-}
-export class NotionClient extends NotionApi {
-  constructor(
-    token: string,
-    readonly config: Sources,
-    requestFetch?: HttpFetch,
-    sleep?: (ms: number) => Promise<void>,
-    now?: () => number,
-  ) {
-    super(token, requestFetch, config.apiVersion, sleep, now);
-  }
-  async verify() {
-    await this.identity();
-    for (const id of Object.values(this.config.sources))
-      await this.metadata(id);
-  }
-  metadata(id: string) {
-    return this.request<NotionSchema>(`data_sources/${id}`);
-  }
-  async pages(id: string) {
+  async pages(id: string, relationName?: string) {
     const pages: NotionPage[] = [];
     let cursor: string | undefined;
     const cursors = new Set<string>();
@@ -168,8 +148,12 @@ export class NotionClient extends NotionApi {
       if (cursor) cursors.add(cursor);
     } while (cursor);
     for (const page of pages)
-      for (const p of Object.values(page.properties))
-        if (p.type === 'relation' && p.has_more) {
+      for (const [property, p] of Object.entries(page.properties))
+        if (
+          (relationName === undefined || property === relationName) &&
+          p.type === 'relation' &&
+          p.has_more
+        ) {
           if (
             !/^[A-Za-z0-9%._~!$&'()*+,;=:@+-]+$/.test(p.id) ||
             p.id === '.' ||
