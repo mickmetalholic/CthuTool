@@ -54,7 +54,8 @@ The toolkit SHALL derive the contents of the `chatgpt-desktop`, `chatgpt-web`, `
 #### Scenario: Supported plugin packages include the shared icon
 
 - **WHEN** `toolkit.yaml` specifies a PNG icon and the target has package content
-- **THEN** the ChatGPT Desktop, ChatGPT Web, Antigravity, and DeepSeek Harness packages include the shared icon and reference it in their native manifests
+- **THEN** the ChatGPT Desktop, Antigravity, and DeepSeek Harness packages include the shared icon and reference it in their native manifests
+- **AND** ChatGPT Web preserves its app-owned presentation and icon
 - **AND** the icon alone does not cause a target to be distributed
 
 #### Scenario: A skill directory has no distribution declaration
@@ -116,7 +117,13 @@ The toolkit SHALL derive the contents of the `chatgpt-desktop`, `chatgpt-web`, `
 
 ### Requirement: Distribution supports preview and targeted retries
 
-The CLI SHALL expose `chc ai-toolkit distribute` with optional `--target <name|all>` and `--dry-run`, and expose `chc ai-toolkit status` through the shared command registration and output contract. Distribution SHALL default to all targets when `--target` is omitted.
+The CLI SHALL expose `chc ai-toolkit distribute` with optional `--target <name|all>` and `--dry-run`, and expose `chc ai-toolkit status` through the shared command registration and output contract. An omitted target and `--target all` SHALL select only the five local targets. `chc ai-toolkit status` and `chc doctor` SHALL continue to report all six targets, including local publication evidence for ChatGPT Web.
+
+#### Scenario: Web publication is independent of local distribution
+
+- **WHEN** a user requests `distribute --target chatgpt-web` or the legacy `chatgpt` alias
+- **THEN** the CLI rejects the target and directs the user to `$publish-chatgpt-plugin`
+- **AND** local distribution never stages Web artifacts or changes the Web result or publication receipt
 
 #### Scenario: Preview describes an installation plan
 
@@ -128,7 +135,7 @@ The CLI SHALL expose `chc ai-toolkit distribute` with optional `--target <name|a
 
 - **WHEN** a user distributes the Toolkit in noninteractive human-readable mode
 - **THEN** the CLI shows the result for each attempted target and groups targets with no package into one summary
-- **AND** pending manual actions include the applicable artifact and any required update removals
+- **AND** pending manual actions include the applicable artifact
 
 #### Scenario: Distribution opens a live dashboard
 
@@ -148,7 +155,7 @@ The CLI SHALL expose `chc ai-toolkit distribute` with optional `--target <name|a
 
 #### Scenario: A target can be retried on its own
 
-- **WHEN** a target fails during a run against all targets
+- **WHEN** a target fails during a run against all local targets
 - **THEN** the CLI reports the target's failure and retains the individual results for the other selected targets
 - **AND** rerunning with that target alone affects only that target
 
@@ -214,13 +221,16 @@ The toolkit SHALL use the target's supported plugin format and installation or p
 #### Scenario: ChatGPT Web publication preserves account identity
 
 - **WHEN** the authorized Plugin Creator publishes the ChatGPT Web package
-- **THEN** it creates a private toolkit plugin on first publication or updates that same plugin on a subsequent publication
-- **AND** it does not recreate or update the retired `cthu-chat` plugin
+- **THEN** it updates only the existing private Cthu AI Toolkit app using its current release ID
+- **AND** it preserves the app binding and presentation and never recreates a standalone plugin
+- **AND** it verifies uploaded files and records both the Toolkit release and the independent app version
 
-#### Scenario: Terminal distribution can stage an account package
+#### Scenario: The repository skill prepares a Web update
 
-- **WHEN** the publisher is unavailable in a terminal run
-- **THEN** the CLI produces the ZIP and reports it as pending publication
+- **WHEN** a user invokes `$publish-chatgpt-plugin`
+- **THEN** the skill uses the shared Toolkit planner and Web archive builder independently of local installation
+- **AND** preview leaves artifacts, results, receipts and the live app unchanged
+- **AND** the skill skips upload when the verified Web payload and remote release are unchanged
 
 #### Scenario: A skill leaves the ChatGPT Web package
 
@@ -243,11 +253,10 @@ The toolkit SHALL use the same plugin identity for successive releases on a targ
 All six targets SHALL select `cthu` at `https://mcp.shadowsnexus.com/mcp`.
 The LAN gateway and OAuth Portal SHALL expose the same server-ID-prefixed tools.
 Distribution SHALL NOT retrieve backend credentials for the gateway. ChatGPT Web
-SHALL use the linked Cthu MCP app for the public gateway. Its private ZIP
-SHALL reference that app through `.app.json` when cthu is selected, include the official Notion app when its skill
-is selected and SHALL omit both MCP manifests. When migrating the previous
-gateway package, publication SHALL explicitly remove verified legacy MCP
-manifests and check that the saved release no longer declares an MCP server.
+SHALL use the gateway connection owned by the private Toolkit app. CHC SHALL
+stage only skills and supporting files. The publisher SHALL preserve the
+existing `.app.json` binding, omit MCP declarations and use the account's
+separate official Notion connection for Notion workflows.
 Other targets SHALL also include each available local connector independently.
 
 #### Scenario: Selecting a connection

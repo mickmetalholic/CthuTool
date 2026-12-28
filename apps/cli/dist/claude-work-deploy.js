@@ -8368,6 +8368,8 @@ async function updateConfig(home, update) {
 // src/domain/ai-toolkit.ts
 var toolkitId = "cthu-ai-toolkit";
 var toolkitName = "Cthu AI Toolkit";
+var webToolkitPluginId = "plugin_asdk_app_6b315925aa3c8191b33a51d044c2ac15";
+var webToolkitName = "dev-6b315925aa3c8191b33a51d044c2ac15";
 var toolkitIconPath = "assets/icon.png";
 var toolkitTargets = [
   "chatgpt-desktop",
@@ -8377,6 +8379,8 @@ var toolkitTargets = [
   "claude-3p",
   "deepseek-harness"
 ];
+var localToolkitTargets = toolkitTargets.filter((target) => target !== "chatgpt-web");
+var webPublicationHint = "Use $publish-chatgpt-plugin to update ChatGPT Web.";
 var toolkitTargetLabels = {
   "chatgpt-desktop": "ChatGPT Desktop",
   "chatgpt-web": "ChatGPT Web",
@@ -8391,7 +8395,6 @@ var legacyToolkitTargets = {
 };
 var toolkitIconTargets = new Set([
   "chatgpt-desktop",
-  "chatgpt-web",
   "antigravity",
   "deepseek-harness"
 ]);
@@ -8453,17 +8456,19 @@ function declaredTargets(value) {
 }
 function selectToolkitTargets(value) {
   if (value === "all")
-    return toolkitTargets;
+    return localToolkitTargets;
   const target = typeof value === "string" ? resolveToolkitTarget(value) : undefined;
+  if (target === "chatgpt-web")
+    throw new Error(webPublicationHint);
   if (target)
     return [target];
-  throw new Error(`Use --target with all or one of ${toolkitTargets.join(", ")}`);
+  throw new Error(`Use --target with all or one of ${localToolkitTargets.join(", ")}`);
 }
 function isToolkitReleaseVersion(value) {
   return typeof value === "string" && releaseVersion.test(value);
 }
 function chatgptToolkitArchivePath(state, version, target = "chatgpt-web") {
-  return resolve4(state, "artifacts", version, target, `${toolkitId}-${target}-${version}.zip`);
+  return resolve4(state, "artifacts", version, target, `${toolkitId}-${target}-skills-${version}.zip`);
 }
 async function readToolkitRelease(root) {
   const manifest = requiredRecord($parse(await readFile4(join6(root, "toolkit.yaml"), "utf8")), "toolkit.yaml");
@@ -9046,7 +9051,7 @@ Before starting a lesson, read and follow [section 2 in full](references/learnin
   }
   const pluginIds = {
     "chatgpt-desktop": `${toolkitId}-chatgpt-desktop`,
-    "chatgpt-web": `${toolkitId}-chatgpt`
+    "chatgpt-web": webToolkitName
   };
   const pluginId = target === "chatgpt-desktop" || target === "chatgpt-web" ? pluginIds[target] : toolkitId;
   if (target === "claude-3p" && skills.length && !paths2.claudeRoot)
@@ -9063,7 +9068,7 @@ Before starting a lesson, read and follow [section 2 in full](references/learnin
   };
   const destinations = {
     "chatgpt-desktop": join6(paths2.home, ".codex", "plugins", "cache", "personal", pluginId),
-    "chatgpt-web": `Private ChatGPT Web plugin (${pluginId})`,
+    "chatgpt-web": `Private ChatGPT Web app (${webToolkitPluginId})`,
     antigravity: join6(paths2.home, ".gemini", "config", "plugins", pluginId),
     hermes: join6(process.env.HERMES_HOME || join6(paths2.home, ".hermes"), "plugins", pluginId),
     "claude-3p": paths2.claudeRoot ? join6(paths2.claudeRoot, pluginId) : "",

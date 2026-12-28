@@ -7,7 +7,7 @@ import { distributionDashboard } from '../../src/command/ai-toolkit-distribute-t
 import { configDashboard } from '../../src/command/config-tui';
 import { doctorDashboard } from '../../src/command/doctor-tui';
 import { diffPreview } from '../../src/command/file-diff';
-import { toolkitTargets } from '../../src/domain/ai-toolkit';
+import { localToolkitTargets } from '../../src/domain/ai-toolkit';
 
 test('doctor, config and distribution dashboards support mouse selection and Escape', async () => {
   const root = await mkdtemp(join(tmpdir(), 'cthu-dashboard-test-'));
@@ -101,14 +101,14 @@ test('doctor, config and distribution dashboards support mouse selection and Esc
         },
       ]),
       distributionDashboard(
-        toolkitTargets,
+        localToolkitTargets,
         [],
         { target: 'claude-3p', message: 'Waiting for administrator approval' },
         '0.2.21',
         { dryRun: false, details: false, done: false },
       ),
       distributionDashboard(
-        toolkitTargets,
+        localToolkitTargets,
         [
           {
             target: 'claude-3p',

@@ -373,9 +373,9 @@ itself stays in the source. An empty target is skipped.
 
 [`toolkit.yaml`](../../ai-toolkit/toolkit.yaml) holds the release version and
 optional shared `icon` path. Use one square PNG, at least 128 × 128 and at most
-256 KiB. ChatGPT Desktop, ChatGPT Web, Antigravity, and DeepSeek Harness copy
+256 KiB. ChatGPT Desktop, Antigravity, and DeepSeek Harness copy
 it into their packages and reference it in their respective manifests.
-Hermes and Claude Desktop 3P use their native default artwork.
+ChatGPT Web keeps its app-owned icon. Hermes and Claude Desktop 3P use their native default artwork.
 Each MCP server under `ai-toolkit/mcp/` has an `mcp.yaml` definition and a
 `distribution.yaml` target list. For example, the
 [local Anki declaration](../../ai-toolkit/mcp/anki-local/distribution.yaml) selects the five
@@ -393,8 +393,10 @@ chc ai-toolkit status --details
 chc ai-toolkit status --json
 ```
 
-Distribution defaults to all targets. Targets are `chatgpt-desktop`,
-`chatgpt-web`, `antigravity`, `hermes`, `claude-3p`, and `deepseek-harness`.
+`distribute` and `distribute --target all` cover the five local targets
+`chatgpt-desktop`, `antigravity`, `hermes`, `claude-3p`, and `deepseek-harness`.
+`chc ai-toolkit status` and `chc doctor` also include `chatgpt-web` using
+the local publication receipt. Neither command checks the live account.
 Artifacts and per-target results live under `~/.cthutool/ai-toolkit/`.
 The interactive distribution dashboard displays live per-target progress,
 outcomes and pending actions. Click an Agent to inspect its result and press
@@ -478,25 +480,19 @@ and publications remain in place.
   CLI is unavailable, you can import the staged tarball from **Plugins**.
   For a CLI-managed profile, pass `--dsh-profile <name>` to use its native
   installer.
-- **ChatGPT Web** stages a separate ZIP for the private account plugin.
-  In a checkout with Plugin Creator available, invoke
-  [`$chatgpt-plugin-exporter`](../../.agents/skills/chatgpt-plugin-exporter/SKILL.md)
-  to run the Web-only CHC build, update that plugin and verify publication.
-  Its manifest keeps the existing `cthu-ai-toolkit-chatgpt` ID so updates can
-  target the existing account plugin. Read its current release ID before each
-  update. Apply the ZIP with Plugin Creator and use that release ID as the update guard.
-  For an update, `--json` can report `chatgptUpdate.deletePaths` from the previous
-  managed ZIP when its SHA-256 matches the publication receipt. Match the
-  reported plugin ID and previous release ID against the current Toolkit release
-  and verify the listed paths are present in its file inventory. Pass only the
-  verified paths to Plugin Creator as `delete_paths`, with that current release
-  ID as `expected_release_id`. If the receipt or ZIP is unavailable, recover
-  the previously published Toolkit source inventory before deciding which paths
-  to remove. Verify the removed paths and retained skills after the update.
-  Record `accountPluginId`, `releaseId`, and `url` from the publication, plus
-  `version` and `archiveSha256` from the CLI result, in
-  `~/.cthutool/ai-toolkit/chatgpt-publication.json` for `status` to correlate the
-  private release with the staged archive.
+- **ChatGPT Web** has a separate release workflow. Use the repository's
+  [`$publish-chatgpt-plugin`](../../.agents/skills/publish-chatgpt-plugin/SKILL.md)
+  to stage a skills-only ZIP and update the existing private Cthu AI Toolkit app.
+  Add `preview` for a read-only build. The publisher skips uploads when the
+  skills archive matches the verified release.
+  For changes, the publisher reads the current release, preserves app-owned metadata and
+  OAuth binding, increments the app patch version and verifies every uploaded
+  file before recording the receipt. Never upload the staging ZIP as a new plugin.
+  For removed skills, `chatgptUpdate.deletePaths` is derived from the
+  previous verified archive for this app only.
+  `~/.cthutool/ai-toolkit/chatgpt-publication.json` records both the Toolkit
+  `version` and independent `appVersion` along with the plugin ID, release ID,
+  URL and archive hashes. `status --details --json` reports both versions.
 
 After distribution, CHC keeps the current and previous managed artifact for
 each target. Cleanup uses recorded file hashes and skips modified or untracked
@@ -513,8 +509,8 @@ one of the skills in the new package.
 The `anki` skill prefers the local AnkiConnect v1 collection at
 `http://127.0.0.1:8765/api/v1`, configurable with
 `mcp.anki.local.url`. All six targets share the [cthu gateway](../../ai-toolkit/mcp/cthu/mcp.yaml).
-ChatGPT Web references the Cthu MCP and Notion apps via `.app.json` and
-omits MCP manifests. Local targets prefer AnkiConnect
+ChatGPT Web uses the Toolkit app’s own OAuth connection. Notion skills use
+the separately connected official Notion app. Local targets prefer AnkiConnect
 and use the gateway when the local preflight is unavailable. See the
 [Toolkit setup guide](../../ai-toolkit/README.md) for per-host transports.
 
@@ -536,7 +532,7 @@ Ordinary English messages, code reviews, translations and quoted commands skip
 the hook. Starting a coach session requires its own explicit skill invocation.
 Once started, a session accepts natural-language replies.
 
-Run `chc ai-toolkit distribute --dry-run` to see each package's hooks. Use
+Run `chc ai-toolkit distribute --dry-run` to see each local package's hooks. Use
 `chc ai-toolkit distribute --target <target>` to upgrade one coaching host.
 Open a fresh session after installation. In ChatGPT Desktop or the Codex CLI,
 review and trust the Toolkit hook using the host's hook controls. Check

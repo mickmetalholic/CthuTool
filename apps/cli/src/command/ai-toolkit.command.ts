@@ -1,11 +1,9 @@
-import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { defineCommand } from 'citty';
 import {
-  chatgptToolkitArchivePath,
   isToolkitReleaseVersion,
   legacyToolkitTargets,
+  localToolkitTargets,
   planToolkitTarget,
   readToolkitRelease,
   selectToolkitTargets,
@@ -15,11 +13,9 @@ import {
   toolkitRecord,
   toolkitTargetLabels,
   toolkitTargets,
+  webToolkitPluginId,
 } from '../domain/ai-toolkit';
-import {
-  claudeCodePluginDirectory,
-  removedChatgptSkillPaths,
-} from '../domain/ai-toolkit-package';
+import { claudeCodePluginDirectory } from '../domain/ai-toolkit-package';
 import { getCliRuntimeRoot } from '../domain/self-update-manager';
 import {
   type ClaudeCodeOutcome,
@@ -29,7 +25,6 @@ import {
 import {
   readToolkitRecord as readOptionalRecord,
   toolkitJson,
-  toolkitMissing,
   writeToolkitFile,
 } from '../infra/ai-toolkit-files';
 import {
@@ -76,13 +71,7 @@ type ToolkitReport = Omit<
 > &
   (ToolkitOutcome | { status: 'planned' }) & {
     hooks: string[];
-    archiveSha256?: string;
     files?: string[];
-    chatgptUpdate?: {
-      accountPluginId: string;
-      previousReleaseId: string;
-      deletePaths: string[];
-    };
   };
 
 function publicPlan({
@@ -116,45 +105,6 @@ function resultPath(state: string, target: string) {
   return join(state, 'results', `${target}.json`);
 }
 
-async function chatgptUpdateFor(plan: ToolkitPlan, state: string) {
-  const receipt = await readOptionalRecord(
-    join(state, 'chatgpt-publication.json'),
-  );
-  if (
-    !isToolkitReleaseVersion(receipt?.version) ||
-    receipt.version === plan.version ||
-    typeof receipt.archiveSha256 !== 'string' ||
-    typeof receipt.accountPluginId !== 'string' ||
-    typeof receipt.releaseId !== 'string'
-  )
-    return;
-
-  for (const archiveTarget of ['chatgpt-web', 'chatgpt'] as const) {
-    const path = chatgptToolkitArchivePath(
-      state,
-      receipt.version,
-      archiveTarget,
-    );
-    let previous: Buffer;
-    try {
-      previous = await readFile(path);
-    } catch (error) {
-      if (toolkitMissing(error)) continue;
-      throw error;
-    }
-    if (
-      createHash('sha256').update(previous).digest('hex') ===
-      receipt.archiveSha256
-    ) {
-      return {
-        accountPluginId: receipt.accountPluginId,
-        previousReleaseId: receipt.releaseId,
-        deletePaths: removedChatgptSkillPaths(previous, plan),
-      };
-    }
-  }
-}
-
 async function statusFor(
   target: ToolkitTarget,
   paths: ToolkitPaths,
@@ -173,13 +123,15 @@ async function statusFor(
     if (
       receipt?.version === previous.version &&
       receipt?.archiveSha256 === previous.archiveSha256 &&
-      typeof receipt?.accountPluginId === 'string' &&
+      receipt?.accountPluginId === webToolkitPluginId &&
+      isToolkitReleaseVersion(receipt.appVersion) &&
       typeof receipt.releaseId === 'string'
     ) {
       return {
         ...previous,
         status: 'published',
         detail: receipt.url,
+        appVersion: receipt.appVersion,
         accountPluginId: receipt.accountPluginId,
         releaseId: receipt.releaseId,
       };
@@ -278,14 +230,14 @@ export function createAiToolkitCommand(
   const distribute = defineCommand({
     meta: {
       name: 'distribute',
-      description: 'Build and distribute Cthu AI Toolkit plugins.',
+      description: 'Build and install Cthu AI Toolkit for local agents.',
     },
     args: {
       ...cliContractArgs,
       target: {
         type: 'string',
         default: 'all',
-        description: `all or one of ${toolkitTargets.join(', ')}`,
+        description: `all local agents or one of ${localToolkitTargets.join(', ')}`,
       },
       'dry-run': {
         type: 'boolean',
@@ -453,18 +405,6 @@ export function createAiToolkitCommand(
                       surface.detail = redactMcpDetails(surface.detail, plan);
                   }
                 }
-                if (report.status === 'pending_publication') {
-                  report.archiveSha256 = createHash('sha256')
-                    .update(await readFile(plan.artifact))
-                    .digest('hex');
-                  report.chatgptUpdate = await chatgptUpdateFor(
-                    plan,
-                    paths.state,
-                  );
-                  if (!report.chatgptUpdate && report.detail)
-                    report.detail +=
-                      ' For updates, verify the previous managed inventory before publishing.';
-                }
               } catch (error) {
                 const detail = redactMcpDetails(message(error), plan);
                 const result = {
@@ -490,7 +430,6 @@ export function createAiToolkitCommand(
                 );
                 if (
                   report.status === 'installed' ||
-                  report.status === 'pending_publication' ||
                   report.status === 'pending_sync'
                 )
                   await retainToolkitArtifacts(

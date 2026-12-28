@@ -149,7 +149,7 @@ export async function toolkitStatusSource(
         })),
         mcp: plan.bindings.map((name) =>
           target === 'chatgpt-web' && name === 'cthu'
-            ? 'cthu (Cthu MCP app · OAuth)'
+            ? 'cthu (Cthu AI Toolkit · OAuth)'
             : name,
         ),
         hooks: plan.hooks.map(({ name }) => name),
@@ -751,8 +751,7 @@ export function formatToolkitDistribution(
       if (mcp.length) fields.push(`MCP  ${mcp.join(', ')}`);
       if (hooks.length) fields.push(`Hooks  ${hooks.join(', ')}`);
     }
-    const needsArtifact =
-      row.status === 'pending_publication' || row.status === 'pending_install';
+    const needsArtifact = row.status === 'pending_install';
     if (
       row.target !== 'claude-3p' &&
       (options.details || needsArtifact) &&
@@ -767,13 +766,6 @@ export function formatToolkitDistribution(
       fields.push(`Destination  ${row.destination}`);
     if (options.details && Array.isArray(row.files) && row.files.length)
       fields.push(`Files  ${row.files.join(', ')}`);
-    const update = toolkitRecord(row.chatgptUpdate);
-    if (
-      row.status === 'pending_publication' &&
-      Array.isArray(update?.deletePaths) &&
-      update.deletePaths.length
-    )
-      fields.push(`Verify and remove  ${update.deletePaths.join(', ')}`);
     if (fields.length)
       actions.push(
         '',

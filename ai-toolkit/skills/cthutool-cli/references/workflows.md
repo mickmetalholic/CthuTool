@@ -42,9 +42,12 @@ automation, call the direct subcommands.
   A plan does not establish what a running host has loaded.
 - Preview from the active CHC source with
   `chc ai-toolkit distribute --target <target> --dry-run --details --json`.
-  Targets are `chatgpt-desktop`, `chatgpt-web`, `antigravity`, `hermes`,
+  Local targets are `chatgpt-desktop`, `antigravity`, `hermes`,
   `claude-3p`, `deepseek-harness`, or `all`. Inspect package contents and
   destination paths before an authorized distribution.
+- For ChatGPT Web, use the repository skill `$publish-chatgpt-plugin` separately.
+  Use `$publish-chatgpt-plugin preview` for a read-only plan. Both `chc doctor`
+  and `chc ai-toolkit status` include the Web publication record.
 - Run the same `distribute` without `--dry-run` to build/install. The
   `--dsh-profile` option selects the DeepSeek Harness profile and defaults to
   `desktop`. Verify with `status` and a fresh host session when applicable;

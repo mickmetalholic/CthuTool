@@ -24,12 +24,6 @@ const outcomes: Record<
   running: { marker: '◉', label: 'Running', tone: 'accent' },
   planned: { marker: '○', label: 'Planned', tone: 'cyan' },
   installed: { marker: '●', label: 'Installed', tone: 'green' },
-  published: { marker: '●', label: 'Published', tone: 'green' },
-  pending_publication: {
-    marker: '◐',
-    label: 'Awaiting publication',
-    tone: 'yellow',
-  },
   pending_sync: { marker: '◐', label: 'Awaiting sync', tone: 'yellow' },
   pending_install: { marker: '◐', label: 'Awaiting install', tone: 'yellow' },
   skipped: { marker: '○', label: 'Skipped', tone: 'muted' },
@@ -113,11 +107,7 @@ function resultLines(row: DistributionRow, details: boolean): DashboardLine[] {
       for (const name of names) lines.push({ text: `•  ${name}` });
     }
   }
-  if (
-    details ||
-    row.status === 'pending_publication' ||
-    row.status === 'pending_install'
-  ) {
+  if (details || row.status === 'pending_install') {
     if (typeof row.artifact === 'string')
       lines.push(
         { text: '' },
@@ -131,15 +121,6 @@ function resultLines(row: DistributionRow, details: boolean): DashboardLine[] {
       { text: 'Destination', tone: 'muted' },
       { text: row.destination },
     );
-  }
-  const update = toolkitRecord(row.chatgptUpdate);
-  if (
-    row.status === 'pending_publication' &&
-    Array.isArray(update?.deletePaths) &&
-    update.deletePaths.length
-  ) {
-    lines.push({ text: '' }, { text: 'Verify and remove', tone: 'yellow' });
-    for (const path of update.deletePaths) lines.push({ text: String(path) });
   }
   if (details && Array.isArray(row.files) && row.files.length) {
     lines.push({ text: '' }, { text: 'Packaged files', tone: 'muted' });

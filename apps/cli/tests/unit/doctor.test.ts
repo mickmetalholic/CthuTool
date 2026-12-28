@@ -8,7 +8,10 @@ import { stripVTControlCharacters } from 'node:util';
 import { configDashboard } from '../../src/command/config-tui';
 import { formatDoctor } from '../../src/command/doctor-output';
 import { doctorDashboard } from '../../src/command/doctor-tui';
-import { readToolkitRelease } from '../../src/domain/ai-toolkit';
+import {
+  readToolkitRelease,
+  webToolkitPluginId,
+} from '../../src/domain/ai-toolkit';
 import {
   type ConfigEntry,
   type ConfigKey,
@@ -357,7 +360,8 @@ test('doctor reads actual local plugin manifests and distinguishes installed, ou
     );
     await put(join(paths.state, 'chatgpt-publication.json'), {
       version: release.version,
-      accountPluginId: 'fixture',
+      accountPluginId: webToolkitPluginId,
+      appVersion: '1.0.1',
       releaseId: 'fixture-release',
     });
     await put(

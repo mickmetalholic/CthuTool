@@ -9307,8 +9307,6 @@ function getCommandHelpAppendixProvider(command) {
 }
 
 // src/command/ai-toolkit.command.ts
-import { createHash as createHash5 } from "node:crypto";
-import { readFile as readFile17 } from "node:fs/promises";
 import { join as join24 } from "node:path";
 
 // src/domain/ai-toolkit.ts
@@ -10714,6 +10712,8 @@ async function updateConfig(home, update) {
 // src/domain/ai-toolkit.ts
 var toolkitId = "cthu-ai-toolkit";
 var toolkitName = "Cthu AI Toolkit";
+var webToolkitPluginId = "plugin_asdk_app_6b315925aa3c8191b33a51d044c2ac15";
+var webToolkitName = "dev-6b315925aa3c8191b33a51d044c2ac15";
 var toolkitIconPath = "assets/icon.png";
 var toolkitTargets = [
   "chatgpt-desktop",
@@ -10723,6 +10723,8 @@ var toolkitTargets = [
   "claude-3p",
   "deepseek-harness"
 ];
+var localToolkitTargets = toolkitTargets.filter((target) => target !== "chatgpt-web");
+var webPublicationHint = "Use $publish-chatgpt-plugin to update ChatGPT Web.";
 var toolkitTargetLabels = {
   "chatgpt-desktop": "ChatGPT Desktop",
   "chatgpt-web": "ChatGPT Web",
@@ -10737,7 +10739,6 @@ var legacyToolkitTargets = {
 };
 var toolkitIconTargets = new Set([
   "chatgpt-desktop",
-  "chatgpt-web",
   "antigravity",
   "deepseek-harness"
 ]);
@@ -10799,17 +10800,19 @@ function declaredTargets(value) {
 }
 function selectToolkitTargets(value) {
   if (value === "all")
-    return toolkitTargets;
+    return localToolkitTargets;
   const target = typeof value === "string" ? resolveToolkitTarget(value) : undefined;
+  if (target === "chatgpt-web")
+    throw new Error(webPublicationHint);
   if (target)
     return [target];
-  throw new Error(`Use --target with all or one of ${toolkitTargets.join(", ")}`);
+  throw new Error(`Use --target with all or one of ${localToolkitTargets.join(", ")}`);
 }
 function isToolkitReleaseVersion(value) {
   return typeof value === "string" && releaseVersion.test(value);
 }
 function chatgptToolkitArchivePath(state, version, target = "chatgpt-web") {
-  return resolve4(state, "artifacts", version, target, `${toolkitId}-${target}-${version}.zip`);
+  return resolve4(state, "artifacts", version, target, `${toolkitId}-${target}-skills-${version}.zip`);
 }
 async function readToolkitRelease(root) {
   const manifest = requiredRecord($parse(await readFile4(join6(root, "toolkit.yaml"), "utf8")), "toolkit.yaml");
@@ -11392,7 +11395,7 @@ Before starting a lesson, read and follow [section 2 in full](references/learnin
   }
   const pluginIds = {
     "chatgpt-desktop": `${toolkitId}-chatgpt-desktop`,
-    "chatgpt-web": `${toolkitId}-chatgpt`
+    "chatgpt-web": webToolkitName
   };
   const pluginId = target === "chatgpt-desktop" || target === "chatgpt-web" ? pluginIds[target] : toolkitId;
   if (target === "claude-3p" && skills.length && !paths2.claudeRoot)
@@ -11409,7 +11412,7 @@ Before starting a lesson, read and follow [section 2 in full](references/learnin
   };
   const destinations = {
     "chatgpt-desktop": join6(paths2.home, ".codex", "plugins", "cache", "personal", pluginId),
-    "chatgpt-web": `Private ChatGPT Web plugin (${pluginId})`,
+    "chatgpt-web": `Private ChatGPT Web app (${webToolkitPluginId})`,
     antigravity: join6(paths2.home, ".gemini", "config", "plugins", pluginId),
     hermes: join6(process.env.HERMES_HOME || join6(paths2.home, ".hermes"), "plugins", pluginId),
     "claude-3p": paths2.claudeRoot ? join6(paths2.claudeRoot, pluginId) : "",
@@ -11533,25 +11536,7 @@ for (i2 = 0;i2 < 32; ++i2)
   fdt[i2] = 5;
 var i2;
 var flm = /* @__PURE__ */ hMap(flt, 9, 0);
-var flrm = /* @__PURE__ */ hMap(flt, 9, 1);
 var fdm = /* @__PURE__ */ hMap(fdt, 5, 0);
-var fdrm = /* @__PURE__ */ hMap(fdt, 5, 1);
-var max = function(a2) {
-  var m2 = a2[0];
-  for (var i3 = 1;i3 < a2.length; ++i3) {
-    if (a2[i3] > m2)
-      m2 = a2[i3];
-  }
-  return m2;
-};
-var bits = function(d2, p, m2) {
-  var o3 = p / 8 | 0;
-  return (d2[o3] | d2[o3 + 1] << 8) >> (p & 7) & m2;
-};
-var bits16 = function(d2, p) {
-  var o3 = p / 8 | 0;
-  return (d2[o3] | d2[o3 + 1] << 8 | d2[o3 + 2] << 16) >> (p & 7);
-};
 var shft = function(p) {
   return (p + 7) / 8 | 0;
 };
@@ -11586,147 +11571,6 @@ var err = function(ind, msg, nt) {
   if (!nt)
     throw e2;
   return e2;
-};
-var inflt = function(dat, st, buf, dict) {
-  var sl = dat.length, dl = dict ? dict.length : 0;
-  if (!sl || st.f && !st.l)
-    return buf || new u8(0);
-  var noBuf = !buf;
-  var resize = noBuf || st.i != 2;
-  var noSt = st.i;
-  if (noBuf)
-    buf = new u8(sl * 3);
-  var cbuf = function(l3) {
-    var bl = buf.length;
-    if (l3 > bl) {
-      var nbuf = new u8(Math.max(bl * 2, l3));
-      nbuf.set(buf);
-      buf = nbuf;
-    }
-  };
-  var final = st.f || 0, pos = st.p || 0, bt = st.b || 0, lm = st.l, dm = st.d, lbt = st.m, dbt = st.n;
-  var tbts = sl * 8;
-  do {
-    if (!lm) {
-      final = bits(dat, pos, 1);
-      var type = bits(dat, pos + 1, 3);
-      pos += 3;
-      if (!type) {
-        var s2 = shft(pos) + 4, l2 = dat[s2 - 4] | dat[s2 - 3] << 8, t2 = s2 + l2;
-        if (t2 > sl) {
-          if (noSt)
-            err(0);
-          break;
-        }
-        if (resize)
-          cbuf(bt + l2);
-        buf.set(dat.subarray(s2, t2), bt);
-        st.b = bt += l2, st.p = pos = t2 * 8, st.f = final;
-        continue;
-      } else if (type == 1)
-        lm = flrm, dm = fdrm, lbt = 9, dbt = 5;
-      else if (type == 2) {
-        var hLit = bits(dat, pos, 31) + 257, hcLen = bits(dat, pos + 10, 15) + 4;
-        var tl = hLit + bits(dat, pos + 5, 31) + 1;
-        pos += 14;
-        var ldt = new u8(tl);
-        var clt = new u8(19);
-        for (var i3 = 0;i3 < hcLen; ++i3) {
-          clt[clim[i3]] = bits(dat, pos + i3 * 3, 7);
-        }
-        pos += hcLen * 3;
-        var clb = max(clt), clbmsk = (1 << clb) - 1;
-        var clm = hMap(clt, clb, 1);
-        for (var i3 = 0;i3 < tl; ) {
-          var r3 = clm[bits(dat, pos, clbmsk)];
-          pos += r3 & 15;
-          var s2 = r3 >> 4;
-          if (s2 < 16) {
-            ldt[i3++] = s2;
-          } else {
-            var c3 = 0, n2 = 0;
-            if (s2 == 16)
-              n2 = 3 + bits(dat, pos, 3), pos += 2, c3 = ldt[i3 - 1];
-            else if (s2 == 17)
-              n2 = 3 + bits(dat, pos, 7), pos += 3;
-            else if (s2 == 18)
-              n2 = 11 + bits(dat, pos, 127), pos += 7;
-            while (n2--)
-              ldt[i3++] = c3;
-          }
-        }
-        var lt = ldt.subarray(0, hLit), dt = ldt.subarray(hLit);
-        lbt = max(lt);
-        dbt = max(dt);
-        lm = hMap(lt, lbt, 1);
-        dm = hMap(dt, dbt, 1);
-      } else
-        err(1);
-      if (pos > tbts) {
-        if (noSt)
-          err(0);
-        break;
-      }
-    }
-    if (resize)
-      cbuf(bt + 131072);
-    var lms = (1 << lbt) - 1, dms = (1 << dbt) - 1;
-    var lpos = pos;
-    for (;; lpos = pos) {
-      var c3 = lm[bits16(dat, pos) & lms], sym = c3 >> 4;
-      pos += c3 & 15;
-      if (pos > tbts) {
-        if (noSt)
-          err(0);
-        break;
-      }
-      if (!c3)
-        err(2);
-      if (sym < 256)
-        buf[bt++] = sym;
-      else if (sym == 256) {
-        lpos = pos, lm = null;
-        break;
-      } else {
-        var add = sym - 254;
-        if (sym > 264) {
-          var i3 = sym - 257, b2 = fleb[i3];
-          add = bits(dat, pos, (1 << b2) - 1) + fl[i3];
-          pos += b2;
-        }
-        var d2 = dm[bits16(dat, pos) & dms], dsym = d2 >> 4;
-        if (!d2)
-          err(3);
-        pos += d2 & 15;
-        var dt = fd[dsym];
-        if (dsym > 3) {
-          var b2 = fdeb[dsym];
-          dt += bits16(dat, pos) & (1 << b2) - 1, pos += b2;
-        }
-        if (pos > tbts) {
-          if (noSt)
-            err(0);
-          break;
-        }
-        if (resize)
-          cbuf(bt + 131072);
-        var end = bt + add;
-        if (bt < dt) {
-          var shift = dl - dt, dend = Math.min(dt, end);
-          if (shift + bt < 0)
-            err(3);
-          for (;bt < dend; ++bt)
-            buf[bt] = dict[shift + bt];
-        }
-        for (;bt < end; ++bt)
-          buf[bt] = buf[bt - dt];
-      }
-    }
-    st.l = lm, st.p = lpos, st.b = bt, st.f = final;
-    if (lm)
-      final = 1, st.m = lbt, st.d = dm, st.n = dbt;
-  } while (!final);
-  return bt != buf.length && noBuf ? slc(buf, 0, bt) : buf.subarray(0, bt);
 };
 var wbits = function(d2, p, v2) {
   v2 <<= p & 7;
@@ -12075,24 +11919,12 @@ var mrg = function(a2, b2) {
     o3[k2] = b2[k2];
   return o3;
 };
-var b2 = function(d2, b3) {
-  return d2[b3] | d2[b3 + 1] << 8;
-};
-var b4 = function(d2, b3) {
-  return (d2[b3] | d2[b3 + 1] << 8 | d2[b3 + 2] << 16 | d2[b3 + 3] << 24) >>> 0;
-};
-var b8 = function(d2, b3) {
-  return b4(d2, b3) + b4(d2, b3 + 4) * 4294967296;
-};
-var wbytes = function(d2, b3, v2) {
-  for (;v2; ++b3)
-    d2[b3] = v2, v2 >>>= 8;
+var wbytes = function(d2, b2, v2) {
+  for (;v2; ++b2)
+    d2[b2] = v2, v2 >>>= 8;
 };
 function deflateSync(data, opts) {
   return dopt(data, opts || {}, 0, 0);
-}
-function inflateSync(data, opts) {
-  return inflt(data, { i: 2 }, opts && opts.out, opts && opts.dictionary);
 }
 var fltn = function(d2, p, t2, o3) {
   for (var k2 in d2) {
@@ -12114,22 +11946,6 @@ try {
   td.decode(et, { stream: true });
   tds = 1;
 } catch (e2) {}
-var dutf8 = function(d2) {
-  for (var r3 = "", i3 = 0;; ) {
-    var c3 = d2[i3++];
-    var eb = (c3 > 127) + (c3 > 223) + (c3 > 239);
-    if (i3 + eb > d2.length)
-      return { s: r3, r: slc(d2, i3 - 1) };
-    if (!eb)
-      r3 += String.fromCharCode(c3);
-    else if (eb == 3) {
-      c3 = ((c3 & 15) << 18 | (d2[i3++] & 63) << 12 | (d2[i3++] & 63) << 6 | d2[i3++] & 63) - 65536, r3 += String.fromCharCode(55296 | c3 >> 10, 56320 | c3 & 1023);
-    } else if (eb & 1)
-      r3 += String.fromCharCode((c3 & 31) << 6 | d2[i3++] & 63);
-    else
-      r3 += String.fromCharCode((c3 & 15) << 12 | (d2[i3++] & 63) << 6 | d2[i3++] & 63);
-  }
-};
 function strToU8(str, latin1) {
   if (latin1) {
     var ar_1 = new u8(str.length);
@@ -12163,34 +11979,6 @@ function strToU8(str, latin1) {
   }
   return slc(ar, 0, ai);
 }
-function strFromU8(dat, latin1) {
-  if (latin1) {
-    var r3 = "";
-    for (var i3 = 0;i3 < dat.length; i3 += 16384)
-      r3 += String.fromCharCode.apply(null, dat.subarray(i3, i3 + 16384));
-    return r3;
-  } else if (td) {
-    return td.decode(dat);
-  } else {
-    var _a2 = dutf8(dat), s2 = _a2.s, r3 = _a2.r;
-    if (r3.length)
-      err(8);
-    return s2;
-  }
-}
-var slzh = function(d2, b3) {
-  return b3 + 30 + b2(d2, b3 + 26) + b2(d2, b3 + 28);
-};
-var zh = function(d2, b3, z2) {
-  var fnl = b2(d2, b3 + 28), fn = strFromU8(d2.subarray(b3 + 46, b3 + 46 + fnl), !(b2(d2, b3 + 8) & 2048)), es = b3 + 46 + fnl, bs = b4(d2, b3 + 20);
-  var _a2 = z2 && bs == 4294967295 ? z64e(d2, es) : [bs, b4(d2, b3 + 24), b4(d2, b3 + 42)], sc = _a2[0], su = _a2[1], off = _a2[2];
-  return [b2(d2, b3 + 10), sc, su, fn, es + b2(d2, b3 + 30) + b2(d2, b3 + 32), off];
-};
-var z64e = function(d2, b3) {
-  for (;b2(d2, b3) != 1; b3 += 4 + b2(d2, b3 + 2))
-    ;
-  return [b8(d2, b3 + 12), b8(d2, b3 + 4), b8(d2, b3 + 20)];
-};
 var exfl = function(ex) {
   var le2 = 0;
   if (ex) {
@@ -12203,51 +11991,51 @@ var exfl = function(ex) {
   }
   return le2;
 };
-var wzh = function(d2, b3, f3, fn, u3, c3, ce2, co) {
+var wzh = function(d2, b2, f3, fn, u3, c3, ce2, co) {
   var fl2 = fn.length, ex = f3.extra, col = co && co.length;
   var exl = exfl(ex);
-  wbytes(d2, b3, ce2 != null ? 33639248 : 67324752), b3 += 4;
+  wbytes(d2, b2, ce2 != null ? 33639248 : 67324752), b2 += 4;
   if (ce2 != null)
-    d2[b3++] = 20, d2[b3++] = f3.os;
-  d2[b3] = 20, b3 += 2;
-  d2[b3++] = f3.flag << 1 | (c3 < 0 && 8), d2[b3++] = u3 && 8;
-  d2[b3++] = f3.compression & 255, d2[b3++] = f3.compression >> 8;
+    d2[b2++] = 20, d2[b2++] = f3.os;
+  d2[b2] = 20, b2 += 2;
+  d2[b2++] = f3.flag << 1 | (c3 < 0 && 8), d2[b2++] = u3 && 8;
+  d2[b2++] = f3.compression & 255, d2[b2++] = f3.compression >> 8;
   var dt = new Date(f3.mtime == null ? Date.now() : f3.mtime), y3 = dt.getFullYear() - 1980;
   if (y3 < 0 || y3 > 119)
     err(10);
-  wbytes(d2, b3, y3 << 25 | dt.getMonth() + 1 << 21 | dt.getDate() << 16 | dt.getHours() << 11 | dt.getMinutes() << 5 | dt.getSeconds() >> 1), b3 += 4;
+  wbytes(d2, b2, y3 << 25 | dt.getMonth() + 1 << 21 | dt.getDate() << 16 | dt.getHours() << 11 | dt.getMinutes() << 5 | dt.getSeconds() >> 1), b2 += 4;
   if (c3 != -1) {
-    wbytes(d2, b3, f3.crc);
-    wbytes(d2, b3 + 4, c3 < 0 ? -c3 - 2 : c3);
-    wbytes(d2, b3 + 8, f3.size);
+    wbytes(d2, b2, f3.crc);
+    wbytes(d2, b2 + 4, c3 < 0 ? -c3 - 2 : c3);
+    wbytes(d2, b2 + 8, f3.size);
   }
-  wbytes(d2, b3 + 12, fl2);
-  wbytes(d2, b3 + 14, exl), b3 += 16;
+  wbytes(d2, b2 + 12, fl2);
+  wbytes(d2, b2 + 14, exl), b2 += 16;
   if (ce2 != null) {
-    wbytes(d2, b3, col);
-    wbytes(d2, b3 + 6, f3.attrs);
-    wbytes(d2, b3 + 10, ce2), b3 += 14;
+    wbytes(d2, b2, col);
+    wbytes(d2, b2 + 6, f3.attrs);
+    wbytes(d2, b2 + 10, ce2), b2 += 14;
   }
-  d2.set(fn, b3);
-  b3 += fl2;
+  d2.set(fn, b2);
+  b2 += fl2;
   if (exl) {
     for (var k2 in ex) {
       var exf = ex[k2], l2 = exf.length;
-      wbytes(d2, b3, +k2);
-      wbytes(d2, b3 + 2, l2);
-      d2.set(exf, b3 + 4), b3 += 4 + l2;
+      wbytes(d2, b2, +k2);
+      wbytes(d2, b2 + 2, l2);
+      d2.set(exf, b2 + 4), b2 += 4 + l2;
     }
   }
   if (col)
-    d2.set(co, b3), b3 += col;
-  return b3;
+    d2.set(co, b2), b2 += col;
+  return b2;
 };
-var wzf = function(o3, b3, c3, d2, e2) {
-  wbytes(o3, b3, 101010256);
-  wbytes(o3, b3 + 8, c3);
-  wbytes(o3, b3 + 10, c3);
-  wbytes(o3, b3 + 12, d2);
-  wbytes(o3, b3 + 16, e2);
+var wzf = function(o3, b2, c3, d2, e2) {
+  wbytes(o3, b2, 101010256);
+  wbytes(o3, b2 + 8, c3);
+  wbytes(o3, b2 + 10, c3);
+  wbytes(o3, b2 + 12, d2);
+  wbytes(o3, b2 + 16, e2);
 };
 function zipSync(data, opts) {
   if (!opts)
@@ -12291,46 +12079,6 @@ function zipSync(data, opts) {
   }
   wzf(out, o3, files.length, cdl, oe);
   return out;
-}
-function unzipSync(data, opts) {
-  var files = {};
-  var e2 = data.length - 22;
-  for (;b4(data, e2) != 101010256; --e2) {
-    if (!e2 || data.length - e2 > 65558)
-      err(13);
-  }
-  var c3 = b2(data, e2 + 8);
-  if (!c3)
-    return {};
-  var o3 = b4(data, e2 + 16);
-  var z2 = o3 == 4294967295 || c3 == 65535;
-  if (z2) {
-    var ze = b4(data, e2 - 12);
-    z2 = b4(data, ze) == 101075792;
-    if (z2) {
-      c3 = b4(data, ze + 32);
-      o3 = b4(data, ze + 48);
-    }
-  }
-  var fltr = opts && opts.filter;
-  for (var i3 = 0;i3 < c3; ++i3) {
-    var _a2 = zh(data, o3, z2), c_2 = _a2[0], sc = _a2[1], su = _a2[2], fn = _a2[3], no = _a2[4], off = _a2[5], b3 = slzh(data, off);
-    o3 = no;
-    if (!fltr || fltr({
-      name: fn,
-      size: sc,
-      originalSize: su,
-      compression: c_2
-    })) {
-      if (!c_2)
-        files[fn] = slc(data, b3, b3 + sc);
-      else if (c_2 == 8)
-        files[fn] = inflateSync(data.subarray(b3, b3 + sc), { out: new u8(su) });
-      else
-        err(14, "unknown compression type " + c_2);
-    }
-  }
-  return files;
 }
 
 // src/infra/ai-toolkit-files.ts
@@ -12523,19 +12271,6 @@ function embeddedStdioModule(source) {
     "import { gunzipSync } from 'node:zlib'; " + "await import('data:text/javascript;base64,' + " + `gunzipSync(Buffer.from('${compressed}', 'base64')).toString('base64'));`
   ];
 }
-function removedChatgptSkillPaths(previous, plan) {
-  const prefix = `${plan.pluginId}/`;
-  const removed = new Set;
-  unzipSync(previous, {
-    filter({ name }) {
-      const path = name.slice(prefix.length);
-      if (name.startsWith(prefix) && /^skills\/[a-z0-9]+(?:-[a-z0-9]+)*\/(?:[a-zA-Z0-9][a-zA-Z0-9._-]*\/)*[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(path) && !Object.hasOwn(plan.files, path))
-        removed.add(path);
-      return false;
-    }
-  });
-  return [...removed].sort();
-}
 function skillCatalog(plan) {
   return plan.skills.map(({ name, description: description2 }) => {
     const metadata = plan.files[`skills/${name}/agents/openai.yaml`];
@@ -12546,7 +12281,23 @@ function skillCatalog(plan) {
     return { name, description: description2, modelInvocable };
   });
 }
+function chatgptSkillsArchive(plan) {
+  if (plan.target !== "chatgpt-web" || Object.keys(plan.files).some((path) => !path.startsWith("skills/")) || Object.keys(plan.stdioBindings).length || plan.hooks.length || Object.entries(plan.mcpBindings).some(([name, binding]) => name !== "cthu" || binding.auth !== "oauth"))
+    throw new Error("Unsupported ChatGPT Web connection");
+  const members = {};
+  for (const [path, data] of Object.entries(plan.files)) {
+    members[`${plan.pluginId}/${path}`] = [
+      data,
+      { mtime: new Date(2000, 0, 1) }
+    ];
+  }
+  return zipSync(members);
+}
 async function buildToolkitPackage(plan, source) {
+  if (plan.target === "chatgpt-web") {
+    await writeToolkitFile(plan.artifact, chatgptSkillsArchive(plan));
+    return Object.keys(plan.files);
+  }
   const files = { ...plan.files };
   const manifest = { name: plan.pluginId, version: plan.version, description };
   const hasIcon = Object.hasOwn(files, toolkitIconPath);
@@ -12617,33 +12368,6 @@ async function buildToolkitPackage(plan, source) {
           displayName: toolkitName,
           shortDescription: description,
           ...openAiIcon
-        }
-      });
-      break;
-    }
-    case "chatgpt-web": {
-      if (stdio.length || mcp.some(([name, binding]) => name !== "cthu" || binding.auth !== "oauth"))
-        throw new Error("Unsupported ChatGPT Web connection");
-      const apps = {};
-      if (plan.mcpBindings.cthu)
-        apps.cthu = { id: "asdk_app_6b315925aa3c8191b33a51d044c2ac15" };
-      if (plan.skills.some(({ name }) => name === "notion"))
-        apps.notion = { id: "asdk_app_69c18c28f1188191bf5b8445c4ab0a2e" };
-      const hasApps = Object.keys(apps).length > 0;
-      if (hasApps)
-        add(".app.json", { apps });
-      add("plugin.json", {
-        $schema: portableSchema,
-        ...manifest,
-        extensions: {
-          "com.openai": {
-            ...hasApps ? { apps: "./.app.json" } : {},
-            interface: {
-              displayName: toolkitName,
-              shortDescription: "CthuTool workflows",
-              ...openAiIcon
-            }
-          }
         }
       });
       break;
@@ -12894,17 +12618,6 @@ async function buildToolkitPackage(plan, source) {
       files["provider.mjs"] = await readFile6(join8(source, "deepseek-harness", "provider.mjs"));
       break;
     }
-  }
-  if (plan.target === "chatgpt-web") {
-    const members = {};
-    for (const [path, data] of Object.entries(files)) {
-      members[`${plan.pluginId}/${path}`] = [
-        data,
-        { mtime: new Date(2000, 0, 1) }
-      ];
-    }
-    await writeToolkitFile(plan.artifact, zipSync(members));
-    return Object.keys(files);
   }
   const writePackage = async (directory2, packageFiles) => {
     const members = new Map(Object.entries(packageFiles));
@@ -13943,7 +13656,7 @@ async function discoverCodexPlugins(pluginsRoot) {
       marketplacePath: ""
     });
   }
-  return plugins.sort((a2, b3) => a2.name.localeCompare(b3.name));
+  return plugins.sort((a2, b2) => a2.name.localeCompare(b2.name));
 }
 async function readMarketplace(marketplacePath) {
   try {
@@ -16124,9 +15837,11 @@ async function installDsh(plan, paths2, run, reportProgress, desktopWait) {
   return { status: "installed" };
 }
 async function installToolkitTarget(plan, source, paths2, run = hostRunner(paths2.home), reportProgress, allowElevation = false, desktopWait) {
+  if (plan.target === "chatgpt-web")
+    throw new Error(webPublicationHint);
   reportProgress?.("Building package");
   const files = await buildToolkitPackage(plan, source);
-  if (plan.target !== "chatgpt-web" && plan.target !== "deepseek-harness")
+  if (plan.target !== "deepseek-harness")
     reportProgress?.("Installing or updating plugin");
   switch (plan.target) {
     case "chatgpt-desktop": {
@@ -16146,11 +15861,6 @@ async function installToolkitTarget(plan, source, paths2, run = hostRunner(paths
         } : {}
       };
     }
-    case "chatgpt-web":
-      return {
-        status: "pending_publication",
-        detail: "Publish this ZIP through Plugin Creator. Verify the linked apps in ChatGPT Web."
-      };
     case "antigravity":
       return installAntigravity(plan, run);
     case "hermes":
@@ -16208,7 +15918,7 @@ async function snapshot(root, version, target) {
   const directory2 = join21(parent, target);
   const files = await toolkitFiles(directory2);
   const hash2 = createHash4("sha256");
-  for (const [name, bytes] of [...files].sort(([a2], [b3]) => a2 < b3 ? -1 : 1)) {
+  for (const [name, bytes] of [...files].sort(([a2], [b2]) => a2 < b2 ? -1 : 1)) {
     hash2.update(JSON.stringify([name, bytes.length])).update(bytes);
   }
   return { directory: directory2, files, digest: hash2.digest("hex") };
@@ -16266,7 +15976,7 @@ async function retainToolkitArtifacts(paths2, target, version) {
         for (let dir = dirname13(file);dir !== prior.directory; dir = dirname13(dir))
           dirs.add(dir);
       }
-      for (const dir of [...dirs].sort((a2, b3) => b3.length - a2.length))
+      for (const dir of [...dirs].sort((a2, b2) => b2.length - a2.length))
         await rmdir2(dir);
       delete keep[old];
       await rmdir2(dirname13(prior.directory)).catch(() => {});
@@ -16658,12 +16368,6 @@ var outcomes = {
   running: { marker: "◉", label: "Running", tone: "accent" },
   planned: { marker: "○", label: "Planned", tone: "cyan" },
   installed: { marker: "●", label: "Installed", tone: "green" },
-  published: { marker: "●", label: "Published", tone: "green" },
-  pending_publication: {
-    marker: "◐",
-    label: "Awaiting publication",
-    tone: "yellow"
-  },
   pending_sync: { marker: "◐", label: "Awaiting sync", tone: "yellow" },
   pending_install: { marker: "◐", label: "Awaiting install", tone: "yellow" },
   skipped: { marker: "○", label: "Skipped", tone: "muted" },
@@ -16727,18 +16431,12 @@ function resultLines(row, details) {
         lines.push({ text: `•  ${name}` });
     }
   }
-  if (details || row.status === "pending_publication" || row.status === "pending_install") {
+  if (details || row.status === "pending_install") {
     if (typeof row.artifact === "string")
       lines.push({ text: "" }, { text: "Artifact", tone: "muted" }, { text: row.artifact });
   }
   if (details && typeof row.destination === "string") {
     lines.push({ text: "" }, { text: "Destination", tone: "muted" }, { text: row.destination });
-  }
-  const update = toolkitRecord(row.chatgptUpdate);
-  if (row.status === "pending_publication" && Array.isArray(update?.deletePaths) && update.deletePaths.length) {
-    lines.push({ text: "" }, { text: "Verify and remove", tone: "yellow" });
-    for (const path of update.deletePaths)
-      lines.push({ text: String(path) });
   }
   if (details && Array.isArray(row.files) && row.files.length) {
     lines.push({ text: "" }, { text: "Packaged files", tone: "muted" });
@@ -16975,7 +16673,7 @@ async function toolkitStatusSource(release2, paths2, planner = planToolkitTarget
           description: description2,
           dependencies
         })),
-        mcp: plan.bindings.map((name) => target === "chatgpt-web" && name === "cthu" ? "cthu (Cthu MCP app · OAuth)" : name),
+        mcp: plan.bindings.map((name) => target === "chatgpt-web" && name === "cthu" ? "cthu (Cthu AI Toolkit · OAuth)" : name),
         hooks: plan.hooks.map(({ name }) => name)
       });
     } catch (error) {
@@ -17351,16 +17049,13 @@ function formatToolkitDistribution(rows2, version2, options = {}) {
       if (hooks.length)
         fields.push(`Hooks  ${hooks.join(", ")}`);
     }
-    const needsArtifact = row.status === "pending_publication" || row.status === "pending_install";
+    const needsArtifact = row.status === "pending_install";
     if (row.target !== "claude-3p" && (options.details || needsArtifact) && typeof row.artifact === "string")
       fields.push(`Artifact  ${row.artifact}`);
     if (row.target !== "claude-3p" && options.details && typeof row.destination === "string")
       fields.push(`Destination  ${row.destination}`);
     if (options.details && Array.isArray(row.files) && row.files.length)
       fields.push(`Files  ${row.files.join(", ")}`);
-    const update = toolkitRecord(row.chatgptUpdate);
-    if (row.status === "pending_publication" && Array.isArray(update?.deletePaths) && update.deletePaths.length)
-      fields.push(`Verify and remove  ${update.deletePaths.join(", ")}`);
     if (fields.length)
       actions.push("", ...wrapTerminalText(name, width).map(c3.bold), ...fields.flatMap(detail));
   }
@@ -18531,29 +18226,6 @@ function redactMcpDetails(detail, plan) {
 function resultPath(state, target) {
   return join24(state, "results", `${target}.json`);
 }
-async function chatgptUpdateFor(plan, state) {
-  const receipt = await readToolkitRecord(join24(state, "chatgpt-publication.json"));
-  if (!isToolkitReleaseVersion(receipt?.version) || receipt.version === plan.version || typeof receipt.archiveSha256 !== "string" || typeof receipt.accountPluginId !== "string" || typeof receipt.releaseId !== "string")
-    return;
-  for (const archiveTarget of ["chatgpt-web", "chatgpt"]) {
-    const path = chatgptToolkitArchivePath(state, receipt.version, archiveTarget);
-    let previous;
-    try {
-      previous = await readFile17(path);
-    } catch (error) {
-      if (toolkitMissing(error))
-        continue;
-      throw error;
-    }
-    if (createHash5("sha256").update(previous).digest("hex") === receipt.archiveSha256) {
-      return {
-        accountPluginId: receipt.accountPluginId,
-        previousReleaseId: receipt.releaseId,
-        deletePaths: removedChatgptSkillPaths(previous, plan)
-      };
-    }
-  }
-}
 async function statusFor(target, paths2, inspectCode) {
   let saved = await readToolkitRecord(resultPath(paths2.state, target));
   const legacy = legacyToolkitTargets[target];
@@ -18564,11 +18236,12 @@ async function statusFor(target, paths2, inspectCode) {
   const previous = { ...saved, target };
   if (target === "chatgpt-web" && previous.status === "pending_publication") {
     const receipt = await readToolkitRecord(join24(paths2.state, "chatgpt-publication.json"));
-    if (receipt?.version === previous.version && receipt?.archiveSha256 === previous.archiveSha256 && typeof receipt?.accountPluginId === "string" && typeof receipt.releaseId === "string") {
+    if (receipt?.version === previous.version && receipt?.archiveSha256 === previous.archiveSha256 && receipt?.accountPluginId === webToolkitPluginId && isToolkitReleaseVersion(receipt.appVersion) && typeof receipt.releaseId === "string") {
       return {
         ...previous,
         status: "published",
         detail: receipt.url,
+        appVersion: receipt.appVersion,
         accountPluginId: receipt.accountPluginId,
         releaseId: receipt.releaseId
       };
@@ -18633,14 +18306,14 @@ function createAiToolkitCommand(deps = {
   const distribute = defineCommand({
     meta: {
       name: "distribute",
-      description: "Build and distribute Cthu AI Toolkit plugins."
+      description: "Build and install Cthu AI Toolkit for local agents."
     },
     args: {
       ...cliContractArgs,
       target: {
         type: "string",
         default: "all",
-        description: `all or one of ${toolkitTargets.join(", ")}`
+        description: `all local agents or one of ${localToolkitTargets.join(", ")}`
       },
       "dry-run": {
         type: "boolean",
@@ -18752,12 +18425,6 @@ function createAiToolkitCommand(deps = {
                   surface.detail = redactMcpDetails(surface.detail, plan);
               }
             }
-            if (report.status === "pending_publication") {
-              report.archiveSha256 = createHash5("sha256").update(await readFile17(plan.artifact)).digest("hex");
-              report.chatgptUpdate = await chatgptUpdateFor(plan, paths2.state);
-              if (!report.chatgptUpdate && report.detail)
-                report.detail += " For updates, verify the previous managed inventory before publishing.";
-            }
           } catch (error) {
             const detail = redactMcpDetails(message(error), plan);
             const result = {
@@ -18773,7 +18440,7 @@ function createAiToolkitCommand(deps = {
           }
           if (!dryRun) {
             await writeToolkitFile(resultPath(paths2.state, target), toolkitJson(report));
-            if (report.status === "installed" || report.status === "pending_publication" || report.status === "pending_sync")
+            if (report.status === "installed" || report.status === "pending_sync")
               await retainToolkitArtifacts(paths2, target, report.version).catch(() => {
                 if (!scope.context.quiet && !scope.context.json && !dashboard)
                   processOutput.stderr.write(`Skipped artifact cleanup for ${target}.
@@ -18936,7 +18603,7 @@ async function traverseCommand(rootCommand, completedWords) {
   return { command, path };
 }
 function filterByPrefix(candidates, prefix) {
-  return [...new Set(candidates)].filter((candidate) => candidate.startsWith(prefix)).sort((a2, b3) => a2.localeCompare(b3));
+  return [...new Set(candidates)].filter((candidate) => candidate.startsWith(prefix)).sort((a2, b2) => a2.localeCompare(b2));
 }
 async function getFlagCandidates(command, completedWords, prefix) {
   const args = await getArgs(command);
@@ -18970,7 +18637,7 @@ async function getCompletionCandidates({
 
 // src/infra/shell-completion-profile.ts
 import { execFile as execFile4 } from "node:child_process";
-import { mkdir as mkdir11, readFile as readFile18, writeFile as writeFile6 } from "node:fs/promises";
+import { mkdir as mkdir11, readFile as readFile17, writeFile as writeFile6 } from "node:fs/promises";
 import { homedir as homedir10, platform as platform2 } from "node:os";
 import { dirname as dirname16, join as join25 } from "node:path";
 import { promisify as promisify4 } from "node:util";
@@ -19015,7 +18682,7 @@ function removeLegacyZshCompletionLine(content) {
 }
 async function readTextIfExists(path) {
   try {
-    return await readFile18(path, "utf8");
+    return await readFile17(path, "utf8");
   } catch (error) {
     if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") {
       return "";
@@ -19988,7 +19655,7 @@ function f3(r3) {
 function c3(r3, t3) {
   return new Date(r3 || 2001, t3 || 1, 0).getDate();
 }
-function b3(r3) {
+function b2(r3) {
   const { year: t3, month: i3, day: s2 } = f3(r3);
   if (!t3 || t3 < 0 || t3 > 9999 || !i3 || i3 < 1 || i3 > 12 || !s2 || s2 < 1)
     return;
@@ -19997,7 +19664,7 @@ function b3(r3) {
     return { year: t3, month: i3, day: s2 };
 }
 function C3(r3) {
-  const t3 = b3(r3);
+  const t3 = b2(r3);
   return t3 ? new Date(Date.UTC(t3.year, t3.month - 1, t3.day)) : undefined;
 }
 function T4(r3, t3, i3, s2) {
@@ -20145,7 +19812,7 @@ class U extends V2 {
         }
       }
       this.inlineError = "", this.#t[e2.type] = l3;
-      const y3 = l3.includes("_") ? undefined : b3(this.#t);
+      const y3 = l3.includes("_") ? undefined : b2(this.#t);
       if (y3) {
         const { year: h2, month: d2 } = y3, g4 = c3(h2, d2);
         this.#t = {
@@ -20494,12 +20161,12 @@ var limitOptions = ({
     const T5 = () => E$1(e2, s2, 0, M2, a3), L3 = () => E$1(e2, s2, M2 + 1, e2.length, a3, true);
     f4 ? ({ lineCount: s2, removals: t3 } = T5(), s2 > a3 && (u5 || (a3 -= 1), { lineCount: s2, removals: n3 } = L3())) : (u5 || (a3 -= 1), { lineCount: s2, removals: n3 } = L3(), s2 > a3 && (a3 -= 1, { lineCount: s2, removals: t3 } = T5())), t3 > 0 && (f4 = true, e2.splice(0, t3)), n3 > 0 && (u5 = true, e2.splice(e2.length - n3, n3));
   }
-  const b5 = [];
-  f4 && b5.push(C4);
+  const b3 = [];
+  f4 && b3.push(C4);
   for (const t3 of e2)
     for (const n3 of t3)
-      b5.push(n3);
-  return u5 && b5.push(C4), b5;
+      b3.push(n3);
+  return u5 && b3.push(C4), b3;
 };
 var intro = (o4 = "", t3) => {
   const i3 = t3?.output ?? process.stdout, e2 = t3?.withGuide ?? settings.withGuide ? `${styleText2("gray", S_BAR_START)}  ` : "";
@@ -20679,7 +20346,7 @@ ${styleText2("gray", S_BAR)}` : ""}`;
             maxItems: e2.maxItems,
             columnPadding: r4.length,
             rowPadding: g4 + h3,
-            style: (p2, b5) => a3(p2, p2.disabled ? "disabled" : b5 ? "active" : "inactive")
+            style: (p2, b3) => a3(p2, p2.disabled ? "disabled" : b3 ? "active" : "inactive")
           }).join(`
 ${r4}`)}
 ${l3}
@@ -20738,7 +20405,7 @@ import { randomUUID as randomUUID5 } from "node:crypto";
 import { existsSync as existsSync4, readFileSync as readFileSync3 } from "node:fs";
 import {
   mkdir as mkdir12,
-  readFile as readFile19,
+  readFile as readFile18,
   realpath as realpath6,
   rename as rename6,
   rm as rm5,
@@ -21329,7 +20996,7 @@ async function readSourceRegistry(home) {
   if (!existsSync4(path))
     return {};
   try {
-    const value = JSON.parse(await readFile19(path, "utf8"));
+    const value = JSON.parse(await readFile18(path, "utf8"));
     if (value.version !== sourceRegistryVersion || typeof value.mainRoot !== "string" || !isAbsolute9(value.mainRoot) || typeof value.commonDir !== "string" || !isAbsolute9(value.commonDir)) {
       throw new Error("unsupported or invalid registry fields");
     }
@@ -21436,12 +21103,12 @@ function runProcess(command, args) {
 }
 
 // src/infra/dotfiles/source.ts
-import { createHash as createHash6 } from "node:crypto";
+import { createHash as createHash5 } from "node:crypto";
 import { existsSync as existsSync5 } from "node:fs";
 import { dirname as dirname18, join as join27 } from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 var notionApiVersion = "2026-03-11";
-var digest = (s2) => createHash6("sha256").update(s2).digest("hex");
+var digest = (s2) => createHash5("sha256").update(s2).digest("hex");
 function installedSource() {
   let p2 = dirname18(fileURLToPath2(import.meta.url));
   while (true) {
@@ -21838,7 +21505,7 @@ async function readChcConfig(keys, selectedSource) {
 }
 
 // src/domain/dotfiles/live.ts
-import { readFile as readFile20 } from "node:fs/promises";
+import { readFile as readFile19 } from "node:fs/promises";
 import { hostname } from "node:os";
 import { join as join28 } from "node:path";
 function uid(s2) {
@@ -21860,7 +21527,7 @@ function platform3(system) {
   return { windows: "Windows", linux: "Linux", darwin: "Darwin" }[system.os];
 }
 async function liveLibrary(system, source) {
-  const { sources, apiVersion } = JSON.parse(await readFile20(join28(source, "dotfiles/notion/live.json"), "utf8"));
+  const { sources, apiVersion } = JSON.parse(await readFile19(join28(source, "dotfiles/notion/live.json"), "utf8"));
   if (apiVersion !== notionApiVersion || !sources?.software || !sources?.devices || uid(sources.software) === uid(sources.devices))
     throw new Error("Invalid Dev Tools sources");
   const api = new NotionApi(requireNotionToken(system), system.fetch);
@@ -23874,7 +23541,7 @@ var configCommand = registerCommandGroup(defineCommand({
 import { join as join33 } from "node:path";
 
 // src/domain/doctor-tools.ts
-import { readFile as readFile21, realpath as realpath7 } from "node:fs/promises";
+import { readFile as readFile20, realpath as realpath7 } from "node:fs/promises";
 import { join as join29 } from "node:path";
 function toolDetail(check2) {
   return [
@@ -24031,7 +23698,7 @@ async function localAnkiTools(root, system) {
 }
 async function probePanel(root, name, system) {
   const directory2 = join29(root, "mcp", name);
-  const server = $parse(await readFile21(join29(directory2, "mcp.yaml"), "utf8"));
+  const server = $parse(await readFile20(join29(directory2, "mcp.yaml"), "utf8"));
   if (server.transport !== "stdio" || server.entry !== "server.mjs" || typeof server.tool !== "string" || !/^[a-zA-Z0-9_-]+$/.test(server.tool) || !server.resources?.length)
     throw new Error("Invalid panel declaration");
   const uri = `ui://${server.tool.replace(/_present$/, "").replaceAll("_", "-")}/${server.resources[0]}`;
@@ -24247,7 +23914,7 @@ async function probeRemoteTools(url, request = fetch, enabledTools, kind) {
 }
 
 // src/domain/doctor-toolkit.ts
-import { access as access3, readFile as readFile22 } from "node:fs/promises";
+import { access as access3, readFile as readFile21 } from "node:fs/promises";
 import { dirname as dirname19, join as join30, resolve as resolve16 } from "node:path";
 var desktopId = `${toolkitId}-chatgpt-desktop`;
 async function exists(path) {
@@ -24260,9 +23927,9 @@ async function exists(path) {
     throw error;
   }
 }
-function compareVersions(a3, b5) {
+function compareVersions(a3, b3) {
   const parts = a3.split(".").map(Number);
-  const other = b5.split(".").map(Number);
+  const other = b3.split(".").map(Number);
   return parts[0] - other[0] || parts[1] - other[1] || parts[2] - other[2];
 }
 async function diagnoseToolkit(release2, system, paths2 = toolkitPathsFor("desktop", system.home), onCheck) {
@@ -24280,7 +23947,7 @@ async function diagnoseToolkit(release2, system, paths2 = toolkitPathsFor("deskt
     ...detail ? { detail } : {},
     ...action ? { action } : {}
   });
-  const distribute = (target) => `chc ai-toolkit distribute --target ${target}${target === "chatgpt-web" ? ", then publish the ZIP." : ""}`;
+  const distribute = (target) => target === "chatgpt-web" ? webPublicationHint : `chc ai-toolkit distribute --target ${target}`;
   const missing2 = (target, surface) => make(target, "warning", "Toolkit not installed", surface, undefined, distribute(target));
   const unavailable2 = (target, message2, surface) => make(target, "skipped", message2, surface);
   const version2 = (target, installed, enabled, surface, evidence = "Installed version and activation verified by local inventory.") => {
@@ -24301,7 +23968,7 @@ Source: ${release2.version} · Installed: ${installed} · Host tool execution un
     const market = await readToolkitRecord(codex.marketplacePath);
     const entry = Array.isArray(market?.plugins) ? market.plugins.map(toolkitRecord).find((item) => item?.name === desktopId) : undefined;
     const configFile = join30(codex.localCodexRoot, "config.toml");
-    const config = await exists(configFile) ? parse2(await readFile22(configFile, "utf8")) : undefined;
+    const config = await exists(configFile) ? parse2(await readFile21(configFile, "utf8")) : undefined;
     const enabled = toolkitRecord(toolkitRecord(config?.plugins)?.[`${desktopId}@personal`])?.enabled === true;
     if (!entry) {
       return config ? missing2("chatgpt-desktop") : unavailable2("chatgpt-desktop", "Local profile not detected");
@@ -24318,10 +23985,10 @@ Source: ${release2.version} · Installed: ${installed} · Host tool execution un
   }
   async function inspectWeb() {
     const published = await readToolkitRecord(join30(paths2.state, "chatgpt-publication.json"));
-    if (isToolkitReleaseVersion(published?.version) && typeof published?.accountPluginId === "string" && typeof published?.releaseId === "string")
+    if (isToolkitReleaseVersion(published?.version) && published?.accountPluginId === webToolkitPluginId && isToolkitReleaseVersion(published.appVersion) && typeof published?.releaseId === "string")
       return version2("chatgpt-web", published.version, true, undefined, "Local publication receipt; account state is not checked");
     const result = await readToolkitRecord(join30(paths2.state, "results", "chatgpt-web.json")) ?? await readToolkitRecord(join30(paths2.state, "results", "chatgpt.json"));
-    return result?.status === "pending_publication" ? make("chatgpt-web", "warning", "Awaiting publication", undefined, undefined, "Publish the prepared ZIP using Plugin Creator.") : make("chatgpt-web", "warning", "No publication receipt", undefined, undefined, "Check the publication status in the signed-in account.");
+    return result?.status === "pending_publication" ? make("chatgpt-web", "warning", "Awaiting publication", undefined, undefined, webPublicationHint) : make("chatgpt-web", "warning", "No publication receipt", undefined, undefined, webPublicationHint);
   }
   async function inspectCli(target, command, args) {
     if (!await system.which(command))
@@ -24396,7 +24063,7 @@ import {
   lstat as lstat10,
   mkdir as mkdir14,
   open as open3,
-  readFile as readFile23,
+  readFile as readFile22,
   readlink,
   realpath as realpath8,
   rename as rename8,
@@ -25011,29 +24678,29 @@ function quoteFileNameIfNeeded(s2) {
   const bytes = new TextEncoder().encode(s2);
   let i4 = 0;
   while (i4 < bytes.length) {
-    const b5 = bytes[i4];
-    if (b5 === 7) {
+    const b3 = bytes[i4];
+    if (b3 === 7) {
       result += "\\a";
-    } else if (b5 === 8) {
+    } else if (b3 === 8) {
       result += "\\b";
-    } else if (b5 === 9) {
+    } else if (b3 === 9) {
       result += "\\t";
-    } else if (b5 === 10) {
+    } else if (b3 === 10) {
       result += "\\n";
-    } else if (b5 === 11) {
+    } else if (b3 === 11) {
       result += "\\v";
-    } else if (b5 === 12) {
+    } else if (b3 === 12) {
       result += "\\f";
-    } else if (b5 === 13) {
+    } else if (b3 === 13) {
       result += "\\r";
-    } else if (b5 === 34) {
+    } else if (b3 === 34) {
       result += "\\\"";
-    } else if (b5 === 92) {
+    } else if (b3 === 92) {
       result += "\\\\";
-    } else if (b5 >= 32 && b5 <= 126) {
-      result += String.fromCharCode(b5);
+    } else if (b3 >= 32 && b3 <= 126) {
+      result += String.fromCharCode(b3);
     } else {
-      result += "\\" + b5.toString(8).padStart(3, "0");
+      result += "\\" + b3.toString(8).padStart(3, "0");
     }
     i4++;
   }
@@ -26641,10 +26308,10 @@ function modify(text2, path, value, options) {
   return setProperty(text2, path, value, options);
 }
 function applyEdits(text2, edits) {
-  let sortedEdits = edits.slice(0).sort((a3, b5) => {
-    const diff = a3.offset - b5.offset;
+  let sortedEdits = edits.slice(0).sort((a3, b3) => {
+    const diff = a3.offset - b3.offset;
     if (diff === 0) {
-      return a3.length - b5.length;
+      return a3.length - b3.length;
     }
     return diff;
   });
@@ -26838,7 +26505,7 @@ async function fileState(path) {
       return { text: await readlink(path), mode: info.mode, link: true };
     if (!info.isFile())
       throw new Error(`Only explicit regular files or links can be reviewed: ${path}`);
-    return { text: await readFile23(path, "utf8"), mode: info.mode, link: false };
+    return { text: await readFile22(path, "utf8"), mode: info.mode, link: false };
   } catch (e2) {
     if (e2.code === "ENOENT")
       return { text: undefined, mode: 0, link: false };
@@ -26933,7 +26600,7 @@ async function adoptFiles(s2, source, host, paths2, interactive) {
   };
 }
 async function templateProfile(s2, source, machine = hostname2()) {
-  const { hosts } = $parse(await readFile23(join32(source, "dotfiles/home/.chezmoidata/hosts.yaml"), "utf8"));
+  const { hosts } = $parse(await readFile22(join32(source, "dotfiles/home/.chezmoidata/hosts.yaml"), "utf8"));
   const compatible = Object.entries(hosts).filter(([, h3]) => h3.os === s2.os && h3.purpose.includes("wsl") === s2.wsl);
   const exact = compatible.filter(([id, h3]) => [id, ...h3.aliases ?? []].some((n3) => n3.toLowerCase() === machine.toLowerCase()));
   const candidates = exact.length ? exact : compatible;
@@ -27363,7 +27030,7 @@ async function writeReviewedCopies(s2, source, host, row, local, content, destin
     throw new Error([
       detail,
       ...failed.map((p2) => `Restore manually: ${p2}`),
-      ...backups.map((b5) => `backup ${b5}`)
+      ...backups.map((b3) => `backup ${b3}`)
     ].join(" · "));
   }
 }
@@ -28397,7 +28064,7 @@ var doctorCommand = defineCommand({
 });
 
 // src/domain/dotfiles/workflow.ts
-import { readFile as readFile24 } from "node:fs/promises";
+import { readFile as readFile23 } from "node:fs/promises";
 import { join as join35 } from "node:path";
 
 // src/infra/dotfiles/tooling.ts
@@ -28498,7 +28165,7 @@ async function installedExtensions(s2) {
   return new Set(output.toLowerCase().split(/\r?\n/).map((v2) => v2.trim()));
 }
 async function extensionChanges(s2, source, ready) {
-  const ids = JSON.parse(await readFile24(join35(source, "dotfiles/preferences/vscode/extensions.json"), "utf8"));
+  const ids = JSON.parse(await readFile23(join35(source, "dotfiles/preferences/vscode/extensions.json"), "utf8"));
   if (!Array.isArray(ids) || ids.some((v2) => typeof v2 !== "string"))
     throw new Error("Invalid VS Code extension list");
   const installed = ready ? await installedExtensions(s2).catch(() => {
@@ -29369,7 +29036,7 @@ import { homedir as homedir18 } from "node:os";
 
 // src/domain/obsidian-enhancer.ts
 import { randomUUID as randomUUID8 } from "node:crypto";
-import { mkdir as mkdir16, readFile as readFile25, rename as rename9, rm as rm9, stat as stat6, writeFile as writeFile9 } from "node:fs/promises";
+import { mkdir as mkdir16, readFile as readFile24, rename as rename9, rm as rm9, stat as stat6, writeFile as writeFile9 } from "node:fs/promises";
 import { join as join36 } from "node:path";
 var pluginId2 = "obsidian-enhancer";
 var assets = [
@@ -29379,7 +29046,7 @@ var assets = [
   ["versions.json", "versions.json"]
 ];
 async function optionalFile(path) {
-  return readFile25(path).catch((error) => {
+  return readFile24(path).catch((error) => {
     if (error.code !== "ENOENT")
       throw error;
     return;
@@ -29411,7 +29078,7 @@ async function installObsidianEnhancer(home, repoRoot) {
   if (!state.configured)
     throw new Error("Configure the Vault first with chc config set obsidian.vaultPath <path>.");
   const source = join36(repoRoot, "packages", "obsidian-enhancer");
-  const files = await Promise.all(assets.map(async ([from, to]) => [to, await readFile25(join36(source, from))]));
+  const files = await Promise.all(assets.map(async ([from, to]) => [to, await readFile24(join36(source, from))]));
   const manifest = JSON.parse(files.find(([name]) => name === "manifest.json")[1].toString("utf8"));
   if (manifest.id !== pluginId2 || typeof manifest.version !== "string")
     throw new Error("The bundled Obsidian Enhancer manifest is invalid.");
@@ -29551,8 +29218,8 @@ function __asyncGenerator(thisArg, _arguments, generator) {
   function verb(n3, f4) {
     if (g4[n3]) {
       i4[n3] = function(v2) {
-        return new Promise(function(a3, b5) {
-          q2.push([n3, v2, a3, b5]) > 1 || resume(n3, v2);
+        return new Promise(function(a3, b3) {
+          q2.push([n3, v2, a3, b3]) > 1 || resume(n3, v2);
         });
       };
       if (f4)
@@ -29938,7 +29605,7 @@ var $ok = ok;
 var ENTRY_FILE = "index.ts";
 var PACKAGED_ENTRY_FILE = "index.js";
 var ENTRY_FILES = [PACKAGED_ENTRY_FILE, ENTRY_FILE];
-var listSelectable = (catalog) => [...catalog.packages].sort((a3, b5) => a3.id.localeCompare(b5.id)).map((p2) => ({
+var listSelectable = (catalog) => [...catalog.packages].sort((a3, b3) => a3.id.localeCompare(b3.id)).map((p2) => ({
   id: p2.id,
   title: p2.manifest.title,
   description: p2.manifest.description
@@ -30053,7 +29720,7 @@ function getBundledScriptsRoot() {
 }
 
 // src/infra/discover-scripts.ts
-import { readdir as readdir9, readFile as readFile26, stat as stat7 } from "node:fs/promises";
+import { readdir as readdir9, readFile as readFile25, stat as stat7 } from "node:fs/promises";
 import { join as join39 } from "node:path";
 
 // src/domain/script-id.ts
@@ -30466,7 +30133,7 @@ async function scanScriptsRoot(scriptsRoot) {
     const msg = e2 instanceof Error ? e2.message : String(e2);
     throw new Error(`cannot read bundled scripts directory (${scriptsRoot}): ${msg}`);
   }
-  const names3 = entries.filter((e2) => e2.isDirectory()).map((e2) => e2.name).sort((a3, b5) => a3.localeCompare(b5));
+  const names3 = entries.filter((e2) => e2.isDirectory()).map((e2) => e2.name).sort((a3, b3) => a3.localeCompare(b3));
   for (const name of names3) {
     const dirPath = join39(scriptsRoot, name);
     const dirIdResult = validateScriptId(name);
@@ -30500,7 +30167,7 @@ async function scanScriptsRoot(scriptsRoot) {
     }
     let rawJson;
     try {
-      rawJson = await readFile26(manifestPath, "utf8");
+      rawJson = await readFile25(manifestPath, "utf8");
     } catch (e2) {
       const msg = e2 instanceof Error ? e2.message : String(e2);
       pushWarning(warnings, manifestPath, `cannot read manifest: ${msg}`);

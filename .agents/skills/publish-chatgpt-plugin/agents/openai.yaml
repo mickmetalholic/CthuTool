@@ -1,0 +1,4 @@
+interface:
+  display_name: "Publish ChatGPT Plugin"
+  short_description: "Publish Toolkit skills to the existing private ChatGPT Web app"
+  default_prompt: "Use $publish-chatgpt-plugin to publish the current Toolkit skills to the existing private Cthu AI Toolkit app and verify the update."

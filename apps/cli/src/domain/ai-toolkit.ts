@@ -37,6 +37,9 @@ import { locateVault } from './obsidian-vault';
 
 export const toolkitId = 'cthu-ai-toolkit';
 export const toolkitName = 'Cthu AI Toolkit';
+export const webToolkitPluginId =
+  'plugin_asdk_app_6b315925aa3c8191b33a51d044c2ac15';
+export const webToolkitName = 'dev-6b315925aa3c8191b33a51d044c2ac15';
 export const toolkitIconPath = 'assets/icon.png';
 export const toolkitTargets = [
   'chatgpt-desktop',
@@ -47,6 +50,11 @@ export const toolkitTargets = [
   'deepseek-harness',
 ] as const;
 
+export const localToolkitTargets = toolkitTargets.filter(
+  (target) => target !== 'chatgpt-web',
+);
+export const webPublicationHint =
+  'Use $publish-chatgpt-plugin to update ChatGPT Web.';
 export type ToolkitTarget = (typeof toolkitTargets)[number];
 export const toolkitTargetLabels: Record<ToolkitTarget, string> = {
   'chatgpt-desktop': 'ChatGPT Desktop',
@@ -62,7 +70,6 @@ export const legacyToolkitTargets: Partial<Record<ToolkitTarget, string>> = {
 };
 const toolkitIconTargets = new Set<ToolkitTarget>([
   'chatgpt-desktop',
-  'chatgpt-web',
   'antigravity',
   'deepseek-harness',
 ]);
@@ -234,12 +241,13 @@ function declaredTargets(value: unknown): Record<ToolkitTarget, unknown> {
 }
 
 export function selectToolkitTargets(value: unknown): readonly ToolkitTarget[] {
-  if (value === 'all') return toolkitTargets;
+  if (value === 'all') return localToolkitTargets;
   const target =
     typeof value === 'string' ? resolveToolkitTarget(value) : undefined;
+  if (target === 'chatgpt-web') throw new Error(webPublicationHint);
   if (target) return [target];
   throw new Error(
-    `Use --target with all or one of ${toolkitTargets.join(', ')}`,
+    `Use --target with all or one of ${localToolkitTargets.join(', ')}`,
   );
 }
 
@@ -257,7 +265,7 @@ export function chatgptToolkitArchivePath(
     'artifacts',
     version,
     target,
-    `${toolkitId}-${target}-${version}.zip`,
+    `${toolkitId}-${target}-skills-${version}.zip`,
   );
 }
 
@@ -1161,7 +1169,7 @@ export async function planToolkitTarget(
   }
   const pluginIds = {
     'chatgpt-desktop': `${toolkitId}-chatgpt-desktop`,
-    'chatgpt-web': `${toolkitId}-chatgpt`,
+    'chatgpt-web': webToolkitName,
   };
   const pluginId =
     target === 'chatgpt-desktop' || target === 'chatgpt-web'
@@ -1193,7 +1201,7 @@ export async function planToolkitTarget(
       'personal',
       pluginId,
     ),
-    'chatgpt-web': `Private ChatGPT Web plugin (${pluginId})`,
+    'chatgpt-web': `Private ChatGPT Web app (${webToolkitPluginId})`,
     antigravity: join(paths.home, '.gemini', 'config', 'plugins', pluginId),
     hermes: join(
       process.env.HERMES_HOME || join(paths.home, '.hermes'),

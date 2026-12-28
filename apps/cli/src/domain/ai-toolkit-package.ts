@@ -93,7 +93,32 @@ function skillCatalog(plan: ToolkitPlan) {
   });
 }
 
+export function chatgptSkillsArchive(plan: ToolkitPlan) {
+  if (
+    plan.target !== 'chatgpt-web' ||
+    Object.keys(plan.files).some((path) => !path.startsWith('skills/')) ||
+    Object.keys(plan.stdioBindings).length ||
+    plan.hooks.length ||
+    Object.entries(plan.mcpBindings).some(
+      ([name, binding]) => name !== 'cthu' || binding.auth !== 'oauth',
+    )
+  )
+    throw new Error('Unsupported ChatGPT Web connection');
+  const members: Zippable = {};
+  for (const [path, data] of Object.entries(plan.files)) {
+    members[`${plan.pluginId}/${path}`] = [
+      data,
+      { mtime: new Date(2000, 0, 1) },
+    ];
+  }
+  return zipSync(members);
+}
+
 export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
+  if (plan.target === 'chatgpt-web') {
+    await writeToolkitFile(plan.artifact, chatgptSkillsArchive(plan));
+    return Object.keys(plan.files);
+  }
   const files = { ...plan.files };
   const manifest = { name: plan.pluginId, version: plan.version, description };
   const hasIcon = Object.hasOwn(files, toolkitIconPath);
@@ -171,39 +196,6 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
           displayName: toolkitName,
           shortDescription: description,
           ...openAiIcon,
-        },
-      });
-      break;
-    }
-    case 'chatgpt-web': {
-      // ChatGPT marks imported MCP manifests desktop-only, even for HTTPS.
-      // The logical cthu dependency is supplied by the host's OAuth connection.
-      if (
-        stdio.length ||
-        mcp.some(
-          ([name, binding]) => name !== 'cthu' || binding.auth !== 'oauth',
-        )
-      )
-        throw new Error('Unsupported ChatGPT Web connection');
-      const apps: Record<string, { id: string }> = {};
-      if (plan.mcpBindings.cthu)
-        apps.cthu = { id: 'asdk_app_6b315925aa3c8191b33a51d044c2ac15' };
-      if (plan.skills.some(({ name }) => name === 'notion'))
-        apps.notion = { id: 'asdk_app_69c18c28f1188191bf5b8445c4ab0a2e' };
-      const hasApps = Object.keys(apps).length > 0;
-      if (hasApps) add('.app.json', { apps });
-      add('plugin.json', {
-        $schema: portableSchema,
-        ...manifest,
-        extensions: {
-          'com.openai': {
-            ...(hasApps ? { apps: './.app.json' } : {}),
-            interface: {
-              displayName: toolkitName,
-              shortDescription: 'CthuTool workflows',
-              ...openAiIcon,
-            },
-          },
         },
       });
       break;
@@ -483,18 +475,6 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
       );
       break;
     }
-  }
-
-  if (plan.target === 'chatgpt-web') {
-    const members: Zippable = {};
-    for (const [path, data] of Object.entries(files)) {
-      members[`${plan.pluginId}/${path}`] = [
-        data,
-        { mtime: new Date(2000, 0, 1) },
-      ];
-    }
-    await writeToolkitFile(plan.artifact, zipSync(members));
-    return Object.keys(files);
   }
 
   const writePackage = async (

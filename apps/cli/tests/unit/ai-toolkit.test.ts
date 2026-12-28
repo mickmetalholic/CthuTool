@@ -31,6 +31,7 @@ import {
 } from '../../src/command/ai-toolkit-output';
 import {
   chatgptToolkitArchivePath,
+  localToolkitTargets,
   planToolkitTarget as planTarget,
   readToolkitRelease,
   selectToolkitTargets,
@@ -38,6 +39,7 @@ import {
   toolkitIconPath,
   toolkitId,
   toolkitTargets,
+  webToolkitPluginId,
 } from '../../src/domain/ai-toolkit';
 import {
   buildToolkitPackage,
@@ -62,6 +64,7 @@ import {
   waitForDshExit,
 } from '../../src/infra/ai-toolkit-installers';
 import { retainToolkitArtifacts } from '../../src/infra/ai-toolkit-retention';
+import { prepareWebToolkit } from '../../src/infra/ai-toolkit-web';
 import { claudeWorkSynced } from '../../src/infra/claude-work-sync';
 import { processOutput } from '../../src/runtime/output';
 import { displayWidth } from '../../src/runtime/terminal-text';
@@ -388,17 +391,9 @@ describe('Cthu AI Toolkit', () => {
       await buildToolkitPackage(plan, source);
       if (target === 'chatgpt-web') {
         const members = unzipSync(await readFile(plan.artifact));
-        const read = (path: string) =>
-          JSON.parse(strFromU8(members[`${plan.pluginId}/${path}`]));
-        expect(read('plugin.json').extensions['com.openai'].apps).toBe(
-          './.app.json',
-        );
-        expect(read('.app.json').apps).toEqual({
-          cthu: { id: 'asdk_app_6b315925aa3c8191b33a51d044c2ac15' },
-          notion: { id: 'asdk_app_69c18c28f1188191bf5b8445c4ab0a2e' },
-        });
-        for (const filename of ['mcp.json', '.mcp.json'])
-          expect(members[`${plan.pluginId}/${filename}`]).toBeUndefined();
+        expect(Object.keys(members).length).toBeGreaterThan(0);
+        for (const path of Object.keys(members))
+          expect(path.startsWith(`${plan.pluginId}/skills/`)).toBe(true);
         expect(Object.keys(plan.stdioBindings)).toEqual([]);
         for (const file of Object.values(members))
           expect(strFromU8(file)).not.toContain(root);
@@ -1216,8 +1211,9 @@ describe('Cthu AI Toolkit', () => {
       expect(summary).toMatch(
         /ChatGPT Desktop[^\n]*Installed[^\n]*1 skill · 1 MCP/,
       );
-      expect(summary).toContain('Skipped (5) · No package selected');
-      expect(summary).toContain('ChatGPT Web · Antigravity · Hermes');
+      expect(summary).toContain('Skipped (4) · No package selected');
+      expect(summary).not.toContain('ChatGPT Web');
+      expect(summary).toContain('Antigravity · Hermes');
       expect(summary).not.toContain('artifacts');
       expect(errors.splice(0)).toEqual([
         '→ Reading Cthu AI Toolkit release\n',
@@ -1766,7 +1762,10 @@ describe('Cthu AI Toolkit', () => {
       await expect(access(paths.state)).rejects.toThrow();
       expect(chunks).toHaveLength(1);
       const preview = JSON.parse(chunks.pop() ?? '').result;
-      expect(preview).toHaveLength(6);
+      expect(preview.map((row: { target: string }) => row.target)).toEqual(
+        localToolkitTargets,
+      );
+      expect(preview).toHaveLength(5);
       expect(preview[0].skills[1].resources).toEqual(['references/release.md']);
       expect(preview[0].files).toEqual([
         'skills/anki/SKILL.md',
@@ -1783,6 +1782,9 @@ describe('Cthu AI Toolkit', () => {
         rawArgs: ['distribute', '--target', 'all', '--dry-run', '--json'],
       });
       const missing = JSON.parse(chunks.pop() ?? '').result;
+      expect(missing.map((row: { target: string }) => row.target)).toEqual(
+        localToolkitTargets,
+      );
       expect(missing[0].status).toBe('planned');
       expect(missing[0].bindings).toContain('anki');
       expect(
@@ -1798,7 +1800,7 @@ describe('Cthu AI Toolkit', () => {
         rawArgs: ['distribute', '--json'],
       });
       expect(calls).toEqual(
-        toolkitTargets.filter((target) => target !== 'hermes'),
+        localToolkitTargets.filter((target) => target !== 'hermes'),
       );
       expect(chunks).toHaveLength(1);
       const result = JSON.parse(chunks.pop() ?? '');
@@ -1815,7 +1817,7 @@ describe('Cthu AI Toolkit', () => {
       await runCommand(command, {
         rawArgs: ['distribute', '--target', 'hermes', '--json'],
       });
-      expect(calls).toHaveLength(6);
+      expect(calls).toHaveLength(5);
       expect(calls.at(-1)).toBe('hermes');
       expect(JSON.parse(chunks.pop() ?? '').ok).toBe(true);
       await runCommand(command, { rawArgs: ['status', '--json'] });
@@ -1840,27 +1842,27 @@ describe('Cthu AI Toolkit', () => {
         JSON.parse(chunks.pop() ?? '').result.map(
           (row: { status: string }) => row.status,
         ),
-      ).toEqual(toolkitTargets.map(() => 'installed'));
+      ).toEqual(
+        toolkitTargets.map((target) =>
+          target === 'chatgpt-web' ? 'not_distributed' : 'installed',
+        ),
+      );
 
       const installedChatGpt = join(paths.state, 'results', 'chatgpt-web.json');
-      const previousChatGpt = await readFile(installedChatGpt);
-      await json(join(fixture, sampleDeclaration), {
-        targets: enabledTargets('chatgpt-desktop'),
-      });
-      for (const options of [[], ['--dry-run']]) {
-        await runCommand(command, {
-          rawArgs: [
-            'distribute',
-            '--target',
-            'chatgpt-web',
-            '--json',
-            ...options,
-          ],
-        });
-        expect(JSON.parse(chunks.pop() ?? '').result[0].status).toBe('skipped');
+      await expect(access(installedChatGpt)).rejects.toThrow();
+      for (const target of ['chatgpt-web', 'chatgpt']) {
+        for (const options of [[], ['--dry-run']]) {
+          await runCommand(command, {
+            rawArgs: ['distribute', '--target', target, '--json', ...options],
+          });
+          const failure = JSON.parse(chunks.pop() ?? '');
+          expect(failure.error.code).toBe('invalid_option');
+          expect(failure.error.message).toContain('$publish-chatgpt-plugin');
+          expect(process.exitCode).not.toBe(0);
+        }
       }
-      expect(calls).toHaveLength(6);
-      expect(await readFile(installedChatGpt)).toEqual(previousChatGpt);
+      expect(calls).toHaveLength(5);
+      await expect(access(installedChatGpt)).rejects.toThrow();
     } finally {
       output.mockRestore();
       process.exitCode = oldExitCode;
@@ -1982,7 +1984,9 @@ describe('Cthu AI Toolkit', () => {
     }
     await expect(access(paths.state)).rejects.toThrow();
     expect(selectToolkitTargets('codex')).toEqual(['chatgpt-desktop']);
-    expect(selectToolkitTargets('chatgpt')).toEqual(['chatgpt-web']);
+    expect(() => selectToolkitTargets('chatgpt')).toThrow(
+      '$publish-chatgpt-plugin',
+    );
     expect(() => selectToolkitTargets(undefined)).toThrow('Use --target');
     const fixture = await fixtureSource();
     await fixtureSkill(fixture, 'zeta-chat', {
@@ -2484,33 +2488,29 @@ describe('Cthu AI Toolkit', () => {
     await expect(access(paths.state)).rejects.toThrow();
   });
 
-  test('builds a separate ChatGPT Web plugin archive for each version', async () => {
+  test('builds a skills-only ChatGPT Web archive for each version', async () => {
     const fixture = await portableFixture();
     const first = await readToolkitRelease(fixture);
     const firstPlan = await planToolkitTarget(first, 'chatgpt-web', paths);
-    expect((await installToolkitTarget(firstPlan, fixture, paths)).status).toBe(
-      'pending_publication',
-    );
+    await expect(
+      installToolkitTarget(firstPlan, fixture, paths),
+    ).rejects.toThrow('$publish-chatgpt-plugin');
+    await expect(access(firstPlan.artifact)).rejects.toThrow();
+    await buildToolkitPackage(firstPlan, fixture);
     const archive = await readFile(firstPlan.artifact);
     await buildToolkitPackage(firstPlan, fixture);
     expect(await readFile(firstPlan.artifact)).toEqual(archive);
     const firstFiles = unzipSync(archive);
-    expect(Object.keys(firstFiles)).toHaveLength(4);
+    expect(Object.keys(firstFiles)).toHaveLength(2);
     expect(
       Object.keys(firstFiles).some((path) => path.includes('/skills/anki/')),
     ).toBe(false);
-    const manifest = JSON.parse(
-      strFromU8(firstFiles[`${firstPlan.pluginId}/plugin.json`]),
-    );
-    expect(manifest.name).toBe('cthu-ai-toolkit-chatgpt');
-    expect(manifest.extensions['com.openai'].interface).toMatchObject({
-      displayName: 'Cthu AI Toolkit',
-      logo: `./${toolkitIconPath}`,
-      composerIcon: `./${toolkitIconPath}`,
-    });
+    expect(firstPlan.pluginId).toBe('dev-6b315925aa3c8191b33a51d044c2ac15');
     expect(
-      Buffer.from(firstFiles[`${firstPlan.pluginId}/${toolkitIconPath}`]),
-    ).toEqual(await readFile(join(source, toolkitIconPath)));
+      Object.keys(firstFiles).every((path) =>
+        path.startsWith(`${firstPlan.pluginId}/skills/`),
+      ),
+    ).toBe(true);
     const desktop = await planToolkitTarget(first, 'chatgpt-desktop', paths);
     expect(desktop.pluginId).toBe('cthu-ai-toolkit-chatgpt-desktop');
     expect(desktop.artifact).not.toBe(firstPlan.artifact);
@@ -3063,7 +3063,7 @@ describe('Cthu AI Toolkit', () => {
     );
     const previousZip = await readFile(legacyArchive);
     const receipt = {
-      accountPluginId: 'private-toolkit',
+      accountPluginId: webToolkitPluginId,
       releaseId: 'verified-release',
       version: previous.version,
       archiveSha256: createHash('sha256').update(previousZip).digest('hex'),
@@ -3089,29 +3089,23 @@ describe('Cthu AI Toolkit', () => {
         )
       ).bindings,
     ).toEqual([]);
-    const command = createAiToolkitCommand({
-      source: () => fixture,
-      paths: () => paths,
-      install: installToolkitTarget,
-    });
-    const chunks: string[] = [];
-    const output = spyOn(processOutput.stdout, 'write').mockImplementation(
-      (chunk) => chunks.push(chunk),
-    );
-    const args = {
-      rawArgs: ['distribute', '--target', 'chatgpt-web', '--json'],
+    const preview = await prepareWebToolkit(fixture, paths);
+    await expect(access(preview.artifact)).rejects.toThrow();
+    const stage = async () => {
+      const row = await prepareWebToolkit(
+        fixture,
+        paths,
+        `${preview.version}:${preview.archiveSha256}`,
+      );
+      if (row.status !== 'pending_publication')
+        throw new Error('Expected Web staging');
+      return row;
     };
-    try {
-      await runCommand(command, args);
-      expect(
-        JSON.parse(chunks.pop() ?? '').result[0].chatgptUpdate,
-      ).toBeUndefined();
-      await json(receiptPath, receipt);
-      await runCommand(command, args);
-    } finally {
-      output.mockRestore();
-    }
-    const report = JSON.parse(chunks.pop() ?? '').result[0];
+    expect((await stage()).chatgptUpdate).toBeUndefined();
+    await json(receiptPath, { ...receipt, accountPluginId: 'old-standalone' });
+    expect((await stage()).chatgptUpdate).toBeUndefined();
+    await json(receiptPath, receipt);
+    const report = await stage();
     expect(report.status).toBe('pending_publication');
     expect(report.pluginId).toBe(previous.pluginId);
     expect(report.chatgptUpdate).toEqual({
@@ -3119,20 +3113,7 @@ describe('Cthu AI Toolkit', () => {
       previousReleaseId: receipt.releaseId,
       deletePaths: ['skills/departing/SKILL.md', 'skills/departing/notes.md'],
     });
-    const humanOutput = spyOn(processOutput.stdout, 'write').mockImplementation(
-      (chunk) => chunks.push(chunk),
-    );
-    try {
-      await runCommand(command, {
-        rawArgs: ['distribute', '--target', 'chatgpt-web'],
-      });
-      const human = chunks.pop() ?? '';
-      expect(human).toContain('Awaiting publication');
-      expect(human).toContain('Artifact  ');
-      expect(human).toContain('Verify and remove  skills/departing/SKILL.md');
-    } finally {
-      humanOutput.mockRestore();
-    }
+    if (!report.chatgptUpdate) throw new Error('Expected managed removals');
     const prefix = `${previous.pluginId}/`;
     const remoteFiles = {
       ...unzipSync(previousZip),
@@ -3145,8 +3126,6 @@ describe('Cthu AI Toolkit', () => {
     Object.assign(remoteFiles, unzipSync(await readFile(report.artifact)));
     expect(Object.keys(remoteFiles).sort()).toEqual([
       `${prefix}assets/account-only.txt`,
-      `${prefix}${toolkitIconPath}`,
-      `${prefix}plugin.json`,
       `${prefix}${samplePath}`,
       `${prefix}${markerPath}`,
     ]);

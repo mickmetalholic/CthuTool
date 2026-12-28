@@ -77,10 +77,13 @@ Verify collection sync before each operation and immediately after each write.
 ## Cthu gateway
 
 The shared `cthu` gateway at `https://mcp.shadowsnexus.com/mcp` serves all six
-targets. The private ChatGPT Web ZIP references Cthu MCP and official Notion via
-`.app.json`. Never embed `mcp.json` or `.mcp.json` in this ZIP. Imported
-MCP declarations can make a cloud plugin desktop-only. Authorize the linked
-Cthu MCP app via OAuth on a network where the hostname resolves to Cloudflare.
+targets. The private Cthu AI Toolkit app for ChatGPT Web already owns the
+gateway connection. `chc ai-toolkit distribute` only manages the five local
+targets. `chc ai-toolkit status` and `chc doctor` cover all six. The repository's
+`$publish-chatgpt-plugin` stages skills and updates the app in place, leaving its `.app.json`,
+presentation and OAuth settings intact. Avoid embedding MCP manifests, which
+can make a cloud plugin desktop-only. Connect official Notion separately.
+Authorize Cthu AI Toolkit on a network where the hostname resolves to Cloudflare.
 The private LAN route does not handle the Cloudflare Access login callback.
 Use Refresh tools in the app settings to verify discovery after connecting.
 The five desktop targets prefer local tools when available. ChatGPT Desktop

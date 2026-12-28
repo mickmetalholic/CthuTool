@@ -8,6 +8,7 @@ import {
   type ToolkitPaths,
   type ToolkitPlan,
   toolkitRecord,
+  webPublicationHint,
 } from '../domain/ai-toolkit';
 import {
   buildToolkitPackage,
@@ -39,7 +40,6 @@ export type ToolkitSurfaceOutcome = {
   status:
     | 'planned'
     | 'installed'
-    | 'pending_publication'
     | 'published'
     | 'pending_sync'
     | 'pending_install'
@@ -600,9 +600,10 @@ export async function installToolkitTarget(
   allowElevation = false,
   desktopWait?: DesktopWait,
 ): Promise<ToolkitOutcome> {
+  if (plan.target === 'chatgpt-web') throw new Error(webPublicationHint);
   reportProgress?.('Building package');
   const files = await buildToolkitPackage(plan, source);
-  if (plan.target !== 'chatgpt-web' && plan.target !== 'deepseek-harness')
+  if (plan.target !== 'deepseek-harness')
     reportProgress?.('Installing or updating plugin');
   switch (plan.target) {
     case 'chatgpt-desktop': {
@@ -634,12 +635,6 @@ export async function installToolkitTarget(
           : {}),
       };
     }
-    case 'chatgpt-web':
-      return {
-        status: 'pending_publication',
-        detail:
-          'Publish this ZIP through Plugin Creator. Verify the linked apps in ChatGPT Web.',
-      };
     case 'antigravity':
       return installAntigravity(plan, run);
     case 'hermes':

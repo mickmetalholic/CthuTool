@@ -21,6 +21,8 @@ import {
   toolkitRecord,
   toolkitTargetLabels,
   toolkitTargets,
+  webPublicationHint,
+  webToolkitPluginId,
 } from './ai-toolkit';
 import type { DoctorCheck } from './doctor';
 
@@ -76,7 +78,9 @@ export async function diagnoseToolkit(
   });
 
   const distribute = (target: ToolkitTarget) =>
-    `chc ai-toolkit distribute --target ${target}${target === 'chatgpt-web' ? ', then publish the ZIP.' : ''}`;
+    target === 'chatgpt-web'
+      ? webPublicationHint
+      : `chc ai-toolkit distribute --target ${target}`;
   const missing = (target: ToolkitTarget, surface?: 'work' | 'code') =>
     make(
       target,
@@ -220,7 +224,8 @@ export async function diagnoseToolkit(
     );
     if (
       isToolkitReleaseVersion(published?.version) &&
-      typeof published?.accountPluginId === 'string' &&
+      published?.accountPluginId === webToolkitPluginId &&
+      isToolkitReleaseVersion(published.appVersion) &&
       typeof published?.releaseId === 'string'
     )
       return version(
@@ -242,7 +247,7 @@ export async function diagnoseToolkit(
           'Awaiting publication',
           undefined,
           undefined,
-          'Publish the prepared ZIP using Plugin Creator.',
+          webPublicationHint,
         )
       : make(
           'chatgpt-web',
@@ -250,7 +255,7 @@ export async function diagnoseToolkit(
           'No publication receipt',
           undefined,
           undefined,
-          'Check the publication status in the signed-in account.',
+          webPublicationHint,
         );
   }
 
