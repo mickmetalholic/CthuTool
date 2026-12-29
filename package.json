@@ -10,7 +10,7 @@
     "apps/cli/dist",
     "apps/cli/package.json",
     "apps/cli/README.md",
-    "ai-toolkit",
+    "cthuagent",
     "packages/obsidian-enhancer/main.bundle.cjs",
     "packages/obsidian-enhancer/manifest.json",
     "packages/obsidian-enhancer/styles.css",

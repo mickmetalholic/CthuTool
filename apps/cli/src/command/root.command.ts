@@ -1,5 +1,4 @@
 import { defineCommand } from 'citty';
-import { createAiToolkitCommand } from './ai-toolkit.command';
 import {
   type AnyCommandDef,
   buildRegisteredSubCommands,
@@ -11,6 +10,7 @@ import {
   createInternalCompleteCommand,
 } from './completion.command';
 import { configCommand } from './config.command';
+import { createAgentCommand } from './cthuagent.command';
 import { doctorCommand } from './doctor.command';
 import { dotfilesCommand } from './dotfiles.command';
 import { logseqCommand } from './logseq.command';
@@ -57,8 +57,8 @@ const rootCommandRegistrations: readonly CliCommandRegistration[] = [
     bareBehavior: 'help',
   },
   {
-    name: 'ai-toolkit',
-    command: createAiToolkitCommand(),
+    name: 'agent',
+    command: createAgentCommand(),
     visibility: 'public',
     bareBehavior: 'help',
   },

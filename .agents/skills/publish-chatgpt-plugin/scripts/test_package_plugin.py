@@ -19,7 +19,7 @@ def snapshot():
         "apps": "./.app.json",
         "name": exporter.NAME,
         "version": "1.0.0",
-        "interface": {"displayName": "Cthu AI Toolkit", "defaultPrompt": None},
+        "interface": {"displayName": "CthuAgent", "defaultPrompt": None},
         "author": {"name": "App developer"},
     }
     contents = {
@@ -70,8 +70,9 @@ def publish(remote, result, release):
 class ReleaseTest(unittest.TestCase):
     def test_rejects_wrong_app_or_target(self):
         live = snapshot()
-        with self.assertRaises(ValueError):
-            exporter.remote({**live, "plugin": {**live["plugin"], "plugin_id": exporter.RETIRED_ID}})
+        for previous in exporter.PREVIOUS_PLUGIN_IDS:
+            with self.subTest(previous=previous), self.assertRaises(ValueError):
+                exporter.remote({**live, "plugin": {**live["plugin"], "plugin_id": previous}})
         live["contents"][".app.json"] = '{"apps": {}}'
         with self.assertRaises(ValueError):
             exporter.remote(live)
@@ -80,10 +81,10 @@ class ReleaseTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
             home = root / "home"
-            state = home / ".cthutool/ai-toolkit"
+            state = home / ".cthutool/cthuagent"
             state.mkdir(parents=True)
             receipt = state / "chatgpt-publication.json"
-            shutil.copytree(exporter.ROOT / "ai-toolkit", root / "ai-toolkit")
+            shutil.copytree(exporter.ROOT / "cthuagent", root / "cthuagent")
             with (
                 patch.dict(os.environ, HOME=str(home), USERPROFILE=str(home)),
                 patch.object(exporter, "ROOT", root),
@@ -91,9 +92,9 @@ class ReleaseTest(unittest.TestCase):
                 patch.object(exporter, "RECEIPT", receipt),
                 patch.object(tempfile, "tempdir", tmp),
             ):
-                definition = root / "ai-toolkit/toolkit.yaml"
+                definition = root / "cthuagent/toolkit.yaml"
                 definition.write_text("version: 0.3.3\nicon: assets/icon.png\n", encoding="utf-8")
-                receipt.write_text(json.dumps({"accountPluginId": exporter.RETIRED_ID,
+                receipt.write_text(json.dumps({"accountPluginId": exporter.PREVIOUS_PLUGIN_IDS[-1],
                                                "version": "0.3.3", "releaseId": "old"}))
                 plan = exporter.build()
                 self.assertEqual(sorted(state.iterdir()), [receipt])
@@ -101,6 +102,10 @@ class ReleaseTest(unittest.TestCase):
                     exporter.build({**plan, "version": "0.0.0"})
                 self.assertEqual(sorted(state.iterdir()), [receipt])
                 remote = snapshot()
+                with self.assertRaisesRegex(ValueError, "Recover the app receipt"):
+                    exporter.prepare({**remote, "files": remote["files"] + [
+                        {"path": "skills/other/SKILL.md"}
+                    ]})
                 result = exporter.prepare(remote)
                 self.assertEqual(result["update"]["delete_paths"], [])
                 self.assertEqual(result["appVersion"], "1.0.1")
@@ -123,7 +128,7 @@ class ReleaseTest(unittest.TestCase):
                 self.assertEqual(exporter.prepare(live)["status"], "unchanged")
                 self.assertEqual(exporter.load(receipt)["version"], "0.3.4")
                 self.assertEqual(exporter.load(receipt)["releaseId"], "new")
-                retired = root / "ai-toolkit/skills/anki-create-english-card/distribution.yaml"
+                retired = root / "cthuagent/skills/anki-create-english-card/distribution.yaml"
                 retired.write_text(
                     retired.read_text(encoding="utf-8").replace(
                         "chatgpt-web: true", "chatgpt-web: false"

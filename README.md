@@ -5,7 +5,7 @@
 </p>
 
 CthuTool is a homelab-oriented Turborepo monorepo with backend and Web services,
-CLI tooling, and Cthu AI Toolkit for AI hosts.
+CLI tooling, and CthuAgent for AI hosts.
 
 For user-facing deployment, installation, module usage, operations, and architecture docs, start with the docs site in `apps/docs/`:
 
@@ -136,7 +136,7 @@ chc update --ref v0.1.0
 ```
 
 Use `chc --version` or `chc --version --json` for the lightweight CLI version-only check.
-CHC and Cthu AI Toolkit have independent release versions. `chc config get chc.source`
+CHC and CthuAgent have independent release versions. `chc config get chc.source`
 includes that version together with the detected installation mode and source
 checkout diagnostics. `chc update --check` and `chc update`
 follow the checkout that provides the running command, using its existing

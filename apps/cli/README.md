@@ -83,7 +83,7 @@ chc update --ref v0.1.0
 ```
 
 Use `chc --version` or `chc --version --json` for the lightweight CLI version-only check.
-CHC and Cthu AI Toolkit have independent release versions. `chc config get chc.source`
+CHC and CthuAgent have independent release versions. `chc config get chc.source`
 includes that version, automatically detects whether the running command is
 linked to a local checkout or the default remote managed checkout, and reports
 that source as `mode: local` or `mode: remote`. Human output groups source and
@@ -273,7 +273,7 @@ chc doctor --json
 ```
 
 Doctor reports CHC installation health, update availability, configuration,
-Anki/Obsidian/Logseq/Notion connections, Toolkit plugins, Dotfiles and completion.
+Anki/Obsidian/Logseq/Notion connections, CthuAgent plugins, Dotfiles and completion.
 Configuration follows the groups in `chc config`. Each setting shows its name,
 full key and status, including unset API keys. Credential values stay private.
 Connections reports the actual probes for each endpoint.
@@ -302,7 +302,7 @@ read. Tool discovery does not verify permission to execute every operation.
 | Cthu MCP Gateway | Checks OAuth reachability or compares the visible tools with the 38 allowed names. |
 | Obsidian | Checks local Vault readability even offline. |
 | Logseq | Lists available local graphs independently. |
-| Notion | CHC verifies the API token with `GET /v1/users/me`. Use `chc dotfiles diff --only tools` to check device access. Use `chc ai-toolkit status` to inspect the local Notion MCP configuration. |
+| Notion | CHC verifies the API token with `GET /v1/users/me`. Use `chc dotfiles diff --only tools` to check device access. Use `chc agent status` to inspect the local Notion MCP configuration. |
 | Local display panels | Doctor starts the bundled servers, checks the declared tool and reads the UI resource over stdio. |
 
 The gateway check never calls tools. An OAuth challenge confirms endpoint reachability only. Local checks remain independent.
@@ -314,7 +314,7 @@ unbound software plans are warnings during online checks.
 
 Doctor discards listing contents and private error text. It never synchronizes
 Anki or uses a write tool. Offline mode still checks local Markdown graphs.
-Configuration rows report saved or default settings. Toolkit rows report local
+Configuration rows report saved or default settings. CthuAgent rows report local
 versions and activation evidence. Web publication receipts cannot verify live
 account state. Host-specific tool execution requires a check inside that host.
 
@@ -358,53 +358,56 @@ chc config set mcp.anki.remote.url <url>
 chc config set obsidian.vaultPath <path>
 ```
 
-Dotfiles follows the active `chc.source`. Run `chc config set dotfiles.device` to choose another compatible device. Legacy direct URLs and credentials are independent of the Toolkit gateway.
+Dotfiles follows the active `chc.source`. Run `chc config set dotfiles.device` to choose another compatible device. Legacy direct URLs and credentials are independent of the CthuAgent gateway.
 Use `chc config get chc.source` and `chc config set chc.source <selector>` to manage the CLI source.
 
-## Cthu AI Toolkit
+## CthuAgent
 
-Cthu AI Toolkit distributes repository-owned skills as native plugins. Keep
-each skill under `ai-toolkit/skills/` with a `distribution.yaml` beside its
+CthuAgent distributes repository-owned skills as native plugins. Keep
+each skill under `cthuagent/skills/` with a `distribution.yaml` beside its
 `SKILL.md`. The declaration selects `targets` and can list packaged `resources`
 and logical binding names in `requires`. For an example, see the
-[Anki skill declaration](../../ai-toolkit/skills/anki/distribution.yaml).
+[Anki skill declaration](../../cthuagent/skills/anki/distribution.yaml).
 The directory is included only on the declared targets, and the declaration
 itself stays in the source. An empty target is skipped.
 
-[`toolkit.yaml`](../../ai-toolkit/toolkit.yaml) holds the release version and
+[`toolkit.yaml`](../../cthuagent/toolkit.yaml) holds the release version and
 optional shared `icon` path. Use one square PNG, at least 128 × 128 and at most
 256 KiB. ChatGPT Desktop, Antigravity, and DeepSeek Harness copy
 it into their packages and reference it in their respective manifests.
 ChatGPT Web keeps its app-owned icon. Hermes and Claude Desktop 3P use their native default artwork.
-Each MCP server under `ai-toolkit/mcp/` has an `mcp.yaml` definition and a
+Each MCP server under `cthuagent/mcp/` has an `mcp.yaml` definition and a
 `distribution.yaml` target list. For example, the
-[local Anki declaration](../../ai-toolkit/mcp/anki-local/distribution.yaml) selects the five
+[local Anki declaration](../../cthuagent/mcp/anki-local/distribution.yaml) selects the five
 non-web targets.
 Move centralized skill lists and MCP definitions into the respective component
 directories. Keep tool credentials in the target environment or account.
 
 ```powershell
-chc ai-toolkit distribute --dry-run
-chc ai-toolkit distribute --dry-run --details
-chc ai-toolkit distribute
-chc ai-toolkit distribute --target claude-3p
-chc ai-toolkit status
-chc ai-toolkit status --details
-chc ai-toolkit status --json
+chc agent distribute --dry-run
+chc agent distribute --dry-run --details
+chc agent distribute
+chc agent distribute --target claude-3p
+chc agent status
+chc agent status --details
+chc agent status --json
 ```
 
 `distribute` and `distribute --target all` cover the five local targets
 `chatgpt-desktop`, `antigravity`, `hermes`, `claude-3p`, and `deepseek-harness`.
-`chc ai-toolkit status` and `chc doctor` also include `chatgpt-web` using
+`chc agent status` and `chc doctor` also include `chatgpt-web` using
 the local publication receipt. Neither command checks the live account.
-Artifacts and per-target results live under `~/.cthutool/ai-toolkit/`.
+Artifacts and per-target results live under `~/.cthutool/cthuagent/`.
+The first distribution moves the previous `~/.cthutool/ai-toolkit/` directory
+and updates saved paths. If both directories exist, CHC stops without merging
+or overwriting them. Status, doctor and dry runs leave local data in place.
 The interactive distribution dashboard displays live per-target progress,
 outcomes and pending actions. Click an Agent to inspect its result and press
 Esc to exit after distribution finishes. With `--no-interactive`, distribution
 prints the static summary, grouping targets with no selected content. Use
 `distribute --details` for artifact and destination paths, or combine it with
 `--dry-run` to see the packaged file list. Retry one target by naming it explicitly.
-In an interactive terminal, `chc ai-toolkit status` opens a dashboard. Click an
+In an interactive terminal, `chc agent status` opens a dashboard. Click an
 Agent and the Skills, MCP, Hooks, or Status tab to inspect its contents.
 Scroll with the mouse wheel or Page Up/Down, navigate with the arrow keys
 and Tab, or press Esc to return to the shell. Claude Work and Code show
@@ -417,7 +420,7 @@ Skills and MCP tabs show skipped components and their reasons separately.
 Missing or cyclic skill dependencies block the affected target. A blocked plan is
 reported separately for its target. The MCP and Status tabs inspect the local
 Notion OAuth configuration in Hermes and Claude Work. `Configured (OAuth)`
-means the local binding matches the Toolkit declaration. Sign-in and workspace
+means the local binding matches the CthuAgent declaration. Sign-in and workspace
 access are verified in the agent. `Agent-managed` means the host supplies its
 own Notion connection, including Claude Code. JSON keeps saved results in
 `result` and reports the current release under `currentPlan`. Each entry in
@@ -439,7 +442,7 @@ The cthu gateway and shared Anki, Obsidian and Logseq skills are available on al
 Targets with no package are skipped during distribution, and earlier installs
 and publications remain in place.
 
-- **ChatGPT Desktop** installs the local `cthu-ai-toolkit-chatgpt-desktop`
+- **ChatGPT Desktop** installs the local `cthuagent`
   plugin from its own staging source.
 - **Hermes** installs a pinned commit from the toolkit's local Git staging
   repository.
@@ -456,12 +459,12 @@ and publications remain in place.
   If approval is declined, Work reports a failure and the remaining installs
   continue. CHC verifies the deployed files against Claude Work's local
   organization plugin inventory, version marker and synchronized copy.
-  Code uses a local Toolkit marketplace under
-  `~/.cthutool/ai-toolkit/` and installs the plugin at user scope through the
+  Code uses a local CthuAgent marketplace under
+  `~/.cthutool/cthuagent/` and installs the plugin at user scope through the
   `claude` CLI. A Claude account is not required when using a third-party
   provider. Distribution and status show the two results separately; retry
   with `--target claude-3p` if deployment fails. If Work is awaiting sync,
-  open Claude Work and run `chc ai-toolkit status` again. Both status and
+  open Claude Work and run `chc agent status` again. Both status and
   doctor recheck the local inventory automatically. Missing, conflicting or
   out-of-date copies remain unverified. No manual receipt is needed.
   Code installation is checked against
@@ -474,7 +477,7 @@ and publications remain in place.
   system tray, then resumes automatically. Esc in the dashboard skips the wait.
   Noninteractive, JSON and quiet runs return a pending result immediately.
   After a skip or timeout, quit Desktop and retry with
-  `chc ai-toolkit distribute --target deepseek-harness`.
+  `chc agent distribute --target deepseek-harness`.
   Reopen Desktop to load the result. Enable
   the toolkit in **Plugins** if you previously disabled it. If the bundled
   CLI is unavailable, you can import the staged tarball from **Plugins**.
@@ -482,7 +485,7 @@ and publications remain in place.
   installer.
 - **ChatGPT Web** has a separate release workflow. Use the repository's
   [`$publish-chatgpt-plugin`](../../.agents/skills/publish-chatgpt-plugin/SKILL.md)
-  to stage a skills-only ZIP and update the existing private Cthu AI Toolkit app.
+  to stage a skills-only ZIP and update the existing private CthuAgent app.
   Add `preview` for a read-only build. The publisher skips uploads when the
   skills archive matches the verified release.
   For changes, the publisher reads the current release, preserves app-owned metadata and
@@ -490,7 +493,7 @@ and publications remain in place.
   file before recording the receipt. Never upload the staging ZIP as a new plugin.
   For removed skills, `chatgptUpdate.deletePaths` is derived from the
   previous verified archive for this app only.
-  `~/.cthutool/ai-toolkit/chatgpt-publication.json` records both the Toolkit
+  `~/.cthutool/cthuagent/chatgpt-publication.json` records both the CthuAgent
   `version` and independent `appVersion` along with the plugin ID, release ID,
   URL and archive hashes. `status --details --json` reports both versions.
 
@@ -504,15 +507,15 @@ tool name limit. Gateway tool prefixes remain unchanged.
 To verify a distribution, start a fresh session in the target host and invoke
 one of the skills in the new package.
 
-### Anki in the Toolkit
+### Anki in the CthuAgent
 
 The `anki` skill prefers the local AnkiConnect v1 collection at
 `http://127.0.0.1:8765/api/v1`, configurable with
-`mcp.anki.local.url`. All six targets share the [cthu gateway](../../ai-toolkit/mcp/cthu/mcp.yaml).
-ChatGPT Web uses the Toolkit app’s own OAuth connection. Notion skills use
+`mcp.anki.local.url`. All six targets share the [cthu gateway](../../cthuagent/mcp/cthu/mcp.yaml).
+ChatGPT Web uses the CthuAgent app’s own OAuth connection. Notion skills use
 the separately connected official Notion app. Local targets prefer AnkiConnect
 and use the gateway when the local preflight is unavailable. See the
-[Toolkit setup guide](../../ai-toolkit/README.md) for per-host transports.
+[CthuAgent setup guide](../../cthuagent/README.md) for per-host transports.
 
 The skill checks AnkiWeb sync status before each operation and waits for any
 required normal sync. After a confirmed change it immediately synchronizes
@@ -522,7 +525,7 @@ for a decision about which collection to keep.
 
 ### English coach
 
-`ai-toolkit/hooks/language-coach/distribution.yaml` selects the hosts and
+`cthuagent/hooks/language-coach/distribution.yaml` selects the hosts and
 their feedback format. ChatGPT Desktop, Antigravity Desktop, and DeepSeek
 Harness include the same local `language-feedback` MCP and card. They fall
 back to Markdown if the card tool is unavailable. Hermes uses Markdown.
@@ -532,33 +535,33 @@ Ordinary English messages, code reviews, translations and quoted commands skip
 the hook. Starting a coach session requires its own explicit skill invocation.
 Once started, a session accepts natural-language replies.
 
-Run `chc ai-toolkit distribute --dry-run` to see each local package's hooks. Use
-`chc ai-toolkit distribute --target <target>` to upgrade one coaching host.
+Run `chc agent distribute --dry-run` to see each local package's hooks. Use
+`chc agent distribute --target <target>` to upgrade one coaching host.
 Open a fresh session after installation. In ChatGPT Desktop or the Codex CLI,
-review and trust the Toolkit hook using the host's hook controls. Check
+review and trust the CthuAgent hook using the host's hook controls. Check
 Antigravity's **Settings → Customizations → Hooks** if its hook is disabled.
 
 For Hermes, distribution registers a `pre_llm_call` shell hook that runs from
-the installed Toolkit. Run `hermes hooks list` to inspect the registration.
+the installed CthuAgent. Run `hermes hooks list` to inspect the registration.
 A foreground `hermes chat` can prompt for consent for that command. For a
 gateway profile, grant consent to the specific command in the intended profile
 and start a fresh session. [Hermes shell-hook consent](https://hermes-agent.nousresearch.com/docs/user-guide/features/hooks#consent-model)
 
 For DeepSeek Harness Desktop, run
-`chc ai-toolkit distribute --target deepseek-harness`, quit when prompted, then reopen it and
-start a fresh session. The Toolkit package brings its generic MCP Apps
+`chc agent distribute --target deepseek-harness`, quit when prompted, then reopen it and
+start a fresh session. The CthuAgent package brings its generic MCP Apps
 renderer and retains the existing Anki binding. If the previous
 `@dsh-local/coach-card` is installed, disable it in the profile for the
 acceptance session so that only one coach runs. Verify that a request to correct English produces
 one card and a normal answer. An ordinary English task should stay quiet. Keep the old package and its saved feedback in
 `$DSH_HOME/english-coach/sessions.json` until acceptance is complete.
-Re-enable it and restore the previous Toolkit release for rollback.
+Re-enable it and restore the previous CthuAgent release for rollback.
 
-To pause coaching, disable the Toolkit hook
+To pause coaching, disable the CthuAgent hook
 through the host controls or remove its `pre_llm_call` entry in Hermes.
-Redistributing a previous Toolkit release restores its package. When rolling
+Redistributing a previous CthuAgent release restores its package. When rolling
 back to an installer that predates Hermes hook registration, also remove the
-Toolkit hook entry in the Hermes profile.
+CthuAgent hook entry in the Hermes profile.
 
 ### Logseq MCP
 
@@ -639,7 +642,7 @@ It needs no local URL, plugin or API key. Run `chc config get obsidian.vaultPath
 to inspect the selection and `chc doctor --offline` to check local access.
 
 The skill selects cthu before starting if local access is unavailable. Keep writes on the selected connection.
-See the [Toolkit setup guide](../../ai-toolkit/README.md) for file limits.
+See the [CthuAgent setup guide](../../cthuagent/README.md) for file limits.
 
 ## Local Development
 
@@ -659,7 +662,7 @@ pnpm --filter @cthutool/cli dev
 Then run commands through the global executable:
 
 ```bash
-chc ai-toolkit status
+chc agent status
 ```
 
 The `dev` script watches the TypeScript source and rebuilds

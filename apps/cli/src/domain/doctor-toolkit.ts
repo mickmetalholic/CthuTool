@@ -1,16 +1,17 @@
 import { access, readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { parse as parseToml } from 'smol-toml';
-import { inspectClaudeCodeToolkit } from '../infra/ai-toolkit-claude-code';
-import { readToolkitRecord, toolkitMissing } from '../infra/ai-toolkit-files';
+import { claudeWorkSynced, workSyncHint } from '../infra/claude-work-sync';
+import { createCodexConfigPaths } from '../infra/codex-config-paths';
+import { inspectClaudeCodeToolkit } from '../infra/cthuagent-claude-code';
+import { readToolkitRecord, toolkitMissing } from '../infra/cthuagent-files';
 import {
   hostRunner,
   inventoryEntry,
   readDshDesktopToolkit,
   toolkitPathsFor,
-} from '../infra/ai-toolkit-installers';
-import { claudeWorkSynced, workSyncHint } from '../infra/claude-work-sync';
-import { createCodexConfigPaths } from '../infra/codex-config-paths';
+} from '../infra/cthuagent-installers';
+import { installedState } from '../infra/cthuagent-state';
 import type { DotfilesSystem } from '../infra/dotfiles/system';
 import {
   isToolkitReleaseVersion,
@@ -23,10 +24,8 @@ import {
   toolkitTargets,
   webPublicationHint,
   webToolkitPluginId,
-} from './ai-toolkit';
+} from './cthuagent';
 import type { DoctorCheck } from './doctor';
-
-const desktopId = `${toolkitId}-chatgpt-desktop`;
 
 async function exists(path: string) {
   try {
@@ -50,6 +49,7 @@ export async function diagnoseToolkit(
   paths: ToolkitPaths = toolkitPathsFor('desktop', system.home),
   onCheck?: (check: DoctorCheck) => void,
 ): Promise<DoctorCheck[]> {
+  paths = await installedState(paths);
   const run = hostRunner(
     paths.home,
     {
@@ -69,7 +69,7 @@ export async function diagnoseToolkit(
     action?: string,
   ): DoctorCheck => ({
     id: `toolkit.${target}${surface ? `.${surface}` : ''}`,
-    group: 'AI Toolkit',
+    group: 'CthuAgent',
     name: `${target === 'claude-3p' ? 'Claude Desktop' : toolkitTargetLabels[target]}${surface === 'work' ? ' (Work)' : surface === 'code' ? ' (Code)' : ''}`,
     status,
     message,
@@ -80,12 +80,12 @@ export async function diagnoseToolkit(
   const distribute = (target: ToolkitTarget) =>
     target === 'chatgpt-web'
       ? webPublicationHint
-      : `chc ai-toolkit distribute --target ${target}`;
+      : `chc agent distribute --target ${target}`;
   const missing = (target: ToolkitTarget, surface?: 'work' | 'code') =>
     make(
       target,
       'warning',
-      'Toolkit not installed',
+      'CthuAgent not installed',
       surface,
       undefined,
       distribute(target),
@@ -161,14 +161,14 @@ export async function diagnoseToolkit(
     const entry = Array.isArray(market?.plugins)
       ? market.plugins
           .map(toolkitRecord)
-          .find((item) => item?.name === desktopId)
+          .find((item) => item?.name === toolkitId)
       : undefined;
     const configFile = join(codex.localCodexRoot, 'config.toml');
     const config = (await exists(configFile))
       ? parseToml(await readFile(configFile, 'utf8'))
       : undefined;
     const enabled =
-      toolkitRecord(toolkitRecord(config?.plugins)?.[`${desktopId}@personal`])
+      toolkitRecord(toolkitRecord(config?.plugins)?.[`${toolkitId}@personal`])
         ?.enabled === true;
     if (!entry) {
       return config
@@ -187,7 +187,7 @@ export async function diagnoseToolkit(
           )
         : undefined;
     const installed =
-      manifest?.name === desktopId ? manifest.version : undefined;
+      manifest?.name === toolkitId ? manifest.version : undefined;
     if (!isToolkitReleaseVersion(installed))
       return make(
         'chatgpt-desktop',
@@ -200,13 +200,13 @@ export async function diagnoseToolkit(
     const cached = await readToolkitRecord(
       join(
         codex.cacheRoot,
-        desktopId,
+        toolkitId,
         installed,
         '.codex-plugin',
         'plugin.json',
       ),
     );
-    if (cached?.name !== desktopId || cached.version !== installed)
+    if (cached?.name !== toolkitId || cached.version !== installed)
       return make(
         'chatgpt-desktop',
         'warning',

@@ -9,7 +9,7 @@ import {
   writeHumanStatus,
   writeJsonValue,
 } from '../runtime/output';
-import { withToolkitProgress } from './ai-toolkit-output';
+import { withToolkitProgress } from './cthuagent-output';
 import { openDashboard } from './dashboard-tui';
 import { formatDoctor } from './doctor-output';
 import { doctorDashboard } from './doctor-tui';
@@ -18,7 +18,7 @@ export const doctorCommand = defineCommand({
   meta: {
     name: 'doctor',
     description:
-      'Check CHC configuration, connections, updates and installed Toolkit plugins.',
+      'Check CHC configuration, connections, updates and installed CthuAgent plugins.',
   },
   args: {
     ...cliContractArgs,

@@ -872,6 +872,64 @@ var require_picocolors = __commonJS((exports, module) => {
   module.exports.createColors = createColors2;
 });
 
+// ../../node_modules/.pnpm/sisteransi@1.0.5/node_modules/sisteransi/src/index.js
+var require_src = __commonJS((exports, module) => {
+  var ESC2 = "\x1B";
+  var CSI2 = `${ESC2}[`;
+  var beep = "\x07";
+  var cursor = {
+    to(x2, y3) {
+      if (!y3)
+        return `${CSI2}${x2 + 1}G`;
+      return `${CSI2}${y3 + 1};${x2 + 1}H`;
+    },
+    move(x2, y3) {
+      let ret = "";
+      if (x2 < 0)
+        ret += `${CSI2}${-x2}D`;
+      else if (x2 > 0)
+        ret += `${CSI2}${x2}C`;
+      if (y3 < 0)
+        ret += `${CSI2}${-y3}A`;
+      else if (y3 > 0)
+        ret += `${CSI2}${y3}B`;
+      return ret;
+    },
+    up: (count = 1) => `${CSI2}${count}A`,
+    down: (count = 1) => `${CSI2}${count}B`,
+    forward: (count = 1) => `${CSI2}${count}C`,
+    backward: (count = 1) => `${CSI2}${count}D`,
+    nextLine: (count = 1) => `${CSI2}E`.repeat(count),
+    prevLine: (count = 1) => `${CSI2}F`.repeat(count),
+    left: `${CSI2}G`,
+    hide: `${CSI2}?25l`,
+    show: `${CSI2}?25h`,
+    save: `${ESC2}7`,
+    restore: `${ESC2}8`
+  };
+  var scroll = {
+    up: (count = 1) => `${CSI2}S`.repeat(count),
+    down: (count = 1) => `${CSI2}T`.repeat(count)
+  };
+  var erase = {
+    screen: `${CSI2}2J`,
+    up: (count = 1) => `${CSI2}1J`.repeat(count),
+    down: (count = 1) => `${CSI2}J`.repeat(count),
+    line: `${CSI2}2K`,
+    lineEnd: `${CSI2}K`,
+    lineStart: `${CSI2}1K`,
+    lines(count) {
+      let clear = "";
+      for (let i2 = 0;i2 < count; i2++)
+        clear += this.line + (i2 < count - 1 ? cursor.up() : "");
+      if (count)
+        clear += cursor.left;
+      return clear;
+    }
+  };
+  module.exports = { cursor, scroll, erase, beep };
+});
+
 // ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/nodes/identity.js
 var require_identity = __commonJS((exports) => {
   var ALIAS = Symbol.for("yaml.alias");
@@ -928,13 +986,13 @@ var require_identity = __commonJS((exports) => {
 
 // ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/visit.js
 var require_visit = __commonJS((exports) => {
-  var identity = require_identity();
+  var identity2 = require_identity();
   var BREAK = Symbol("break visit");
   var SKIP = Symbol("skip children");
   var REMOVE = Symbol("remove node");
   function visit(node, visitor) {
     const visitor_ = initVisitor(visitor);
-    if (identity.isDocument(node)) {
+    if (identity2.isDocument(node)) {
       const cd = visit_(null, node.contents, visitor_, Object.freeze([node]));
       if (cd === REMOVE)
         node.contents = null;
@@ -946,25 +1004,25 @@ var require_visit = __commonJS((exports) => {
   visit.REMOVE = REMOVE;
   function visit_(key, node, visitor, path) {
     const ctrl = callVisitor(key, node, visitor, path);
-    if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
+    if (identity2.isNode(ctrl) || identity2.isPair(ctrl)) {
       replaceNode(key, path, ctrl);
       return visit_(key, ctrl, visitor, path);
     }
     if (typeof ctrl !== "symbol") {
-      if (identity.isCollection(node)) {
+      if (identity2.isCollection(node)) {
         path = Object.freeze(path.concat(node));
-        for (let i2 = 0;i2 < node.items.length; ++i2) {
-          const ci = visit_(i2, node.items[i2], visitor, path);
+        for (let i3 = 0;i3 < node.items.length; ++i3) {
+          const ci = visit_(i3, node.items[i3], visitor, path);
           if (typeof ci === "number")
-            i2 = ci - 1;
+            i3 = ci - 1;
           else if (ci === BREAK)
             return BREAK;
           else if (ci === REMOVE) {
-            node.items.splice(i2, 1);
-            i2 -= 1;
+            node.items.splice(i3, 1);
+            i3 -= 1;
           }
         }
-      } else if (identity.isPair(node)) {
+      } else if (identity2.isPair(node)) {
         path = Object.freeze(path.concat(node));
         const ck = visit_("key", node.key, visitor, path);
         if (ck === BREAK)
@@ -982,7 +1040,7 @@ var require_visit = __commonJS((exports) => {
   }
   async function visitAsync(node, visitor) {
     const visitor_ = initVisitor(visitor);
-    if (identity.isDocument(node)) {
+    if (identity2.isDocument(node)) {
       const cd = await visitAsync_(null, node.contents, visitor_, Object.freeze([node]));
       if (cd === REMOVE)
         node.contents = null;
@@ -994,25 +1052,25 @@ var require_visit = __commonJS((exports) => {
   visitAsync.REMOVE = REMOVE;
   async function visitAsync_(key, node, visitor, path) {
     const ctrl = await callVisitor(key, node, visitor, path);
-    if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
+    if (identity2.isNode(ctrl) || identity2.isPair(ctrl)) {
       replaceNode(key, path, ctrl);
       return visitAsync_(key, ctrl, visitor, path);
     }
     if (typeof ctrl !== "symbol") {
-      if (identity.isCollection(node)) {
+      if (identity2.isCollection(node)) {
         path = Object.freeze(path.concat(node));
-        for (let i2 = 0;i2 < node.items.length; ++i2) {
-          const ci = await visitAsync_(i2, node.items[i2], visitor, path);
+        for (let i3 = 0;i3 < node.items.length; ++i3) {
+          const ci = await visitAsync_(i3, node.items[i3], visitor, path);
           if (typeof ci === "number")
-            i2 = ci - 1;
+            i3 = ci - 1;
           else if (ci === BREAK)
             return BREAK;
           else if (ci === REMOVE) {
-            node.items.splice(i2, 1);
-            i2 -= 1;
+            node.items.splice(i3, 1);
+            i3 -= 1;
           }
         }
-      } else if (identity.isPair(node)) {
+      } else if (identity2.isPair(node)) {
         path = Object.freeze(path.concat(node));
         const ck = await visitAsync_("key", node.key, visitor, path);
         if (ck === BREAK)
@@ -1049,31 +1107,31 @@ var require_visit = __commonJS((exports) => {
   function callVisitor(key, node, visitor, path) {
     if (typeof visitor === "function")
       return visitor(key, node, path);
-    if (identity.isMap(node))
+    if (identity2.isMap(node))
       return visitor.Map?.(key, node, path);
-    if (identity.isSeq(node))
+    if (identity2.isSeq(node))
       return visitor.Seq?.(key, node, path);
-    if (identity.isPair(node))
+    if (identity2.isPair(node))
       return visitor.Pair?.(key, node, path);
-    if (identity.isScalar(node))
+    if (identity2.isScalar(node))
       return visitor.Scalar?.(key, node, path);
-    if (identity.isAlias(node))
+    if (identity2.isAlias(node))
       return visitor.Alias?.(key, node, path);
     return;
   }
   function replaceNode(key, path, node) {
     const parent = path[path.length - 1];
-    if (identity.isCollection(parent)) {
+    if (identity2.isCollection(parent)) {
       parent.items[key] = node;
-    } else if (identity.isPair(parent)) {
+    } else if (identity2.isPair(parent)) {
       if (key === "key")
         parent.key = node;
       else
         parent.value = node;
-    } else if (identity.isDocument(parent)) {
+    } else if (identity2.isDocument(parent)) {
       parent.contents = node;
     } else {
-      const pt = identity.isAlias(parent) ? "alias" : "scalar";
+      const pt = identity2.isAlias(parent) ? "alias" : "scalar";
       throw new Error(`Cannot replace node with ${pt} parent`);
     }
   }
@@ -1083,7 +1141,7 @@ var require_visit = __commonJS((exports) => {
 
 // ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/doc/directives.js
 var require_directives = __commonJS((exports) => {
-  var identity = require_identity();
+  var identity2 = require_identity();
   var visit = require_visit();
   var escapeChars = {
     "!": "%21",
@@ -1149,13 +1207,13 @@ var require_directives = __commonJS((exports) => {
             onError(0, "%YAML directive should contain exactly one part");
             return false;
           }
-          const [version] = parts;
-          if (version === "1.1" || version === "1.2") {
-            this.yaml.version = version;
+          const [version2] = parts;
+          if (version2 === "1.1" || version2 === "1.2") {
+            this.yaml.version = version2;
             return true;
           } else {
-            const isValid = /^\d+\.\d+$/.test(version);
-            onError(6, `Unsupported YAML version ${version}`, isValid);
+            const isValid = /^\d+\.\d+$/.test(version2);
+            onError(6, `Unsupported YAML version ${version2}`, isValid);
             return false;
           }
         }
@@ -1209,10 +1267,10 @@ var require_directives = __commonJS((exports) => {
       const lines = this.yaml.explicit ? [`%YAML ${this.yaml.version || "1.2"}`] : [];
       const tagEntries = Object.entries(this.tags);
       let tagNames;
-      if (doc && tagEntries.length > 0 && identity.isNode(doc.contents)) {
+      if (doc && tagEntries.length > 0 && identity2.isNode(doc.contents)) {
         const tags = {};
         visit.visit(doc.contents, (_key, node) => {
-          if (identity.isNode(node) && node.tag)
+          if (identity2.isNode(node) && node.tag)
             tags[node.tag] = true;
         });
         tagNames = Object.keys(tags);
@@ -1235,7 +1293,7 @@ var require_directives = __commonJS((exports) => {
 
 // ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/doc/anchors.js
 var require_anchors = __commonJS((exports) => {
-  var identity = require_identity();
+  var identity2 = require_identity();
   var visit = require_visit();
   function anchorIsValid(anchor) {
     if (/[\x00-\x19\s,[\]{}]/.test(anchor)) {
@@ -1256,8 +1314,8 @@ var require_anchors = __commonJS((exports) => {
     return anchors;
   }
   function findNewAnchor(prefix, exclude) {
-    for (let i2 = 1;; ++i2) {
-      const name = `${prefix}${i2}`;
+    for (let i3 = 1;; ++i3) {
+      const name = `${prefix}${i3}`;
       if (!exclude.has(name))
         return name;
     }
@@ -1277,7 +1335,7 @@ var require_anchors = __commonJS((exports) => {
       setAnchors: () => {
         for (const source of aliasObjects) {
           const ref = sourceObjects.get(source);
-          if (typeof ref === "object" && ref.anchor && (identity.isScalar(ref.node) || identity.isCollection(ref.node))) {
+          if (typeof ref === "object" && ref.anchor && (identity2.isScalar(ref.node) || identity2.isCollection(ref.node))) {
             ref.node.anchor = ref.anchor;
           } else {
             const error = new Error("Failed to resolve repeated object (this should not happen)");
@@ -1300,13 +1358,13 @@ var require_applyReviver = __commonJS((exports) => {
   function applyReviver(reviver, obj, key, val) {
     if (val && typeof val === "object") {
       if (Array.isArray(val)) {
-        for (let i2 = 0, len = val.length;i2 < len; ++i2) {
-          const v0 = val[i2];
-          const v1 = applyReviver(reviver, val, String(i2), v0);
+        for (let i3 = 0, len = val.length;i3 < len; ++i3) {
+          const v0 = val[i3];
+          const v1 = applyReviver(reviver, val, String(i3), v0);
           if (v1 === undefined)
-            delete val[i2];
+            delete val[i3];
           else if (v1 !== v0)
-            val[i2] = v1;
+            val[i3] = v1;
         }
       } else if (val instanceof Map) {
         for (const k2 of Array.from(val.keys())) {
@@ -1344,12 +1402,12 @@ var require_applyReviver = __commonJS((exports) => {
 
 // ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/nodes/toJS.js
 var require_toJS = __commonJS((exports) => {
-  var identity = require_identity();
+  var identity2 = require_identity();
   function toJS(value, arg, ctx) {
     if (Array.isArray(value))
-      return value.map((v2, i2) => toJS(v2, String(i2), ctx));
+      return value.map((v2, i3) => toJS(v2, String(i3), ctx));
     if (value && typeof value.toJSON === "function") {
-      if (!ctx || !identity.hasAnchor(value))
+      if (!ctx || !identity2.hasAnchor(value))
         return value.toJSON(arg, ctx);
       const data = { aliasCount: 0, count: 1, res: undefined };
       ctx.anchors.set(value, data);
@@ -1372,12 +1430,12 @@ var require_toJS = __commonJS((exports) => {
 // ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/nodes/Node.js
 var require_Node = __commonJS((exports) => {
   var applyReviver = require_applyReviver();
-  var identity = require_identity();
+  var identity2 = require_identity();
   var toJS = require_toJS();
 
   class NodeBase {
     constructor(type) {
-      Object.defineProperty(this, identity.NODE_TYPE, { value: type });
+      Object.defineProperty(this, identity2.NODE_TYPE, { value: type });
     }
     clone() {
       const copy = Object.create(Object.getPrototypeOf(this), Object.getOwnPropertyDescriptors(this));
@@ -1386,7 +1444,7 @@ var require_Node = __commonJS((exports) => {
       return copy;
     }
     toJS(doc, { mapAsMap, maxAliasCount, onAnchor, reviver } = {}) {
-      if (!identity.isDocument(doc))
+      if (!identity2.isDocument(doc))
         throw new TypeError("A document argument is required");
       const ctx = {
         anchors: new Map,
@@ -1410,13 +1468,13 @@ var require_Node = __commonJS((exports) => {
 var require_Alias = __commonJS((exports) => {
   var anchors = require_anchors();
   var visit = require_visit();
-  var identity = require_identity();
+  var identity2 = require_identity();
   var Node = require_Node();
   var toJS = require_toJS();
 
   class Alias extends Node.NodeBase {
     constructor(source) {
-      super(identity.ALIAS);
+      super(identity2.ALIAS);
       this.source = source;
       Object.defineProperty(this, "tag", {
         set() {
@@ -1432,7 +1490,7 @@ var require_Alias = __commonJS((exports) => {
         nodes = [];
         visit.visit(doc, {
           Node: (_key, node) => {
-            if (identity.isAlias(node) || identity.hasAnchor(node))
+            if (identity2.isAlias(node) || identity2.hasAnchor(node))
               nodes.push(node);
           }
         });
@@ -1492,19 +1550,19 @@ var require_Alias = __commonJS((exports) => {
     }
   }
   function getAliasCount(doc, node, anchors2) {
-    if (identity.isAlias(node)) {
+    if (identity2.isAlias(node)) {
       const source = node.resolve(doc);
       const anchor = anchors2 && source && anchors2.get(source);
       return anchor ? anchor.count * anchor.aliasCount : 0;
-    } else if (identity.isCollection(node)) {
+    } else if (identity2.isCollection(node)) {
       let count = 0;
       for (const item of node.items) {
-        const c3 = getAliasCount(doc, item, anchors2);
-        if (c3 > count)
-          count = c3;
+        const c5 = getAliasCount(doc, item, anchors2);
+        if (c5 > count)
+          count = c5;
       }
       return count;
-    } else if (identity.isPair(node)) {
+    } else if (identity2.isPair(node)) {
       const kc = getAliasCount(doc, node.key, anchors2);
       const vc = getAliasCount(doc, node.value, anchors2);
       return Math.max(kc, vc);
@@ -1516,14 +1574,14 @@ var require_Alias = __commonJS((exports) => {
 
 // ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/nodes/Scalar.js
 var require_Scalar = __commonJS((exports) => {
-  var identity = require_identity();
+  var identity2 = require_identity();
   var Node = require_Node();
   var toJS = require_toJS();
   var isScalarValue = (value) => !value || typeof value !== "function" && typeof value !== "object";
 
   class Scalar extends Node.NodeBase {
     constructor(value) {
-      super(identity.SCALAR);
+      super(identity2.SCALAR);
       this.value = value;
     }
     toJSON(arg, ctx) {
@@ -1545,26 +1603,26 @@ var require_Scalar = __commonJS((exports) => {
 // ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/doc/createNode.js
 var require_createNode = __commonJS((exports) => {
   var Alias = require_Alias();
-  var identity = require_identity();
+  var identity2 = require_identity();
   var Scalar = require_Scalar();
   var defaultTagPrefix = "tag:yaml.org,2002:";
   function findTagObject(value, tagName, tags) {
     if (tagName) {
-      const match = tags.filter((t2) => t2.tag === tagName);
-      const tagObj = match.find((t2) => !t2.format) ?? match[0];
+      const match = tags.filter((t3) => t3.tag === tagName);
+      const tagObj = match.find((t3) => !t3.format) ?? match[0];
       if (!tagObj)
         throw new Error(`Tag ${tagName} not found`);
       return tagObj;
     }
-    return tags.find((t2) => t2.identify?.(value) && !t2.format);
+    return tags.find((t3) => t3.identify?.(value) && !t3.format);
   }
   function createNode(value, tagName, ctx) {
-    if (identity.isDocument(value))
+    if (identity2.isDocument(value))
       value = value.contents;
-    if (identity.isNode(value))
+    if (identity2.isNode(value))
       return value;
-    if (identity.isPair(value)) {
-      const map = ctx.schema[identity.MAP].createNode?.(ctx.schema, null, ctx);
+    if (identity2.isPair(value)) {
+      const map = ctx.schema[identity2.MAP].createNode?.(ctx.schema, null, ctx);
       map.items.push(value);
       return map;
     }
@@ -1596,7 +1654,7 @@ var require_createNode = __commonJS((exports) => {
           ref.node = node2;
         return node2;
       }
-      tagObj = value instanceof Map ? schema[identity.MAP] : (Symbol.iterator in Object(value)) ? schema[identity.SEQ] : schema[identity.MAP];
+      tagObj = value instanceof Map ? schema[identity2.MAP] : (Symbol.iterator in Object(value)) ? schema[identity2.SEQ] : schema[identity2.MAP];
     }
     if (onTagObj) {
       onTagObj(tagObj);
@@ -1617,16 +1675,16 @@ var require_createNode = __commonJS((exports) => {
 // ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/nodes/Collection.js
 var require_Collection = __commonJS((exports) => {
   var createNode = require_createNode();
-  var identity = require_identity();
+  var identity2 = require_identity();
   var Node = require_Node();
   function collectionFromPath(schema, path, value) {
     let v2 = value;
-    for (let i2 = path.length - 1;i2 >= 0; --i2) {
-      const k2 = path[i2];
+    for (let i3 = path.length - 1;i3 >= 0; --i3) {
+      const k2 = path[i3];
       if (typeof k2 === "number" && Number.isInteger(k2) && k2 >= 0) {
-        const a2 = [];
-        a2[k2] = v2;
-        v2 = a2;
+        const a3 = [];
+        a3[k2] = v2;
+        v2 = a3;
       } else {
         v2 = new Map([[k2, v2]]);
       }
@@ -1657,7 +1715,7 @@ var require_Collection = __commonJS((exports) => {
       const copy = Object.create(Object.getPrototypeOf(this), Object.getOwnPropertyDescriptors(this));
       if (schema)
         copy.schema = schema;
-      copy.items = copy.items.map((it) => identity.isNode(it) || identity.isPair(it) ? it.clone(schema) : it);
+      copy.items = copy.items.map((it) => identity2.isNode(it) || identity2.isPair(it) ? it.clone(schema) : it);
       if (this.range)
         copy.range = this.range.slice();
       return copy;
@@ -1668,7 +1726,7 @@ var require_Collection = __commonJS((exports) => {
       else {
         const [key, ...rest] = path;
         const node = this.get(key, true);
-        if (identity.isCollection(node))
+        if (identity2.isCollection(node))
           node.addIn(rest, value);
         else if (node === undefined && this.schema)
           this.set(key, collectionFromPath(this.schema, rest, value));
@@ -1681,7 +1739,7 @@ var require_Collection = __commonJS((exports) => {
       if (rest.length === 0)
         return this.delete(key);
       const node = this.get(key, true);
-      if (identity.isCollection(node))
+      if (identity2.isCollection(node))
         return node.deleteIn(rest);
       else
         throw new Error(`Expected YAML collection at ${key}. Remaining path: ${rest}`);
@@ -1690,16 +1748,16 @@ var require_Collection = __commonJS((exports) => {
       const [key, ...rest] = path;
       const node = this.get(key, true);
       if (rest.length === 0)
-        return !keepScalar && identity.isScalar(node) ? node.value : node;
+        return !keepScalar && identity2.isScalar(node) ? node.value : node;
       else
-        return identity.isCollection(node) ? node.getIn(rest, keepScalar) : undefined;
+        return identity2.isCollection(node) ? node.getIn(rest, keepScalar) : undefined;
     }
     hasAllNullValues(allowScalar) {
       return this.items.every((node) => {
-        if (!identity.isPair(node))
+        if (!identity2.isPair(node))
           return false;
-        const n2 = node.value;
-        return n2 == null || allowScalar && identity.isScalar(n2) && n2.value == null && !n2.commentBefore && !n2.comment && !n2.tag;
+        const n3 = node.value;
+        return n3 == null || allowScalar && identity2.isScalar(n3) && n3.value == null && !n3.commentBefore && !n3.comment && !n3.tag;
       });
     }
     hasIn(path) {
@@ -1707,7 +1765,7 @@ var require_Collection = __commonJS((exports) => {
       if (rest.length === 0)
         return this.has(key);
       const node = this.get(key, true);
-      return identity.isCollection(node) ? node.hasIn(rest) : false;
+      return identity2.isCollection(node) ? node.hasIn(rest) : false;
     }
     setIn(path, value) {
       const [key, ...rest] = path;
@@ -1715,7 +1773,7 @@ var require_Collection = __commonJS((exports) => {
         this.set(key, value);
       } else {
         const node = this.get(key, true);
-        if (identity.isCollection(node))
+        if (identity2.isCollection(node))
           node.setIn(rest, value);
         else if (node === undefined && this.schema)
           this.set(key, collectionFromPath(this.schema, rest, value));
@@ -1751,14 +1809,14 @@ var require_foldFlowLines = __commonJS((exports) => {
   var FOLD_FLOW = "flow";
   var FOLD_BLOCK = "block";
   var FOLD_QUOTED = "quoted";
-  function foldFlowLines(text, indent, mode = "flow", { indentAtStart, lineWidth = 80, minContentWidth = 20, onFold, onOverflow } = {}) {
+  function foldFlowLines(text2, indent, mode = "flow", { indentAtStart, lineWidth = 80, minContentWidth = 20, onFold, onOverflow } = {}) {
     if (!lineWidth || lineWidth < 0)
-      return text;
+      return text2;
     if (lineWidth < minContentWidth)
       minContentWidth = 0;
     const endStep = Math.max(1 + minContentWidth, 1 + lineWidth - indent.length);
-    if (text.length <= endStep)
-      return text;
+    if (text2.length <= endStep)
+      return text2;
     const folds = [];
     const escapedFolds = {};
     let end = lineWidth - indent.length;
@@ -1771,47 +1829,47 @@ var require_foldFlowLines = __commonJS((exports) => {
     let split = undefined;
     let prev = undefined;
     let overflow = false;
-    let i2 = -1;
+    let i3 = -1;
     let escStart = -1;
     let escEnd = -1;
     if (mode === FOLD_BLOCK) {
-      i2 = consumeMoreIndentedLines(text, i2, indent.length);
-      if (i2 !== -1)
-        end = i2 + endStep;
+      i3 = consumeMoreIndentedLines(text2, i3, indent.length);
+      if (i3 !== -1)
+        end = i3 + endStep;
     }
-    for (let ch;ch = text[i2 += 1]; ) {
+    for (let ch;ch = text2[i3 += 1]; ) {
       if (mode === FOLD_QUOTED && ch === "\\") {
-        escStart = i2;
-        switch (text[i2 + 1]) {
+        escStart = i3;
+        switch (text2[i3 + 1]) {
           case "x":
-            i2 += 3;
+            i3 += 3;
             break;
           case "u":
-            i2 += 5;
+            i3 += 5;
             break;
           case "U":
-            i2 += 9;
+            i3 += 9;
             break;
           default:
-            i2 += 1;
+            i3 += 1;
         }
-        escEnd = i2;
+        escEnd = i3;
       }
       if (ch === `
 `) {
         if (mode === FOLD_BLOCK)
-          i2 = consumeMoreIndentedLines(text, i2, indent.length);
-        end = i2 + indent.length + endStep;
+          i3 = consumeMoreIndentedLines(text2, i3, indent.length);
+        end = i3 + indent.length + endStep;
         split = undefined;
       } else {
         if (ch === " " && prev && prev !== " " && prev !== `
 ` && prev !== "\t") {
-          const next = text[i2 + 1];
+          const next = text2[i3 + 1];
           if (next && next !== " " && next !== `
 ` && next !== "\t")
-            split = i2;
+            split = i3;
         }
-        if (i2 >= end) {
+        if (i3 >= end) {
           if (split) {
             folds.push(split);
             end = split + endStep;
@@ -1819,12 +1877,12 @@ var require_foldFlowLines = __commonJS((exports) => {
           } else if (mode === FOLD_QUOTED) {
             while (prev === " " || prev === "\t") {
               prev = ch;
-              ch = text[i2 += 1];
+              ch = text2[i3 += 1];
               overflow = true;
             }
-            const j = i2 > escEnd + 1 ? i2 - 2 : escStart - 1;
+            const j = i3 > escEnd + 1 ? i3 - 2 : escStart - 1;
             if (escapedFolds[j])
-              return text;
+              return text2;
             folds.push(j);
             escapedFolds[j] = true;
             end = j + endStep;
@@ -1839,40 +1897,40 @@ var require_foldFlowLines = __commonJS((exports) => {
     if (overflow && onOverflow)
       onOverflow();
     if (folds.length === 0)
-      return text;
+      return text2;
     if (onFold)
       onFold();
-    let res = text.slice(0, folds[0]);
-    for (let i3 = 0;i3 < folds.length; ++i3) {
-      const fold = folds[i3];
-      const end2 = folds[i3 + 1] || text.length;
+    let res = text2.slice(0, folds[0]);
+    for (let i4 = 0;i4 < folds.length; ++i4) {
+      const fold = folds[i4];
+      const end2 = folds[i4 + 1] || text2.length;
       if (fold === 0)
         res = `
-${indent}${text.slice(0, end2)}`;
+${indent}${text2.slice(0, end2)}`;
       else {
         if (mode === FOLD_QUOTED && escapedFolds[fold])
-          res += `${text[fold]}\\`;
+          res += `${text2[fold]}\\`;
         res += `
-${indent}${text.slice(fold + 1, end2)}`;
+${indent}${text2.slice(fold + 1, end2)}`;
       }
     }
     return res;
   }
-  function consumeMoreIndentedLines(text, i2, indent) {
-    let end = i2;
-    let start = i2 + 1;
-    let ch = text[start];
+  function consumeMoreIndentedLines(text2, i3, indent) {
+    let end = i3;
+    let start = i3 + 1;
+    let ch = text2[start];
     while (ch === " " || ch === "\t") {
-      if (i2 < start + indent) {
-        ch = text[++i2];
+      if (i3 < start + indent) {
+        ch = text2[++i3];
       } else {
         do {
-          ch = text[++i2];
+          ch = text2[++i3];
         } while (ch && ch !== `
 `);
-        end = i2;
-        start = i2 + 1;
-        ch = text[start];
+        end = i3;
+        start = i3 + 1;
+        ch = text2[start];
       }
     }
     return end;
@@ -1896,17 +1954,17 @@ var require_stringifyString = __commonJS((exports) => {
   function lineLengthOverLimit(str, lineWidth, indentLength) {
     if (!lineWidth || lineWidth < 0)
       return false;
-    const limit = lineWidth - indentLength;
+    const limit2 = lineWidth - indentLength;
     const strLen = str.length;
-    if (strLen <= limit)
+    if (strLen <= limit2)
       return false;
-    for (let i2 = 0, start = 0;i2 < strLen; ++i2) {
-      if (str[i2] === `
+    for (let i3 = 0, start = 0;i3 < strLen; ++i3) {
+      if (str[i3] === `
 `) {
-        if (i2 - start > limit)
+        if (i3 - start > limit2)
           return true;
-        start = i2 + 1;
-        if (strLen - start <= limit)
+        start = i3 + 1;
+        if (strLen - start <= limit2)
           return false;
       }
     }
@@ -1921,19 +1979,19 @@ var require_stringifyString = __commonJS((exports) => {
     const indent = ctx.indent || (containsDocumentMarker(value) ? "  " : "");
     let str = "";
     let start = 0;
-    for (let i2 = 0, ch = json[i2];ch; ch = json[++i2]) {
-      if (ch === " " && json[i2 + 1] === "\\" && json[i2 + 2] === "n") {
-        str += json.slice(start, i2) + "\\ ";
-        i2 += 1;
-        start = i2;
+    for (let i3 = 0, ch = json[i3];ch; ch = json[++i3]) {
+      if (ch === " " && json[i3 + 1] === "\\" && json[i3 + 2] === "n") {
+        str += json.slice(start, i3) + "\\ ";
+        i3 += 1;
+        start = i3;
         ch = "\\";
       }
       if (ch === "\\")
-        switch (json[i2 + 1]) {
+        switch (json[i3 + 1]) {
           case "u":
             {
-              str += json.slice(start, i2);
-              const code = json.substr(i2 + 2, 4);
+              str += json.slice(start, i3);
+              const code = json.substr(i3 + 2, 4);
               switch (code) {
                 case "0000":
                   str += "\\0";
@@ -1963,33 +2021,33 @@ var require_stringifyString = __commonJS((exports) => {
                   if (code.substr(0, 2) === "00")
                     str += "\\x" + code.substr(2);
                   else
-                    str += json.substr(i2, 6);
+                    str += json.substr(i3, 6);
               }
-              i2 += 5;
-              start = i2 + 1;
+              i3 += 5;
+              start = i3 + 1;
             }
             break;
           case "n":
-            if (implicitKey || json[i2 + 2] === '"' || json.length < minMultiLineLength) {
-              i2 += 1;
+            if (implicitKey || json[i3 + 2] === '"' || json.length < minMultiLineLength) {
+              i3 += 1;
             } else {
-              str += json.slice(start, i2) + `
+              str += json.slice(start, i3) + `
 
 `;
-              while (json[i2 + 2] === "\\" && json[i2 + 3] === "n" && json[i2 + 4] !== '"') {
+              while (json[i3 + 2] === "\\" && json[i3 + 3] === "n" && json[i3 + 4] !== '"') {
                 str += `
 `;
-                i2 += 2;
+                i3 += 2;
               }
               str += indent;
-              if (json[i2 + 2] === " ")
+              if (json[i3 + 2] === " ")
                 str += "\\";
-              i2 += 1;
-              start = i2 + 1;
+              i3 += 1;
+              start = i3 + 1;
             }
             break;
           default:
-            i2 += 1;
+            i3 += 1;
         }
     }
     str = start ? str + json.slice(start) : json;
@@ -2171,10 +2229,10 @@ ${indent}`);
     let res = _stringify(type);
     if (res === null) {
       const { defaultKeyType, defaultStringType } = ctx.options;
-      const t2 = implicitKey && defaultKeyType || defaultStringType;
-      res = _stringify(t2);
+      const t3 = implicitKey && defaultKeyType || defaultStringType;
+      res = _stringify(t3);
       if (res === null)
-        throw new Error(`Unsupported default string type ${t2}`);
+        throw new Error(`Unsupported default string type ${t3}`);
     }
     return res;
   }
@@ -2184,7 +2242,7 @@ ${indent}`);
 // ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/stringify/stringify.js
 var require_stringify = __commonJS((exports) => {
   var anchors = require_anchors();
-  var identity = require_identity();
+  var identity2 = require_identity();
   var stringifyComment = require_stringifyComment();
   var stringifyString = require_stringifyString();
   function createStringifyContext(doc, options) {
@@ -2231,24 +2289,24 @@ var require_stringify = __commonJS((exports) => {
   }
   function getTagObject(tags, item) {
     if (item.tag) {
-      const match = tags.filter((t2) => t2.tag === item.tag);
+      const match = tags.filter((t3) => t3.tag === item.tag);
       if (match.length > 0)
-        return match.find((t2) => t2.format === item.format) ?? match[0];
+        return match.find((t3) => t3.format === item.format) ?? match[0];
     }
     let tagObj = undefined;
     let obj;
-    if (identity.isScalar(item)) {
+    if (identity2.isScalar(item)) {
       obj = item.value;
-      let match = tags.filter((t2) => t2.identify?.(obj));
+      let match = tags.filter((t3) => t3.identify?.(obj));
       if (match.length > 1) {
-        const testMatch = match.filter((t2) => t2.test);
+        const testMatch = match.filter((t3) => t3.test);
         if (testMatch.length > 0)
           match = testMatch;
       }
-      tagObj = match.find((t2) => t2.format === item.format) ?? match.find((t2) => !t2.format);
+      tagObj = match.find((t3) => t3.format === item.format) ?? match.find((t3) => !t3.format);
     } else {
       obj = item;
-      tagObj = tags.find((t2) => t2.nodeClass && obj instanceof t2.nodeClass);
+      tagObj = tags.find((t3) => t3.nodeClass && obj instanceof t3.nodeClass);
     }
     if (!tagObj) {
       const name = obj?.constructor?.name ?? (obj === null ? "null" : typeof obj);
@@ -2260,7 +2318,7 @@ var require_stringify = __commonJS((exports) => {
     if (!doc.directives)
       return "";
     const props = [];
-    const anchor = (identity.isScalar(node) || identity.isCollection(node)) && node.anchor;
+    const anchor = (identity2.isScalar(node) || identity2.isCollection(node)) && node.anchor;
     if (anchor && anchors.anchorIsValid(anchor)) {
       anchors$1.add(anchor);
       props.push(`&${anchor}`);
@@ -2271,9 +2329,9 @@ var require_stringify = __commonJS((exports) => {
     return props.join(" ");
   }
   function stringify(item, ctx, onComment, onChompKeep) {
-    if (identity.isPair(item))
+    if (identity2.isPair(item))
       return item.toString(ctx, onComment, onChompKeep);
-    if (identity.isAlias(item)) {
+    if (identity2.isAlias(item)) {
       if (ctx.doc.directives)
         return item.toString(ctx);
       if (ctx.resolvedAliases?.has(item)) {
@@ -2287,15 +2345,15 @@ var require_stringify = __commonJS((exports) => {
       }
     }
     let tagObj = undefined;
-    const node = identity.isNode(item) ? item : ctx.doc.createNode(item, { onTagObj: (o3) => tagObj = o3 });
+    const node = identity2.isNode(item) ? item : ctx.doc.createNode(item, { onTagObj: (o4) => tagObj = o4 });
     tagObj ?? (tagObj = getTagObject(ctx.doc.schema.tags, node));
     const props = stringifyProps(node, tagObj, ctx);
     if (props.length > 0)
       ctx.indentAtStart = (ctx.indentAtStart ?? 0) + props.length + 1;
-    const str = typeof tagObj.stringify === "function" ? tagObj.stringify(node, ctx, onComment, onChompKeep) : identity.isScalar(node) ? stringifyString.stringifyString(node, ctx, onComment, onChompKeep) : node.toString(ctx, onComment, onChompKeep);
+    const str = typeof tagObj.stringify === "function" ? tagObj.stringify(node, ctx, onComment, onChompKeep) : identity2.isScalar(node) ? stringifyString.stringifyString(node, ctx, onComment, onChompKeep) : node.toString(ctx, onComment, onChompKeep);
     if (!props)
       return str;
-    return identity.isScalar(node) || str[0] === "{" || str[0] === "[" ? `${props} ${str}` : `${props}
+    return identity2.isScalar(node) || str[0] === "{" || str[0] === "[" ? `${props} ${str}` : `${props}
 ${ctx.indent}${str}`;
   }
   exports.createStringifyContext = createStringifyContext;
@@ -2304,23 +2362,23 @@ ${ctx.indent}${str}`;
 
 // ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/stringify/stringifyPair.js
 var require_stringifyPair = __commonJS((exports) => {
-  var identity = require_identity();
+  var identity2 = require_identity();
   var Scalar = require_Scalar();
   var stringify = require_stringify();
   var stringifyComment = require_stringifyComment();
   function stringifyPair({ key, value }, ctx, onComment, onChompKeep) {
     const { allNullValues, doc, indent, indentStep, options: { commentString, indentSeq, simpleKeys } } = ctx;
-    let keyComment = identity.isNode(key) && key.comment || null;
+    let keyComment = identity2.isNode(key) && key.comment || null;
     if (simpleKeys) {
       if (keyComment) {
         throw new Error("With simple keys, key nodes cannot have comments");
       }
-      if (identity.isCollection(key) || !identity.isNode(key) && typeof key === "object") {
+      if (identity2.isCollection(key) || !identity2.isNode(key) && typeof key === "object") {
         const msg = "With simple keys, collection cannot be used as a key value";
         throw new Error(msg);
       }
     }
-    let explicitKey = !simpleKeys && (!key || keyComment && value == null && !ctx.inFlow || identity.isCollection(key) || (identity.isScalar(key) ? key.type === Scalar.Scalar.BLOCK_FOLDED || key.type === Scalar.Scalar.BLOCK_LITERAL : typeof key === "object"));
+    let explicitKey = !simpleKeys && (!key || keyComment && value == null && !ctx.inFlow || identity2.isCollection(key) || (identity2.isScalar(key) ? key.type === Scalar.Scalar.BLOCK_FOLDED || key.type === Scalar.Scalar.BLOCK_LITERAL : typeof key === "object"));
     ctx = Object.assign({}, ctx, {
       allNullValues: false,
       implicitKey: !explicitKey && (simpleKeys || !allNullValues),
@@ -2361,7 +2419,7 @@ ${indent}:`;
         str += stringifyComment.lineComment(str, ctx.indent, commentString(keyComment));
     }
     let vsb, vcb, valueComment;
-    if (identity.isNode(value)) {
+    if (identity2.isNode(value)) {
       vsb = !!value.spaceBefore;
       vcb = value.commentBefore;
       valueComment = value.comment;
@@ -2373,10 +2431,10 @@ ${indent}:`;
         value = doc.createNode(value);
     }
     ctx.implicitKey = false;
-    if (!explicitKey && !keyComment && identity.isScalar(value))
+    if (!explicitKey && !keyComment && identity2.isScalar(value))
       ctx.indentAtStart = str.length + 1;
     chompKeep = false;
-    if (!indentSeq && indentStep.length >= 2 && !ctx.inFlow && !explicitKey && identity.isSeq(value) && !value.flow && !value.tag && !value.anchor) {
+    if (!indentSeq && indentStep.length >= 2 && !ctx.inFlow && !explicitKey && identity2.isSeq(value) && !value.flow && !value.tag && !value.anchor) {
       ctx.indent = ctx.indent.substring(2);
     }
     let valueCommentDone = false;
@@ -2400,7 +2458,7 @@ ${stringifyComment.indentComment(cs, ctx.indent)}`;
         ws += `
 ${ctx.indent}`;
       }
-    } else if (!explicitKey && identity.isCollection(value)) {
+    } else if (!explicitKey && identity2.isCollection(value)) {
       const vs0 = valueStr[0];
       const nl0 = valueStr.indexOf(`
 `);
@@ -2459,7 +2517,7 @@ var require_log = __commonJS((exports) => {
 
 // ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/yaml-1.1/merge.js
 var require_merge = __commonJS((exports) => {
-  var identity = require_identity();
+  var identity2 = require_identity();
   var Scalar = require_Scalar();
   var MERGE_KEY = "<<";
   var merge = {
@@ -2472,10 +2530,10 @@ var require_merge = __commonJS((exports) => {
     }),
     stringify: () => MERGE_KEY
   };
-  var isMergeKey = (ctx, key) => (merge.identify(key) || identity.isScalar(key) && (!key.type || key.type === Scalar.Scalar.PLAIN) && merge.identify(key.value)) && ctx?.doc.schema.tags.some((tag) => tag.tag === merge.tag && tag.default);
+  var isMergeKey = (ctx, key) => (merge.identify(key) || identity2.isScalar(key) && (!key.type || key.type === Scalar.Scalar.PLAIN) && merge.identify(key.value)) && ctx?.doc.schema.tags.some((tag) => tag.tag === merge.tag && tag.default);
   function addMergeToJSMap(ctx, map, value) {
-    value = ctx && identity.isAlias(value) ? value.resolve(ctx.doc) : value;
-    if (identity.isSeq(value))
+    value = ctx && identity2.isAlias(value) ? value.resolve(ctx.doc) : value;
+    if (identity2.isSeq(value))
       for (const it of value.items)
         mergeValue(ctx, map, it);
     else if (Array.isArray(value))
@@ -2485,8 +2543,8 @@ var require_merge = __commonJS((exports) => {
       mergeValue(ctx, map, value);
   }
   function mergeValue(ctx, map, value) {
-    const source = ctx && identity.isAlias(value) ? value.resolve(ctx.doc) : value;
-    if (!identity.isMap(source))
+    const source = ctx && identity2.isAlias(value) ? value.resolve(ctx.doc) : value;
+    if (!identity2.isMap(source))
       throw new Error("Merge sources must be maps or map aliases");
     const srcMap = source.toJSON(null, ctx, Map);
     for (const [key, value2] of srcMap) {
@@ -2516,10 +2574,10 @@ var require_addPairToJSMap = __commonJS((exports) => {
   var log = require_log();
   var merge = require_merge();
   var stringify = require_stringify();
-  var identity = require_identity();
+  var identity2 = require_identity();
   var toJS = require_toJS();
   function addPairToJSMap(ctx, map, { key, value }) {
-    if (identity.isNode(key) && key.addToJSMap)
+    if (identity2.isNode(key) && key.addToJSMap)
       key.addToJSMap(ctx, map, value);
     else if (merge.isMergeKey(ctx, key))
       merge.addMergeToJSMap(ctx, map, value);
@@ -2550,7 +2608,7 @@ var require_addPairToJSMap = __commonJS((exports) => {
       return "";
     if (typeof jsKey !== "object")
       return String(jsKey);
-    if (identity.isNode(key) && ctx?.doc) {
+    if (identity2.isNode(key) && ctx?.doc) {
       const strCtx = stringify.createStringifyContext(ctx.doc, {});
       strCtx.anchors = new Set;
       for (const node of ctx.anchors.keys())
@@ -2577,7 +2635,7 @@ var require_Pair = __commonJS((exports) => {
   var createNode = require_createNode();
   var stringifyPair = require_stringifyPair();
   var addPairToJSMap = require_addPairToJSMap();
-  var identity = require_identity();
+  var identity2 = require_identity();
   function createPair(key, value, ctx) {
     const k2 = createNode.createNode(key, undefined, ctx);
     const v2 = createNode.createNode(value, undefined, ctx);
@@ -2586,19 +2644,19 @@ var require_Pair = __commonJS((exports) => {
 
   class Pair {
     constructor(key, value = null) {
-      Object.defineProperty(this, identity.NODE_TYPE, { value: identity.PAIR });
+      Object.defineProperty(this, identity2.NODE_TYPE, { value: identity2.PAIR });
       this.key = key;
       this.value = value;
     }
     clone(schema) {
       let { key, value } = this;
-      if (identity.isNode(key))
+      if (identity2.isNode(key))
         key = key.clone(schema);
-      if (identity.isNode(value))
+      if (identity2.isNode(value))
         value = value.clone(schema);
       return new Pair(key, value);
     }
-    toJSON(_3, ctx) {
+    toJSON(_4, ctx) {
       const pair = ctx?.mapAsMap ? new Map : {};
       return addPairToJSMap.addPairToJSMap(ctx, pair, this);
     }
@@ -2612,7 +2670,7 @@ var require_Pair = __commonJS((exports) => {
 
 // ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/stringify/stringifyCollection.js
 var require_stringifyCollection = __commonJS((exports) => {
-  var identity = require_identity();
+  var identity2 = require_identity();
   var stringify = require_stringify();
   var stringifyComment = require_stringifyComment();
   function stringifyCollection(collection, ctx, options) {
@@ -2625,17 +2683,17 @@ var require_stringifyCollection = __commonJS((exports) => {
     const itemCtx = Object.assign({}, ctx, { indent: itemIndent, type: null });
     let chompKeep = false;
     const lines = [];
-    for (let i2 = 0;i2 < items.length; ++i2) {
-      const item = items[i2];
+    for (let i3 = 0;i3 < items.length; ++i3) {
+      const item = items[i3];
       let comment2 = null;
-      if (identity.isNode(item)) {
+      if (identity2.isNode(item)) {
         if (!chompKeep && item.spaceBefore)
           lines.push("");
         addCommentBefore(ctx, lines, item.commentBefore, chompKeep);
         if (item.comment)
           comment2 = item.comment;
-      } else if (identity.isPair(item)) {
-        const ik = identity.isNode(item.key) ? item.key : null;
+      } else if (identity2.isPair(item)) {
+        const ik = identity2.isNode(item.key) ? item.key : null;
         if (ik) {
           if (!chompKeep && ik.spaceBefore)
             lines.push("");
@@ -2655,8 +2713,8 @@ var require_stringifyCollection = __commonJS((exports) => {
       str = flowChars.start + flowChars.end;
     } else {
       str = lines[0];
-      for (let i2 = 1;i2 < lines.length; ++i2) {
-        const line = lines[i2];
+      for (let i3 = 1;i3 < lines.length; ++i3) {
+        const line = lines[i3];
         str += line ? `
 ${indent}${line}` : `
 `;
@@ -2682,17 +2740,17 @@ ${indent}${line}` : `
     let reqNewline = false;
     let linesAtValue = 0;
     const lines = [];
-    for (let i2 = 0;i2 < items.length; ++i2) {
-      const item = items[i2];
+    for (let i3 = 0;i3 < items.length; ++i3) {
+      const item = items[i3];
       let comment = null;
-      if (identity.isNode(item)) {
+      if (identity2.isNode(item)) {
         if (item.spaceBefore)
           lines.push("");
         addCommentBefore(ctx, lines, item.commentBefore, false);
         if (item.comment)
           comment = item.comment;
-      } else if (identity.isPair(item)) {
-        const ik = identity.isNode(item.key) ? item.key : null;
+      } else if (identity2.isPair(item)) {
+        const ik = identity2.isNode(item.key) ? item.key : null;
         if (ik) {
           if (ik.spaceBefore)
             lines.push("");
@@ -2700,7 +2758,7 @@ ${indent}${line}` : `
           if (ik.comment)
             reqNewline = true;
         }
-        const iv = identity.isNode(item.value) ? item.value : null;
+        const iv = identity2.isNode(item.value) ? item.value : null;
         if (iv) {
           if (iv.comment)
             comment = iv.comment;
@@ -2715,7 +2773,7 @@ ${indent}${line}` : `
       let str = stringify.stringify(item, itemCtx, () => comment = null);
       reqNewline || (reqNewline = lines.length > linesAtValue || str.includes(`
 `));
-      if (i2 < items.length - 1) {
+      if (i3 < items.length - 1) {
         str += ",";
       } else if (ctx.options.trailingComma) {
         if (ctx.options.lineWidth > 0) {
@@ -2767,16 +2825,16 @@ var require_YAMLMap = __commonJS((exports) => {
   var stringifyCollection = require_stringifyCollection();
   var addPairToJSMap = require_addPairToJSMap();
   var Collection = require_Collection();
-  var identity = require_identity();
+  var identity2 = require_identity();
   var Pair = require_Pair();
   var Scalar = require_Scalar();
   function findPair(items, key) {
-    const k2 = identity.isScalar(key) ? key.value : key;
+    const k2 = identity2.isScalar(key) ? key.value : key;
     for (const it of items) {
-      if (identity.isPair(it)) {
+      if (identity2.isPair(it)) {
         if (it.key === key || it.key === k2)
           return it;
-        if (identity.isScalar(it.key) && it.key.value === k2)
+        if (identity2.isScalar(it.key) && it.key.value === k2)
           return it;
       }
     }
@@ -2788,7 +2846,7 @@ var require_YAMLMap = __commonJS((exports) => {
       return "tag:yaml.org,2002:map";
     }
     constructor(schema) {
-      super(identity.MAP, schema);
+      super(identity2.MAP, schema);
       this.items = [];
     }
     static from(schema, obj, ctx) {
@@ -2816,7 +2874,7 @@ var require_YAMLMap = __commonJS((exports) => {
     }
     add(pair, overwrite) {
       let _pair;
-      if (identity.isPair(pair))
+      if (identity2.isPair(pair))
         _pair = pair;
       else if (!pair || typeof pair !== "object" || !("key" in pair)) {
         _pair = new Pair.Pair(pair, pair?.value);
@@ -2827,16 +2885,16 @@ var require_YAMLMap = __commonJS((exports) => {
       if (prev) {
         if (!overwrite)
           throw new Error(`Key ${_pair.key} already set`);
-        if (identity.isScalar(prev.value) && Scalar.isScalarValue(_pair.value))
+        if (identity2.isScalar(prev.value) && Scalar.isScalarValue(_pair.value))
           prev.value.value = _pair.value;
         else
           prev.value = _pair.value;
       } else if (sortEntries) {
-        const i2 = this.items.findIndex((item) => sortEntries(_pair, item) < 0);
-        if (i2 === -1)
+        const i3 = this.items.findIndex((item) => sortEntries(_pair, item) < 0);
+        if (i3 === -1)
           this.items.push(_pair);
         else
-          this.items.splice(i2, 0, _pair);
+          this.items.splice(i3, 0, _pair);
       } else {
         this.items.push(_pair);
       }
@@ -2851,7 +2909,7 @@ var require_YAMLMap = __commonJS((exports) => {
     get(key, keepScalar) {
       const it = findPair(this.items, key);
       const node = it?.value;
-      return (!keepScalar && identity.isScalar(node) ? node.value : node) ?? undefined;
+      return (!keepScalar && identity2.isScalar(node) ? node.value : node) ?? undefined;
     }
     has(key) {
       return !!findPair(this.items, key);
@@ -2859,7 +2917,7 @@ var require_YAMLMap = __commonJS((exports) => {
     set(key, value) {
       this.add(new Pair.Pair(key, value), true);
     }
-    toJSON(_3, ctx, Type) {
+    toJSON(_4, ctx, Type) {
       const map = Type ? new Type : ctx?.mapAsMap ? new Map : {};
       if (ctx?.onCreate)
         ctx.onCreate(map);
@@ -2871,7 +2929,7 @@ var require_YAMLMap = __commonJS((exports) => {
       if (!ctx)
         return JSON.stringify(this);
       for (const item of this.items) {
-        if (!identity.isPair(item))
+        if (!identity2.isPair(item))
           throw new Error(`Map items must all be pairs; found ${JSON.stringify(item)} instead`);
       }
       if (!ctx.allNullValues && this.hasAllNullValues(false))
@@ -2891,7 +2949,7 @@ var require_YAMLMap = __commonJS((exports) => {
 
 // ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/common/map.js
 var require_map = __commonJS((exports) => {
-  var identity = require_identity();
+  var identity2 = require_identity();
   var YAMLMap = require_YAMLMap();
   var map = {
     collection: "map",
@@ -2899,7 +2957,7 @@ var require_map = __commonJS((exports) => {
     nodeClass: YAMLMap.YAMLMap,
     tag: "tag:yaml.org,2002:map",
     resolve(map2, onError) {
-      if (!identity.isMap(map2))
+      if (!identity2.isMap(map2))
         onError("Expected a mapping for this tag");
       return map2;
     },
@@ -2913,7 +2971,7 @@ var require_YAMLSeq = __commonJS((exports) => {
   var createNode = require_createNode();
   var stringifyCollection = require_stringifyCollection();
   var Collection = require_Collection();
-  var identity = require_identity();
+  var identity2 = require_identity();
   var Scalar = require_Scalar();
   var toJS = require_toJS();
 
@@ -2922,7 +2980,7 @@ var require_YAMLSeq = __commonJS((exports) => {
       return "tag:yaml.org,2002:seq";
     }
     constructor(schema) {
-      super(identity.SEQ, schema);
+      super(identity2.SEQ, schema);
       this.items = [];
     }
     add(value) {
@@ -2940,7 +2998,7 @@ var require_YAMLSeq = __commonJS((exports) => {
       if (typeof idx !== "number")
         return;
       const it = this.items[idx];
-      return !keepScalar && identity.isScalar(it) ? it.value : it;
+      return !keepScalar && identity2.isScalar(it) ? it.value : it;
     }
     has(key) {
       const idx = asItemIndex(key);
@@ -2951,18 +3009,18 @@ var require_YAMLSeq = __commonJS((exports) => {
       if (typeof idx !== "number")
         throw new Error(`Expected a valid index, not ${key}.`);
       const prev = this.items[idx];
-      if (identity.isScalar(prev) && Scalar.isScalarValue(value))
+      if (identity2.isScalar(prev) && Scalar.isScalarValue(value))
         prev.value = value;
       else
         this.items[idx] = value;
     }
-    toJSON(_3, ctx) {
+    toJSON(_4, ctx) {
       const seq = [];
       if (ctx?.onCreate)
         ctx.onCreate(seq);
-      let i2 = 0;
+      let i3 = 0;
       for (const item of this.items)
-        seq.push(toJS.toJS(item, String(i2++), ctx));
+        seq.push(toJS.toJS(item, String(i3++), ctx));
       return seq;
     }
     toString(ctx, onComment, onChompKeep) {
@@ -2980,10 +3038,10 @@ var require_YAMLSeq = __commonJS((exports) => {
       const { replacer } = ctx;
       const seq = new this(schema);
       if (obj && Symbol.iterator in Object(obj)) {
-        let i2 = 0;
+        let i3 = 0;
         for (let it of obj) {
           if (typeof replacer === "function") {
-            const key = obj instanceof Set ? it : String(i2++);
+            const key = obj instanceof Set ? it : String(i3++);
             it = replacer.call(obj, key, it);
           }
           seq.items.push(createNode.createNode(it, undefined, ctx));
@@ -2993,7 +3051,7 @@ var require_YAMLSeq = __commonJS((exports) => {
     }
   }
   function asItemIndex(key) {
-    let idx = identity.isScalar(key) ? key.value : key;
+    let idx = identity2.isScalar(key) ? key.value : key;
     if (idx && typeof idx === "string")
       idx = Number(idx);
     return typeof idx === "number" && Number.isInteger(idx) && idx >= 0 ? idx : null;
@@ -3003,7 +3061,7 @@ var require_YAMLSeq = __commonJS((exports) => {
 
 // ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/common/seq.js
 var require_seq = __commonJS((exports) => {
-  var identity = require_identity();
+  var identity2 = require_identity();
   var YAMLSeq = require_YAMLSeq();
   var seq = {
     collection: "seq",
@@ -3011,7 +3069,7 @@ var require_seq = __commonJS((exports) => {
     nodeClass: YAMLSeq.YAMLSeq,
     tag: "tag:yaml.org,2002:seq",
     resolve(seq2, onError) {
-      if (!identity.isSeq(seq2))
+      if (!identity2.isSeq(seq2))
         onError("Expected a sequence for this tag");
       return seq2;
     },
@@ -3023,7 +3081,7 @@ var require_seq = __commonJS((exports) => {
 // ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/common/string.js
 var require_string = __commonJS((exports) => {
   var stringifyString = require_stringifyString();
-  var string = {
+  var string2 = {
     identify: (value) => typeof value === "string",
     default: true,
     tag: "tag:yaml.org,2002:str",
@@ -3033,7 +3091,7 @@ var require_string = __commonJS((exports) => {
       return stringifyString.stringifyString(item, ctx, onComment, onChompKeep);
     }
   };
-  exports.string = string;
+  exports.string = string2;
 });
 
 // ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/common/null.js
@@ -3080,18 +3138,18 @@ var require_stringifyNumber = __commonJS((exports) => {
     const num = typeof value === "number" ? value : Number(value);
     if (!isFinite(num))
       return isNaN(num) ? ".nan" : num < 0 ? "-.inf" : ".inf";
-    let n2 = Object.is(value, -0) ? "-0" : JSON.stringify(value);
-    if (!format && minFractionDigits && (!tag || tag === "tag:yaml.org,2002:float") && /^\d/.test(n2)) {
-      let i2 = n2.indexOf(".");
-      if (i2 < 0) {
-        i2 = n2.length;
-        n2 += ".";
+    let n3 = Object.is(value, -0) ? "-0" : JSON.stringify(value);
+    if (!format && minFractionDigits && (!tag || tag === "tag:yaml.org,2002:float") && /^\d/.test(n3)) {
+      let i3 = n3.indexOf(".");
+      if (i3 < 0) {
+        i3 = n3.length;
+        n3 += ".";
       }
-      let d2 = minFractionDigits - (n2.length - i2 - 1);
+      let d2 = minFractionDigits - (n3.length - i3 - 1);
       while (d2-- > 0)
-        n2 += "0";
+        n3 += "0";
     }
-    return n2;
+    return n3;
   }
   exports.stringifyNumber = stringifyNumber;
 });
@@ -3186,14 +3244,14 @@ var require_schema = __commonJS((exports) => {
   var map = require_map();
   var _null = require_null();
   var seq = require_seq();
-  var string = require_string();
+  var string2 = require_string();
   var bool = require_bool();
   var float = require_float();
   var int = require_int();
   var schema = [
     map.map,
     seq.seq,
-    string.string,
+    string2.string,
     _null.nullTag,
     bool.boolTag,
     int.intOct,
@@ -3285,8 +3343,8 @@ var require_binary = __commonJS((exports) => {
       } else if (typeof atob === "function") {
         const str = atob(src2.replace(/[\n\r]/g, ""));
         const buffer = new Uint8Array(str.length);
-        for (let i2 = 0;i2 < str.length; ++i2)
-          buffer[i2] = str.charCodeAt(i2);
+        for (let i3 = 0;i3 < str.length; ++i3)
+          buffer[i3] = str.charCodeAt(i3);
         return buffer;
       } else {
         onError("This environment does not support reading binary tags; either Buffer or atob is required");
@@ -3302,8 +3360,8 @@ var require_binary = __commonJS((exports) => {
         str = buf instanceof node_buffer.Buffer ? buf.toString("base64") : node_buffer.Buffer.from(buf.buffer).toString("base64");
       } else if (typeof btoa === "function") {
         let s2 = "";
-        for (let i2 = 0;i2 < buf.length; ++i2)
-          s2 += String.fromCharCode(buf[i2]);
+        for (let i3 = 0;i3 < buf.length; ++i3)
+          s2 += String.fromCharCode(buf[i3]);
         str = btoa(s2);
       } else {
         throw new Error("This environment does not support writing binary tags; either Buffer or btoa is required");
@@ -3311,10 +3369,10 @@ var require_binary = __commonJS((exports) => {
       type ?? (type = Scalar.Scalar.BLOCK_LITERAL);
       if (type !== Scalar.Scalar.QUOTE_DOUBLE) {
         const lineWidth = Math.max(ctx.options.lineWidth - ctx.indent.length, ctx.options.minContentWidth);
-        const n2 = Math.ceil(str.length / lineWidth);
-        const lines = new Array(n2);
-        for (let i2 = 0, o3 = 0;i2 < n2; ++i2, o3 += lineWidth) {
-          lines[i2] = str.substr(o3, lineWidth);
+        const n3 = Math.ceil(str.length / lineWidth);
+        const lines = new Array(n3);
+        for (let i3 = 0, o4 = 0;i3 < n3; ++i3, o4 += lineWidth) {
+          lines[i3] = str.substr(o4, lineWidth);
         }
         str = lines.join(type === Scalar.Scalar.BLOCK_LITERAL ? `
 ` : " ");
@@ -3327,17 +3385,17 @@ var require_binary = __commonJS((exports) => {
 
 // ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/yaml-1.1/pairs.js
 var require_pairs = __commonJS((exports) => {
-  var identity = require_identity();
+  var identity2 = require_identity();
   var Pair = require_Pair();
   var Scalar = require_Scalar();
   var YAMLSeq = require_YAMLSeq();
   function resolvePairs(seq, onError) {
-    if (identity.isSeq(seq)) {
-      for (let i2 = 0;i2 < seq.items.length; ++i2) {
-        let item = seq.items[i2];
-        if (identity.isPair(item))
+    if (identity2.isSeq(seq)) {
+      for (let i3 = 0;i3 < seq.items.length; ++i3) {
+        let item = seq.items[i3];
+        if (identity2.isPair(item))
           continue;
-        else if (identity.isMap(item)) {
+        else if (identity2.isMap(item)) {
           if (item.items.length > 1)
             onError("Each pair must have its own sequence indicator");
           const pair = item.items[0] || new Pair.Pair(new Scalar.Scalar(null));
@@ -3351,7 +3409,7 @@ ${cn.comment}` : item.comment;
           }
           item = pair;
         }
-        seq.items[i2] = identity.isPair(item) ? item : new Pair.Pair(item);
+        seq.items[i3] = identity2.isPair(item) ? item : new Pair.Pair(item);
       }
     } else
       onError("Expected a sequence for this tag");
@@ -3361,11 +3419,11 @@ ${cn.comment}` : item.comment;
     const { replacer } = ctx;
     const pairs2 = new YAMLSeq.YAMLSeq(schema);
     pairs2.tag = "tag:yaml.org,2002:pairs";
-    let i2 = 0;
+    let i3 = 0;
     if (iterable && Symbol.iterator in Object(iterable))
       for (let it of iterable) {
         if (typeof replacer === "function")
-          it = replacer.call(iterable, String(i2++), it);
+          it = replacer.call(iterable, String(i3++), it);
         let key, value;
         if (Array.isArray(it)) {
           if (it.length === 2) {
@@ -3402,7 +3460,7 @@ ${cn.comment}` : item.comment;
 
 // ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/yaml-1.1/omap.js
 var require_omap = __commonJS((exports) => {
-  var identity = require_identity();
+  var identity2 = require_identity();
   var toJS = require_toJS();
   var YAMLMap = require_YAMLMap();
   var YAMLSeq = require_YAMLSeq();
@@ -3418,15 +3476,15 @@ var require_omap = __commonJS((exports) => {
       this.set = YAMLMap.YAMLMap.prototype.set.bind(this);
       this.tag = YAMLOMap.tag;
     }
-    toJSON(_3, ctx) {
+    toJSON(_4, ctx) {
       if (!ctx)
-        return super.toJSON(_3);
+        return super.toJSON(_4);
       const map = new Map;
       if (ctx?.onCreate)
         ctx.onCreate(map);
       for (const pair of this.items) {
         let key, value;
-        if (identity.isPair(pair)) {
+        if (identity2.isPair(pair)) {
           key = toJS.toJS(pair.key, "", ctx);
           value = toJS.toJS(pair.value, key, ctx);
         } else {
@@ -3456,7 +3514,7 @@ var require_omap = __commonJS((exports) => {
       const pairs$1 = pairs.resolvePairs(seq, onError);
       const seenKeys = [];
       for (const { key } of pairs$1.items) {
-        if (identity.isScalar(key)) {
+        if (identity2.isScalar(key)) {
           if (seenKeys.includes(key.value)) {
             onError(`Ordered maps must not include duplicate keys: ${key.value}`);
           } else {
@@ -3534,9 +3592,9 @@ var require_float2 = __commonJS((exports) => {
       const node = new Scalar.Scalar(parseFloat(str.replace(/_/g, "")));
       const dot = str.indexOf(".");
       if (dot !== -1) {
-        const f3 = str.substring(dot + 1).replace(/_/g, "");
-        if (f3[f3.length - 1] === "0")
-          node.minFractionDigits = f3.length;
+        const f4 = str.substring(dot + 1).replace(/_/g, "");
+        if (f4[f4.length - 1] === "0")
+          node.minFractionDigits = f4.length;
       }
       return node;
     },
@@ -3568,11 +3626,11 @@ var require_int2 = __commonJS((exports) => {
           str = `0x${str}`;
           break;
       }
-      const n3 = BigInt(str);
-      return sign === "-" ? BigInt(-1) * n3 : n3;
+      const n4 = BigInt(str);
+      return sign === "-" ? BigInt(-1) * n4 : n4;
     }
-    const n2 = parseInt(str, radix);
-    return sign === "-" ? -1 * n2 : n2;
+    const n3 = parseInt(str, radix);
+    return sign === "-" ? -1 * n3 : n3;
   }
   function intStringify(node, radix, prefix) {
     const { value } = node;
@@ -3625,7 +3683,7 @@ var require_int2 = __commonJS((exports) => {
 
 // ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/yaml-1.1/set.js
 var require_set = __commonJS((exports) => {
-  var identity = require_identity();
+  var identity2 = require_identity();
   var Pair = require_Pair();
   var YAMLMap = require_YAMLMap();
 
@@ -3636,7 +3694,7 @@ var require_set = __commonJS((exports) => {
     }
     add(key) {
       let pair;
-      if (identity.isPair(key))
+      if (identity2.isPair(key))
         pair = key;
       else if (key && typeof key === "object" && "key" in key && "value" in key && key.value === null)
         pair = new Pair.Pair(key.key, null);
@@ -3648,7 +3706,7 @@ var require_set = __commonJS((exports) => {
     }
     get(key, keepPair) {
       const pair = YAMLMap.findPair(this.items, key);
-      return !keepPair && identity.isPair(pair) ? identity.isScalar(pair.key) ? pair.key.value : pair.key : pair;
+      return !keepPair && identity2.isPair(pair) ? identity2.isScalar(pair.key) ? pair.key.value : pair.key : pair;
     }
     set(key, value) {
       if (typeof value !== "boolean")
@@ -3660,8 +3718,8 @@ var require_set = __commonJS((exports) => {
         this.items.push(new Pair.Pair(key));
       }
     }
-    toJSON(_3, ctx) {
-      return super.toJSON(_3, ctx, Set);
+    toJSON(_4, ctx) {
+      return super.toJSON(_4, ctx, Set);
     }
     toString(ctx, onComment, onChompKeep) {
       if (!ctx)
@@ -3692,7 +3750,7 @@ var require_set = __commonJS((exports) => {
     tag: "tag:yaml.org,2002:set",
     createNode: (schema, iterable, ctx) => YAMLSet.from(schema, iterable, ctx),
     resolve(map, onError) {
-      if (identity.isMap(map)) {
+      if (identity2.isMap(map)) {
         if (map.hasAllNullValues(true))
           return Object.assign(new YAMLSet, map);
         else
@@ -3712,15 +3770,15 @@ var require_timestamp = __commonJS((exports) => {
   function parseSexagesimal(str, asBigInt) {
     const sign = str[0];
     const parts = sign === "-" || sign === "+" ? str.substring(1) : str;
-    const num = (n2) => asBigInt ? BigInt(n2) : Number(n2);
-    const res = parts.replace(/_/g, "").split(":").reduce((res2, p) => res2 * num(60) + num(p), num(0));
+    const num = (n3) => asBigInt ? BigInt(n3) : Number(n3);
+    const res = parts.replace(/_/g, "").split(":").reduce((res2, p2) => res2 * num(60) + num(p2), num(0));
     return sign === "-" ? num(-1) * res : res;
   }
   function stringifySexagesimal(node) {
     let { value } = node;
-    let num = (n2) => n2;
+    let num = (n3) => n3;
     if (typeof value === "bigint")
-      num = (n2) => BigInt(n2);
+      num = (n3) => BigInt(n3);
     else if (isNaN(value) || !isFinite(value))
       return stringifyNumber.stringifyNumber(node);
     let sign = "";
@@ -3740,7 +3798,7 @@ var require_timestamp = __commonJS((exports) => {
         parts.unshift(value);
       }
     }
-    return sign + parts.map((n2) => String(n2).padStart(2, "0")).join(":").replace(/000000\d*$/, "");
+    return sign + parts.map((n3) => String(n3).padStart(2, "0")).join(":").replace(/000000\d*$/, "");
   }
   var intTime = {
     identify: (value) => typeof value === "bigint" || Number.isInteger(value),
@@ -3793,7 +3851,7 @@ var require_schema3 = __commonJS((exports) => {
   var map = require_map();
   var _null = require_null();
   var seq = require_seq();
-  var string = require_string();
+  var string2 = require_string();
   var binary = require_binary();
   var bool = require_bool2();
   var float = require_float2();
@@ -3806,7 +3864,7 @@ var require_schema3 = __commonJS((exports) => {
   var schema = [
     map.map,
     seq.seq,
-    string.string,
+    string2.string,
     _null.nullTag,
     bool.trueTag,
     bool.falseTag,
@@ -3834,7 +3892,7 @@ var require_tags = __commonJS((exports) => {
   var map = require_map();
   var _null = require_null();
   var seq = require_seq();
-  var string = require_string();
+  var string2 = require_string();
   var bool = require_bool();
   var float = require_float();
   var int = require_int();
@@ -3849,7 +3907,7 @@ var require_tags = __commonJS((exports) => {
   var timestamp = require_timestamp();
   var schemas = new Map([
     ["core", schema.schema],
-    ["failsafe", [map.map, seq.seq, string.string]],
+    ["failsafe", [map.map, seq.seq, string2.string]],
     ["json", schema$1.schema],
     ["yaml11", schema$2.schema],
     ["yaml-1.1", schema$2.schema]
@@ -3922,12 +3980,12 @@ var require_tags = __commonJS((exports) => {
 
 // ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/schema/Schema.js
 var require_Schema = __commonJS((exports) => {
-  var identity = require_identity();
+  var identity2 = require_identity();
   var map = require_map();
   var seq = require_seq();
-  var string = require_string();
+  var string2 = require_string();
   var tags = require_tags();
-  var sortMapEntriesByKey = (a2, b2) => a2.key < b2.key ? -1 : a2.key > b2.key ? 1 : 0;
+  var sortMapEntriesByKey = (a3, b3) => a3.key < b3.key ? -1 : a3.key > b3.key ? 1 : 0;
 
   class Schema {
     constructor({ compat, customTags, merge, resolveKnownTags, schema, sortMapEntries, toStringDefaults }) {
@@ -3936,9 +3994,9 @@ var require_Schema = __commonJS((exports) => {
       this.knownTags = resolveKnownTags ? tags.coreKnownTags : {};
       this.tags = tags.getTags(customTags, this.name, merge);
       this.toStringOptions = toStringDefaults ?? null;
-      Object.defineProperty(this, identity.MAP, { value: map.map });
-      Object.defineProperty(this, identity.SCALAR, { value: string.string });
-      Object.defineProperty(this, identity.SEQ, { value: seq.seq });
+      Object.defineProperty(this, identity2.MAP, { value: map.map });
+      Object.defineProperty(this, identity2.SCALAR, { value: string2.string });
+      Object.defineProperty(this, identity2.SEQ, { value: seq.seq });
       this.sortMapEntries = typeof sortMapEntries === "function" ? sortMapEntries : sortMapEntries === true ? sortMapEntriesByKey : null;
     }
     clone() {
@@ -3952,7 +4010,7 @@ var require_Schema = __commonJS((exports) => {
 
 // ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/stringify/stringifyDocument.js
 var require_stringifyDocument = __commonJS((exports) => {
-  var identity = require_identity();
+  var identity2 = require_identity();
   var stringify = require_stringify();
   var stringifyComment = require_stringifyComment();
   function stringifyDocument(doc, options) {
@@ -3979,7 +4037,7 @@ var require_stringifyDocument = __commonJS((exports) => {
     let chompKeep = false;
     let contentComment = null;
     if (doc.contents) {
-      if (identity.isNode(doc.contents)) {
+      if (identity2.isNode(doc.contents)) {
         if (doc.contents.spaceBefore && hasDirectives)
           lines.push("");
         if (doc.contents.commentBefore) {
@@ -4034,7 +4092,7 @@ var require_stringifyDocument = __commonJS((exports) => {
 var require_Document = __commonJS((exports) => {
   var Alias = require_Alias();
   var Collection = require_Collection();
-  var identity = require_identity();
+  var identity2 = require_identity();
   var Pair = require_Pair();
   var toJS = require_toJS();
   var Schema = require_Schema();
@@ -4050,7 +4108,7 @@ var require_Document = __commonJS((exports) => {
       this.comment = null;
       this.errors = [];
       this.warnings = [];
-      Object.defineProperty(this, identity.NODE_TYPE, { value: identity.DOC });
+      Object.defineProperty(this, identity2.NODE_TYPE, { value: identity2.DOC });
       let _replacer = null;
       if (typeof replacer === "function" || Array.isArray(replacer)) {
         _replacer = replacer;
@@ -4069,19 +4127,19 @@ var require_Document = __commonJS((exports) => {
         version: "1.2"
       }, options);
       this.options = opt;
-      let { version } = opt;
+      let { version: version2 } = opt;
       if (options?._directives) {
         this.directives = options._directives.atDocument();
         if (this.directives.yaml.explicit)
-          version = this.directives.yaml.version;
+          version2 = this.directives.yaml.version;
       } else
-        this.directives = new directives.Directives({ version });
-      this.setSchema(version, options);
+        this.directives = new directives.Directives({ version: version2 });
+      this.setSchema(version2, options);
       this.contents = value === undefined ? null : this.createNode(value, _replacer, options);
     }
     clone() {
       const copy = Object.create(Document.prototype, {
-        [identity.NODE_TYPE]: { value: identity.DOC }
+        [identity2.NODE_TYPE]: { value: identity2.DOC }
       });
       copy.commentBefore = this.commentBefore;
       copy.comment = this.comment;
@@ -4091,7 +4149,7 @@ var require_Document = __commonJS((exports) => {
       if (this.directives)
         copy.directives = this.directives.clone();
       copy.schema = this.schema.clone();
-      copy.contents = identity.isNode(this.contents) ? this.contents.clone(copy.schema) : this.contents;
+      copy.contents = identity2.isNode(this.contents) ? this.contents.clone(copy.schema) : this.contents;
       if (this.range)
         copy.range = this.range.slice();
       return copy;
@@ -4138,7 +4196,7 @@ var require_Document = __commonJS((exports) => {
         sourceObjects
       };
       const node = createNode.createNode(value, tag, ctx);
-      if (flow && identity.isCollection(node))
+      if (flow && identity2.isCollection(node))
         node.flow = true;
       setAnchors();
       return node;
@@ -4161,20 +4219,20 @@ var require_Document = __commonJS((exports) => {
       return assertCollection(this.contents) ? this.contents.deleteIn(path) : false;
     }
     get(key, keepScalar) {
-      return identity.isCollection(this.contents) ? this.contents.get(key, keepScalar) : undefined;
+      return identity2.isCollection(this.contents) ? this.contents.get(key, keepScalar) : undefined;
     }
     getIn(path, keepScalar) {
       if (Collection.isEmptyPath(path))
-        return !keepScalar && identity.isScalar(this.contents) ? this.contents.value : this.contents;
-      return identity.isCollection(this.contents) ? this.contents.getIn(path, keepScalar) : undefined;
+        return !keepScalar && identity2.isScalar(this.contents) ? this.contents.value : this.contents;
+      return identity2.isCollection(this.contents) ? this.contents.getIn(path, keepScalar) : undefined;
     }
     has(key) {
-      return identity.isCollection(this.contents) ? this.contents.has(key) : false;
+      return identity2.isCollection(this.contents) ? this.contents.has(key) : false;
     }
     hasIn(path) {
       if (Collection.isEmptyPath(path))
         return this.contents !== undefined;
-      return identity.isCollection(this.contents) ? this.contents.hasIn(path) : false;
+      return identity2.isCollection(this.contents) ? this.contents.hasIn(path) : false;
     }
     set(key, value) {
       if (this.contents == null) {
@@ -4192,11 +4250,11 @@ var require_Document = __commonJS((exports) => {
         this.contents.setIn(path, value);
       }
     }
-    setSchema(version, options = {}) {
-      if (typeof version === "number")
-        version = String(version);
+    setSchema(version2, options = {}) {
+      if (typeof version2 === "number")
+        version2 = String(version2);
       let opt;
-      switch (version) {
+      switch (version2) {
         case "1.1":
           if (this.directives)
             this.directives.yaml.version = "1.1";
@@ -4207,9 +4265,9 @@ var require_Document = __commonJS((exports) => {
         case "1.2":
         case "next":
           if (this.directives)
-            this.directives.yaml.version = version;
+            this.directives.yaml.version = version2;
           else
-            this.directives = new directives.Directives({ version });
+            this.directives = new directives.Directives({ version: version2 });
           opt = { resolveKnownTags: true, schema: "core" };
           break;
         case null:
@@ -4218,7 +4276,7 @@ var require_Document = __commonJS((exports) => {
           opt = null;
           break;
         default: {
-          const sv = JSON.stringify(version);
+          const sv = JSON.stringify(version2);
           throw new Error(`Expected '1.1', '1.2' or null as first argument, but found: ${sv}`);
         }
       }
@@ -4258,7 +4316,7 @@ var require_Document = __commonJS((exports) => {
     }
   }
   function assertCollection(contents) {
-    if (identity.isCollection(contents))
+    if (identity2.isCollection(contents))
       return true;
     throw new Error("Expected a YAML collection as document contents");
   }
@@ -4517,13 +4575,13 @@ var require_util_flow_indent_check = __commonJS((exports) => {
 
 // ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/util-map-includes.js
 var require_util_map_includes = __commonJS((exports) => {
-  var identity = require_identity();
-  function mapIncludes(ctx, items, search) {
+  var identity2 = require_identity();
+  function mapIncludes(ctx, items, search2) {
     const { uniqueKeys } = ctx.options;
     if (uniqueKeys === false)
       return false;
-    const isEqual = typeof uniqueKeys === "function" ? uniqueKeys : (a2, b2) => a2 === b2 || identity.isScalar(a2) && identity.isScalar(b2) && a2.value === b2.value;
-    return items.some((pair) => isEqual(pair.key, search));
+    const isEqual = typeof uniqueKeys === "function" ? uniqueKeys : (a3, b3) => a3 === b3 || identity2.isScalar(a3) && identity2.isScalar(b3) && a3.value === b3.value;
+    return items.some((pair) => isEqual(pair.key, search2));
   }
   exports.mapIncludes = mapIncludes;
 });
@@ -4545,10 +4603,10 @@ var require_resolve_block_map = __commonJS((exports) => {
     let offset = bm.offset;
     let commentEnd = null;
     for (const collItem of bm.items) {
-      const { start, key, sep: sep2, value } = collItem;
+      const { start, key, sep: sep4, value } = collItem;
       const keyProps = resolveProps.resolveProps(start, {
         indicator: "explicit-key-ind",
-        next: key ?? sep2?.[0],
+        next: key ?? sep4?.[0],
         offset,
         onError,
         parentIndent: bm.indent,
@@ -4562,7 +4620,7 @@ var require_resolve_block_map = __commonJS((exports) => {
           else if ("indent" in key && key.indent !== bm.indent)
             onError(offset, "BAD_INDENT", startColMsg);
         }
-        if (!keyProps.anchor && !keyProps.tag && !sep2) {
+        if (!keyProps.anchor && !keyProps.tag && !sep4) {
           commentEnd = keyProps.end;
           if (keyProps.comment) {
             if (map.comment)
@@ -4587,7 +4645,7 @@ var require_resolve_block_map = __commonJS((exports) => {
       ctx.atKey = false;
       if (utilMapIncludes.mapIncludes(ctx, map.items, keyNode))
         onError(keyStart, "DUPLICATE_KEY", "Map keys must be unique");
-      const valueProps = resolveProps.resolveProps(sep2 ?? [], {
+      const valueProps = resolveProps.resolveProps(sep4 ?? [], {
         indicator: "map-value-ind",
         next: value,
         offset: keyNode.range[2],
@@ -4603,7 +4661,7 @@ var require_resolve_block_map = __commonJS((exports) => {
           if (ctx.options.strict && keyProps.start < valueProps.found.offset - 1024)
             onError(keyNode.range, "KEY_OVER_1024_CHARS", "The : indicator must be at most 1024 chars after the start of an implicit block mapping key");
         }
-        const valueNode = value ? composeNode(ctx, value, valueProps, onError) : composeEmptyNode(ctx, offset, sep2, null, valueProps, onError);
+        const valueNode = value ? composeNode(ctx, value, valueProps, onError) : composeEmptyNode(ctx, offset, sep4, null, valueProps, onError);
         if (ctx.schema.compat)
           utilFlowIndentCheck.flowIndentCheck(bm.indent, value, onError);
         offset = valueNode.range[2];
@@ -4689,7 +4747,7 @@ var require_resolve_end = __commonJS((exports) => {
     let comment = "";
     if (end) {
       let hasSpace = false;
-      let sep2 = "";
+      let sep4 = "";
       for (const token of end) {
         const { source, type } = token;
         switch (type) {
@@ -4703,13 +4761,13 @@ var require_resolve_end = __commonJS((exports) => {
             if (!comment)
               comment = cb;
             else
-              comment += sep2 + cb;
-            sep2 = "";
+              comment += sep4 + cb;
+            sep4 = "";
             break;
           }
           case "newline":
             if (comment)
-              sep2 += source;
+              sep4 += source;
             hasSpace = true;
             break;
           default:
@@ -4725,7 +4783,7 @@ var require_resolve_end = __commonJS((exports) => {
 
 // ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/resolve-flow-collection.js
 var require_resolve_flow_collection = __commonJS((exports) => {
-  var identity = require_identity();
+  var identity2 = require_identity();
   var Pair = require_Pair();
   var YAMLMap = require_YAMLMap();
   var YAMLSeq = require_YAMLSeq();
@@ -4747,23 +4805,23 @@ var require_resolve_flow_collection = __commonJS((exports) => {
     if (ctx.atKey)
       ctx.atKey = false;
     let offset = fc.offset + fc.start.source.length;
-    for (let i2 = 0;i2 < fc.items.length; ++i2) {
-      const collItem = fc.items[i2];
-      const { start, key, sep: sep2, value } = collItem;
+    for (let i3 = 0;i3 < fc.items.length; ++i3) {
+      const collItem = fc.items[i3];
+      const { start, key, sep: sep4, value } = collItem;
       const props = resolveProps.resolveProps(start, {
         flow: fcName,
         indicator: "explicit-key-ind",
-        next: key ?? sep2?.[0],
+        next: key ?? sep4?.[0],
         offset,
         onError,
         parentIndent: fc.indent,
         startOnNewline: false
       });
       if (!props.found) {
-        if (!props.anchor && !props.tag && !sep2 && !value) {
-          if (i2 === 0 && props.comma)
+        if (!props.anchor && !props.tag && !sep4 && !value) {
+          if (i3 === 0 && props.comma)
             onError(props.comma, "UNEXPECTED_TOKEN", `Unexpected , in ${fcName}`);
-          else if (i2 < fc.items.length - 1)
+          else if (i3 < fc.items.length - 1)
             onError(props.start, "UNEXPECTED_TOKEN", `Unexpected empty item in ${fcName}`);
           if (props.comment) {
             if (coll.comment)
@@ -4778,7 +4836,7 @@ var require_resolve_flow_collection = __commonJS((exports) => {
         if (!isMap && ctx.options.strict && utilContainsNewline.containsNewline(key))
           onError(key, "MULTILINE_IMPLICIT_KEY", "Implicit keys of flow sequence pairs need to be on a single line");
       }
-      if (i2 === 0) {
+      if (i3 === 0) {
         if (props.comma)
           onError(props.comma, "UNEXPECTED_TOKEN", `Unexpected , in ${fcName}`);
       } else {
@@ -4801,7 +4859,7 @@ var require_resolve_flow_collection = __commonJS((exports) => {
             }
           if (prevItemComment) {
             let prev = coll.items[coll.items.length - 1];
-            if (identity.isPair(prev))
+            if (identity2.isPair(prev))
               prev = prev.value ?? prev.key;
             if (prev.comment)
               prev.comment += `
@@ -4812,8 +4870,8 @@ var require_resolve_flow_collection = __commonJS((exports) => {
           }
         }
       }
-      if (!isMap && !sep2 && !props.found) {
-        const valueNode = value ? composeNode(ctx, value, props, onError) : composeEmptyNode(ctx, props.end, sep2, null, props, onError);
+      if (!isMap && !sep4 && !props.found) {
+        const valueNode = value ? composeNode(ctx, value, props, onError) : composeEmptyNode(ctx, props.end, sep4, null, props, onError);
         coll.items.push(valueNode);
         offset = valueNode.range[2];
         if (isBlock(value))
@@ -4825,7 +4883,7 @@ var require_resolve_flow_collection = __commonJS((exports) => {
         if (isBlock(key))
           onError(keyNode.range, "BLOCK_IN_FLOW", blockMsg);
         ctx.atKey = false;
-        const valueProps = resolveProps.resolveProps(sep2 ?? [], {
+        const valueProps = resolveProps.resolveProps(sep4 ?? [], {
           flow: fcName,
           indicator: "map-value-ind",
           next: value,
@@ -4836,8 +4894,8 @@ var require_resolve_flow_collection = __commonJS((exports) => {
         });
         if (valueProps.found) {
           if (!isMap && !props.found && ctx.options.strict) {
-            if (sep2)
-              for (const st of sep2) {
+            if (sep4)
+              for (const st of sep4) {
                 if (st === valueProps.found)
                   break;
                 if (st.type === "newline") {
@@ -4854,7 +4912,7 @@ var require_resolve_flow_collection = __commonJS((exports) => {
           else
             onError(valueProps.start, "MISSING_CHAR", `Missing , or : between ${fcName} items`);
         }
-        const valueNode = value ? composeNode(ctx, value, valueProps, onError) : valueProps.found ? composeEmptyNode(ctx, valueProps.end, sep2, null, valueProps, onError) : null;
+        const valueNode = value ? composeNode(ctx, value, valueProps, onError) : valueProps.found ? composeEmptyNode(ctx, valueProps.end, sep4, null, valueProps, onError) : null;
         if (valueNode) {
           if (isBlock(value))
             onError(valueNode.range, "BLOCK_IN_FLOW", blockMsg);
@@ -4916,7 +4974,7 @@ var require_resolve_flow_collection = __commonJS((exports) => {
 
 // ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/compose-collection.js
 var require_compose_collection = __commonJS((exports) => {
-  var identity = require_identity();
+  var identity2 = require_identity();
   var Scalar = require_Scalar();
   var YAMLMap = require_YAMLMap();
   var YAMLSeq = require_YAMLSeq();
@@ -4949,7 +5007,7 @@ var require_compose_collection = __commonJS((exports) => {
     if (!tagToken || !tagName || tagName === "!" || tagName === YAMLMap.YAMLMap.tagName && expType === "map" || tagName === YAMLSeq.YAMLSeq.tagName && expType === "seq") {
       return resolveCollection(CN, ctx, token, onError, tagName);
     }
-    let tag = ctx.schema.tags.find((t2) => t2.tag === tagName && t2.collection === expType);
+    let tag = ctx.schema.tags.find((t3) => t3.tag === tagName && t3.collection === expType);
     if (!tag) {
       const kt = ctx.schema.knownTags[tagName];
       if (kt?.collection === expType) {
@@ -4966,7 +5024,7 @@ var require_compose_collection = __commonJS((exports) => {
     }
     const coll = resolveCollection(CN, ctx, token, onError, tagName, tag);
     const res = tag.resolve?.(coll, (msg) => onError(tagToken, "TAG_RESOLVE_FAILED", msg), ctx.options) ?? coll;
-    const node = identity.isNode(res) ? res : new Scalar.Scalar(res);
+    const node = identity2.isNode(res) ? res : new Scalar.Scalar(res);
     node.range = coll.range;
     node.tag = tagName;
     if (tag?.format)
@@ -4987,10 +5045,10 @@ var require_resolve_block_scalar = __commonJS((exports) => {
     const type = header.mode === ">" ? Scalar.Scalar.BLOCK_FOLDED : Scalar.Scalar.BLOCK_LITERAL;
     const lines = scalar.source ? splitLines(scalar.source) : [];
     let chompStart = lines.length;
-    for (let i2 = lines.length - 1;i2 >= 0; --i2) {
-      const content = lines[i2][1];
+    for (let i3 = lines.length - 1;i3 >= 0; --i3) {
+      const content = lines[i3][1];
       if (content === "" || content === "\r")
-        chompStart = i2;
+        chompStart = i3;
       else
         break;
     }
@@ -5005,8 +5063,8 @@ var require_resolve_block_scalar = __commonJS((exports) => {
     let trimIndent = scalar.indent + header.indent;
     let offset = scalar.offset + header.length;
     let contentStart = 0;
-    for (let i2 = 0;i2 < chompStart; ++i2) {
-      const [indent, content] = lines[i2];
+    for (let i3 = 0;i3 < chompStart; ++i3) {
+      const [indent, content] = lines[i3];
       if (content === "" || content === "\r") {
         if (header.indent === 0 && indent.length > trimIndent)
           trimIndent = indent.length;
@@ -5017,7 +5075,7 @@ var require_resolve_block_scalar = __commonJS((exports) => {
         }
         if (header.indent === 0)
           trimIndent = indent.length;
-        contentStart = i2;
+        contentStart = i3;
         if (trimIndent === 0 && !ctx.atRoot) {
           const message = "Block scalar values in collections must be indented";
           onError(offset, "BAD_INDENT", message);
@@ -5026,18 +5084,18 @@ var require_resolve_block_scalar = __commonJS((exports) => {
       }
       offset += indent.length + content.length + 1;
     }
-    for (let i2 = lines.length - 1;i2 >= chompStart; --i2) {
-      if (lines[i2][0].length > trimIndent)
-        chompStart = i2 + 1;
+    for (let i3 = lines.length - 1;i3 >= chompStart; --i3) {
+      if (lines[i3][0].length > trimIndent)
+        chompStart = i3 + 1;
     }
     let value = "";
-    let sep2 = "";
+    let sep4 = "";
     let prevMoreIndented = false;
-    for (let i2 = 0;i2 < contentStart; ++i2)
-      value += lines[i2][0].slice(trimIndent) + `
+    for (let i3 = 0;i3 < contentStart; ++i3)
+      value += lines[i3][0].slice(trimIndent) + `
 `;
-    for (let i2 = contentStart;i2 < chompStart; ++i2) {
-      let [indent, content] = lines[i2];
+    for (let i3 = contentStart;i3 < chompStart; ++i3) {
+      let [indent, content] = lines[i3];
       offset += indent.length + content.length + 1;
       const crlf = content[content.length - 1] === "\r";
       if (crlf)
@@ -5049,33 +5107,33 @@ var require_resolve_block_scalar = __commonJS((exports) => {
         indent = "";
       }
       if (type === Scalar.Scalar.BLOCK_LITERAL) {
-        value += sep2 + indent.slice(trimIndent) + content;
-        sep2 = `
+        value += sep4 + indent.slice(trimIndent) + content;
+        sep4 = `
 `;
       } else if (indent.length > trimIndent || content[0] === "\t") {
-        if (sep2 === " ")
-          sep2 = `
+        if (sep4 === " ")
+          sep4 = `
 `;
-        else if (!prevMoreIndented && sep2 === `
+        else if (!prevMoreIndented && sep4 === `
 `)
-          sep2 = `
+          sep4 = `
 
 `;
-        value += sep2 + indent.slice(trimIndent) + content;
-        sep2 = `
+        value += sep4 + indent.slice(trimIndent) + content;
+        sep4 = `
 `;
         prevMoreIndented = true;
       } else if (content === "") {
-        if (sep2 === `
+        if (sep4 === `
 `)
           value += `
 `;
         else
-          sep2 = `
+          sep4 = `
 `;
       } else {
-        value += sep2 + content;
-        sep2 = " ";
+        value += sep4 + content;
+        sep4 = " ";
         prevMoreIndented = false;
       }
     }
@@ -5083,9 +5141,9 @@ var require_resolve_block_scalar = __commonJS((exports) => {
       case "-":
         break;
       case "+":
-        for (let i2 = chompStart;i2 < lines.length; ++i2)
+        for (let i3 = chompStart;i3 < lines.length; ++i3)
           value += `
-` + lines[i2][0].slice(trimIndent);
+` + lines[i3][0].slice(trimIndent);
         if (value[value.length - 1] !== `
 `)
           value += `
@@ -5108,16 +5166,16 @@ var require_resolve_block_scalar = __commonJS((exports) => {
     let indent = 0;
     let chomp = "";
     let error = -1;
-    for (let i2 = 1;i2 < source.length; ++i2) {
-      const ch = source[i2];
+    for (let i3 = 1;i3 < source.length; ++i3) {
+      const ch = source[i3];
       if (!chomp && (ch === "-" || ch === "+"))
         chomp = ch;
       else {
-        const n2 = Number(ch);
-        if (!indent && n2)
-          indent = n2;
+        const n3 = Number(ch);
+        if (!indent && n3)
+          indent = n3;
         else if (error === -1)
-          error = offset + i2;
+          error = offset + i3;
       }
     }
     if (error !== -1)
@@ -5125,8 +5183,8 @@ var require_resolve_block_scalar = __commonJS((exports) => {
     let hasSpace = false;
     let comment = "";
     let length = source.length;
-    for (let i2 = 1;i2 < props.length; ++i2) {
-      const token = props[i2];
+    for (let i3 = 1;i3 < props.length; ++i3) {
+      const token = props[i3];
       switch (token.type) {
         case "space":
           hasSpace = true;
@@ -5159,11 +5217,11 @@ var require_resolve_block_scalar = __commonJS((exports) => {
   function splitLines(source) {
     const split = source.split(/\n( *)/);
     const first = split[0];
-    const m2 = first.match(/^( *)/);
-    const line0 = m2?.[1] ? [m2[1], first.slice(m2[1].length)] : ["", first];
+    const m3 = first.match(/^( *)/);
+    const line0 = m3?.[1] ? [m3[1], first.slice(m3[1].length)] : ["", first];
     const lines = [line0];
-    for (let i2 = 1;i2 < split.length; i2 += 2)
-      lines.push([split[i2], split[i2 + 1]]);
+    for (let i3 = 1;i3 < split.length; i3 += 2)
+      lines.push([split[i3], split[i3 + 1]]);
     return lines;
   }
   exports.resolveBlockScalar = resolveBlockScalar;
@@ -5256,73 +5314,73 @@ var require_resolve_flow_scalar = __commonJS((exports) => {
     if (!match)
       return source;
     let res = match[1];
-    let sep2 = " ";
+    let sep4 = " ";
     let pos = first.lastIndex;
     line.lastIndex = pos;
     while (match = line.exec(source)) {
       if (match[1] === "") {
-        if (sep2 === `
+        if (sep4 === `
 `)
-          res += sep2;
+          res += sep4;
         else
-          sep2 = `
+          sep4 = `
 `;
       } else {
-        res += sep2 + match[1];
-        sep2 = " ";
+        res += sep4 + match[1];
+        sep4 = " ";
       }
       pos = line.lastIndex;
     }
     const last = /[ \t]*(.*)/sy;
     last.lastIndex = pos;
     match = last.exec(source);
-    return res + sep2 + (match?.[1] ?? "");
+    return res + sep4 + (match?.[1] ?? "");
   }
   function doubleQuotedValue(source, onError) {
     let res = "";
-    for (let i2 = 1;i2 < source.length - 1; ++i2) {
-      const ch = source[i2];
-      if (ch === "\r" && source[i2 + 1] === `
+    for (let i3 = 1;i3 < source.length - 1; ++i3) {
+      const ch = source[i3];
+      if (ch === "\r" && source[i3 + 1] === `
 `)
         continue;
       if (ch === `
 `) {
-        const { fold, offset } = foldNewline(source, i2);
+        const { fold, offset } = foldNewline(source, i3);
         res += fold;
-        i2 = offset;
+        i3 = offset;
       } else if (ch === "\\") {
-        let next = source[++i2];
+        let next = source[++i3];
         const cc = escapeCodes[next];
         if (cc)
           res += cc;
         else if (next === `
 `) {
-          next = source[i2 + 1];
+          next = source[i3 + 1];
           while (next === " " || next === "\t")
-            next = source[++i2 + 1];
-        } else if (next === "\r" && source[i2 + 1] === `
+            next = source[++i3 + 1];
+        } else if (next === "\r" && source[i3 + 1] === `
 `) {
-          next = source[++i2 + 1];
+          next = source[++i3 + 1];
           while (next === " " || next === "\t")
-            next = source[++i2 + 1];
+            next = source[++i3 + 1];
         } else if (next === "x" || next === "u" || next === "U") {
           const length = { x: 2, u: 4, U: 8 }[next];
-          res += parseCharCode(source, i2 + 1, length, onError);
-          i2 += length;
+          res += parseCharCode(source, i3 + 1, length, onError);
+          i3 += length;
         } else {
-          const raw = source.substr(i2 - 1, 2);
-          onError(i2 - 1, "BAD_DQ_ESCAPE", `Invalid escape sequence ${raw}`);
+          const raw = source.substr(i3 - 1, 2);
+          onError(i3 - 1, "BAD_DQ_ESCAPE", `Invalid escape sequence ${raw}`);
           res += raw;
         }
       } else if (ch === " " || ch === "\t") {
-        const wsStart = i2;
-        let next = source[i2 + 1];
+        const wsStart = i3;
+        let next = source[i3 + 1];
         while (next === " " || next === "\t")
-          next = source[++i2 + 1];
+          next = source[++i3 + 1];
         if (next !== `
-` && !(next === "\r" && source[i2 + 2] === `
+` && !(next === "\r" && source[i3 + 2] === `
 `))
-          res += i2 > wsStart ? source.slice(wsStart, i2 + 1) : ch;
+          res += i3 > wsStart ? source.slice(wsStart, i3 + 1) : ch;
       } else {
         res += ch;
       }
@@ -5387,7 +5445,7 @@ var require_resolve_flow_scalar = __commonJS((exports) => {
 
 // ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/compose-scalar.js
 var require_compose_scalar = __commonJS((exports) => {
-  var identity = require_identity();
+  var identity2 = require_identity();
   var Scalar = require_Scalar();
   var resolveBlockScalar = require_resolve_block_scalar();
   var resolveFlowScalar = require_resolve_flow_scalar();
@@ -5396,17 +5454,17 @@ var require_compose_scalar = __commonJS((exports) => {
     const tagName = tagToken ? ctx.directives.tagName(tagToken.source, (msg) => onError(tagToken, "TAG_RESOLVE_FAILED", msg)) : null;
     let tag;
     if (ctx.options.stringKeys && ctx.atKey) {
-      tag = ctx.schema[identity.SCALAR];
+      tag = ctx.schema[identity2.SCALAR];
     } else if (tagName)
       tag = findScalarTagByName(ctx.schema, value, tagName, tagToken, onError);
     else if (token.type === "scalar")
       tag = findScalarTagByTest(ctx, value, token, onError);
     else
-      tag = ctx.schema[identity.SCALAR];
+      tag = ctx.schema[identity2.SCALAR];
     let scalar;
     try {
       const res = tag.resolve(value, (msg) => onError(tagToken ?? token, "TAG_RESOLVE_FAILED", msg), ctx.options);
-      scalar = identity.isScalar(res) ? res : new Scalar.Scalar(res);
+      scalar = identity2.isScalar(res) ? res : new Scalar.Scalar(res);
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       onError(tagToken ?? token, "TAG_RESOLVE_FAILED", msg);
@@ -5426,7 +5484,7 @@ var require_compose_scalar = __commonJS((exports) => {
   }
   function findScalarTagByName(schema, value, tagName, tagToken, onError) {
     if (tagName === "!")
-      return schema[identity.SCALAR];
+      return schema[identity2.SCALAR];
     const matchWithTest = [];
     for (const tag of schema.tags) {
       if (!tag.collection && tag.tag === tagName) {
@@ -5445,12 +5503,12 @@ var require_compose_scalar = __commonJS((exports) => {
       return kt;
     }
     onError(tagToken, "TAG_RESOLVE_FAILED", `Unresolved tag: ${tagName}`, tagName !== "tag:yaml.org,2002:str");
-    return schema[identity.SCALAR];
+    return schema[identity2.SCALAR];
   }
   function findScalarTagByTest({ atKey, directives, schema }, value, token, onError) {
-    const tag = schema.tags.find((tag2) => (tag2.default === true || atKey && tag2.default === "key") && tag2.test?.test(value)) || schema[identity.SCALAR];
+    const tag = schema.tags.find((tag2) => (tag2.default === true || atKey && tag2.default === "key") && tag2.test?.test(value)) || schema[identity2.SCALAR];
     if (schema.compat) {
-      const compat = schema.compat.find((tag2) => tag2.default && tag2.test?.test(value)) ?? schema[identity.SCALAR];
+      const compat = schema.compat.find((tag2) => tag2.default && tag2.test?.test(value)) ?? schema[identity2.SCALAR];
       if (tag.tag !== compat.tag) {
         const ts = directives.tagString(tag.tag);
         const cs = directives.tagString(compat.tag);
@@ -5468,8 +5526,8 @@ var require_util_empty_scalar_position = __commonJS((exports) => {
   function emptyScalarPosition(offset, before, pos) {
     if (before) {
       pos ?? (pos = before.length);
-      for (let i2 = pos - 1;i2 >= 0; --i2) {
-        let st = before[i2];
+      for (let i3 = pos - 1;i3 >= 0; --i3) {
+        let st = before[i3];
         switch (st.type) {
           case "space":
           case "comment":
@@ -5477,10 +5535,10 @@ var require_util_empty_scalar_position = __commonJS((exports) => {
             offset -= st.source.length;
             continue;
         }
-        st = before[++i2];
+        st = before[++i3];
         while (st?.type === "space") {
           offset += st.source.length;
-          st = before[++i2];
+          st = before[++i3];
         }
         break;
       }
@@ -5493,7 +5551,7 @@ var require_util_empty_scalar_position = __commonJS((exports) => {
 // ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/compose/compose-node.js
 var require_compose_node = __commonJS((exports) => {
   var Alias = require_Alias();
-  var identity = require_identity();
+  var identity2 = require_identity();
   var composeCollection = require_compose_collection();
   var composeScalar = require_compose_scalar();
   var resolveEnd = require_resolve_end();
@@ -5539,7 +5597,7 @@ var require_compose_node = __commonJS((exports) => {
     node ?? (node = composeEmptyNode(ctx, token.offset, undefined, null, props, onError));
     if (anchor && node.anchor === "")
       onError(anchor, "BAD_ALIAS", "Anchor cannot be an empty string");
-    if (atKey && ctx.options.stringKeys && (!identity.isScalar(node) || typeof node.value !== "string" || node.tag && node.tag !== "tag:yaml.org,2002:str")) {
+    if (atKey && ctx.options.stringKeys && (!identity2.isScalar(node) || typeof node.value !== "string" || node.tag && node.tag !== "tag:yaml.org,2002:str")) {
       const msg = "With stringKeys, all keys must be strings";
       onError(tag ?? token, "NON_STRING_KEY", msg);
     }
@@ -5639,7 +5697,7 @@ var require_composer = __commonJS((exports) => {
   var directives = require_directives();
   var Document = require_Document();
   var errors = require_errors();
-  var identity = require_identity();
+  var identity2 = require_identity();
   var composeDoc = require_compose_doc();
   var resolveEnd = require_resolve_end();
   function getErrorPos(src2) {
@@ -5654,8 +5712,8 @@ var require_composer = __commonJS((exports) => {
     let comment = "";
     let atComment = false;
     let afterEmptyLine = false;
-    for (let i2 = 0;i2 < prelude.length; ++i2) {
-      const source = prelude[i2];
+    for (let i3 = 0;i3 < prelude.length; ++i3) {
+      const source = prelude[i3];
       switch (source[0]) {
         case "#":
           comment += (comment === "" ? "" : afterEmptyLine ? `
@@ -5666,8 +5724,8 @@ var require_composer = __commonJS((exports) => {
           afterEmptyLine = false;
           break;
         case "%":
-          if (prelude[i2 + 1]?.[0] !== "#")
-            i2 += 1;
+          if (prelude[i3 + 1]?.[0] !== "#")
+            i3 += 1;
           atComment = false;
           break;
         default:
@@ -5705,9 +5763,9 @@ var require_composer = __commonJS((exports) => {
 ${comment}` : comment;
         } else if (afterEmptyLine || doc.directives.docStart || !dc) {
           doc.commentBefore = comment;
-        } else if (identity.isCollection(dc) && !dc.flow && dc.items.length > 0) {
+        } else if (identity2.isCollection(dc) && !dc.flow && dc.items.length > 0) {
           let it = dc.items[0];
-          if (identity.isPair(it))
+          if (identity2.isPair(it))
             it = it.key;
           const cb = it.commentBefore;
           it.commentBefore = cb ? `${comment}
@@ -6054,14 +6112,14 @@ var require_cst_stringify = __commonJS((exports) => {
       }
     }
   }
-  function stringifyItem({ start, key, sep: sep2, value }) {
+  function stringifyItem({ start, key, sep: sep4, value }) {
     let res = "";
     for (const st of start)
       res += st.source;
     if (key)
       res += stringifyToken(key);
-    if (sep2)
-      for (const st of sep2)
+    if (sep4)
+      for (const st of sep4)
         res += st.source;
     if (value)
       res += stringifyToken(value);
@@ -6109,15 +6167,15 @@ var require_cst_visit = __commonJS((exports) => {
     for (const field of ["key", "value"]) {
       const token = item[field];
       if (token && "items" in token) {
-        for (let i2 = 0;i2 < token.items.length; ++i2) {
-          const ci = _visit(Object.freeze(path.concat([[field, i2]])), token.items[i2], visitor);
+        for (let i3 = 0;i3 < token.items.length; ++i3) {
+          const ci = _visit(Object.freeze(path.concat([[field, i3]])), token.items[i3], visitor);
           if (typeof ci === "number")
-            i2 = ci - 1;
+            i3 = ci - 1;
           else if (ci === BREAK)
             return BREAK;
           else if (ci === REMOVE) {
-            token.items.splice(i2, 1);
-            i2 -= 1;
+            token.items.splice(i3, 1);
+            i3 -= 1;
           }
         }
         if (typeof ctrl === "function" && field === "key")
@@ -6280,20 +6338,20 @@ var require_lexer = __commonJS((exports) => {
         next = yield* this.parseNext(next);
     }
     atLineEnd() {
-      let i2 = this.pos;
-      let ch = this.buffer[i2];
+      let i3 = this.pos;
+      let ch = this.buffer[i3];
       while (ch === " " || ch === "\t")
-        ch = this.buffer[++i2];
+        ch = this.buffer[++i3];
       if (!ch || ch === "#" || ch === `
 `)
         return true;
       if (ch === "\r")
-        return this.buffer[i2 + 1] === `
+        return this.buffer[i3 + 1] === `
 `;
       return false;
     }
-    charAt(n2) {
-      return this.buffer[this.pos + n2];
+    charAt(n3) {
+      return this.buffer[this.pos + n3];
     }
     continueScalar(offset) {
       let ch = this.buffer[offset];
@@ -6330,8 +6388,8 @@ var require_lexer = __commonJS((exports) => {
         end -= 1;
       return this.buffer.substring(this.pos, end);
     }
-    hasChars(n2) {
-      return this.pos + n2 <= this.buffer.length;
+    hasChars(n3) {
+      return this.pos + n3 <= this.buffer.length;
     }
     setNext(state) {
       this.buffer = this.buffer.substring(this.pos);
@@ -6340,8 +6398,8 @@ var require_lexer = __commonJS((exports) => {
       this.next = state;
       return null;
     }
-    peek(n2) {
-      return this.buffer.substr(this.pos, n2);
+    peek(n3) {
+      return this.buffer.substr(this.pos, n3);
     }
     *parseNext(next) {
       switch (next) {
@@ -6390,8 +6448,8 @@ var require_lexer = __commonJS((exports) => {
           else
             break;
         }
-        const n2 = (yield* this.pushCount(dirEnd)) + (yield* this.pushSpaces(true));
-        yield* this.pushCount(line.length - n2);
+        const n3 = (yield* this.pushCount(dirEnd)) + (yield* this.pushSpaces(true));
+        yield* this.pushCount(line.length - n3);
         this.pushNewline();
         return "stream";
       }
@@ -6429,9 +6487,9 @@ var require_lexer = __commonJS((exports) => {
       if (!ch1 && !this.atEnd)
         return this.setNext("block-start");
       if ((ch0 === "-" || ch0 === "?" || ch0 === ":") && isEmpty(ch1)) {
-        const n2 = (yield* this.pushCount(1)) + (yield* this.pushSpaces(true));
+        const n3 = (yield* this.pushCount(1)) + (yield* this.pushSpaces(true));
         this.indentNext = this.indentValue + 1;
-        this.indentValue += n2;
+        this.indentValue += n3;
         return yield* this.parseBlockStart();
       }
       return "doc";
@@ -6441,10 +6499,10 @@ var require_lexer = __commonJS((exports) => {
       const line = this.getLine();
       if (line === null)
         return this.setNext("doc");
-      let n2 = yield* this.pushIndicators();
-      switch (line[n2]) {
+      let n3 = yield* this.pushIndicators();
+      switch (line[n3]) {
         case "#":
-          yield* this.pushCount(line.length - n2);
+          yield* this.pushCount(line.length - n3);
         case undefined:
           yield* this.pushNewline();
           return yield* this.parseLineStart();
@@ -6466,9 +6524,9 @@ var require_lexer = __commonJS((exports) => {
           return yield* this.parseQuotedScalar();
         case "|":
         case ">":
-          n2 += yield* this.parseBlockScalarHeader();
-          n2 += yield* this.pushSpaces(true);
-          yield* this.pushCount(line.length - n2);
+          n3 += yield* this.parseBlockScalarHeader();
+          n3 += yield* this.pushSpaces(true);
+          yield* this.pushCount(line.length - n3);
           yield* this.pushNewline();
           return yield* this.parseBlockScalar();
         default:
@@ -6499,18 +6557,18 @@ var require_lexer = __commonJS((exports) => {
           return yield* this.parseLineStart();
         }
       }
-      let n2 = 0;
-      while (line[n2] === ",") {
-        n2 += yield* this.pushCount(1);
-        n2 += yield* this.pushSpaces(true);
+      let n3 = 0;
+      while (line[n3] === ",") {
+        n3 += yield* this.pushCount(1);
+        n3 += yield* this.pushSpaces(true);
         this.flowKey = false;
       }
-      n2 += yield* this.pushIndicators();
-      switch (line[n2]) {
+      n3 += yield* this.pushIndicators();
+      switch (line[n3]) {
         case undefined:
           return "flow";
         case "#":
-          yield* this.pushCount(line.length - n2);
+          yield* this.pushCount(line.length - n3);
           return "flow";
         case "{":
         case "[":
@@ -6553,10 +6611,10 @@ var require_lexer = __commonJS((exports) => {
           end = this.buffer.indexOf("'", end + 2);
       } else {
         while (end !== -1) {
-          let n2 = 0;
-          while (this.buffer[end - 1 - n2] === "\\")
-            n2 += 1;
-          if (n2 % 2 === 0)
+          let n3 = 0;
+          while (this.buffer[end - 1 - n3] === "\\")
+            n3 += 1;
+          if (n3 % 2 === 0)
             break;
           end = this.buffer.indexOf('"', end + 1);
         }
@@ -6587,9 +6645,9 @@ var require_lexer = __commonJS((exports) => {
     *parseBlockScalarHeader() {
       this.blockScalarIndent = -1;
       this.blockScalarKeep = false;
-      let i2 = this.pos;
+      let i3 = this.pos;
       while (true) {
-        const ch = this.buffer[++i2];
+        const ch = this.buffer[++i3];
         if (ch === "+")
           this.blockScalarKeep = true;
         else if (ch > "0" && ch <= "9")
@@ -6604,18 +6662,18 @@ var require_lexer = __commonJS((exports) => {
       let indent = 0;
       let ch;
       loop:
-        for (let i3 = this.pos;ch = this.buffer[i3]; ++i3) {
+        for (let i4 = this.pos;ch = this.buffer[i4]; ++i4) {
           switch (ch) {
             case " ":
               indent += 1;
               break;
             case `
 `:
-              nl = i3;
+              nl = i4;
               indent = 0;
               break;
             case "\r": {
-              const next = this.buffer[i3 + 1];
+              const next = this.buffer[i4 + 1];
               if (!next && !this.atEnd)
                 return this.setNext("block-scalar");
               if (next === `
@@ -6647,27 +6705,27 @@ var require_lexer = __commonJS((exports) => {
           nl = this.buffer.length;
         }
       }
-      let i2 = nl + 1;
-      ch = this.buffer[i2];
+      let i3 = nl + 1;
+      ch = this.buffer[i3];
       while (ch === " ")
-        ch = this.buffer[++i2];
+        ch = this.buffer[++i3];
       if (ch === "\t") {
         while (ch === "\t" || ch === " " || ch === "\r" || ch === `
 `)
-          ch = this.buffer[++i2];
-        nl = i2 - 1;
+          ch = this.buffer[++i3];
+        nl = i3 - 1;
       } else if (!this.blockScalarKeep) {
         do {
-          let i3 = nl - 1;
-          let ch2 = this.buffer[i3];
+          let i4 = nl - 1;
+          let ch2 = this.buffer[i4];
           if (ch2 === "\r")
-            ch2 = this.buffer[--i3];
-          const lastChar = i3;
+            ch2 = this.buffer[--i4];
+          const lastChar = i4;
           while (ch2 === " ")
-            ch2 = this.buffer[--i3];
+            ch2 = this.buffer[--i4];
           if (ch2 === `
-` && i3 >= this.pos && i3 + 1 + indent > lastChar)
-            nl = i3;
+` && i4 >= this.pos && i4 + 1 + indent > lastChar)
+            nl = i4;
           else
             break;
         } while (true);
@@ -6679,39 +6737,39 @@ var require_lexer = __commonJS((exports) => {
     *parsePlainScalar() {
       const inFlow = this.flowLevel > 0;
       let end = this.pos - 1;
-      let i2 = this.pos - 1;
+      let i3 = this.pos - 1;
       let ch;
-      while (ch = this.buffer[++i2]) {
+      while (ch = this.buffer[++i3]) {
         if (ch === ":") {
-          const next = this.buffer[i2 + 1];
+          const next = this.buffer[i3 + 1];
           if (isEmpty(next) || inFlow && flowIndicatorChars.has(next))
             break;
-          end = i2;
+          end = i3;
         } else if (isEmpty(ch)) {
-          let next = this.buffer[i2 + 1];
+          let next = this.buffer[i3 + 1];
           if (ch === "\r") {
             if (next === `
 `) {
-              i2 += 1;
+              i3 += 1;
               ch = `
 `;
-              next = this.buffer[i2 + 1];
+              next = this.buffer[i3 + 1];
             } else
-              end = i2;
+              end = i3;
           }
           if (next === "#" || inFlow && flowIndicatorChars.has(next))
             break;
           if (ch === `
 `) {
-            const cs = this.continueScalar(i2 + 1);
+            const cs = this.continueScalar(i3 + 1);
             if (cs === -1)
               break;
-            i2 = Math.max(i2, cs - 2);
+            i3 = Math.max(i3, cs - 2);
           }
         } else {
           if (inFlow && flowIndicatorChars.has(ch))
             break;
-          end = i2;
+          end = i3;
         }
       }
       if (!ch && !this.atEnd)
@@ -6720,16 +6778,16 @@ var require_lexer = __commonJS((exports) => {
       yield* this.pushToIndex(end + 1, true);
       return inFlow ? "flow" : "doc";
     }
-    *pushCount(n2) {
-      if (n2 > 0) {
-        yield this.buffer.substr(this.pos, n2);
-        this.pos += n2;
-        return n2;
+    *pushCount(n3) {
+      if (n3 > 0) {
+        yield this.buffer.substr(this.pos, n3);
+        this.pos += n3;
+        return n3;
       }
       return 0;
     }
-    *pushToIndex(i2, allowEmpty) {
-      const s2 = this.buffer.slice(this.pos, i2);
+    *pushToIndex(i3, allowEmpty) {
+      const s2 = this.buffer.slice(this.pos, i3);
       if (s2) {
         yield s2;
         this.pos += s2.length;
@@ -6762,23 +6820,23 @@ var require_lexer = __commonJS((exports) => {
     }
     *pushTag() {
       if (this.charAt(1) === "<") {
-        let i2 = this.pos + 2;
-        let ch = this.buffer[i2];
+        let i3 = this.pos + 2;
+        let ch = this.buffer[i3];
         while (!isEmpty(ch) && ch !== ">")
-          ch = this.buffer[++i2];
-        return yield* this.pushToIndex(ch === ">" ? i2 + 1 : i2, false);
+          ch = this.buffer[++i3];
+        return yield* this.pushToIndex(ch === ">" ? i3 + 1 : i3, false);
       } else {
-        let i2 = this.pos + 1;
-        let ch = this.buffer[i2];
+        let i3 = this.pos + 1;
+        let ch = this.buffer[i3];
         while (ch) {
           if (tagChars.has(ch))
-            ch = this.buffer[++i2];
-          else if (ch === "%" && hexDigits.has(this.buffer[i2 + 1]) && hexDigits.has(this.buffer[i2 + 2])) {
-            ch = this.buffer[i2 += 3];
+            ch = this.buffer[++i3];
+          else if (ch === "%" && hexDigits.has(this.buffer[i3 + 1]) && hexDigits.has(this.buffer[i3 + 2])) {
+            ch = this.buffer[i3 += 3];
           } else
             break;
         }
-        return yield* this.pushToIndex(i2, false);
+        return yield* this.pushToIndex(i3, false);
       }
     }
     *pushNewline() {
@@ -6793,24 +6851,24 @@ var require_lexer = __commonJS((exports) => {
         return 0;
     }
     *pushSpaces(allowTabs) {
-      let i2 = this.pos - 1;
+      let i3 = this.pos - 1;
       let ch;
       do {
-        ch = this.buffer[++i2];
+        ch = this.buffer[++i3];
       } while (ch === " " || allowTabs && ch === "\t");
-      const n2 = i2 - this.pos;
-      if (n2 > 0) {
-        yield this.buffer.substr(this.pos, n2);
-        this.pos = i2;
+      const n3 = i3 - this.pos;
+      if (n3 > 0) {
+        yield this.buffer.substr(this.pos, n3);
+        this.pos = i3;
       }
-      return n2;
+      return n3;
     }
     *pushUntil(test) {
-      let i2 = this.pos;
-      let ch = this.buffer[i2];
+      let i3 = this.pos;
+      let ch = this.buffer[i3];
       while (!test(ch))
-        ch = this.buffer[++i2];
-      return yield* this.pushToIndex(i2, false);
+        ch = this.buffer[++i3];
+      return yield* this.pushToIndex(i3, false);
     }
   }
   exports.Lexer = Lexer;
@@ -6850,20 +6908,20 @@ var require_parser = __commonJS((exports) => {
   var cst = require_cst();
   var lexer = require_lexer();
   function includesToken(list, type) {
-    for (let i2 = 0;i2 < list.length; ++i2)
-      if (list[i2].type === type)
+    for (let i3 = 0;i3 < list.length; ++i3)
+      if (list[i3].type === type)
         return true;
     return false;
   }
   function findNonEmptyIndex(list) {
-    for (let i2 = 0;i2 < list.length; ++i2) {
-      switch (list[i2].type) {
+    for (let i3 = 0;i3 < list.length; ++i3) {
+      switch (list[i3].type) {
         case "space":
         case "comment":
         case "newline":
           break;
         default:
-          return i2;
+          return i3;
       }
     }
     return -1;
@@ -6897,10 +6955,10 @@ var require_parser = __commonJS((exports) => {
   function getFirstKeyStartProps(prev) {
     if (prev.length === 0)
       return [];
-    let i2 = prev.length;
+    let i3 = prev.length;
     loop:
-      while (--i2 >= 0) {
-        switch (prev[i2].type) {
+      while (--i3 >= 0) {
+        switch (prev[i3].type) {
           case "doc-start":
           case "explicit-key-ind":
           case "map-value-ind":
@@ -6909,8 +6967,8 @@ var require_parser = __commonJS((exports) => {
             break loop;
         }
       }
-    while (prev[++i2]?.type === "space") {}
-    return prev.splice(i2, prev.length);
+    while (prev[++i3]?.type === "space") {}
+    return prev.splice(i3, prev.length);
   }
   function fixFlowSeqItems(fc) {
     if (fc.start.type === "flow-seq-start") {
@@ -7049,8 +7107,8 @@ var require_parser = __commonJS((exports) => {
       }
       yield* this.pop();
     }
-    peek(n2) {
-      return this.stack[this.stack.length - n2];
+    peek(n3) {
+      return this.stack[this.stack.length - n3];
     }
     *pop(error) {
       const token = error ?? this.stack.pop();
@@ -7191,18 +7249,18 @@ var require_parser = __commonJS((exports) => {
       if (this.type === "map-value-ind") {
         const prev = getPrevProps(this.peek(2));
         const start = getFirstKeyStartProps(prev);
-        let sep2;
+        let sep4;
         if (scalar.end) {
-          sep2 = scalar.end;
-          sep2.push(this.sourceToken);
+          sep4 = scalar.end;
+          sep4.push(this.sourceToken);
           delete scalar.end;
         } else
-          sep2 = [this.sourceToken];
+          sep4 = [this.sourceToken];
         const map = {
           type: "block-map",
           offset: scalar.offset,
           indent: scalar.indent,
-          items: [{ start, key: scalar, sep: sep2 }]
+          items: [{ start, key: scalar, sep: sep4 }]
         };
         this.onKeyLine = true;
         this.stack[this.stack.length - 1] = map;
@@ -7281,11 +7339,11 @@ var require_parser = __commonJS((exports) => {
         let start = [];
         if (atNextItem && it.sep && !it.value) {
           const nl = [];
-          for (let i2 = 0;i2 < it.sep.length; ++i2) {
-            const st = it.sep[i2];
+          for (let i3 = 0;i3 < it.sep.length; ++i3) {
+            const st = it.sep[i3];
             switch (st.type) {
               case "newline":
-                nl.push(i2);
+                nl.push(i3);
                 break;
               case "space":
                 break;
@@ -7356,15 +7414,15 @@ var require_parser = __commonJS((exports) => {
               } else if (isFlowToken(it.key) && !includesToken(it.sep, "newline")) {
                 const start2 = getFirstKeyStartProps(it.start);
                 const key = it.key;
-                const sep2 = it.sep;
-                sep2.push(this.sourceToken);
+                const sep4 = it.sep;
+                sep4.push(this.sourceToken);
                 delete it.key;
                 delete it.sep;
                 this.stack.push({
                   type: "block-map",
                   offset: this.offset,
                   indent: this.indent,
-                  items: [{ start: start2, key, sep: sep2 }]
+                  items: [{ start: start2, key, sep: sep4 }]
                 });
               } else if (start.length > 0) {
                 it.sep = it.sep.concat(start, this.sourceToken);
@@ -7558,13 +7616,13 @@ var require_parser = __commonJS((exports) => {
           const prev = getPrevProps(parent);
           const start = getFirstKeyStartProps(prev);
           fixFlowSeqItems(fc);
-          const sep2 = fc.end.splice(1, fc.end.length);
-          sep2.push(this.sourceToken);
+          const sep4 = fc.end.splice(1, fc.end.length);
+          sep4.push(this.sourceToken);
           const map = {
             type: "block-map",
             offset: fc.offset,
             indent: fc.indent,
-            items: [{ start, key: fc, sep: sep2 }]
+            items: [{ start, key: fc, sep: sep4 }]
           };
           this.onKeyLine = true;
           this.stack[this.stack.length - 1] = map;
@@ -7699,7 +7757,7 @@ var require_public_api = __commonJS((exports) => {
   var Document = require_Document();
   var errors = require_errors();
   var log = require_log();
-  var identity = require_identity();
+  var identity2 = require_identity();
   var lineCounter = require_line_counter();
   var parser = require_parser();
   function parseOptions(options) {
@@ -7740,7 +7798,7 @@ var require_public_api = __commonJS((exports) => {
     }
     return doc;
   }
-  function parse(src2, reviver, options) {
+  function parse2(src2, reviver, options) {
     let _reviver = undefined;
     if (typeof reviver === "function") {
       _reviver = reviver;
@@ -7777,72 +7835,14 @@ var require_public_api = __commonJS((exports) => {
       if (!keepUndefined)
         return;
     }
-    if (identity.isDocument(value) && !_replacer)
+    if (identity2.isDocument(value) && !_replacer)
       return value.toString(options);
     return new Document.Document(value, _replacer, options).toString(options);
   }
-  exports.parse = parse;
+  exports.parse = parse2;
   exports.parseAllDocuments = parseAllDocuments;
   exports.parseDocument = parseDocument;
   exports.stringify = stringify;
-});
-
-// ../../node_modules/.pnpm/sisteransi@1.0.5/node_modules/sisteransi/src/index.js
-var require_src = __commonJS((exports, module) => {
-  var ESC2 = "\x1B";
-  var CSI2 = `${ESC2}[`;
-  var beep = "\x07";
-  var cursor = {
-    to(x3, y3) {
-      if (!y3)
-        return `${CSI2}${x3 + 1}G`;
-      return `${CSI2}${y3 + 1};${x3 + 1}H`;
-    },
-    move(x3, y3) {
-      let ret = "";
-      if (x3 < 0)
-        ret += `${CSI2}${-x3}D`;
-      else if (x3 > 0)
-        ret += `${CSI2}${x3}C`;
-      if (y3 < 0)
-        ret += `${CSI2}${-y3}A`;
-      else if (y3 > 0)
-        ret += `${CSI2}${y3}B`;
-      return ret;
-    },
-    up: (count = 1) => `${CSI2}${count}A`,
-    down: (count = 1) => `${CSI2}${count}B`,
-    forward: (count = 1) => `${CSI2}${count}C`,
-    backward: (count = 1) => `${CSI2}${count}D`,
-    nextLine: (count = 1) => `${CSI2}E`.repeat(count),
-    prevLine: (count = 1) => `${CSI2}F`.repeat(count),
-    left: `${CSI2}G`,
-    hide: `${CSI2}?25l`,
-    show: `${CSI2}?25h`,
-    save: `${ESC2}7`,
-    restore: `${ESC2}8`
-  };
-  var scroll = {
-    up: (count = 1) => `${CSI2}S`.repeat(count),
-    down: (count = 1) => `${CSI2}T`.repeat(count)
-  };
-  var erase = {
-    screen: `${CSI2}2J`,
-    up: (count = 1) => `${CSI2}1J`.repeat(count),
-    down: (count = 1) => `${CSI2}J`.repeat(count),
-    line: `${CSI2}2K`,
-    lineEnd: `${CSI2}K`,
-    lineStart: `${CSI2}1K`,
-    lines(count) {
-      let clear = "";
-      for (let i3 = 0;i3 < count; i3++)
-        clear += this.line + (i3 < count - 1 ? cursor.up() : "");
-      if (count)
-        clear += cursor.left;
-      return clear;
-    }
-  };
-  module.exports = { cursor, scroll, erase, beep };
 });
 
 // ../../node_modules/.pnpm/consola@3.4.2/node_modules/consola/dist/core.mjs
@@ -9306,115 +9306,2138 @@ function getCommandHelpAppendixProvider(command) {
   return helpAppendixByCommand.get(command);
 }
 
-// src/command/ai-toolkit.command.ts
-import { join as join24 } from "node:path";
-
-// src/domain/ai-toolkit.ts
-import { lstat as lstat4, readdir as readdir3, readFile as readFile4, realpath as realpath3, stat } from "node:fs/promises";
-import { isAbsolute as isAbsolute5, join as join6, relative, resolve as resolve4, sep as sep2 } from "node:path";
-
-// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/index.js
-var composer = require_composer();
-var Document = require_Document();
-var Schema = require_Schema();
-var errors = require_errors();
-var Alias = require_Alias();
-var identity = require_identity();
-var Pair = require_Pair();
-var Scalar = require_Scalar();
-var YAMLMap = require_YAMLMap();
-var YAMLSeq = require_YAMLSeq();
-var cst = require_cst();
-var lexer = require_lexer();
-var lineCounter = require_line_counter();
-var parser = require_parser();
-var publicApi = require_public_api();
-var visit = require_visit();
-var $Composer = composer.Composer;
-var $Document = Document.Document;
-var $Schema = Schema.Schema;
-var $YAMLError = errors.YAMLError;
-var $YAMLParseError = errors.YAMLParseError;
-var $YAMLWarning = errors.YAMLWarning;
-var $Alias = Alias.Alias;
-var $isAlias = identity.isAlias;
-var $isCollection = identity.isCollection;
-var $isDocument = identity.isDocument;
-var $isMap = identity.isMap;
-var $isNode = identity.isNode;
-var $isPair = identity.isPair;
-var $isScalar = identity.isScalar;
-var $isSeq = identity.isSeq;
-var $Pair = Pair.Pair;
-var $Scalar = Scalar.Scalar;
-var $YAMLMap = YAMLMap.YAMLMap;
-var $YAMLSeq = YAMLSeq.YAMLSeq;
-var $Lexer = lexer.Lexer;
-var $LineCounter = lineCounter.LineCounter;
-var $Parser = parser.Parser;
-var $parse = publicApi.parse;
-var $parseAllDocuments = publicApi.parseAllDocuments;
-var $parseDocument = publicApi.parseDocument;
-var $stringify = publicApi.stringify;
-var $visit = visit.visit;
-var $visitAsync = visit.visitAsync;
-
-// src/domain/ai-toolkit-dependencies.ts
-function resolveToolkitSkills(target, selected, declared, bound) {
-  const skills = new Map(selected.map((skill) => [skill.name, skill]));
-  const visiting = new Set;
-  const resolved = new Map;
-  function visit2(name) {
-    if (resolved.has(name))
-      return resolved.get(name);
-    const skill = skills.get(name);
-    if (!skill || visiting.has(name)) {
-      const path = [...visiting, name].join(" → ");
-      throw new Error(`${target} ${skill ? "skill dependency cycle" : "missing skill dependency"}: ${path}`);
-    }
-    visiting.add(name);
-    let reason;
-    for (const dependency of skill.requiresSkills) {
-      const skipped2 = visit2(dependency);
-      if (skipped2)
-        reason ??= `${dependency} → ${skipped2}`;
-    }
-    for (const binding of skill.whenAny) {
-      if (!declared.has(binding))
-        throw new Error(`${target} has no declared ${binding} conditional MCP for ${name}`);
-    }
-    if (skill.whenAny.length && !skill.whenAny.some((binding) => bound.has(binding)))
-      reason ??= `No configured MCP · ${skill.whenAny.join(" or ")}`;
-    if (!reason) {
-      for (const binding of skill.requires) {
-        if (!bound.has(binding))
-          throw new Error(`${target} has no ${binding} binding for ${name}`);
-      }
-      if (skill.requiresAny.length && !skill.requiresAny.some((binding) => bound.has(binding)))
-        throw new Error(`${target} has none of ${skill.requiresAny.join(", ")} required for ${name}`);
-    }
-    visiting.delete(name);
-    resolved.set(name, reason);
-    return reason;
+// src/domain/completion-candidates.ts
+async function resolveValue2(value) {
+  if (typeof value === "function") {
+    return await value();
   }
-  const skipped = [];
-  const active = selected.filter(({ name }) => {
-    const reason = visit2(name);
-    if (reason)
-      skipped.push({ kind: "skill", name, reason });
-    return !reason;
-  });
-  return { active, skipped };
+  return await value;
 }
+function toKebabCase(value) {
+  return value.replace(/[A-Z]/g, (char) => `-${char.toLowerCase()}`);
+}
+async function getSubCommands(command) {
+  const subCommands = await resolveValue2(command.subCommands);
+  if (!subCommands) {
+    return {};
+  }
+  const entries = await Promise.all(Object.entries(subCommands).map(async ([name, value]) => [
+    name,
+    await resolveValue2(value)
+  ]));
+  const publicNames = new Set(getCommandRegistrations(command)?.filter((registration) => registration.visibility === "public").map((registration) => registration.name));
+  return Object.fromEntries(publicNames.size === 0 ? entries : entries.filter(([name]) => publicNames.has(name)));
+}
+async function getArgs(command) {
+  return await resolveValue2(command.args) ?? {};
+}
+function isFlag(word) {
+  return word.startsWith("-");
+}
+function isCompleteFlag(word) {
+  return word.startsWith("--") && word.length > 2 && !word.includes("=");
+}
+function flagName(name, _arg) {
+  return `--${toKebabCase(name)}`;
+}
+async function traverseCommand(rootCommand, completedWords) {
+  let command = rootCommand;
+  const path = [];
+  let skipFlagValue = false;
+  for (const word of completedWords) {
+    if (skipFlagValue) {
+      skipFlagValue = false;
+      continue;
+    }
+    if (isFlag(word)) {
+      const args = await getArgs(command);
+      const arg = Object.entries(args).find(([name]) => flagName(name, args[name]) === word)?.[1];
+      skipFlagValue = arg?.type === "string";
+      continue;
+    }
+    const subCommands = await getSubCommands(command);
+    const next = subCommands[word];
+    if (!next) {
+      return { command, path };
+    }
+    command = next;
+    path.push(word);
+  }
+  return { command, path };
+}
+function filterByPrefix(candidates, prefix) {
+  return [...new Set(candidates)].filter((candidate) => candidate.startsWith(prefix)).sort((a2, b2) => a2.localeCompare(b2));
+}
+async function getFlagCandidates(command, completedWords, prefix) {
+  const args = await getArgs(command);
+  const used = new Set(completedWords.filter(isCompleteFlag));
+  const candidates = Object.entries(args).filter(([, arg]) => arg.type !== "positional").map(([name, arg]) => flagName(name, arg)).filter((candidate) => !used.has(candidate));
+  return filterByPrefix(candidates, prefix);
+}
+async function getCompletionCandidates({
+  rootCommand,
+  words
+}) {
+  const currentWord = words.at(-1) ?? "";
+  const completedWords = words.slice(0, -1);
+  const state = await traverseCommand(rootCommand, completedWords);
+  if (!state) {
+    return [];
+  }
+  if (currentWord.startsWith("-")) {
+    return getFlagCandidates(state.command, completedWords, currentWord);
+  }
+  const positionalCandidates = getPositionalCandidateProvider(state.command);
+  const subCommands = await getSubCommands(state.command);
+  const dynamicCandidates = positionalCandidates ? await positionalCandidates({
+    currentWord,
+    completedWords,
+    path: state.path
+  }) : [];
+  const staticCandidates = completedWords.length === state.path.length ? Object.keys(subCommands) : [];
+  return filterByPrefix([...staticCandidates, ...dynamicCandidates], currentWord);
+}
+
+// src/infra/shell-completion-profile.ts
+import { execFile } from "node:child_process";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { homedir, platform as platform2 } from "node:os";
+import { dirname, join } from "node:path";
+import { promisify } from "node:util";
+var supportedCompletionShells = ["powershell", "zsh"];
+var powershellProfileEnv = "CHC_COMPLETION_POWERSHELL_PROFILE";
+var zshProfileEnv = "CHC_COMPLETION_ZSH_PROFILE";
+var powershellCompletionLoadLine = "chc completion powershell | Out-String | Invoke-Expression";
+var powershellCompletionReloadHint = `Restart PowerShell to load it, or run: ${powershellCompletionLoadLine}`;
+var legacyPowerShellCompletionComment = "# CthuTool CLI completion";
+var completionStartMarker = "# >>> cthutool chc completion >>>";
+var completionEndMarker = "# <<< cthutool chc completion <<<";
+var powershellCompletionBlock = `${completionStartMarker}
+${powershellCompletionLoadLine}
+${completionEndMarker}`;
+var zshCompletionLoadLine = "source <(chc completion zsh)";
+var zshCompletionBlock = `${completionStartMarker}
+if (( ! $+functions[compdef] )); then
+  autoload -Uz compinit
+  compinit
+fi
+${zshCompletionLoadLine}
+${completionEndMarker}`;
+var execFileAsync = promisify(execFile);
+function isCompletionShell(value) {
+  return supportedCompletionShells.some((shell) => shell === value);
+}
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function removeManagedCompletionBlock(content) {
+  const pattern = new RegExp(`${escapeRegExp(completionStartMarker)}\\r?\\n[\\s\\S]*?\\r?\\n${escapeRegExp(completionEndMarker)}\\r?\\n?`, "g");
+  const nextContent = content.replace(pattern, "");
+  return { content: nextContent, removed: nextContent !== content };
+}
+function removeLegacyCompletionBlock(content) {
+  const legacyBlockPattern = new RegExp(`${escapeRegExp(legacyPowerShellCompletionComment)}\\r?\\n${escapeRegExp(powershellCompletionLoadLine)}\\r?\\n?`, "g");
+  return content.replace(legacyBlockPattern, "");
+}
+function removeLegacyZshCompletionLine(content) {
+  const legacyLinePattern = new RegExp(`^${escapeRegExp(zshCompletionLoadLine)}\\r?\\n?`, "gm");
+  return content.replace(legacyLinePattern, "");
+}
+async function readTextIfExists(path) {
+  try {
+    return await readFile(path, "utf8");
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") {
+      return "";
+    }
+    throw error;
+  }
+}
+async function resolvePowerShellProfilePath() {
+  const override = process.env[powershellProfileEnv]?.trim();
+  if (override) {
+    return override;
+  }
+  for (const executable of ["pwsh", "powershell"]) {
+    try {
+      const { stdout: stdout2 } = await execFileAsync(executable, [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        "$PROFILE.CurrentUserCurrentHost"
+      ]);
+      const profilePath = stdout2.trim();
+      if (profilePath.length > 0) {
+        return profilePath;
+      }
+    } catch {}
+  }
+  if (platform2() === "win32") {
+    return join(process.env.USERPROFILE || homedir(), "Documents", "PowerShell", "Microsoft.PowerShell_profile.ps1");
+  }
+  return join(homedir(), ".config", "powershell", "Microsoft.PowerShell_profile.ps1");
+}
+function resolveZshProfilePath() {
+  const override = process.env[zshProfileEnv]?.trim();
+  if (override) {
+    return override;
+  }
+  const zdotdir = process.env.ZDOTDIR?.trim();
+  return join(zdotdir || homedir(), ".zshrc");
+}
+async function loadCompletionProfile(shell) {
+  const path = shell === "powershell" ? await resolvePowerShellProfilePath() : resolveZshProfilePath();
+  const content = await readTextIfExists(path);
+  const state = {
+    shell,
+    path,
+    enabled: content.includes(completionStartMarker) && content.includes(completionEndMarker),
+    reloadHint: shell === "powershell" ? powershellCompletionReloadHint : `Restart zsh to load it, or run: source ${path}`
+  };
+  return { state, content };
+}
+async function readCompletionProfile(shell) {
+  return (await loadCompletionProfile(shell)).state;
+}
+async function setCompletionProfile(shell, enabled) {
+  const { state, content } = await loadCompletionProfile(shell);
+  const cleaned = removeManagedCompletionBlock(content);
+  if (!enabled) {
+    if (cleaned.removed)
+      await writeFile(state.path, cleaned.content);
+  } else {
+    const migrated = shell === "powershell" ? removeLegacyCompletionBlock(cleaned.content) : removeLegacyZshCompletionLine(cleaned.content);
+    const prefix = migrated.length === 0 || migrated.endsWith(`
+`) ? migrated : `${migrated}
+`;
+    const block = shell === "powershell" ? powershellCompletionBlock : zshCompletionBlock;
+    const next = `${prefix}${block}
+`;
+    if (next !== content) {
+      await mkdir(dirname(state.path), { recursive: true });
+      await writeFile(state.path, next);
+    }
+  }
+  return { ...state, previouslyEnabled: state.enabled, enabled };
+}
+
+// src/runtime/cli-error.ts
+class CliCommandError extends Error {
+  code;
+  exitCode;
+  constructor(code, message, exitCode = 1) {
+    super(message);
+    this.name = "CliCommandError";
+    this.code = code;
+    this.exitCode = exitCode;
+  }
+}
+function createCliError(code, message, exitCode = 1) {
+  return new CliCommandError(code, message, exitCode);
+}
+function isCliCommandError(value) {
+  return value instanceof CliCommandError;
+}
+
+// src/runtime/cli-context.ts
+var cliContractArgs = {
+  json: {
+    type: "boolean",
+    description: "Print one machine-readable JSON value to stdout"
+  },
+  noInteractive: {
+    type: "boolean",
+    alias: "no-interactive",
+    description: "Disable prompts even when stdin is a TTY"
+  },
+  quiet: {
+    type: "boolean",
+    description: "Suppress non-essential human status output"
+  }
+};
+function createCliContext(args, deps = {
+  isTty: () => process.stdin.isTTY === true
+}) {
+  const isTty = deps.isTty();
+  return {
+    isTty,
+    interactive: isTty && args.noInteractive !== true,
+    json: args.json === true,
+    quiet: args.quiet === true
+  };
+}
+
+// src/runtime/observability.ts
+import { basename, dirname as dirname2, sep as sep2 } from "node:path";
+var CLI_DIAGNOSTICS_ENV = "CHC_CLI_DIAGNOSTICS";
+var REDACTED = "[redacted]";
+var MAX_STRING_LENGTH = 160;
+var MAX_OBJECT_KEYS = 16;
+function isCliDiagnosticsEnabled(env2 = process.env) {
+  const raw = env2[CLI_DIAGNOSTICS_ENV];
+  return raw === "1" || raw === "true" || raw === "yes";
+}
+function createCliDiagnostics(context, output, base = {}, deps = {}) {
+  const now = deps.now ?? (() => new Date);
+  const isEnabled = deps.isEnabled ?? (() => isCliDiagnosticsEnabled());
+  const diagnostics = {
+    isEnabled,
+    child: (childBase) => createCliDiagnostics(context, output, { ...base, ...childBase }, { isEnabled, now }),
+    emit: (input) => {
+      if (!isEnabled() || isSuppressed(context, input.level)) {
+        return;
+      }
+      const event = {
+        source: "cthutool.cli",
+        timestamp: now().toISOString(),
+        ...base,
+        ...input,
+        message: input.message === undefined ? undefined : sanitizeDiagnosticMessage(input.message),
+        details: input.details ? sanitizeDiagnosticDetails(input.details) : undefined
+      };
+      output.stderr.write(`${JSON.stringify(dropUndefined(event))}
+`);
+    }
+  };
+  return diagnostics;
+}
+function createCliCommandDiagnostics(context, output, base, deps = {}) {
+  const nowMs = deps.nowMs ?? (() => Date.now());
+  const startedAt = nowMs();
+  const diagnostics = createCliDiagnostics(context, output, base, deps);
+  diagnostics.emit({
+    level: "debug",
+    event: "cli.command_started",
+    phase: "start",
+    details: modeDetails(context)
+  });
+  return {
+    complete: (input = {}) => {
+      diagnostics.emit({
+        level: "info",
+        event: "cli.command_completed",
+        phase: "complete",
+        durationMs: Math.max(0, nowMs() - startedAt),
+        exitCode: input.exitCode ?? 0,
+        details: { ...modeDetails(context), ...input.details }
+      });
+    },
+    fail: (error, input = {}) => {
+      diagnostics.emit({
+        level: "error",
+        event: "cli.command_failed",
+        phase: "failure",
+        durationMs: Math.max(0, nowMs() - startedAt),
+        exitCode: error.exitCode,
+        errorCode: error.code,
+        message: error.message,
+        details: { ...modeDetails(context), ...input.details }
+      });
+    }
+  };
+}
+function summarizeScriptArgs(args) {
+  const keys = Object.keys(args).sort();
+  return {
+    argumentCount: keys.length,
+    argumentKeys: keys
+  };
+}
+function sanitizeDiagnosticDetails(details) {
+  return sanitizeObject(details, 0);
+}
+function modeDetails(context) {
+  return {
+    interactive: context.interactive,
+    isTty: context.isTty,
+    json: context.json,
+    quiet: context.quiet
+  };
+}
+function isSuppressed(context, level) {
+  return context.quiet && (level === "debug" || level === "info");
+}
+function sanitizeObject(value, depth) {
+  const entries = Object.entries(value).slice(0, MAX_OBJECT_KEYS);
+  return Object.fromEntries(entries.map(([key, item]) => [key, sanitizeValue(key, item, depth)]));
+}
+function sanitizeValue(key, value, depth) {
+  if (isSensitiveKey(key)) {
+    return REDACTED;
+  }
+  if (typeof value === "string") {
+    return isPathKey(key) ? summarizePath(value) : truncate(redactUrlUserinfo(value));
+  }
+  if (typeof value === "number" || typeof value === "boolean" || value === null || value === undefined) {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    if (value.length <= 8 && value.every((item) => ["string", "number", "boolean"].includes(typeof item))) {
+      return value.map((item, index) => sanitizeValue(`${key}.${index}`, item, depth + 1));
+    }
+    return {
+      itemCount: value.length,
+      items: value.slice(0, 8).map((item, index) => sanitizeValue(`${key}.${index}`, item, depth + 1))
+    };
+  }
+  if (typeof value === "object") {
+    if (depth >= 2) {
+      return "[object]";
+    }
+    return sanitizeObject(value, depth + 1);
+  }
+  return String(value);
+}
+function isSensitiveKey(key) {
+  return /token|secret|password|passwd|cookie|authorization|credential|storage.?state/i.test(key);
+}
+function isPathKey(key) {
+  return /path|dir|directory|root|file/i.test(key);
+}
+function summarizePath(value) {
+  const normalized = value.replaceAll("\\", sep2);
+  const name = basename(normalized);
+  const parent = basename(dirname2(normalized));
+  return parent && parent !== "." ? `${parent}${sep2}${name}` : name;
+}
+function truncate(value) {
+  if (value.length <= MAX_STRING_LENGTH) {
+    return value;
+  }
+  return `${value.slice(0, MAX_STRING_LENGTH - 3)}...`;
+}
+function sanitizeDiagnosticMessage(value) {
+  return truncate(redactUrlUserinfo(value).replace(/(token|secret|password|passwd|cookie|authorization|credential)=([^&\s]+)/gi, "$1=[redacted]"));
+}
+function redactUrlUserinfo(value) {
+  return value.replace(/:\/\/[^/\s]+@/g, "://***@");
+}
+function dropUndefined(value) {
+  return Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined));
+}
+
+// src/runtime/output.ts
+var processOutput = {
+  stdout: process.stdout,
+  stderr: process.stderr
+};
+function writeJsonValue(output, value) {
+  output.stdout.write(`${JSON.stringify(value)}
+`);
+}
+function writeCommandError(context, output, error) {
+  if (context.json) {
+    writeJsonValue(output, {
+      ok: false,
+      error: {
+        code: error.code,
+        message: error.message
+      }
+    });
+    return;
+  }
+  output.stderr.write(`${error.message}
+`);
+}
+function writeWarning(output, message) {
+  output.stderr.write(`${message}
+`);
+}
+function writeHumanStatus(context, output, message = "") {
+  if (context.json || context.quiet) {
+    return;
+  }
+  output.stdout.write(`${message}
+`);
+}
+
+// src/runtime/command-diagnostics.ts
+async function runObservedCliCommand(args, base, run, deps = {}) {
+  const context = createCliContext(args, deps.isTty ? { isTty: deps.isTty } : undefined);
+  const diagnostics = deps.diagnostics ?? createCliCommandDiagnostics(context, processOutput, base);
+  let finalized = false;
+  const scope = {
+    context,
+    complete: (input = {}) => {
+      diagnostics.complete({
+        ...input,
+        exitCode: input.exitCode ?? numericProcessExitCode()
+      });
+      finalized = true;
+    },
+    fail: (error, input = {}) => {
+      diagnostics.fail(error, input);
+      finalized = true;
+    }
+  };
+  try {
+    await run(scope);
+    if (!finalized) {
+      scope.complete();
+    }
+  } catch (error) {
+    if (!finalized) {
+      scope.fail(toDiagnosticCliError(error));
+    }
+    throw error;
+  }
+}
+function numericProcessExitCode() {
+  return typeof process.exitCode === "number" ? process.exitCode : 0;
+}
+function toDiagnosticCliError(error) {
+  if (isCliCommandError(error)) {
+    return error;
+  }
+  return createCliError("invalid_option", error instanceof Error ? error.message : "command failed unexpectedly");
+}
+
+// src/command/completion.command.ts
+var emptyCompletionWord = "__cthutool_empty_completion_word__";
+var powershellScript = `Register-ArgumentCompleter -Native -CommandName chc -ScriptBlock {
+  param($wordToComplete, $commandAst, $cursorPosition)
+  $words = @($commandAst.CommandElements | Select-Object -Skip 1 | ForEach-Object { $_.Extent.Text })
+  if ($words.Count -eq 0 -or $words[-1] -ne $wordToComplete) {
+    if ($wordToComplete -eq '') {
+      $words += '__cthutool_empty_completion_word__'
+    } else {
+      $words += $wordToComplete
+    }
+  }
+  chc __complete @words | ForEach-Object {
+    $completionText = if ($_.StartsWith('-')) { $_ } else { "$_ " }
+    [System.Management.Automation.CompletionResult]::new($completionText, $_, 'ParameterValue', $_)
+  }
+}
+`;
+var zshScript = `#compdef chc
+_chc_completion() {
+  local -a candidates
+  candidates=("\${(@f)$(chc __complete "\${words[@]:1}")}")
+  compadd -- "\${candidates[@]}"
+}
+compdef _chc_completion chc
+`;
+var completionShellScripts = {
+  powershell: powershellScript,
+  zsh: zshScript
+};
+function createCompletionShellCommand(shell) {
+  return defineCommand({
+    meta: {
+      name: shell,
+      description: `Print the ${shell} completion adapter.`
+    },
+    async run({ args }) {
+      await runObservedCliCommand(args, { command: "completion", subcommand: shell }, async () => {
+        process.stdout.write(completionShellScripts[shell]);
+        process.exitCode = 0;
+      });
+    }
+  });
+}
+function createCompletionProfileCommand(action) {
+  const command = defineCommand({
+    meta: {
+      name: action,
+      description: `${action[0]?.toUpperCase()}${action.slice(1)} persistent shell completion.`
+    },
+    args: {
+      shell: {
+        type: "positional",
+        description: "Shell profile to manage (powershell or zsh)",
+        required: true
+      }
+    },
+    async run({ args }) {
+      await runObservedCliCommand(args, { command: "completion", subcommand: action }, async ({ fail }) => {
+        const shell = typeof args.shell === "string" ? args.shell : "";
+        if (!isCompletionShell(shell)) {
+          const error = createCliError("invalid_option", `unsupported managed completion shell: ${shell || "<missing>"}`);
+          fail(error, { details: { action, shell } });
+          process.stderr.write(`${error.message}
+`);
+          process.exitCode = error.exitCode;
+          return;
+        }
+        try {
+          const state = action === "status" ? await readCompletionProfile(shell) : await setCompletionProfile(shell, action === "enable");
+          const label = shell === "powershell" ? "PowerShell" : "zsh";
+          const status = state.enabled ? "previouslyEnabled" in state && state.previouslyEnabled ? "already enabled" : "enabled" : "disabled";
+          process.stdout.write(`${label} completion ${status}: ${state.path}
+`);
+          if (state.enabled)
+            process.stdout.write(`${state.reloadHint}
+`);
+          process.exitCode = 0;
+        } catch (error) {
+          const cliError = createCliError("invalid_option", error instanceof Error ? error.message : String(error));
+          fail(cliError, { details: { action, shell } });
+          process.stderr.write(`${cliError.message}
+`);
+          process.exitCode = cliError.exitCode;
+        }
+      });
+    }
+  });
+  return registerPositionalCandidates(command, ({ completedWords, path }) => completedWords.length === path.length ? supportedCompletionShells : []);
+}
+function createCompletionCommand() {
+  const registrations = [
+    ...supportedCompletionShells.map((shell) => ({
+      name: shell,
+      command: createCompletionShellCommand(shell),
+      visibility: "public",
+      bareBehavior: "run"
+    })),
+    ...["enable", "disable", "status"].map((action) => ({
+      name: action,
+      command: createCompletionProfileCommand(action),
+      visibility: "public",
+      bareBehavior: "run"
+    }))
+  ];
+  return registerCommandGroup(defineCommand({
+    meta: {
+      name: "completion",
+      description: "Print or manage shell completion setup."
+    },
+    subCommands: buildRegisteredSubCommands(registrations)
+  }), registrations);
+}
+var completionCommand = createCompletionCommand();
+function createInternalCompleteCommand(resolveRootCommand) {
+  return defineCommand({
+    meta: {
+      name: "__complete",
+      description: "Internal shell completion protocol."
+    },
+    async run({ rawArgs }) {
+      try {
+        const words = rawArgs.map((word) => word === emptyCompletionWord ? "" : word);
+        const candidates = await getCompletionCandidates({
+          rootCommand: resolveRootCommand(),
+          words
+        });
+        if (candidates.length > 0) {
+          process.stdout.write(`${candidates.join(`
+`)}
+`);
+        }
+        process.exitCode = 0;
+      } catch {
+        process.exitCode = 0;
+      }
+    }
+  });
+}
+
+// src/command/config.command.ts
+import { homedir as homedir13 } from "node:os";
+
+// ../../node_modules/.pnpm/@clack+core@1.4.1/node_modules/@clack/core/dist/index.mjs
+import { styleText } from "node:util";
+import { stdout as stdout2, stdin as stdin2 } from "node:process";
+import * as l2 from "node:readline";
+import l__default from "node:readline";
+
+// ../../node_modules/.pnpm/fast-string-truncated-width@3.0.3/node_modules/fast-string-truncated-width/dist/utils.js
+var getCodePointsLength = (() => {
+  const SURROGATE_PAIR_RE = /[\uD800-\uDBFF][\uDC00-\uDFFF]/g;
+  return (input) => {
+    let surrogatePairsNr = 0;
+    SURROGATE_PAIR_RE.lastIndex = 0;
+    while (SURROGATE_PAIR_RE.test(input)) {
+      surrogatePairsNr += 1;
+    }
+    return input.length - surrogatePairsNr;
+  };
+})();
+var isFullWidth2 = (x2) => {
+  return x2 === 12288 || x2 >= 65281 && x2 <= 65376 || x2 >= 65504 && x2 <= 65510;
+};
+var isWideNotCJKTNotEmoji = (x2) => {
+  return x2 === 8987 || x2 === 9001 || x2 >= 12272 && x2 <= 12287 || x2 >= 12289 && x2 <= 12350 || x2 >= 12441 && x2 <= 12543 || x2 >= 12549 && x2 <= 12591 || x2 >= 12593 && x2 <= 12686 || x2 >= 12688 && x2 <= 12771 || x2 >= 12783 && x2 <= 12830 || x2 >= 12832 && x2 <= 12871 || x2 >= 12880 && x2 <= 19903 || x2 >= 65040 && x2 <= 65049 || x2 >= 65072 && x2 <= 65106 || x2 >= 65108 && x2 <= 65126 || x2 >= 65128 && x2 <= 65131 || x2 >= 127488 && x2 <= 127490 || x2 >= 127504 && x2 <= 127547 || x2 >= 127552 && x2 <= 127560 || x2 >= 131072 && x2 <= 196605 || x2 >= 196608 && x2 <= 262141;
+};
+
+// ../../node_modules/.pnpm/fast-string-truncated-width@3.0.3/node_modules/fast-string-truncated-width/dist/index.js
+var ANSI_RE = /[\u001b\u009b][[()#;?]*(?:[0-9]{1,4}(?:;[0-9]{0,4})*)?[0-9A-ORZcf-nqry=><]|\u001b\]8;[^;]*;.*?(?:\u0007|\u001b\u005c)/y;
+var CONTROL_RE = /[\x00-\x08\x0A-\x1F\x7F-\x9F]{1,1000}/y;
+var CJKT_WIDE_RE = /(?:(?![\uFF61-\uFF9F\uFF00-\uFFEF])[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Tangut}]){1,1000}/yu;
+var TAB_RE = /\t{1,1000}/y;
+var EMOJI_RE = /[\u{1F1E6}-\u{1F1FF}]{2}|\u{1F3F4}[\u{E0061}-\u{E007A}]{2}[\u{E0030}-\u{E0039}\u{E0061}-\u{E007A}]{1,3}\u{E007F}|(?:\p{Emoji}\uFE0F\u20E3?|\p{Emoji_Modifier_Base}\p{Emoji_Modifier}?|\p{Emoji_Presentation})(?:\u200D(?:\p{Emoji_Modifier_Base}\p{Emoji_Modifier}?|\p{Emoji_Presentation}|\p{Emoji}\uFE0F\u20E3?))*/yu;
+var LATIN_RE = /(?:[\x20-\x7E\xA0-\xFF](?!\uFE0F)){1,1000}/y;
+var MODIFIER_RE = /\p{M}+/gu;
+var NO_TRUNCATION = { limit: Infinity, ellipsis: "" };
+var getStringTruncatedWidth = (input, truncationOptions = {}, widthOptions = {}) => {
+  const LIMIT = truncationOptions.limit ?? Infinity;
+  const ELLIPSIS = truncationOptions.ellipsis ?? "";
+  const ELLIPSIS_WIDTH = truncationOptions?.ellipsisWidth ?? (ELLIPSIS ? getStringTruncatedWidth(ELLIPSIS, NO_TRUNCATION, widthOptions).width : 0);
+  const ANSI_WIDTH = 0;
+  const CONTROL_WIDTH = widthOptions.controlWidth ?? 0;
+  const TAB_WIDTH = widthOptions.tabWidth ?? 8;
+  const EMOJI_WIDTH = widthOptions.emojiWidth ?? 2;
+  const FULL_WIDTH_WIDTH = 2;
+  const REGULAR_WIDTH = widthOptions.regularWidth ?? 1;
+  const WIDE_WIDTH = widthOptions.wideWidth ?? FULL_WIDTH_WIDTH;
+  const PARSE_BLOCKS = [
+    [LATIN_RE, REGULAR_WIDTH],
+    [ANSI_RE, ANSI_WIDTH],
+    [CONTROL_RE, CONTROL_WIDTH],
+    [TAB_RE, TAB_WIDTH],
+    [EMOJI_RE, EMOJI_WIDTH],
+    [CJKT_WIDE_RE, WIDE_WIDTH]
+  ];
+  let indexPrev = 0;
+  let index = 0;
+  let length = input.length;
+  let lengthExtra = 0;
+  let truncationEnabled = false;
+  let truncationIndex = length;
+  let truncationLimit = Math.max(0, LIMIT - ELLIPSIS_WIDTH);
+  let unmatchedStart = 0;
+  let unmatchedEnd = 0;
+  let width = 0;
+  let widthExtra = 0;
+  outer:
+    while (true) {
+      if (unmatchedEnd > unmatchedStart || index >= length && index > indexPrev) {
+        const unmatched = input.slice(unmatchedStart, unmatchedEnd) || input.slice(indexPrev, index);
+        lengthExtra = 0;
+        for (const char of unmatched.replaceAll(MODIFIER_RE, "")) {
+          const codePoint = char.codePointAt(0) || 0;
+          if (isFullWidth2(codePoint)) {
+            widthExtra = FULL_WIDTH_WIDTH;
+          } else if (isWideNotCJKTNotEmoji(codePoint)) {
+            widthExtra = WIDE_WIDTH;
+          } else {
+            widthExtra = REGULAR_WIDTH;
+          }
+          if (width + widthExtra > truncationLimit) {
+            truncationIndex = Math.min(truncationIndex, Math.max(unmatchedStart, indexPrev) + lengthExtra);
+          }
+          if (width + widthExtra > LIMIT) {
+            truncationEnabled = true;
+            break outer;
+          }
+          lengthExtra += char.length;
+          width += widthExtra;
+        }
+        unmatchedStart = unmatchedEnd = 0;
+      }
+      if (index >= length) {
+        break outer;
+      }
+      for (let i2 = 0, l2 = PARSE_BLOCKS.length;i2 < l2; i2++) {
+        const [BLOCK_RE, BLOCK_WIDTH] = PARSE_BLOCKS[i2];
+        BLOCK_RE.lastIndex = index;
+        if (BLOCK_RE.test(input)) {
+          lengthExtra = BLOCK_RE === CJKT_WIDE_RE ? getCodePointsLength(input.slice(index, BLOCK_RE.lastIndex)) : BLOCK_RE === EMOJI_RE ? 1 : BLOCK_RE.lastIndex - index;
+          widthExtra = lengthExtra * BLOCK_WIDTH;
+          if (width + widthExtra > truncationLimit) {
+            truncationIndex = Math.min(truncationIndex, index + Math.floor((truncationLimit - width) / BLOCK_WIDTH));
+          }
+          if (width + widthExtra > LIMIT) {
+            truncationEnabled = true;
+            break outer;
+          }
+          width += widthExtra;
+          unmatchedStart = indexPrev;
+          unmatchedEnd = index;
+          index = indexPrev = BLOCK_RE.lastIndex;
+          continue outer;
+        }
+      }
+      index += 1;
+    }
+  return {
+    width: truncationEnabled ? truncationLimit : width,
+    index: truncationEnabled ? truncationIndex : length,
+    truncated: truncationEnabled,
+    ellipsed: truncationEnabled && LIMIT >= ELLIPSIS_WIDTH
+  };
+};
+var dist_default = getStringTruncatedWidth;
+
+// ../../node_modules/.pnpm/fast-string-width@3.0.2/node_modules/fast-string-width/dist/index.js
+var NO_TRUNCATION2 = {
+  limit: Infinity,
+  ellipsis: "",
+  ellipsisWidth: 0
+};
+var fastStringWidth = (input, options = {}) => {
+  return dist_default(input, NO_TRUNCATION2, options).width;
+};
+var dist_default2 = fastStringWidth;
+
+// ../../node_modules/.pnpm/fast-wrap-ansi@0.2.2/node_modules/fast-wrap-ansi/lib/main.js
+var ESC = "\x1B";
+var CSI = "";
+var END_CODE = 39;
+var ANSI_ESCAPE_BELL = "\x07";
+var ANSI_CSI = "[";
+var ANSI_OSC = "]";
+var ANSI_SGR_TERMINATOR = "m";
+var ANSI_ESCAPE_LINK = `${ANSI_OSC}8;;`;
+var GROUP_REGEX = new RegExp(`(?:\\${ANSI_CSI}(?<code>\\d+)m|\\${ANSI_ESCAPE_LINK}(?<uri>.*)${ANSI_ESCAPE_BELL})`, "y");
+var getClosingCode = (openingCode) => {
+  if (openingCode >= 30 && openingCode <= 37)
+    return 39;
+  if (openingCode >= 90 && openingCode <= 97)
+    return 39;
+  if (openingCode >= 40 && openingCode <= 47)
+    return 49;
+  if (openingCode >= 100 && openingCode <= 107)
+    return 49;
+  if (openingCode === 1 || openingCode === 2)
+    return 22;
+  if (openingCode === 3)
+    return 23;
+  if (openingCode === 4)
+    return 24;
+  if (openingCode === 7)
+    return 27;
+  if (openingCode === 8)
+    return 28;
+  if (openingCode === 9)
+    return 29;
+  if (openingCode === 0)
+    return 0;
+  return;
+};
+var wrapAnsiCode = (code) => `${ESC}${ANSI_CSI}${code}${ANSI_SGR_TERMINATOR}`;
+var wrapAnsiHyperlink = (url) => `${ESC}${ANSI_ESCAPE_LINK}${url}${ANSI_ESCAPE_BELL}`;
+var wrapWord = (rows, word, columns) => {
+  const characters = word[Symbol.iterator]();
+  let isInsideEscape = false;
+  let isInsideLinkEscape = false;
+  let lastRow = rows.at(-1);
+  let visible = lastRow === undefined ? 0 : dist_default2(lastRow);
+  let currentCharacter = characters.next();
+  let nextCharacter = characters.next();
+  let rawCharacterIndex = 0;
+  while (!currentCharacter.done) {
+    const character = currentCharacter.value;
+    const characterLength = dist_default2(character);
+    if (visible + characterLength <= columns) {
+      rows[rows.length - 1] += character;
+    } else {
+      rows.push(character);
+      visible = 0;
+    }
+    if (character === ESC || character === CSI) {
+      isInsideEscape = true;
+      isInsideLinkEscape = word.startsWith(ANSI_ESCAPE_LINK, rawCharacterIndex + 1);
+    }
+    if (isInsideEscape) {
+      if (isInsideLinkEscape) {
+        if (character === ANSI_ESCAPE_BELL) {
+          isInsideEscape = false;
+          isInsideLinkEscape = false;
+        }
+      } else if (character === ANSI_SGR_TERMINATOR) {
+        isInsideEscape = false;
+      }
+    } else {
+      visible += characterLength;
+      if (visible === columns && !nextCharacter.done) {
+        rows.push("");
+        visible = 0;
+      }
+    }
+    currentCharacter = nextCharacter;
+    nextCharacter = characters.next();
+    rawCharacterIndex += character.length;
+  }
+  lastRow = rows.at(-1);
+  if (!visible && lastRow !== undefined && lastRow.length && rows.length > 1) {
+    rows[rows.length - 2] += rows.pop();
+  }
+};
+var stringVisibleTrimSpacesRight = (string) => {
+  const words = string.split(" ");
+  let last = words.length;
+  while (last) {
+    if (dist_default2(words[last - 1])) {
+      break;
+    }
+    last--;
+  }
+  if (last === words.length) {
+    return string;
+  }
+  return words.slice(0, last).join(" ") + words.slice(last).join("");
+};
+var exec = (string, columns, options = {}) => {
+  if (options.trim !== false && string.trim() === "") {
+    return "";
+  }
+  let returnValue = "";
+  let escapeCode;
+  let escapeUrl;
+  const words = string.split(" ");
+  let rows = [""];
+  let rowLength = 0;
+  for (let index = 0;index < words.length; index++) {
+    const word = words[index];
+    if (options.trim !== false) {
+      const row = rows.at(-1) ?? "";
+      const trimmed = row.trimStart();
+      if (row.length !== trimmed.length) {
+        rows[rows.length - 1] = trimmed;
+        rowLength = dist_default2(trimmed);
+      }
+    }
+    if (index !== 0) {
+      if (rowLength >= columns && (options.wordWrap === false || options.trim === false)) {
+        rows.push("");
+        rowLength = 0;
+      }
+      if (rowLength || options.trim === false) {
+        rows[rows.length - 1] += " ";
+        rowLength++;
+      }
+    }
+    const wordLength = dist_default2(word);
+    if (options.hard && wordLength > columns) {
+      const remainingColumns = columns - rowLength;
+      const breaksStartingThisLine = 1 + Math.floor((wordLength - remainingColumns - 1) / columns);
+      const breaksStartingNextLine = Math.floor((wordLength - 1) / columns);
+      if (breaksStartingNextLine < breaksStartingThisLine) {
+        rows.push("");
+      }
+      wrapWord(rows, word, columns);
+      rowLength = dist_default2(rows.at(-1) ?? "");
+      continue;
+    }
+    if (rowLength + wordLength > columns && rowLength && wordLength) {
+      if (options.wordWrap === false && rowLength < columns) {
+        wrapWord(rows, word, columns);
+        rowLength = dist_default2(rows.at(-1) ?? "");
+        continue;
+      }
+      rows.push("");
+      rowLength = 0;
+    }
+    if (rowLength + wordLength > columns && options.wordWrap === false) {
+      wrapWord(rows, word, columns);
+      rowLength = dist_default2(rows.at(-1) ?? "");
+      continue;
+    }
+    rows[rows.length - 1] += word;
+    rowLength += wordLength;
+  }
+  if (options.trim !== false) {
+    rows = rows.map((row) => stringVisibleTrimSpacesRight(row));
+  }
+  const preString = rows.join(`
+`);
+  let inSurrogate = false;
+  for (let i2 = 0;i2 < preString.length; i2++) {
+    const character = preString[i2];
+    returnValue += character;
+    if (!inSurrogate) {
+      inSurrogate = character >= "\uD800" && character <= "\uDBFF";
+      if (inSurrogate) {
+        continue;
+      }
+    } else {
+      inSurrogate = false;
+    }
+    if (character === ESC || character === CSI) {
+      GROUP_REGEX.lastIndex = i2 + 1;
+      const groupsResult = GROUP_REGEX.exec(preString);
+      const groups = groupsResult?.groups;
+      if (groups?.code !== undefined) {
+        const code = Number.parseFloat(groups.code);
+        escapeCode = code === END_CODE ? undefined : code;
+      } else if (groups?.uri !== undefined) {
+        escapeUrl = groups.uri.length === 0 ? undefined : groups.uri;
+      }
+    }
+    if (preString[i2 + 1] === `
+`) {
+      if (escapeUrl) {
+        returnValue += wrapAnsiHyperlink("");
+      }
+      const closingCode = escapeCode ? getClosingCode(escapeCode) : undefined;
+      if (escapeCode && closingCode) {
+        returnValue += wrapAnsiCode(closingCode);
+      }
+    } else if (character === `
+`) {
+      if (escapeCode && getClosingCode(escapeCode)) {
+        returnValue += wrapAnsiCode(escapeCode);
+      }
+      if (escapeUrl) {
+        returnValue += wrapAnsiHyperlink(escapeUrl);
+      }
+    }
+  }
+  return returnValue;
+};
+var CRLF_OR_LF = /\r?\n/;
+function wrapAnsi(string, columns, options) {
+  return String(string).normalize().split(CRLF_OR_LF).map((line) => exec(line, columns, options)).join(`
+`);
+}
+
+// ../../node_modules/.pnpm/@clack+core@1.4.1/node_modules/@clack/core/dist/index.mjs
+var import_sisteransi = __toESM(require_src(), 1);
+import { ReadStream } from "node:tty";
+function findCursor(s2, o3, l3) {
+  if (!l3.some((r3) => !r3.disabled))
+    return s2;
+  const t2 = s2 + o3, n2 = Math.max(l3.length - 1, 0), e2 = t2 < 0 ? n2 : t2 > n2 ? 0 : t2;
+  return l3[e2].disabled ? findCursor(e2, o3 < 0 ? -1 : 1, l3) : e2;
+}
+function findTextCursor(s2, o3, l3, i2) {
+  const t2 = i2.split(`
+`);
+  let n2 = 0, e2 = s2;
+  for (const r3 of t2) {
+    if (e2 <= r3.length)
+      break;
+    e2 -= r3.length + 1, n2++;
+  }
+  for (n2 = Math.max(0, Math.min(t2.length - 1, n2 + l3)), e2 = Math.min(e2, t2[n2].length) + o3;e2 < 0 && n2 > 0; )
+    n2--, e2 += t2[n2].length + 1;
+  for (;e2 > t2[n2].length && n2 < t2.length - 1; )
+    e2 -= t2[n2].length + 1, n2++;
+  e2 = Math.max(0, Math.min(t2[n2].length, e2));
+  let h2 = 0;
+  for (let r3 = 0;r3 < n2; r3++)
+    h2 += t2[r3].length + 1;
+  return h2 + e2;
+}
+var a$2 = ["up", "down", "left", "right", "space", "enter", "cancel"];
+var t2 = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December"
+];
+var settings = {
+  actions: new Set(a$2),
+  aliases: /* @__PURE__ */ new Map([
+    ["k", "up"],
+    ["j", "down"],
+    ["h", "left"],
+    ["l", "right"],
+    ["\x03", "cancel"],
+    ["escape", "cancel"]
+  ]),
+  messages: {
+    cancel: "Canceled",
+    error: "Something went wrong"
+  },
+  withGuide: true,
+  date: {
+    monthNames: [...t2],
+    messages: {
+      required: "Please enter a valid date",
+      invalidMonth: "There are only 12 months in a year",
+      invalidDay: (n2, e2) => `There are only ${n2} days in ${e2}`,
+      afterMin: (n2) => `Date must be on or after ${n2.toISOString().slice(0, 10)}`,
+      beforeMax: (n2) => `Date must be on or before ${n2.toISOString().slice(0, 10)}`
+    }
+  }
+};
+function isActionKey(n2, e2) {
+  if (typeof n2 == "string")
+    return settings.aliases.get(n2) === e2;
+  for (const s2 of n2)
+    if (s2 !== undefined && isActionKey(s2, e2))
+      return true;
+  return false;
+}
+function diffLines(i2, s2) {
+  if (i2 === s2)
+    return;
+  const e2 = i2.split(`
+`), t3 = s2.split(`
+`), r3 = Math.max(e2.length, t3.length), f3 = [];
+  for (let n2 = 0;n2 < r3; n2++)
+    e2[n2] !== t3[n2] && f3.push(n2);
+  return {
+    lines: f3,
+    numLinesBefore: e2.length,
+    numLinesAfter: t3.length,
+    numLines: r3
+  };
+}
+var R3 = globalThis.process.platform.startsWith("win");
+var CANCEL_SYMBOL = Symbol("clack:cancel");
+function isCancel(e2) {
+  return e2 === CANCEL_SYMBOL;
+}
+function setRawMode(e2, r3) {
+  const o3 = e2;
+  o3.isTTY && o3.setRawMode(r3);
+}
+function block({
+  input: e2 = stdin2,
+  output: r3 = stdout2,
+  overwrite: o3 = true,
+  hideCursor: t3 = true
+} = {}) {
+  const s2 = l2.createInterface({
+    input: e2,
+    output: r3,
+    prompt: "",
+    tabSize: 1
+  });
+  l2.emitKeypressEvents(e2, s2), e2 instanceof ReadStream && e2.isTTY && e2.setRawMode(true);
+  const n2 = (f3, { name: a2, sequence: p }) => {
+    const c3 = String(f3);
+    if (isActionKey([c3, a2, p], "cancel")) {
+      t3 && r3.write(import_sisteransi.cursor.show), process.exit(0);
+      return;
+    }
+    if (!o3)
+      return;
+    const i2 = a2 === "return" ? 0 : -1, m2 = a2 === "return" ? -1 : 0;
+    l2.moveCursor(r3, i2, m2, () => {
+      l2.clearLine(r3, 1, () => {
+        e2.once("keypress", n2);
+      });
+    });
+  };
+  return t3 && r3.write(import_sisteransi.cursor.hide), e2.once("keypress", n2), () => {
+    e2.off("keypress", n2), t3 && r3.write(import_sisteransi.cursor.show), e2 instanceof ReadStream && e2.isTTY && !R3 && e2.setRawMode(false), s2.terminal = false, s2.close();
+  };
+}
+var getColumns = (e2) => ("columns" in e2) && typeof e2.columns == "number" ? e2.columns : 80;
+var getRows = (e2) => ("rows" in e2) && typeof e2.rows == "number" ? e2.rows : 20;
+function wrapTextWithPrefix(e2, r3, o3, t3 = o3, s2 = o3, n2) {
+  const f3 = getColumns(e2 ?? stdout2);
+  return wrapAnsi(r3, f3 - o3.length, {
+    hard: true,
+    trim: false
+  }).split(`
+`).map((c3, i2, m2) => {
+    const d2 = n2 ? n2(c3, i2) : c3;
+    return i2 === 0 ? `${t3}${d2}` : i2 === m2.length - 1 ? `${s2}${d2}` : `${o3}${d2}`;
+  }).join(`
+`);
+}
+function runValidation(e2, n2) {
+  if ("~standard" in e2) {
+    const a2 = e2["~standard"].validate(n2);
+    if (a2 instanceof Promise)
+      throw new TypeError("Schema validation must be synchronous. Update `validate()` and remove any asynchronous logic.");
+    return a2.issues?.at(0)?.message;
+  }
+  return e2(n2);
+}
+
+class V2 {
+  input;
+  output;
+  _abortSignal;
+  rl;
+  opts;
+  _render;
+  _track = false;
+  _prevFrame = "";
+  _subscribers = /* @__PURE__ */ new Map;
+  _cursor = 0;
+  state = "initial";
+  error = "";
+  value;
+  userInput = "";
+  constructor(t3, e2 = true) {
+    const { input: i2 = stdin2, output: n2 = stdout2, render: s2, signal: r3, ...o3 } = t3;
+    this.opts = o3, this.onKeypress = this.onKeypress.bind(this), this.close = this.close.bind(this), this.render = this.render.bind(this), this._render = s2.bind(this), this._track = e2, this._abortSignal = r3, this.input = i2, this.output = n2;
+  }
+  unsubscribe() {
+    this._subscribers.clear();
+  }
+  setSubscriber(t3, e2) {
+    const i2 = this._subscribers.get(t3) ?? [];
+    i2.push(e2), this._subscribers.set(t3, i2);
+  }
+  on(t3, e2) {
+    this.setSubscriber(t3, { cb: e2 });
+  }
+  once(t3, e2) {
+    this.setSubscriber(t3, { cb: e2, once: true });
+  }
+  emit(t3, ...e2) {
+    const i2 = this._subscribers.get(t3) ?? [], n2 = [];
+    for (const s2 of i2)
+      s2.cb(...e2), s2.once && n2.push(() => i2.splice(i2.indexOf(s2), 1));
+    for (const s2 of n2)
+      s2();
+  }
+  prompt() {
+    return new Promise((t3) => {
+      if (this._abortSignal) {
+        if (this._abortSignal.aborted)
+          return this.state = "cancel", this.close(), t3(CANCEL_SYMBOL);
+        this._abortSignal.addEventListener("abort", () => {
+          this.state = "cancel", this.close();
+        }, { once: true });
+      }
+      this.rl = l__default.createInterface({
+        input: this.input,
+        tabSize: 2,
+        prompt: "",
+        escapeCodeTimeout: 50,
+        terminal: true
+      }), this.rl.prompt(), this.opts.initialUserInput !== undefined && this._setUserInput(this.opts.initialUserInput, true), this.input.on("keypress", this.onKeypress), setRawMode(this.input, true), this.output.on("resize", this.render), this.render(), this.once("submit", () => {
+        this.output.write(import_sisteransi.cursor.show), this.output.off("resize", this.render), setRawMode(this.input, false), t3(this.value);
+      }), this.once("cancel", () => {
+        this.output.write(import_sisteransi.cursor.show), this.output.off("resize", this.render), setRawMode(this.input, false), t3(CANCEL_SYMBOL);
+      });
+    });
+  }
+  _isActionKey(t3, e2) {
+    return t3 === "\t";
+  }
+  _shouldSubmit(t3, e2) {
+    return true;
+  }
+  _setValue(t3) {
+    this.value = t3, this.emit("value", this.value);
+  }
+  _setUserInput(t3, e2) {
+    this.userInput = t3 ?? "", this.emit("userInput", this.userInput), e2 && this._track && this.rl && (this.rl.write(this.userInput), this._cursor = this.rl.cursor);
+  }
+  _clearUserInput() {
+    this.rl?.write(null, { ctrl: true, name: "u" }), this._setUserInput("");
+  }
+  onKeypress(t3, e2) {
+    if (this._track && e2.name !== "return" && (e2.name && this._isActionKey(t3, e2) && this.rl?.write(null, { ctrl: true, name: "h" }), this._cursor = this.rl?.cursor ?? 0, this._setUserInput(this.rl?.line)), this.state === "error" && (this.state = "active"), e2?.name && (!this._track && settings.aliases.has(e2.name) && this.emit("cursor", settings.aliases.get(e2.name)), settings.actions.has(e2.name) && this.emit("cursor", e2.name)), t3 && (t3.toLowerCase() === "y" || t3.toLowerCase() === "n") && this.emit("confirm", t3.toLowerCase() === "y"), this.emit("key", t3, e2), e2?.name === "return" && this._shouldSubmit(t3, e2)) {
+      if (this.opts.validate) {
+        const i2 = runValidation(this.opts.validate, this.value);
+        i2 && (this.error = i2 instanceof Error ? i2.message : i2, this.state = "error", this.rl?.write(this.userInput));
+      }
+      this.state !== "error" && (this.state = "submit");
+    }
+    isActionKey([t3, e2?.name, e2?.sequence], "cancel") && (this.state = "cancel"), (this.state === "submit" || this.state === "cancel") && this.emit("finalize"), this.render(), (this.state === "submit" || this.state === "cancel") && this.close();
+  }
+  close() {
+    this.input.unpipe(), this.input.removeListener("keypress", this.onKeypress), this.output.write(`
+`), setRawMode(this.input, false), this.rl?.close(), this.rl = undefined, this.emit(`${this.state}`, this.value), this.unsubscribe();
+  }
+  restoreCursor() {
+    const t3 = wrapAnsi(this._prevFrame, process.stdout.columns, { hard: true, trim: false }).split(`
+`).length - 1;
+    this.output.write(import_sisteransi.cursor.move(-999, t3 * -1));
+  }
+  render() {
+    const t3 = wrapAnsi(this._render(this) ?? "", process.stdout.columns, {
+      hard: true,
+      trim: false
+    });
+    if (t3 !== this._prevFrame) {
+      if (this.state === "initial")
+        this.output.write(import_sisteransi.cursor.hide);
+      else {
+        const e2 = diffLines(this._prevFrame, t3), i2 = getRows(this.output);
+        if (this.restoreCursor(), e2) {
+          const n2 = Math.max(0, e2.numLinesAfter - i2), s2 = Math.max(0, e2.numLinesBefore - i2);
+          let r3 = e2.lines.find((o3) => o3 >= n2);
+          if (r3 === undefined) {
+            this._prevFrame = t3;
+            return;
+          }
+          if (e2.lines.length === 1) {
+            this.output.write(import_sisteransi.cursor.move(0, r3 - s2)), this.output.write(import_sisteransi.erase.lines(1));
+            const o3 = t3.split(`
+`);
+            this.output.write(o3[r3]), this._prevFrame = t3, this.output.write(import_sisteransi.cursor.move(0, o3.length - r3 - 1));
+            return;
+          } else if (e2.lines.length > 1) {
+            if (n2 < s2)
+              r3 = n2;
+            else {
+              const h2 = r3 - s2;
+              h2 > 0 && this.output.write(import_sisteransi.cursor.move(0, h2));
+            }
+            this.output.write(import_sisteransi.erase.down());
+            const f3 = t3.split(`
+`).slice(r3);
+            this.output.write(f3.join(`
+`)), this._prevFrame = t3;
+            return;
+          }
+        }
+        this.output.write(import_sisteransi.erase.down());
+      }
+      this.output.write(t3), this.state === "initial" && (this.state = "active"), this._prevFrame = t3;
+    }
+  }
+}
+function p$1(l3, e2) {
+  if (l3 === undefined || e2.length === 0)
+    return 0;
+  const i2 = e2.findIndex((s2) => s2.value === l3);
+  return i2 !== -1 ? i2 : 0;
+}
+function g3(l3, e2) {
+  return (e2.label ?? String(e2.value)).toLowerCase().includes(l3.toLowerCase());
+}
+function m2(l3, e2) {
+  if (e2)
+    return l3 ? e2 : e2[0];
+}
+var T$12 = class T3 extends V2 {
+  filteredOptions;
+  multiple;
+  isNavigating = false;
+  selectedValues = [];
+  focusedValue;
+  #e = 0;
+  #s = "";
+  #t;
+  #i;
+  #n;
+  get cursor() {
+    return this.#e;
+  }
+  get userInputWithCursor() {
+    if (!this.userInput)
+      return styleText(["inverse", "hidden"], "_");
+    if (this._cursor >= this.userInput.length)
+      return `${this.userInput}█`;
+    const e2 = this.userInput.slice(0, this._cursor), [t3, ...i2] = this.userInput.slice(this._cursor);
+    return `${e2}${styleText("inverse", t3)}${i2.join("")}`;
+  }
+  get options() {
+    return typeof this.#i == "function" ? this.#i() : this.#i;
+  }
+  constructor(e2) {
+    super(e2), this.#i = e2.options, this.#n = e2.placeholder;
+    const t3 = this.options;
+    this.filteredOptions = [...t3], this.multiple = e2.multiple === true, this.#t = typeof e2.options == "function" ? e2.filter : e2.filter ?? g3;
+    let i2;
+    if (e2.initialValue && Array.isArray(e2.initialValue) ? this.multiple ? i2 = e2.initialValue : i2 = e2.initialValue.slice(0, 1) : !this.multiple && this.options.length > 0 && (i2 = [this.options[0].value]), i2)
+      for (const s2 of i2) {
+        const n2 = t3.findIndex((o3) => o3.value === s2);
+        n2 !== -1 && (this.toggleSelected(s2), this.#e = n2);
+      }
+    this.focusedValue = this.options[this.#e]?.value, this.on("key", (s2, n2) => this.#l(s2, n2)), this.on("userInput", (s2) => this.#u(s2));
+  }
+  _isActionKey(e2, t3) {
+    return e2 === "\t" || this.multiple && this.isNavigating && t3.name === "space" && e2 !== undefined && e2 !== "";
+  }
+  #l(e2, t3) {
+    const i2 = t3.name === "up", s2 = t3.name === "down", n2 = t3.name === "return", o3 = this.userInput === "" || this.userInput === "\t", u3 = this.#n, h2 = this.options, f3 = u3 !== undefined && u3 !== "" && h2.some((r3) => !r3.disabled && (this.#t ? this.#t(u3, r3) : true));
+    if (t3.name === "tab" && o3 && f3) {
+      this.userInput === "\t" && this._clearUserInput(), this._setUserInput(u3, true), this.isNavigating = false;
+      return;
+    }
+    i2 || s2 ? (this.#e = findCursor(this.#e, i2 ? -1 : 1, this.filteredOptions), this.focusedValue = this.filteredOptions[this.#e]?.value, this.multiple || (this.selectedValues = [this.focusedValue]), this.isNavigating = true) : n2 ? this.value = m2(this.multiple, this.selectedValues) : this.multiple ? this.focusedValue !== undefined && (t3.name === "tab" || this.isNavigating && t3.name === "space") ? this.toggleSelected(this.focusedValue) : this.isNavigating = false : (this.focusedValue && (this.selectedValues = [this.focusedValue]), this.isNavigating = false);
+  }
+  deselectAll() {
+    this.selectedValues = [];
+  }
+  toggleSelected(e2) {
+    this.filteredOptions.length !== 0 && (this.multiple ? this.selectedValues.includes(e2) ? this.selectedValues = this.selectedValues.filter((t3) => t3 !== e2) : this.selectedValues = [...this.selectedValues, e2] : this.selectedValues = [e2]);
+  }
+  #u(e2) {
+    if (e2 !== this.#s) {
+      this.#s = e2;
+      const t3 = this.options;
+      e2 && this.#t ? this.filteredOptions = t3.filter((n2) => this.#t?.(e2, n2)) : this.filteredOptions = [...t3];
+      const i2 = p$1(this.focusedValue, this.filteredOptions);
+      this.#e = findCursor(i2, 0, this.filteredOptions);
+      const s2 = this.filteredOptions[this.#e];
+      s2 && !s2.disabled ? this.focusedValue = s2.value : this.focusedValue = undefined, this.multiple || (this.focusedValue !== undefined ? this.toggleSelected(this.focusedValue) : this.deselectAll());
+    }
+  }
+};
+var _3 = {
+  Y: { type: "year", len: 4 },
+  M: { type: "month", len: 2 },
+  D: { type: "day", len: 2 }
+};
+function M(r3) {
+  return [...r3].map((t3) => _3[t3]);
+}
+function P3(r3) {
+  const i2 = new Intl.DateTimeFormat(r3, {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(new Date(2000, 0, 15)), s2 = [];
+  let n2 = "/";
+  for (const e2 of i2)
+    e2.type === "literal" ? n2 = e2.value.trim() || e2.value : (e2.type === "year" || e2.type === "month" || e2.type === "day") && s2.push({ type: e2.type, len: e2.type === "year" ? 4 : 2 });
+  return { segments: s2, separator: n2 };
+}
+function p(r3) {
+  return Number.parseInt((r3 || "0").replace(/_/g, "0"), 10) || 0;
+}
+function f3(r3) {
+  return {
+    year: p(r3.year),
+    month: p(r3.month),
+    day: p(r3.day)
+  };
+}
+function c3(r3, t3) {
+  return new Date(r3 || 2001, t3 || 1, 0).getDate();
+}
+function b2(r3) {
+  const { year: t3, month: i2, day: s2 } = f3(r3);
+  if (!t3 || t3 < 0 || t3 > 9999 || !i2 || i2 < 1 || i2 > 12 || !s2 || s2 < 1)
+    return;
+  const n2 = new Date(Date.UTC(t3, i2 - 1, s2));
+  if (!(n2.getUTCFullYear() !== t3 || n2.getUTCMonth() !== i2 - 1 || n2.getUTCDate() !== s2))
+    return { year: t3, month: i2, day: s2 };
+}
+function C3(r3) {
+  const t3 = b2(r3);
+  return t3 ? new Date(Date.UTC(t3.year, t3.month - 1, t3.day)) : undefined;
+}
+function T4(r3, t3, i2, s2) {
+  const n2 = i2 ? {
+    year: i2.getUTCFullYear(),
+    month: i2.getUTCMonth() + 1,
+    day: i2.getUTCDate()
+  } : null, e2 = s2 ? {
+    year: s2.getUTCFullYear(),
+    month: s2.getUTCMonth() + 1,
+    day: s2.getUTCDate()
+  } : null;
+  return r3 === "year" ? { min: n2?.year ?? 1, max: e2?.year ?? 9999 } : r3 === "month" ? {
+    min: n2 && t3.year === n2.year ? n2.month : 1,
+    max: e2 && t3.year === e2.year ? e2.month : 12
+  } : {
+    min: n2 && t3.year === n2.year && t3.month === n2.month ? n2.day : 1,
+    max: e2 && t3.year === e2.year && t3.month === e2.month ? e2.day : c3(t3.year, t3.month)
+  };
+}
+
+class U extends V2 {
+  #i;
+  #o;
+  #t;
+  #h;
+  #u;
+  #e = { segmentIndex: 0, positionInSegment: 0 };
+  #n = true;
+  #s = null;
+  inlineError = "";
+  get segmentCursor() {
+    return { ...this.#e };
+  }
+  get segmentValues() {
+    return { ...this.#t };
+  }
+  get segments() {
+    return this.#i;
+  }
+  get separator() {
+    return this.#o;
+  }
+  get formattedValue() {
+    return this.#l(this.#t);
+  }
+  #l(t3) {
+    return this.#i.map((i2) => t3[i2.type]).join(this.#o);
+  }
+  #r() {
+    this._setUserInput(this.#l(this.#t)), this._setValue(C3(this.#t) ?? undefined);
+  }
+  constructor(t3) {
+    const i2 = t3.format ? { segments: M(t3.format), separator: t3.separator ?? "/" } : P3(t3.locale), s2 = t3.separator ?? i2.separator, n2 = t3.format ? M(t3.format) : i2.segments, e2 = t3.initialValue ?? t3.defaultValue, m3 = e2 ? {
+      year: String(e2.getUTCFullYear()).padStart(4, "0"),
+      month: String(e2.getUTCMonth() + 1).padStart(2, "0"),
+      day: String(e2.getUTCDate()).padStart(2, "0")
+    } : { year: "____", month: "__", day: "__" }, o3 = n2.map((a2) => m3[a2.type]).join(s2);
+    super({ ...t3, initialUserInput: o3 }, false), this.#i = n2, this.#o = s2, this.#t = m3, this.#h = t3.minDate, this.#u = t3.maxDate, this.#r(), this.on("cursor", (a2) => this.#f(a2)), this.on("key", (a2, u3) => this.#y(a2, u3)), this.on("finalize", () => this.#p(t3));
+  }
+  #a() {
+    const t3 = Math.max(0, Math.min(this.#e.segmentIndex, this.#i.length - 1)), i2 = this.#i[t3];
+    if (i2)
+      return this.#e.positionInSegment = Math.max(0, Math.min(this.#e.positionInSegment, i2.len - 1)), { segment: i2, index: t3 };
+  }
+  #m(t3) {
+    this.inlineError = "", this.#s = null;
+    const i2 = this.#a();
+    i2 && (this.#e.segmentIndex = Math.max(0, Math.min(this.#i.length - 1, i2.index + t3)), this.#e.positionInSegment = 0, this.#n = true);
+  }
+  #d(t3) {
+    const i2 = this.#a();
+    if (!i2)
+      return;
+    const { segment: s2 } = i2, n2 = this.#t[s2.type], e2 = !n2 || n2.replace(/_/g, "") === "", m3 = Number.parseInt((n2 || "0").replace(/_/g, "0"), 10) || 0, o3 = T4(s2.type, f3(this.#t), this.#h, this.#u);
+    let a2;
+    e2 ? a2 = t3 === 1 ? o3.min : o3.max : a2 = Math.max(Math.min(o3.max, m3 + t3), o3.min), this.#t = {
+      ...this.#t,
+      [s2.type]: a2.toString().padStart(s2.len, "0")
+    }, this.#n = true, this.#s = null, this.#r();
+  }
+  #f(t3) {
+    if (t3)
+      switch (t3) {
+        case "right":
+          return this.#m(1);
+        case "left":
+          return this.#m(-1);
+        case "up":
+          return this.#d(1);
+        case "down":
+          return this.#d(-1);
+      }
+  }
+  #y(t3, i2) {
+    if (i2?.name === "backspace" || i2?.sequence === "" || i2?.sequence === "\b" || t3 === "" || t3 === "\b") {
+      this.inlineError = "";
+      const n2 = this.#a();
+      if (!n2)
+        return;
+      if (!this.#t[n2.segment.type].replace(/_/g, "")) {
+        this.#m(-1);
+        return;
+      }
+      this.#t[n2.segment.type] = "_".repeat(n2.segment.len), this.#n = true, this.#e.positionInSegment = 0, this.#r();
+      return;
+    }
+    if (i2?.name === "tab") {
+      this.inlineError = "";
+      const n2 = this.#a();
+      if (!n2)
+        return;
+      const e2 = i2.shift ? -1 : 1, m3 = n2.index + e2;
+      m3 >= 0 && m3 < this.#i.length && (this.#e.segmentIndex = m3, this.#e.positionInSegment = 0, this.#n = true);
+      return;
+    }
+    if (t3 && /^[0-9]$/.test(t3)) {
+      const n2 = this.#a();
+      if (!n2)
+        return;
+      const { segment: e2 } = n2, m3 = !this.#t[e2.type].replace(/_/g, "");
+      if (this.#n && this.#s !== null && !m3) {
+        const h2 = this.#s + t3, d2 = { ...this.#t, [e2.type]: h2 }, g4 = this.#g(d2, e2);
+        if (g4) {
+          this.inlineError = g4, this.#s = null, this.#n = false;
+          return;
+        }
+        this.inlineError = "", this.#t[e2.type] = h2, this.#s = null, this.#n = false, this.#r(), n2.index < this.#i.length - 1 && (this.#e.segmentIndex = n2.index + 1, this.#e.positionInSegment = 0, this.#n = true);
+        return;
+      }
+      this.#n && !m3 && (this.#t[e2.type] = "_".repeat(e2.len), this.#e.positionInSegment = 0), this.#n = false, this.#s = null;
+      const o3 = this.#t[e2.type], a2 = o3.indexOf("_"), u3 = a2 >= 0 ? a2 : Math.min(this.#e.positionInSegment, e2.len - 1);
+      if (u3 < 0 || u3 >= e2.len)
+        return;
+      let l3 = o3.slice(0, u3) + t3 + o3.slice(u3 + 1), D2 = false;
+      if (u3 === 0 && o3 === "__" && (e2.type === "month" || e2.type === "day")) {
+        const h2 = Number.parseInt(t3, 10);
+        l3 = `0${t3}`, D2 = h2 <= (e2.type === "month" ? 1 : 2);
+      }
+      if (e2.type === "year" && (l3 = (o3.replace(/_/g, "") + t3).padStart(e2.len, "_")), !l3.includes("_")) {
+        const h2 = { ...this.#t, [e2.type]: l3 }, d2 = this.#g(h2, e2);
+        if (d2) {
+          this.inlineError = d2;
+          return;
+        }
+      }
+      this.inlineError = "", this.#t[e2.type] = l3;
+      const y3 = l3.includes("_") ? undefined : b2(this.#t);
+      if (y3) {
+        const { year: h2, month: d2 } = y3, g4 = c3(h2, d2);
+        this.#t = {
+          year: String(Math.max(0, Math.min(9999, h2))).padStart(4, "0"),
+          month: String(Math.max(1, Math.min(12, d2))).padStart(2, "0"),
+          day: String(Math.max(1, Math.min(g4, y3.day))).padStart(2, "0")
+        };
+      }
+      this.#r();
+      const S3 = l3.indexOf("_");
+      D2 ? (this.#n = true, this.#s = t3) : S3 >= 0 ? this.#e.positionInSegment = S3 : a2 >= 0 && n2.index < this.#i.length - 1 ? (this.#e.segmentIndex = n2.index + 1, this.#e.positionInSegment = 0, this.#n = true) : this.#e.positionInSegment = Math.min(u3 + 1, e2.len - 1);
+    }
+  }
+  #g(t3, i2) {
+    const { month: s2, day: n2 } = f3(t3);
+    if (i2.type === "month" && (s2 < 0 || s2 > 12))
+      return settings.date.messages.invalidMonth;
+    if (i2.type === "day" && (n2 < 0 || n2 > 31))
+      return settings.date.messages.invalidDay(31, "any month");
+  }
+  #p(t3) {
+    const { year: i2, month: s2, day: n2 } = f3(this.#t);
+    if (i2 && s2 && n2) {
+      const e2 = c3(i2, s2);
+      this.#t = {
+        ...this.#t,
+        day: String(Math.min(n2, e2)).padStart(2, "0")
+      };
+    }
+    this.value = C3(this.#t) ?? t3.defaultValue ?? undefined;
+  }
+}
+var u$1 = class u3 extends V2 {
+  options;
+  cursor = 0;
+  #t;
+  getGroupItems(t3) {
+    return this.options.filter((r3) => r3.group === t3);
+  }
+  isGroupSelected(t3) {
+    const r3 = this.getGroupItems(t3), e2 = this.value;
+    return e2 === undefined ? false : r3.every((s2) => e2.includes(s2.value));
+  }
+  toggleValue() {
+    const t3 = this.options[this.cursor];
+    if (this.value === undefined && (this.value = []), t3.group === true) {
+      const r3 = t3.value, e2 = this.getGroupItems(r3);
+      this.isGroupSelected(r3) ? this.value = this.value.filter((s2) => e2.findIndex((i2) => i2.value === s2) === -1) : this.value = [...this.value, ...e2.map((s2) => s2.value)], this.value = Array.from(new Set(this.value));
+    } else {
+      const r3 = this.value.includes(t3.value);
+      this.value = r3 ? this.value.filter((e2) => e2 !== t3.value) : [...this.value, t3.value];
+    }
+  }
+  constructor(t3) {
+    super(t3, false);
+    const { options: r3 } = t3;
+    this.#t = t3.selectableGroups !== false, this.options = Object.entries(r3).flatMap(([e2, s2]) => [
+      { value: e2, group: true, label: e2 },
+      ...s2.map((i2) => ({ ...i2, group: e2 }))
+    ]), this.value = [...t3.initialValues ?? []], this.cursor = Math.max(this.options.findIndex(({ value: e2 }) => e2 === t3.cursorAt), this.#t ? 0 : 1), this.on("cursor", (e2) => {
+      switch (e2) {
+        case "left":
+        case "up": {
+          this.cursor = this.cursor === 0 ? this.options.length - 1 : this.cursor - 1;
+          const s2 = this.options[this.cursor]?.group === true;
+          !this.#t && s2 && (this.cursor = this.cursor === 0 ? this.options.length - 1 : this.cursor - 1);
+          break;
+        }
+        case "down":
+        case "right": {
+          this.cursor = this.cursor === this.options.length - 1 ? 0 : this.cursor + 1;
+          const s2 = this.options[this.cursor]?.group === true;
+          !this.#t && s2 && (this.cursor = this.cursor === this.options.length - 1 ? 0 : this.cursor + 1);
+          break;
+        }
+        case "space":
+          this.toggleValue();
+          break;
+      }
+    });
+  }
+};
+var o$1 = /* @__PURE__ */ new Set(["up", "down", "left", "right"]);
+
+class h2 extends V2 {
+  #s = false;
+  #t;
+  focused = "editor";
+  get userInputWithCursor() {
+    if (this.state === "submit")
+      return this.userInput;
+    const t3 = this.userInput;
+    if (this.cursor >= t3.length)
+      return `${t3}█`;
+    const s2 = t3.slice(0, this.cursor), r3 = t3[this.cursor], e2 = t3.slice(this.cursor + 1);
+    return r3 === `
+` ? `${s2}█
+${e2}` : `${s2}${styleText("inverse", r3)}${e2}`;
+  }
+  get cursor() {
+    return this._cursor;
+  }
+  #r(t3) {
+    if (this.userInput.length === 0) {
+      this._setUserInput(t3);
+      return;
+    }
+    this._setUserInput(this.userInput.slice(0, this.cursor) + t3 + this.userInput.slice(this.cursor));
+  }
+  #i(t3) {
+    const s2 = this.value ?? "";
+    switch (t3) {
+      case "up":
+        this._cursor = findTextCursor(this._cursor, 0, -1, s2);
+        return;
+      case "down":
+        this._cursor = findTextCursor(this._cursor, 0, 1, s2);
+        return;
+      case "left":
+        this._cursor = findTextCursor(this._cursor, -1, 0, s2);
+        return;
+      case "right":
+        this._cursor = findTextCursor(this._cursor, 1, 0, s2);
+        return;
+    }
+  }
+  _shouldSubmit(t3, s2) {
+    if (this.#t)
+      return this.focused === "submit" ? true : (this.#r(`
+`), this._cursor++, false);
+    const r3 = this.#s;
+    return this.#s = true, r3 ? (this.userInput[this.cursor - 1] === `
+` && (this._setUserInput(this.userInput.slice(0, this.cursor - 1) + this.userInput.slice(this.cursor)), this._cursor--), true) : (this.#r(`
+`), this._cursor++, false);
+  }
+  constructor(t3) {
+    super(t3, false), this.#t = t3.showSubmit ?? false, this.on("key", (s2, r3) => {
+      if (r3?.name && o$1.has(r3.name)) {
+        this.#i(r3.name);
+        return;
+      }
+      if (s2 === "\t" && this.#t) {
+        this.focused = this.focused === "editor" ? "submit" : "editor";
+        return;
+      }
+      if (r3?.name !== "return") {
+        if (this.#s = false, r3?.name === "backspace" && this.cursor > 0) {
+          this._setUserInput(this.userInput.slice(0, this.cursor - 1) + this.userInput.slice(this.cursor)), this._cursor--;
+          return;
+        }
+        if (r3?.name === "delete" && this.cursor < this.userInput.length) {
+          this._setUserInput(this.userInput.slice(0, this.cursor) + this.userInput.slice(this.cursor + 1));
+          return;
+        }
+        s2 && (this.#t && this.focused === "submit" && (this.focused = "editor"), this.#r(s2 ?? ""), this._cursor++);
+      }
+    }), this.on("userInput", (s2) => {
+      this._setValue(s2);
+    }), this.on("finalize", () => {
+      this.value || (this.value = t3.defaultValue), this.value === undefined && (this.value = "");
+    });
+  }
+}
+class o3 extends V2 {
+  _mask = "•";
+  get cursor() {
+    return this._cursor;
+  }
+  get masked() {
+    return this.userInput.replaceAll(/./g, this._mask);
+  }
+  get userInputWithCursor() {
+    if (this.state === "submit" || this.state === "cancel")
+      return this.masked;
+    const t3 = this.userInput;
+    if (this.cursor >= t3.length)
+      return `${this.masked}${styleText(["inverse", "hidden"], "_")}`;
+    const s2 = this.masked, r3 = s2.slice(0, this.cursor), e2 = s2.slice(this.cursor);
+    return `${r3}${styleText("inverse", e2[0])}${e2.slice(1)}`;
+  }
+  clear() {
+    this._clearUserInput();
+  }
+  constructor({ mask: t3, ...s2 }) {
+    super(s2), this._mask = t3 ?? "•", this.on("userInput", (r3) => {
+      this._setValue(r3);
+    });
+  }
+}
+
+class a2 extends V2 {
+  options;
+  cursor = 0;
+  get _selectedValue() {
+    return this.options[this.cursor];
+  }
+  changeValue() {
+    this.value = this._selectedValue.value;
+  }
+  constructor(t3) {
+    super(t3, false), this.options = t3.options;
+    const i2 = this.options.findIndex(({ value: s2 }) => s2 === t3.initialValue), e2 = i2 === -1 ? 0 : i2;
+    this.cursor = this.options[e2].disabled ? findCursor(e2, 1, this.options) : e2, this.changeValue(), this.on("cursor", (s2) => {
+      switch (s2) {
+        case "left":
+        case "up":
+          this.cursor = findCursor(this.cursor, -1, this.options);
+          break;
+        case "down":
+        case "right":
+          this.cursor = findCursor(this.cursor, 1, this.options);
+          break;
+      }
+      this.changeValue();
+    });
+  }
+}
+class n2 extends V2 {
+  get userInputWithCursor() {
+    if (this.state === "submit")
+      return this.userInput;
+    const t3 = this.userInput;
+    if (this.cursor >= t3.length)
+      return `${this.userInput}█`;
+    const e2 = t3.slice(0, this.cursor), [s2, ...r3] = t3.slice(this.cursor);
+    return `${e2}${styleText("inverse", s2)}${r3.join("")}`;
+  }
+  get cursor() {
+    return this._cursor;
+  }
+  constructor(t3) {
+    super({
+      ...t3,
+      initialUserInput: t3.initialUserInput ?? t3.initialValue
+    }), this.on("userInput", (e2) => {
+      this._setValue(e2);
+    }), this.on("finalize", () => {
+      this.value || (this.value = t3.defaultValue), this.value === undefined && (this.value = "");
+    });
+  }
+}
+
+// ../../node_modules/.pnpm/@clack+prompts@1.5.1/node_modules/@clack/prompts/dist/index.mjs
+import { styleText as styleText2, stripVTControlCharacters } from "node:util";
+import process$1 from "node:process";
+var import_sisteransi2 = __toESM(require_src(), 1);
+function isUnicodeSupported2() {
+  if (process$1.platform !== "win32") {
+    return process$1.env.TERM !== "linux";
+  }
+  return Boolean(process$1.env.CI) || Boolean(process$1.env.WT_SESSION) || Boolean(process$1.env.TERMINUS_SUBLIME) || process$1.env.ConEmuTask === "{cmd::Cmder}" || process$1.env.TERM_PROGRAM === "Terminus-Sublime" || process$1.env.TERM_PROGRAM === "vscode" || process$1.env.TERM === "xterm-256color" || process$1.env.TERM === "alacritty" || process$1.env.TERMINAL_EMULATOR === "JetBrains-JediTerm";
+}
+var unicode2 = isUnicodeSupported2();
+var isCI2 = () => process.env.CI === "true";
+var unicodeOr = (e2, o4) => unicode2 ? e2 : o4;
+var S_STEP_ACTIVE = unicodeOr("◆", "*");
+var S_STEP_CANCEL = unicodeOr("■", "x");
+var S_STEP_ERROR = unicodeOr("▲", "x");
+var S_STEP_SUBMIT = unicodeOr("◇", "o");
+var S_BAR_START = unicodeOr("┌", "T");
+var S_BAR = unicodeOr("│", "|");
+var S_BAR_END = unicodeOr("└", "—");
+var S_BAR_START_RIGHT = unicodeOr("┐", "T");
+var S_BAR_END_RIGHT = unicodeOr("┘", "—");
+var S_RADIO_ACTIVE = unicodeOr("●", ">");
+var S_RADIO_INACTIVE = unicodeOr("○", " ");
+var S_CHECKBOX_ACTIVE = unicodeOr("◻", "[•]");
+var S_CHECKBOX_SELECTED = unicodeOr("◼", "[+]");
+var S_CHECKBOX_INACTIVE = unicodeOr("◻", "[ ]");
+var S_PASSWORD_MASK = unicodeOr("▪", "•");
+var S_BAR_H = unicodeOr("─", "-");
+var S_CORNER_TOP_RIGHT = unicodeOr("╮", "+");
+var S_CONNECT_LEFT = unicodeOr("├", "+");
+var S_CORNER_BOTTOM_RIGHT = unicodeOr("╯", "+");
+var S_CORNER_BOTTOM_LEFT = unicodeOr("╰", "+");
+var S_CORNER_TOP_LEFT = unicodeOr("╭", "+");
+var S_INFO = unicodeOr("●", "•");
+var S_SUCCESS = unicodeOr("◆", "*");
+var S_WARN = unicodeOr("▲", "!");
+var S_ERROR = unicodeOr("■", "x");
+var symbol = (e2) => {
+  switch (e2) {
+    case "initial":
+    case "active":
+      return styleText2("cyan", S_STEP_ACTIVE);
+    case "cancel":
+      return styleText2("red", S_STEP_CANCEL);
+    case "error":
+      return styleText2("yellow", S_STEP_ERROR);
+    case "submit":
+      return styleText2("green", S_STEP_SUBMIT);
+  }
+};
+var symbolBar = (e2) => {
+  switch (e2) {
+    case "initial":
+    case "active":
+      return styleText2("cyan", S_BAR);
+    case "cancel":
+      return styleText2("red", S_BAR);
+    case "error":
+      return styleText2("yellow", S_BAR);
+    case "submit":
+      return styleText2("green", S_BAR);
+  }
+};
+var E$1 = (l3, o4, g4, c4, h3, O3 = false) => {
+  let r4 = o4, w2 = 0;
+  if (O3)
+    for (let i2 = c4 - 1;i2 >= g4 && (r4 -= l3[i2].length, w2++, !(r4 <= h3)); i2--)
+      ;
+  else
+    for (let i2 = g4;i2 < c4 && (r4 -= l3[i2].length, w2++, !(r4 <= h3)); i2++)
+      ;
+  return { lineCount: r4, removals: w2 };
+};
+var limitOptions = ({
+  cursor: l3,
+  options: o4,
+  style: g4,
+  output: c4 = process.stdout,
+  maxItems: h3 = Number.POSITIVE_INFINITY,
+  columnPadding: O3 = 0,
+  rowPadding: r4 = 4
+}) => {
+  const i2 = getColumns(c4) - O3, I3 = getRows(c4), C4 = styleText2("dim", "..."), x2 = Math.max(I3 - r4, 0), m3 = Math.max(Math.min(h3, x2), 5);
+  let p2 = 0;
+  l3 >= m3 - 3 && (p2 = Math.max(Math.min(l3 - m3 + 3, o4.length - m3), 0));
+  let f4 = m3 < o4.length && p2 > 0, u5 = m3 < o4.length && p2 + m3 < o4.length;
+  const W2 = Math.min(p2 + m3, o4.length), e2 = [];
+  let d2 = 0;
+  f4 && d2++, u5 && d2++;
+  const v2 = p2 + (f4 ? 1 : 0), P4 = W2 - (u5 ? 1 : 0);
+  for (let t3 = v2;t3 < P4; t3++) {
+    const n3 = wrapAnsi(g4(o4[t3], t3 === l3), i2, {
+      hard: true,
+      trim: false
+    }).split(`
+`);
+    e2.push(n3), d2 += n3.length;
+  }
+  if (d2 > x2) {
+    let t3 = 0, n3 = 0, s2 = d2;
+    const M2 = l3 - v2;
+    let a3 = x2;
+    const T5 = () => E$1(e2, s2, 0, M2, a3), L3 = () => E$1(e2, s2, M2 + 1, e2.length, a3, true);
+    f4 ? ({ lineCount: s2, removals: t3 } = T5(), s2 > a3 && (u5 || (a3 -= 1), { lineCount: s2, removals: n3 } = L3())) : (u5 || (a3 -= 1), { lineCount: s2, removals: n3 } = L3(), s2 > a3 && (a3 -= 1, { lineCount: s2, removals: t3 } = T5())), t3 > 0 && (f4 = true, e2.splice(0, t3)), n3 > 0 && (u5 = true, e2.splice(e2.length - n3, n3));
+  }
+  const b3 = [];
+  f4 && b3.push(C4);
+  for (const t3 of e2)
+    for (const n3 of t3)
+      b3.push(n3);
+  return u5 && b3.push(C4), b3;
+};
+var intro = (o4 = "", t3) => {
+  const i2 = t3?.output ?? process.stdout, e2 = t3?.withGuide ?? settings.withGuide ? `${styleText2("gray", S_BAR_START)}  ` : "";
+  i2.write(`${e2}${o4}
+`);
+};
+var password = (r4) => new o3({
+  validate: r4.validate,
+  mask: r4.mask ?? S_PASSWORD_MASK,
+  signal: r4.signal,
+  input: r4.input,
+  output: r4.output,
+  render() {
+    const e2 = r4.withGuide ?? settings.withGuide, o4 = `${e2 ? `${styleText2("gray", S_BAR)}
+` : ""}${symbol(this.state)}  ${r4.message}
+`, c4 = this.userInputWithCursor, i2 = this.masked;
+    switch (this.state) {
+      case "error": {
+        const s2 = e2 ? `${styleText2("yellow", S_BAR)}  ` : "", n3 = e2 ? `${styleText2("yellow", S_BAR_END)}  ` : "", l3 = i2 ?? "";
+        return r4.clearOnError && this.clear(), `${o4.trim()}
+${s2}${l3}
+${n3}${styleText2("yellow", this.error)}
+`;
+      }
+      case "submit": {
+        const s2 = e2 ? `${styleText2("gray", S_BAR)}  ` : "", n3 = i2 ? styleText2("dim", i2) : "";
+        return `${o4}${s2}${n3}`;
+      }
+      case "cancel": {
+        const s2 = e2 ? `${styleText2("gray", S_BAR)}  ` : "", n3 = i2 ? styleText2(["strikethrough", "dim"], i2) : "";
+        return `${o4}${s2}${n3}${i2 && e2 ? `
+${styleText2("gray", S_BAR)}` : ""}`;
+      }
+      default: {
+        const s2 = e2 ? `${styleText2("cyan", S_BAR)}  ` : "", n3 = e2 ? styleText2("cyan", S_BAR_END) : "";
+        return `${o4}${s2}${c4}
+${n3}
+`;
+      }
+    }
+  }
+}).prompt();
+var W2 = (l3) => styleText2("magenta", l3);
+var spinner = ({
+  indicator: l3 = "dots",
+  onCancel: h3,
+  output: n3 = process.stdout,
+  cancelMessage: G3,
+  errorMessage: O3,
+  frames: E = unicode2 ? ["◒", "◐", "◓", "◑"] : ["•", "o", "O", "0"],
+  delay: F3 = unicode2 ? 80 : 120,
+  signal: m3,
+  ...I3
+} = {}) => {
+  const u5 = isCI2();
+  let M2, T5, d2 = false, S3 = false, s2 = "", p2, w2 = performance.now();
+  const x2 = getColumns(n3), k2 = I3?.styleFrame ?? W2, g4 = (e2) => {
+    const r4 = e2 > 1 ? O3 ?? settings.messages.error : G3 ?? settings.messages.cancel;
+    S3 = e2 === 1, d2 && (a3(r4, e2), S3 && typeof h3 == "function" && h3());
+  }, f4 = () => g4(2), i2 = () => g4(1), A3 = () => {
+    process.on("uncaughtExceptionMonitor", f4), process.on("unhandledRejection", f4), process.on("SIGINT", i2), process.on("SIGTERM", i2), process.on("exit", g4), m3 && m3.addEventListener("abort", i2);
+  }, H = () => {
+    process.removeListener("uncaughtExceptionMonitor", f4), process.removeListener("unhandledRejection", f4), process.removeListener("SIGINT", i2), process.removeListener("SIGTERM", i2), process.removeListener("exit", g4), m3 && m3.removeEventListener("abort", i2);
+  }, y3 = () => {
+    if (p2 === undefined)
+      return;
+    u5 && n3.write(`
+`);
+    const r4 = wrapAnsi(p2, x2, {
+      hard: true,
+      trim: false
+    }).split(`
+`);
+    r4.length > 1 && n3.write(import_sisteransi2.cursor.up(r4.length - 1)), n3.write(import_sisteransi2.cursor.to(0)), n3.write(import_sisteransi2.erase.down());
+  }, C4 = (e2) => e2.replace(/\.+$/, ""), _4 = (e2) => {
+    const r4 = (performance.now() - e2) / 1000, t3 = Math.floor(r4 / 60), o4 = Math.floor(r4 % 60);
+    return t3 > 0 ? `[${t3}m ${o4}s]` : `[${o4}s]`;
+  }, N3 = I3.withGuide ?? settings.withGuide, P4 = (e2 = "") => {
+    d2 = true, M2 = block({ output: n3 }), s2 = C4(e2), w2 = performance.now(), N3 && n3.write(`${styleText2("gray", S_BAR)}
+`);
+    let r4 = 0, t3 = 0;
+    A3(), T5 = setInterval(() => {
+      if (u5 && s2 === p2)
+        return;
+      y3(), p2 = s2;
+      const o4 = k2(E[r4]);
+      let v2;
+      if (u5)
+        v2 = `${o4}  ${s2}...`;
+      else if (l3 === "timer")
+        v2 = `${o4}  ${s2} ${_4(w2)}`;
+      else {
+        const B2 = ".".repeat(Math.floor(t3)).slice(0, 3);
+        v2 = `${o4}  ${s2}${B2}`;
+      }
+      const j = wrapAnsi(v2, x2, {
+        hard: true,
+        trim: false
+      });
+      n3.write(j), r4 = r4 + 1 < E.length ? r4 + 1 : 0, t3 = t3 < 4 ? t3 + 0.125 : 0;
+    }, F3);
+  }, a3 = (e2 = "", r4 = 0, t3 = false) => {
+    if (!d2)
+      return;
+    d2 = false, clearInterval(T5), y3();
+    const o4 = r4 === 0 ? styleText2("green", S_STEP_SUBMIT) : r4 === 1 ? styleText2("red", S_STEP_CANCEL) : styleText2("red", S_STEP_ERROR);
+    s2 = e2 ?? s2, t3 || (l3 === "timer" ? n3.write(`${o4}  ${s2} ${_4(w2)}
+`) : n3.write(`${o4}  ${s2}
+`)), H(), M2();
+  };
+  return {
+    start: P4,
+    stop: (e2 = "") => a3(e2, 0),
+    message: (e2 = "") => {
+      s2 = C4(e2 ?? s2);
+    },
+    cancel: (e2 = "") => a3(e2, 1),
+    error: (e2 = "") => a3(e2, 2),
+    clear: () => a3("", 0, true),
+    get isCancelled() {
+      return S3;
+    }
+  };
+};
+var u5 = {
+  light: unicodeOr("─", "-"),
+  heavy: unicodeOr("━", "="),
+  block: unicodeOr("█", "#")
+};
+var c4 = (e2, a3) => e2.includes(`
+`) ? e2.split(`
+`).map((t3) => a3(t3)).join(`
+`) : a3(e2);
+var select = (e2) => {
+  const a3 = (t3, d2) => {
+    const s2 = t3.label ?? String(t3.value);
+    switch (d2) {
+      case "disabled":
+        return `${styleText2("gray", S_RADIO_INACTIVE)} ${c4(s2, (n3) => styleText2("gray", n3))}${t3.hint ? ` ${styleText2("dim", `(${t3.hint ?? "disabled"})`)}` : ""}`;
+      case "selected":
+        return `${c4(s2, (n3) => styleText2("dim", n3))}`;
+      case "active":
+        return `${styleText2("green", S_RADIO_ACTIVE)} ${s2}${t3.hint ? ` ${styleText2("dim", `(${t3.hint})`)}` : ""}`;
+      case "cancelled":
+        return `${c4(s2, (n3) => styleText2(["strikethrough", "dim"], n3))}`;
+      default:
+        return `${styleText2("dim", S_RADIO_INACTIVE)} ${c4(s2, (n3) => styleText2("dim", n3))}`;
+    }
+  };
+  return new a2({
+    options: e2.options,
+    signal: e2.signal,
+    input: e2.input,
+    output: e2.output,
+    initialValue: e2.initialValue,
+    render() {
+      const t3 = e2.withGuide ?? settings.withGuide, d2 = `${symbol(this.state)}  `, s2 = `${symbolBar(this.state)}  `, n3 = wrapTextWithPrefix(e2.output, e2.message, s2, d2), u6 = `${t3 ? `${styleText2("gray", S_BAR)}
+` : ""}${n3}
+`;
+      switch (this.state) {
+        case "submit": {
+          const r4 = t3 ? `${styleText2("gray", S_BAR)}  ` : "", l3 = wrapTextWithPrefix(e2.output, a3(this.options[this.cursor], "selected"), r4);
+          return `${u6}${l3}`;
+        }
+        case "cancel": {
+          const r4 = t3 ? `${styleText2("gray", S_BAR)}  ` : "", l3 = wrapTextWithPrefix(e2.output, a3(this.options[this.cursor], "cancelled"), r4);
+          return `${u6}${l3}${t3 ? `
+${styleText2("gray", S_BAR)}` : ""}`;
+        }
+        default: {
+          const r4 = t3 ? `${styleText2("cyan", S_BAR)}  ` : "", l3 = t3 ? styleText2("cyan", S_BAR_END) : "", g4 = u6.split(`
+`).length, h3 = t3 ? 2 : 1;
+          return `${u6}${r4}${limitOptions({
+            output: e2.output,
+            cursor: this.cursor,
+            options: this.options,
+            maxItems: e2.maxItems,
+            columnPadding: r4.length,
+            rowPadding: g4 + h3,
+            style: (p2, b3) => a3(p2, p2.disabled ? "disabled" : b3 ? "active" : "inactive")
+          }).join(`
+${r4}`)}
+${l3}
+`;
+        }
+      }
+    }
+  }).prompt();
+};
+var i2 = `${styleText2("gray", S_BAR)}  `;
+var text = (t3) => new n2({
+  validate: t3.validate,
+  placeholder: t3.placeholder,
+  defaultValue: t3.defaultValue,
+  initialValue: t3.initialValue,
+  output: t3.output,
+  signal: t3.signal,
+  input: t3.input,
+  render() {
+    const i3 = t3?.withGuide ?? settings.withGuide, s2 = `${`${i3 ? `${styleText2("gray", S_BAR)}
+` : ""}${symbol(this.state)}  `}${t3.message}
+`, c5 = t3.placeholder ? styleText2("inverse", t3.placeholder[0]) + styleText2("dim", t3.placeholder.slice(1)) : styleText2(["inverse", "hidden"], "_"), o4 = this.userInput ? this.userInputWithCursor : c5, a3 = this.value ?? "";
+    switch (this.state) {
+      case "error": {
+        const n3 = this.error ? `  ${styleText2("yellow", this.error)}` : "", r4 = i3 ? `${styleText2("yellow", S_BAR)}  ` : "", d2 = i3 ? styleText2("yellow", S_BAR_END) : "";
+        return `${s2.trim()}
+${r4}${o4}
+${d2}${n3}
+`;
+      }
+      case "submit": {
+        const n3 = a3 ? `  ${styleText2("dim", a3)}` : "", r4 = i3 ? styleText2("gray", S_BAR) : "";
+        return `${s2}${r4}${n3}`;
+      }
+      case "cancel": {
+        const n3 = a3 ? `  ${styleText2(["strikethrough", "dim"], a3)}` : "", r4 = i3 ? styleText2("gray", S_BAR) : "";
+        return `${s2}${r4}${n3}${a3.trim() ? `
+${r4}` : ""}`;
+      }
+      default: {
+        const n3 = i3 ? `${styleText2("cyan", S_BAR)}  ` : "", r4 = i3 ? styleText2("cyan", S_BAR_END) : "";
+        return `${s2}${n3}${o4}
+${r4}
+`;
+      }
+    }
+  }
+}).prompt();
 
 // src/domain/bearer-mcp.mjs
 import { spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir as mkdir2, readFile as readFile2, rename, rm, writeFile as writeFile2 } from "node:fs/promises";
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
-import { dirname, join } from "node:path";
-import { createInterface } from "node:readline";
+import { dirname as dirname3, join as join2 } from "node:path";
+import { createInterface as createInterface2 } from "node:readline";
 var protocol = "2025-06-18";
 var protocols = new Set(["2024-11-05", "2025-03-26", protocol, "2025-11-25"]);
 function validateBearerKey(value) {
@@ -9437,7 +11460,7 @@ function credentialCommand(command, args, input) {
   });
 }
 function dpapi(input, protect) {
-  const command = join(process.env.SystemRoot ?? "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+  const command = join2(process.env.SystemRoot ?? "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
   const scope = "[System.Security.Cryptography.DataProtectionScope]::CurrentUser";
   const api = "[System.Security.Cryptography.ProtectedData]";
   const script = protect ? `$bytes = [Text.Encoding]::UTF8.GetBytes([Console]::In.ReadToEnd()); [Console]::Write([Convert]::ToBase64String(${api}::Protect($bytes, $null, ${scope})))` : `$bytes = [Convert]::FromBase64String([Console]::In.ReadToEnd()); [Console]::Write([Text.Encoding]::UTF8.GetString(${api}::Unprotect($bytes, $null, ${scope})))`;
@@ -9454,7 +11477,7 @@ function dpapi(input, protect) {
 }
 async function readCredential(home, id, statusOnly) {
   if (process.platform === "win32") {
-    const encrypted = await readFile(join(home, ".cthutool", "credentials", id), "utf8").catch((error) => {
+    const encrypted = await readFile2(join2(home, ".cthutool", "credentials", id), "utf8").catch((error) => {
       if (error.code !== "ENOENT")
         throw error;
     });
@@ -9484,24 +11507,24 @@ async function readCredential(home, id, statusOnly) {
     throw new Error("Could not access Secret Service. Install secret-tool and unlock the desktop keyring.");
   return statusOnly ? true : validateBearerKey(result.stdout.trim());
 }
-async function readBearerCredential(home, settings, statusOnly = false) {
-  const credential = await readCredential(home, credentialId(settings.url, settings.service), statusOnly);
+async function readBearerCredential(home, settings2, statusOnly = false) {
+  const credential = await readCredential(home, credentialId(settings2.url, settings2.service), statusOnly);
   if (credential !== undefined)
     return credential;
-  if (settings.legacyId) {
-    return readCredential(home, settings.legacyId, statusOnly);
+  if (settings2.legacyId) {
+    return readCredential(home, settings2.legacyId, statusOnly);
   }
 }
-async function storeBearerCredential(home, settings, key) {
+async function storeBearerCredential(home, settings2, key) {
   validateBearerKey(key);
-  const id = credentialId(settings.url, settings.service);
+  const id = credentialId(settings2.url, settings2.service);
   if (process.platform === "win32") {
     const encrypted = dpapi(key, true);
-    const path = join(home, ".cthutool", "credentials", id);
+    const path = join2(home, ".cthutool", "credentials", id);
     const temporary = `${path}.${randomUUID()}`;
-    await mkdir(dirname(path), { recursive: true, mode: 448 });
+    await mkdir2(dirname3(path), { recursive: true, mode: 448 });
     try {
-      await writeFile(temporary, encrypted, { flag: "wx", mode: 384 });
+      await writeFile2(temporary, encrypted, { flag: "wx", mode: 384 });
       await rename(temporary, path);
     } finally {
       await rm(temporary, { force: true });
@@ -9519,10 +11542,10 @@ async function storeBearerCredential(home, settings, key) {
   if (result.status !== 0)
     throw new Error("Could not save the MCP API key. Install secret-tool and unlock the desktop keyring.");
 }
-async function removeBearerCredential(home, settings) {
-  const id = credentialId(settings.url, settings.service);
+async function removeBearerCredential(home, settings2) {
+  const id = credentialId(settings2.url, settings2.service);
   if (process.platform === "win32") {
-    await rm(join(home, ".cthutool", "credentials", id), { force: true });
+    await rm(join2(home, ".cthutool", "credentials", id), { force: true });
     return;
   }
   const mac = process.platform === "darwin";
@@ -9539,7 +11562,7 @@ async function removeBearerCredential(home, settings) {
 }
 async function readReply(response, id) {
   if (response.headers["content-type"]?.includes("text/event-stream")) {
-    const lines = createInterface({ input: response, crlfDelay: Infinity });
+    const lines = createInterface2({ input: response, crlfDelay: Infinity });
     let data = [];
     try {
       for await (const line of lines) {
@@ -9629,12 +11652,12 @@ async function checkBearerMcp({ url, command, label, listTools = false }, apiKey
     if (!listTools && !inspect)
       return;
     const names = new Set;
-    let cursor;
+    let cursor3;
     for (let page = 0;page < 16; page++) {
       const response = await forward({
         id: `cthutool-tools-${page}`,
         method: "tools/list",
-        params: cursor ? { cursor } : {}
+        params: cursor3 ? { cursor: cursor3 } : {}
       });
       const tools = response.result?.tools;
       if (!Array.isArray(tools) || tools.some((tool) => typeof tool?.name !== "string" || !tool.name.trim()))
@@ -9659,9 +11682,9 @@ async function checkBearerMcp({ url, command, label, listTools = false }, apiKey
         });
         return [...names];
       }
-      if (typeof next !== "string" || next === cursor)
+      if (typeof next !== "string" || next === cursor3)
         break;
-      cursor = next;
+      cursor3 = next;
     }
     throw new Error(`${label} MCP returned incomplete tool pagination.`);
   } finally {
@@ -9672,38 +11695,41 @@ async function checkBearerMcp({ url, command, label, listTools = false }, apiKey
   }
 }
 
+// src/domain/chc-config.ts
+import { homedir as homedir7 } from "node:os";
+
 // src/domain/chc-config-store.ts
 import { randomUUID as randomUUID3 } from "node:crypto";
 import {
-  mkdir as mkdir3,
-  readFile as readFile3,
+  mkdir as mkdir4,
+  readFile as readFile4,
   rename as rename3,
   rmdir,
   unlink as unlink2,
-  writeFile as writeFile2
+  writeFile as writeFile3
 } from "node:fs/promises";
-import { dirname as dirname2, isAbsolute as isAbsolute4, join as join5, resolve as resolve3 } from "node:path";
+import { dirname as dirname4, isAbsolute as isAbsolute4, join as join6, resolve as resolve3 } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
 // src/domain/logseq-mcp.ts
 import { lstat as lstat2 } from "node:fs/promises";
-import { homedir as homedir2 } from "node:os";
-import { isAbsolute as isAbsolute2, join as join3, resolve } from "node:path";
+import { homedir as homedir3 } from "node:os";
+import { isAbsolute as isAbsolute2, join as join4, resolve } from "node:path";
 
-// ../../ai-toolkit/logseq/local.mjs
+// ../../cthuagent/logseq/local.mjs
 import { createHash as createHash2, randomUUID as randomUUID2 } from "node:crypto";
 import {
   lstat,
-  mkdir as mkdir2,
+  mkdir as mkdir3,
   open,
   readdir,
   realpath,
   rename as rename2,
   unlink
 } from "node:fs/promises";
-import { homedir } from "node:os";
-import { isAbsolute, join as join2 } from "node:path";
-import { createInterface as createInterface2 } from "node:readline";
+import { homedir as homedir2 } from "node:os";
+import { isAbsolute, join as join3 } from "node:path";
+import { createInterface as createInterface3 } from "node:readline";
 var limit = 1024 * 1024;
 var folders = ["pages", "journals"];
 var hash = (...parts) => createHash2("sha256").update(JSON.stringify(parts)).digest("hex");
@@ -9722,7 +11748,7 @@ async function validateGraph(root) {
   await directory(root);
   const canonical = await realpath(root);
   for (const folder of folders)
-    await directory(join2(canonical, folder));
+    await directory(join3(canonical, folder));
   return canonical;
 }
 async function read(file) {
@@ -9764,7 +11790,7 @@ async function save(file, markdown) {
 async function paths(root, selected = folders) {
   const names = [];
   for (const folder of selected) {
-    for (const entry of await readdir(join2(root, folder), {
+    for (const entry of await readdir(join3(root, folder), {
       withFileTypes: true
     })) {
       const path = folder + "/" + entry.name;
@@ -9775,10 +11801,10 @@ async function paths(root, selected = folders) {
   return names.sort();
 }
 async function learningFormat(root) {
-  const folder = join2(root, "logseq");
+  const folder = join3(root, "logseq");
   try {
     await directory(folder);
-    const config = await read(join2(folder, "config.edn"));
+    const config = await read(join3(folder, "config.edn"));
     const format = { nameFormat: null, workflow: null };
     for (const line of config?.split(/\r?\n/) ?? []) {
       const property = /^\s*\{?\s*:(file\/name-format|preferred-workflow)\s+:([a-z-]+)(?=[\s,};]|$)/.exec(line);
@@ -9797,8 +11823,8 @@ async function learningFormat(root) {
 function* outlineLines(lines) {
   let fence;
   for (const [index, line] of lines.entries()) {
-    const block = /^([ \t]*)-(?:\s+(.*)|$)/.exec(line);
-    const title = (block ? block[2] ?? "" : line).trim();
+    const block2 = /^([ \t]*)-(?:\s+(.*)|$)/.exec(line);
+    const title = (block2 ? block2[2] ?? "" : line).trim();
     if (fence) {
       const closing = line.trim();
       if (closing.startsWith(fence) && /^(?:`+|~+)$/.test(closing))
@@ -9806,9 +11832,9 @@ function* outlineLines(lines) {
       continue;
     }
     fence = /^(?:```+|~~~+)/.exec(title)?.[0];
-    if (!block && fence)
+    if (!block2 && fence)
       continue;
-    const indent = block?.[1].replaceAll("\t", "    ").length;
+    const indent = block2?.[1].replaceAll("\t", "    ").length;
     yield { index, indent, title };
   }
 }
@@ -9854,7 +11880,7 @@ async function learningTopics(root) {
   const unreadable = [];
   const pages = await paths(root, ["pages"]);
   for (const path of pages) {
-    const markdown = await read(join2(root, path)).catch(() => null);
+    const markdown = await read(join3(root, path)).catch(() => null);
     if (markdown === null) {
       unreadable.push(path);
       continue;
@@ -9895,7 +11921,7 @@ async function learningTopics(root) {
       topics.push({ ...topic, ...outline });
     }
   }
-  topics.sort((a2, b2) => order.indexOf(a2.status) - order.indexOf(b2.status) || a2.title.localeCompare(b2.title));
+  topics.sort((a3, b3) => order.indexOf(a3.status) - order.indexOf(b3.status) || a3.title.localeCompare(b3.title));
   return {
     format,
     scanned: pages.length - unreadable.length,
@@ -9905,30 +11931,30 @@ async function learningTopics(root) {
     unreadable
   };
 }
-async function search(root, query, cursor) {
+async function search(root, query, cursor3) {
   if (!query.trim())
     throw new Error("Empty query");
   const needle = query.toLowerCase();
   const hits = [];
   const unreadable = [];
   const files = await paths(root);
-  const [, start, offset, digest] = /^([^:]+):(\d+):([a-f0-9]{64})$/.exec(cursor ?? "") ?? [];
-  const first = cursor === undefined ? 0 : files.indexOf(start);
+  const [, start, offset, digest] = /^([^:]+):(\d+):([a-f0-9]{64})$/.exec(cursor3 ?? "") ?? [];
+  const first = cursor3 === undefined ? 0 : files.indexOf(start);
   if (first < 0)
     throw new Error("Invalid search cursor; restart search");
   for (let file = first;file < files.length; file++) {
     const path = files[file];
-    const text = await read(join2(root, path)).catch(() => null);
+    const text2 = await read(join3(root, path)).catch(() => null);
     const resume = path === start;
-    if (resume && (text === null || digest !== hash(needle, path, text, offset)))
+    if (resume && (text2 === null || digest !== hash(needle, path, text2, offset)))
       throw new Error("Search cursor expired; restart search");
-    if (text === null) {
+    if (text2 === null) {
       unreadable.push(path);
       continue;
     }
-    const lines = text.split(/\r?\n/);
-    for (let i2 = resume ? Number(offset) : 0;i2 < lines.length; i2++) {
-      const line = lines[i2];
+    const lines = text2.split(/\r?\n/);
+    for (let i3 = resume ? Number(offset) : 0;i3 < lines.length; i3++) {
+      const line = lines[i3];
       const index = line.toLowerCase().indexOf(needle);
       if (index < 0)
         continue;
@@ -9937,11 +11963,11 @@ async function search(root, query, cursor) {
           hits,
           unreadable,
           truncated: true,
-          next_cursor: [path, i2, hash(needle, path, text, String(i2))].join(":")
+          next_cursor: [path, i3, hash(needle, path, text2, String(i3))].join(":")
         };
       hits.push({
         path,
-        line: i2 + 1,
+        line: i3 + 1,
         excerpt: line.slice(Math.max(0, index - 80), index + 240)
       });
     }
@@ -9953,24 +11979,24 @@ function findBlock(markdown, id) {
     throw new Error("Invalid block UUID");
   const target = id.toLowerCase();
   const lines = markdown.replace(/^\uFEFF/, "").split(/\r?\n/);
-  let block;
+  let block2;
   let match;
   let end = lines.length;
   for (const { index, indent, title } of outlineLines(lines)) {
     if (indent !== undefined) {
       if (match && end === lines.length && indent <= match.indent)
         end = index;
-      block = { index, indent };
+      block2 = { index, indent };
       continue;
     }
-    if (!block)
+    if (!block2)
       continue;
     const property = /^id::[ \t]+(\S+)$/i.exec(title);
     if (property?.[1].toLowerCase() !== target)
       continue;
     if (match)
       throw new Error("Duplicate block UUID; confirm the exact block with read_note");
-    match = block;
+    match = block2;
   }
   if (!match)
     throw new Error("Block not found");
@@ -9981,30 +12007,30 @@ function findBlock(markdown, id) {
   };
 }
 async function lookup(root, { target_type, query }) {
-  const i2 = target_type === "block" ? query.lastIndexOf("|") : -1;
-  const title = i2 < 0 ? query : query.slice(0, i2);
+  const i3 = target_type === "block" ? query.lastIndexOf("|") : -1;
+  const title = i3 < 0 ? query : query.slice(0, i3);
   const stem = title.replaceAll("/", "___").normalize().toLowerCase();
   const matches = (await paths(root)).filter((name) => name.split("/")[1].slice(0, -3).normalize().toLowerCase() === stem);
   if (matches.length !== 1)
     throw new Error("Use list_notes and read_note to select the exact file");
   const path = matches[0];
-  const markdown = await read(join2(root, path));
+  const markdown = await read(join3(root, path));
   if (markdown === null)
     throw new Error("Note no longer available");
   return {
     path,
-    ...target_type === "block" ? findBlock(markdown, query.slice(i2 + 1)) : { markdown }
+    ...target_type === "block" ? findBlock(markdown, query.slice(i3 + 1)) : { markdown }
   };
 }
 async function change(root, graph, home, name, args) {
   const { path, version, backup_id } = args;
   if (!valid(path))
     throw new Error("Invalid note path");
-  const file = join2(root, path);
-  const store = join2(home, ".cthutool", "logseq-backups", graph, hash(root, path));
-  const stamp = (text) => hash(graph, root, path, text);
-  const backupFile = (id2) => join2(store, id2 + ".md");
-  const deleted = join2(store, "deleted");
+  const file = join3(root, path);
+  const store = join3(home, ".cthutool", "logseq-backups", graph, hash(root, path));
+  const stamp = (text2) => hash(graph, root, path, text2);
+  const backupFile = (id2) => join3(store, id2 + ".md");
+  const deleted = join3(store, "deleted");
   const before = await read(file);
   if (name === "read_note") {
     const result = {
@@ -10036,7 +12062,7 @@ async function change(root, graph, home, name, args) {
   } else if (name === "restore_note") {
     if (before !== null || !uuid.test(backup_id))
       throw new Error("Invalid restore");
-    if (await read(join2(deleted, backup_id)) !== path)
+    if (await read(join3(deleted, backup_id)) !== path)
       throw new Error("Unknown deletion");
     next = await read(backupFile(backup_id));
   } else if (name === "mutate_graph") {
@@ -10054,8 +12080,8 @@ async function change(root, graph, home, name, args) {
     throw new Error("Invalid Markdown");
   if (args.dry_run !== false)
     return { status: "preview", path, version, markdown: next };
-  await mkdir2(store, { recursive: true, mode: 448 });
-  const lock = join2(store, "writer.lock");
+  await mkdir3(store, { recursive: true, mode: 448 });
+  const lock = join3(store, "writer.lock");
   const handle = await open(lock, "wx", 384);
   let temp;
   const id = before === null ? undefined : randomUUID2();
@@ -10065,10 +12091,10 @@ async function change(root, graph, home, name, args) {
     if (id)
       await save(backupFile(id), before);
     if (deleting) {
-      await mkdir2(deleted, { recursive: true, mode: 448 });
-      await save(join2(deleted, id), path);
+      await mkdir3(deleted, { recursive: true, mode: 448 });
+      await save(join3(deleted, id), path);
     } else if (before !== null) {
-      const staging = join2(root, path.split("/")[0], ".chc-" + randomUUID2() + ".tmp");
+      const staging = join3(root, path.split("/")[0], ".chc-" + randomUUID2() + ".tmp");
       await save(staging, next);
       temp = staging;
     }
@@ -10156,10 +12182,10 @@ function check(schema, args) {
       check(field, value);
   }
 }
-async function callLocal({ graph, root, home = homedir() }, name, args = {}) {
+async function callLocal({ graph, root, home = homedir2() }, name, args = {}) {
   if (!["reading", "tech-learning"].includes(graph))
     throw new Error("Invalid graph");
-  const spec = graphTools(graph).find((t2) => t2.name === name);
+  const spec = graphTools(graph).find((t3) => t3.name === name);
   if (!spec)
     throw new Error("Unknown local tool");
   check(spec.inputSchema, args);
@@ -10215,7 +12241,7 @@ async function reply(options, request) {
   };
 }
 async function serveLogseq(options) {
-  const lines = createInterface2({ input: process.stdin, crlfDelay: Infinity });
+  const lines = createInterface3({ input: process.stdin, crlfDelay: Infinity });
   for await (const line of lines) {
     let req;
     try {
@@ -10304,17 +12330,17 @@ function localSetting(server, config) {
     throw new Error(`Use an absolute local graph directory or remote for ${server.localKey}`);
   return resolve(value);
 }
-async function logseqLocation(server, config, home, platform2 = process.platform, env2 = home === homedir2() ? process.env : {}) {
+async function logseqLocation(server, config, home, platform3 = process.platform, env2 = home === homedir3() ? process.env : {}) {
   const value = localSetting(server, config);
   if (value === "remote")
     return { setting: value, root: undefined };
   if (value)
     return { setting: value, root: await validateGraph(value) };
-  if (platform2 !== "win32" && platform2 !== "darwin")
+  if (platform3 !== "win32" && platform3 !== "darwin")
     return { setting: "remote", root: undefined };
-  const roots = platform2 === "win32" ? [env2.OneDriveConsumer, env2.OneDrive, join3(home, "OneDrive")] : [
-    join3(home, "Library", "CloudStorage", "OneDrive-Personal"),
-    join3(home, "OneDrive")
+  const roots = platform3 === "win32" ? [env2.OneDriveConsumer, env2.OneDrive, join4(home, "OneDrive")] : [
+    join4(home, "Library", "CloudStorage", "OneDrive-Personal"),
+    join4(home, "OneDrive")
   ];
   let preferred;
   const matches = new Set;
@@ -10322,7 +12348,7 @@ async function logseqLocation(server, config, home, platform2 = process.platform
     if (!root2 || !isAbsolute2(root2))
       continue;
     for (const apps of ["应用", "Apps"]) {
-      const candidate = join3(root2, apps, "logseq", server.graph);
+      const candidate = join4(root2, apps, "logseq", server.graph);
       preferred ??= candidate;
       try {
         await lstat2(candidate);
@@ -10383,37 +12409,37 @@ function validateObsidianApiKey(value) {
     throw new Error("Enter the API key from Obsidian settings.");
   return value;
 }
-function credentialSettings(settings) {
-  return { service: "obsidian-local", url: settings.url };
+function credentialSettings(settings2) {
+  return { service: "obsidian-local", url: settings2.url };
 }
-async function readObsidianCredential(home, settings, statusOnly = false) {
-  const key = await readBearerCredential(home, credentialSettings(settings), statusOnly);
+async function readObsidianCredential(home, settings2, statusOnly = false) {
+  const key = await readBearerCredential(home, credentialSettings(settings2), statusOnly);
   return typeof key === "string" ? validateObsidianApiKey(key) : key;
 }
-async function storeObsidianCredential(home, settings, key) {
-  await storeBearerCredential(home, credentialSettings(settings), validateObsidianApiKey(key));
+async function storeObsidianCredential(home, settings2, key) {
+  await storeBearerCredential(home, credentialSettings(settings2), validateObsidianApiKey(key));
 }
-async function checkObsidianConnection(settings, apiKey, signal) {
+async function checkObsidianConnection(settings2, apiKey, signal) {
   const key = validateObsidianApiKey(apiKey);
-  const url = normalizeObsidianRemoteUrl(settings.url);
+  const url = normalizeObsidianRemoteUrl(settings2.url);
   const command = "chc config set mcp.obsidian.remote.apiKey";
   await checkBearerMcp({ url, command, label: "Obsidian" }, key, signal);
 }
 
 // src/domain/obsidian-vault.ts
-import { lstat as lstat3, readdir as readdir2, readFile as readFile2, realpath as realpath2 } from "node:fs/promises";
-import { homedir as homedir3 } from "node:os";
-import { isAbsolute as isAbsolute3, join as join4, parse, resolve as resolve2 } from "node:path";
-function registryPath(home, platform2 = process.platform) {
-  const env2 = resolve2(home) === resolve2(homedir3()) ? process.env : {};
-  const dir = platform2 === "win32" ? env2.APPDATA || join4(home, "AppData", "Roaming") : platform2 === "darwin" ? join4(home, "Library", "Application Support") : env2.XDG_CONFIG_HOME || join4(home, ".config");
-  return join4(dir, "obsidian", "obsidian.json");
+import { lstat as lstat3, readdir as readdir2, readFile as readFile3, realpath as realpath2 } from "node:fs/promises";
+import { homedir as homedir4 } from "node:os";
+import { isAbsolute as isAbsolute3, join as join5, parse, resolve as resolve2 } from "node:path";
+function registryPath(home, platform3 = process.platform) {
+  const env2 = resolve2(home) === resolve2(homedir4()) ? process.env : {};
+  const dir = platform3 === "win32" ? env2.APPDATA || join5(home, "AppData", "Roaming") : platform3 === "darwin" ? join5(home, "Library", "Application Support") : env2.XDG_CONFIG_HOME || join5(home, ".config");
+  return join5(dir, "obsidian", "obsidian.json");
 }
 async function validateVault(path) {
   if (!isAbsolute3(path) || resolve2(path) === parse(resolve2(path)).root)
     throw new Error("Enter an absolute Obsidian Vault directory.");
   const root = await realpath2(path);
-  if (!(await lstat3(path)).isDirectory() || !(await lstat3(join4(root, ".obsidian"))).isDirectory())
+  if (!(await lstat3(path)).isDirectory() || !(await lstat3(join5(root, ".obsidian"))).isDirectory())
     throw new Error("Invalid Vault directory.");
   await readdir2(root);
   return root;
@@ -10431,7 +12457,7 @@ async function locateVault(home, configured, file = registryPath(home)) {
   }
   let registry;
   try {
-    registry = JSON.parse((await readFile2(file, "utf8")).replace(/^\uFEFF/, ""));
+    registry = JSON.parse((await readFile3(file, "utf8")).replace(/^\uFEFF/, ""));
   } catch (error) {
     return {
       reason: error.code === "ENOENT" ? "No local Vault detected" : "Cannot read Obsidian registry"
@@ -10491,7 +12517,7 @@ async function updateObsidianVault(home, value) {
   });
 }
 function chcConfigPath(home) {
-  return join5(home, ".cthutool", "config.json");
+  return join6(home, ".cthutool", "config.json");
 }
 function asRecord(value) {
   if (!value || typeof value !== "object" || Array.isArray(value))
@@ -10500,7 +12526,7 @@ function asRecord(value) {
 }
 async function readConfig(path) {
   try {
-    return asRecord(JSON.parse(await readFile3(path, "utf8")));
+    return asRecord(JSON.parse(await readFile4(path, "utf8")));
   } catch (error) {
     if (error.code === "ENOENT")
       return;
@@ -10671,11 +12697,11 @@ function updateLogseqField(home, server, field, value) {
 async function updateConfig(home, update) {
   const path = chcConfigPath(home);
   const lock = `${path}.lock`;
-  await mkdir3(dirname2(path), { recursive: true, mode: 448 });
+  await mkdir4(dirname4(path), { recursive: true, mode: 448 });
   const deadline = Date.now() + 5000;
   while (true) {
     try {
-      await mkdir3(lock, { mode: 448 });
+      await mkdir4(lock, { mode: 448 });
       break;
     } catch (error) {
       if (error.code !== "EEXIST")
@@ -10692,7 +12718,7 @@ async function updateConfig(home, update) {
       return;
     const temporary = `${path}.${randomUUID3()}.tmp`;
     try {
-      await writeFile2(temporary, `${JSON.stringify(next, null, 2)}
+      await writeFile3(temporary, `${JSON.stringify(next, null, 2)}
 `, {
         flag: "wx",
         mode: 384
@@ -10709,1985 +12735,27 @@ async function updateConfig(home, update) {
   }
 }
 
-// src/domain/ai-toolkit.ts
-var toolkitId = "cthu-ai-toolkit";
-var toolkitName = "Cthu AI Toolkit";
-var webToolkitPluginId = "plugin_asdk_app_6b315925aa3c8191b33a51d044c2ac15";
-var webToolkitName = "dev-6b315925aa3c8191b33a51d044c2ac15";
-var toolkitIconPath = "assets/icon.png";
-var toolkitTargets = [
-  "chatgpt-desktop",
-  "chatgpt-web",
-  "antigravity",
-  "hermes",
-  "claude-3p",
-  "deepseek-harness"
-];
-var localToolkitTargets = toolkitTargets.filter((target) => target !== "chatgpt-web");
-var webPublicationHint = "Use $publish-chatgpt-plugin to update ChatGPT Web.";
-var toolkitTargetLabels = {
-  "chatgpt-desktop": "ChatGPT Desktop",
-  "chatgpt-web": "ChatGPT Web",
-  antigravity: "Antigravity",
-  hermes: "Hermes",
-  "claude-3p": "Claude Desktop (3P)",
-  "deepseek-harness": "DeepSeek Harness"
-};
-var legacyToolkitTargets = {
-  "chatgpt-desktop": "codex",
-  "chatgpt-web": "chatgpt"
-};
-var toolkitIconTargets = new Set([
-  "chatgpt-desktop",
-  "antigravity",
-  "deepseek-harness"
-]);
-var identifier = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-var releaseVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
-var distributionFile = "distribution.yaml";
-var hookTargets = new Set([
-  "chatgpt-desktop",
-  "antigravity",
-  "hermes",
-  "deepseek-harness",
-  "claude-3p"
-]);
-var cardTargets = new Set([
-  "chatgpt-desktop",
-  "antigravity",
-  "deepseek-harness"
-]);
-var standaloneStdioTargets = new Set([
-  "chatgpt-desktop",
-  "antigravity",
-  "hermes",
-  "claude-3p",
-  "deepseek-harness"
-]);
-function toolkitRecord(value) {
-  return value && typeof value === "object" && !Array.isArray(value) ? value : undefined;
-}
-function requiredRecord(value, label) {
-  const result = toolkitRecord(value);
-  if (!result)
-    throw new Error(`${label} must be a mapping`);
-  return result;
-}
-function strings(value, label) {
-  if (!Array.isArray(value) || value.some((item) => typeof item !== "string")) {
-    throw new Error(`${label} must be a list of strings`);
-  }
-  const seen = new Set;
-  for (const entry of value) {
-    if (seen.has(entry))
-      throw new Error(`${label} contains duplicate entry: ${entry}`);
-    seen.add(entry);
-  }
-  return value;
-}
-function resolveToolkitTarget(name) {
-  return toolkitTargets.find((candidate) => candidate === name || legacyToolkitTargets[candidate] === name);
-}
-function declaredTargets(value) {
-  const entries = requiredRecord(value, "targets");
-  const unknown = Object.keys(entries).filter((name) => !toolkitTargets.some((target) => target === name));
-  if (unknown.length)
-    throw new Error(`Unknown target: ${unknown.join(", ")}`);
-  const missing2 = toolkitTargets.filter((target) => !Object.hasOwn(entries, target));
-  if (missing2.length)
-    throw new Error(`targets must declare every target; missing: ${missing2.join(", ")}`);
-  return entries;
-}
-function selectToolkitTargets(value) {
-  if (value === "all")
-    return localToolkitTargets;
-  const target = typeof value === "string" ? resolveToolkitTarget(value) : undefined;
-  if (target === "chatgpt-web")
-    throw new Error(webPublicationHint);
-  if (target)
-    return [target];
-  throw new Error(`Use --target with all or one of ${localToolkitTargets.join(", ")}`);
-}
-function isToolkitReleaseVersion(value) {
-  return typeof value === "string" && releaseVersion.test(value);
-}
-function chatgptToolkitArchivePath(state, version, target = "chatgpt-web") {
-  return resolve4(state, "artifacts", version, target, `${toolkitId}-${target}-skills-${version}.zip`);
-}
-async function readToolkitRelease(root) {
-  const manifest = requiredRecord($parse(await readFile4(join6(root, "toolkit.yaml"), "utf8")), "toolkit.yaml");
-  if (!isToolkitReleaseVersion(manifest.version)) {
-    throw new Error("toolkit.yaml version must be a major.minor.patch release");
-  }
-  const { icon } = manifest;
-  if (icon !== undefined && (typeof icon !== "string" || !icon.endsWith(".png")))
-    throw new Error("toolkit.yaml icon must be a relative PNG path");
-  const oldTargets = Object.values(toolkitRecord(manifest.targets) ?? {});
-  if (Object.hasOwn(manifest, "skills") || oldTargets.some((value) => Object.hasOwn(toolkitRecord(value) ?? {}, "skills"))) {
-    throw new Error("Move centralized skill definitions and target lists in toolkit.yaml into each skill’s distribution.yaml");
-  }
-  if (Object.hasOwn(manifest, "targets") || Object.hasOwn(manifest, "bindings"))
-    throw new Error("Move centralized MCP definitions in toolkit.yaml into each MCP directory");
-  const sourceRoot = await realpath3(root);
-  const [skills, mcp, hooks] = await Promise.all([
-    readDistributions(sourceRoot, "skills", async (name, directory2, targets, definition) => {
-      rejectUnknownFields(definition, [
-        "targets",
-        "resources",
-        "requiresSkills",
-        "requires",
-        "requiresAny",
-        "whenAny"
-      ]);
-      const requiresSkills = strings(definition.requiresSkills === undefined ? [] : definition.requiresSkills, "requiresSkills");
-      if (requiresSkills.some((id) => !identifier.test(id)))
-        throw new Error("requiresSkills must contain valid skill names");
-      const description = await readComponentFile(directory2, "SKILL.md").then((skill) => skillDescription(skill, name)).catch(() => {
-        return;
-      });
-      return {
-        directory: directory2,
-        name,
-        description,
-        targets,
-        resources: strings(definition.resources ?? [], "resources"),
-        requiresSkills,
-        requires: strings(definition.requires ?? [], "requires"),
-        requiresAny: strings(definition.requiresAny ?? [], "requiresAny"),
-        whenAny: strings(definition.whenAny ?? [], "whenAny")
-      };
-    }),
-    readDistributions(sourceRoot, "mcp", async (name, directory2, targets, definition) => {
-      rejectUnknownFields(definition, ["targets", "mode"]);
-      const mcpFile = join6(directory2, "mcp.yaml");
-      try {
-        const mcp2 = await readDeclaration(directory2, "mcp.yaml");
-        if (name === "obsidian" && (mcp2.transport !== "stdio" || definition.mode !== "standalone"))
-          throw new Error("Local Obsidian requires standalone stdio");
-        if (definition.mode === "local-graph") {
-          rejectUnknownFields(mcp2, ["transport"]);
-          const graph = logseqServers.find((item) => item.name === name);
-          if (!graph || mcp2.transport !== "stdio" || targets.includes("chatgpt-web"))
-            throw new Error("A local graph requires a known Logseq stdio server on a local target.");
-          return { name, targets, localGraph: graph, enabledTools: [] };
-        }
-        if (mcp2.transport === "stdio") {
-          if (definition.mode === undefined)
-            return;
-          if (definition.mode !== "standalone")
-            throw new Error("stdio mode must be standalone");
-          if (targets.some((target) => !standaloneStdioTargets.has(target)))
-            throw new Error("Standalone stdio MCP selects a target without a local server adapter");
-          rejectUnknownFields(mcp2, [
-            "transport",
-            "entry",
-            "tool",
-            "resources",
-            "appMessages",
-            "claudeCode",
-            "antigravityName"
-          ]);
-          if (typeof mcp2.entry !== "string" || mcp2.tool !== undefined && (typeof mcp2.tool !== "string" || !/^[a-zA-Z0-9_-]+$/.test(mcp2.tool)) || !["deny", "approve", "allow"].includes(String(mcp2.appMessages ?? "deny")))
-            throw new Error("Invalid standalone stdio MCP declaration");
-          if (mcp2.claudeCode !== undefined && typeof mcp2.claudeCode !== "boolean")
-            throw new Error("claudeCode must be true or false");
-          if (mcp2.antigravityName !== undefined && (typeof mcp2.antigravityName !== "string" || !identifier.test(mcp2.antigravityName)))
-            throw new Error("Invalid standalone MCP Antigravity name");
-          return {
-            name,
-            directory: directory2,
-            targets,
-            entry: mcp2.entry,
-            tool: mcp2.tool,
-            resources: strings(mcp2.resources ?? [], "resources"),
-            appMessages: mcp2.appMessages ?? "deny",
-            claudeCode: mcp2.claudeCode,
-            antigravityName: mcp2.antigravityName,
-            enabledTools: []
-          };
-        }
-        if (definition.mode !== undefined)
-          throw new Error("MCP mode is only supported for standalone stdio");
-        rejectUnknownFields(mcp2, [
-          "transport",
-          "urlConfigKey",
-          "url",
-          "auth",
-          "apiKeyConfigKey",
-          "enabledTools"
-        ]);
-        if (mcp2.transport !== "streamable-http")
-          throw new Error("transport must be streamable-http");
-        const anki = mcp2.urlConfigKey === ankiUrlKey || mcp2.urlConfigKey === "mcp.anki.url";
-        const obsidian = mcp2.urlConfigKey === obsidianRemoteUrlKey;
-        const logseq = logseqServers.find((server) => server.name === name || server.urlKey === mcp2.urlConfigKey);
-        const gateway = name === "cthu";
-        const configured = anki || obsidian || Boolean(logseq);
-        const hosted = typeof mcp2.url === "string" && /^https:\/\/[^\s/]+(?:\/[^\s]*)?$/.test(mcp2.url);
-        if (mcp2.urlConfigKey !== undefined && !configured || mcp2.url !== undefined && !hosted)
-          throw new Error("Unsupported MCP URL source");
-        if (gateway && (!hosted || mcp2.url !== toolkitGatewayUrl))
-          throw new Error("Expected the trusted Cthu MCP Portal URL");
-        if (configured === hosted)
-          throw new Error("Declare exactly one supported MCP URL source");
-        if (anki && mcp2.auth !== undefined)
-          throw new Error("Anki MCP URLs cannot declare auth");
-        if (obsidian && (mcp2.auth !== "bearer" || name !== "obsidian-remote" || mcp2.apiKeyConfigKey !== obsidianRemoteApiKey))
-          throw new Error("Obsidian MCP requires bearer authentication using its API key");
-        if (logseq && (name !== logseq.name || mcp2.urlConfigKey !== logseq.urlKey || mcp2.auth !== "bearer" || mcp2.apiKeyConfigKey !== logseq.apiKey))
-          throw new Error("Logseq MCP requires matching server, URL, and bearer credential keys");
-        if (logseq && targets.includes("chatgpt-web"))
-          throw new Error("Logseq MCP is unavailable on ChatGPT Web");
-        if (!obsidian && !logseq && mcp2.apiKeyConfigKey !== undefined)
-          throw new Error("Unsupported MCP API key source");
-        if (obsidian && targets.includes("chatgpt-web"))
-          throw new Error("Obsidian MCP is unavailable on ChatGPT Web");
-        if (hosted && mcp2.auth !== "oauth")
-          throw new Error("Hosted MCP URLs require OAuth");
-        if (hosted && !gateway && targets.some((target) => target !== "hermes" && target !== "claude-3p"))
-          throw new Error("Hosted OAuth MCP supports Hermes and Claude 3P");
-        const enabledTools = strings(mcp2.enabledTools ?? [], "enabledTools");
-        if ((anki || gateway) && !enabledTools.length || (hosted && !gateway || obsidian || logseq) && enabledTools.length || enabledTools.some((tool2) => !/^[a-zA-Z0-9_-]+$/.test(tool2)))
-          throw new Error("enabledTools must match the MCP URL source");
-        return {
-          name,
-          targets,
-          ...logseq ? { urlConfigKey: logseq.urlKey, auth: "bearer" } : obsidian ? {
-            urlConfigKey: obsidianRemoteUrlKey,
-            auth: "bearer"
-          } : anki ? { urlConfigKey: ankiUrlKey } : { url: mcp2.url, auth: "oauth" },
-          enabledTools
-        };
-      } catch (error) {
-        throw new Error(`${mcpFile}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
-      }
-    }).then((entries) => entries.filter((entry) => entry !== undefined)),
-    readDeclaredComponents(sourceRoot, "hooks", async (name, directory2, definition) => {
-      rejectUnknownFields(definition, ["targets", "resources"]);
-      const declared = declaredTargets(definition.targets);
-      const targets = {};
-      for (const target of toolkitTargets) {
-        const selection = declared[target];
-        if (selection === false)
-          continue;
-        const config = requiredRecord(selection, target);
-        rejectUnknownFields(config, ["feedback"]);
-        if (typeof config.feedback !== "string" || !identifier.test(config.feedback))
-          throw new Error(`${target} feedback must be markdown or a companion MCP ID`);
-        targets[target] = config.feedback;
-      }
-      if (!Object.keys(targets).length)
-        throw new Error("targets must select at least one target");
-      return {
-        name,
-        directory: directory2,
-        targets,
-        resources: strings(definition.resources ?? [], "resources")
-      };
-    })
-  ]);
-  return { root, version: manifest.version, icon, skills, mcp, hooks };
-}
-function rejectUnknownFields(definition, allowed) {
-  const unknown = Object.keys(definition).filter((field) => !allowed.includes(field));
-  if (unknown.length)
-    throw new Error(`Unknown fields: ${unknown.join(", ")}`);
-}
-async function readDeclaration(directory2, file) {
-  return requiredRecord($parse(new TextDecoder().decode(await readComponentFile(directory2, file))), file);
-}
-async function readDistributions(sourceRoot, kind, read2) {
-  return readDeclaredComponents(sourceRoot, kind, (name, directory2, definition) => {
-    return read2(name, directory2, enabledToolkitTargets(definition.targets), definition);
-  });
-}
-function enabledToolkitTargets(value) {
-  const declared = declaredTargets(value);
-  const targets = toolkitTargets.filter((target) => {
-    const selection = declared[target];
-    if (typeof selection !== "boolean")
-      throw new Error(`${target} must be true or false`);
-    return selection;
-  });
-  if (!targets.length)
-    throw new Error("targets must select at least one target");
-  return targets;
-}
-async function readDeclaredComponents(sourceRoot, kind, read2) {
-  let categoryRoot;
-  try {
-    categoryRoot = await realpath3(join6(sourceRoot, kind));
-  } catch (error) {
-    if (kind !== "skills" && error.code === "ENOENT")
-      return [];
-    throw error;
-  }
-  if (!inside(sourceRoot, categoryRoot) || categoryRoot === sourceRoot)
-    throw new Error(`The toolkit ${kind} directory is outside the toolkit source`);
-  const entries = await readdir3(categoryRoot, { withFileTypes: true });
-  const names = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
-  const components = [];
-  for (const name of names) {
-    const directory2 = join6(categoryRoot, name);
-    const path = join6(directory2, distributionFile);
-    try {
-      await lstat4(path);
-    } catch (error) {
-      if (error.code === "ENOENT")
-        continue;
-      throw error;
-    }
-    try {
-      if (!identifier.test(name))
-        throw new Error(`Invalid component name: ${name}`);
-      const definition = await readDeclaration(directory2, distributionFile);
-      components.push(await read2(name, directory2, definition));
-    } catch (error) {
-      throw new Error(`${path}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
-    }
-  }
-  return components;
-}
-function inside(root, path) {
-  const name = relative(root, path);
-  return name !== ".." && !name.startsWith(`..${sep2}`) && !isAbsolute5(name);
-}
-async function readComponentFile(root, resource) {
-  if (!resource.split("/").every((part) => /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(part))) {
-    throw new Error(`Invalid skill resource path: ${resource}`);
-  }
-  const path = await realpath3(join6(root, resource));
-  if (!inside(root, path) || !(await stat(path)).isFile()) {
-    throw new Error(`Skill resource must be a file inside its skill directory: ${resource}`);
-  }
-  return readFile4(path);
-}
-function skillDescription(skill, name) {
-  const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(new TextDecoder().decode(skill));
-  const metadata = requiredRecord(frontmatter && $parse(frontmatter[1]), "SKILL.md frontmatter");
-  if (metadata.name !== name || typeof metadata.description !== "string" || !metadata.description.trim()) {
-    throw new Error("SKILL.md must have a matching name and a description");
-  }
-  return metadata.description;
-}
-function selectedToolkitHooks(release, target) {
-  return release.hooks.flatMap((hook) => {
-    const feedback = hook.targets[target];
-    return feedback ? [{ ...hook, feedback }] : [];
-  });
-}
-async function addHookCompanion(root, name, target, files) {
-  const prefix = `mcp/${name}`;
-  const source = await realpath3(root);
-  const directory2 = await realpath3(join6(source, prefix));
-  if (!inside(join6(source, "mcp"), directory2) || directory2 === join6(source, "mcp"))
-    throw new Error(`Companion MCP ${name} is outside the toolkit MCP directory`);
-  const distribution = await readDeclaration(directory2, distributionFile);
-  rejectUnknownFields(distribution, ["targets"]);
-  if (!enabledToolkitTargets(distribution.targets).includes(target))
-    throw new Error(`Companion MCP ${name} is disabled for ${target} in ${distributionFile}`);
-  const definition = await readDeclaration(directory2, "mcp.yaml");
-  rejectUnknownFields(definition, [
-    "transport",
-    "entry",
-    "resources",
-    "tool",
-    "antigravityName"
-  ]);
-  if (definition.transport !== "stdio" || typeof definition.entry !== "string")
-    throw new Error(`Companion MCP ${name} must declare a stdio entry script`);
-  if (typeof definition.tool !== "string" || !/^[a-zA-Z0-9_-]+$/.test(definition.tool))
-    throw new Error(`Companion MCP ${name} must declare its presentation tool`);
-  const paths2 = strings(definition.resources ?? [], "resources");
-  const alias = definition.antigravityName;
-  if (alias !== undefined && (typeof alias !== "string" || !identifier.test(alias)))
-    throw new Error(`Companion MCP ${name} has an invalid Antigravity name`);
-  for (const path of new Set([definition.entry, ...paths2])) {
-    if (["mcp.yaml", distributionFile].includes(path.toLowerCase()))
-      throw new Error(`Companion MCP ${name} cannot package declaration ${path}`);
-    files[`${prefix}/${path}`] = await readComponentFile(directory2, path);
-  }
-  return {
-    entry: `${prefix}/${definition.entry}`,
-    tool: definition.tool,
-    serverName: target === "antigravity" && typeof alias === "string" ? alias : name
-  };
-}
-async function planToolkitTarget(release, target, paths2, readObsidianKey = readObsidianCredential, readLogseqKey = readBearerCredential) {
-  const selections = release.skills.filter((skill) => skill.targets.includes(target));
-  const selectedMcp = release.mcp.filter((server) => server.targets.includes(target));
-  const skipped = [];
-  let vault;
-  if (selectedMcp.some((server) => server.name === "obsidian" && server.entry)) {
-    const location = await locateVault(paths2.home, await readObsidianVault(paths2.home));
-    vault = location.root;
-    if (!vault)
-      skipped.push({
-        kind: "mcp",
-        name: "obsidian",
-        reason: `${location.reason} · chc config set ${obsidianVaultKey} <path>`
-      });
-  }
-  const bearerBindings = {};
-  const bearerServers = selectedMcp.filter((server) => server.auth === "bearer");
-  const graphs = selectedMcp.filter((server) => server.localGraph);
-  const config = bearerServers.length || graphs.length ? await readConfig(chcConfigPath(paths2.home)) : undefined;
-  for (const server of bearerServers) {
-    if (server.urlConfigKey !== obsidianRemoteUrlKey)
-      continue;
-    const key = obsidianRemoteApiKey;
-    try {
-      const settings = obsidianRemoteSettings(config);
-      const apiKey = await readObsidianKey(paths2.home, settings);
-      if (apiKey) {
-        bearerBindings[server.name] = {
-          url: settings.url,
-          enabledTools: server.enabledTools,
-          auth: "bearer",
-          apiKey
-        };
-        continue;
-      }
-      skipped.push({
-        kind: "mcp",
-        name: server.name,
-        reason: `No key · chc config set ${key}`
-      });
-    } catch {
-      skipped.push({
-        kind: "mcp",
-        name: server.name,
-        reason: `Cannot read endpoint or key · check ${key}`
-      });
-    }
-  }
-  const localBindings = new Map;
-  for (const { name, localGraph: graph } of graphs) {
-    if (!graph)
-      continue;
-    const root = await localGraph(graph, config, paths2.home).catch(() => {
-      return;
-    });
-    if (!root) {
-      skipped.push({
-        kind: "mcp",
-        name,
-        reason: `Local graph unavailable or disabled · check ${graph.localKey}`
-      });
-      continue;
-    }
-    if ([...localBindings.values()].some((binding) => binding.root === root))
-      throw new Error("Logseq graphs must use different local directories.");
-    localBindings.set(name, { root, graph: graph.graph });
-  }
-  for (const server of bearerServers) {
-    const logseq = logseqServers.find((item) => item.urlKey === server.urlConfigKey);
-    if (!logseq)
-      continue;
-    const root = await localGraph(logseq, config, paths2.home);
-    if (root) {
-      if ([...localBindings.values()].some((binding) => binding.root === root))
-        throw new Error("Logseq graphs must use different local directories.");
-      localBindings.set(server.name, { root, graph: logseq.graph });
-      continue;
-    }
-    try {
-      const settings = logseqSettings(logseq, config);
-      const apiKey = await readLogseqKey(paths2.home, settings);
-      if (apiKey) {
-        bearerBindings[server.name] = {
-          url: settings.url,
-          auth: "bearer",
-          apiKey,
-          enabledTools: server.enabledTools
-        };
-        continue;
-      }
-      skipped.push({
-        kind: "mcp",
-        name: server.name,
-        reason: `No local graph selected or remote key · check ${logseq.localKey} or ${logseq.apiKey}`
-      });
-    } catch {
-      skipped.push({
-        kind: "mcp",
-        name: server.name,
-        reason: `Cannot read endpoint or key · check ${logseq.apiKey}`
-      });
-    }
-  }
-  const mcp = selectedMcp.filter((server) => (server.name !== "obsidian" || !!vault) && (!server.localGraph || localBindings.has(server.name)) && (server.auth !== "bearer" || localBindings.has(server.name) || Object.hasOwn(bearerBindings, server.name)));
-  if (target === "chatgpt-web" && mcp.some((server) => server.name !== "cthu" || server.auth !== "oauth"))
-    throw new Error(`${target} binding adapter is unavailable for ${mcp.map(({ name }) => name).join(", ")}`);
-  let remoteAnkiUrl;
-  if (mcp.some(({ urlConfigKey }) => urlConfigKey === ankiUrlKey)) {
-    try {
-      remoteAnkiUrl = await readAnkiUrl(paths2.home) ?? defaultAnkiRemoteUrl;
-    } catch {
-      throw new Error(`Invalid ${ankiUrlKey}. Run ${ankiUrlSetup}.`);
-    }
-  }
-  const bindingNames = new Set(mcp.map(({ name }) => name));
-  const files = {};
-  const skills = [];
-  const hooks = [];
-  const stdioBindings = {};
-  for (const [name, options] of localBindings) {
-    const entry = `mcp/${name}/local.mjs`;
-    const source = await readComponentFile(release.root, "logseq/local.mjs");
-    files[entry] = Buffer.concat([
-      source,
-      Buffer.from(`
-await serveLogseq(${JSON.stringify(options)});
-`)
-    ]);
-    const shortName = name === "logseq-reading" ? "ls-read" : "ls-tech";
-    stdioBindings[name] = {
-      entry,
-      serverName: target === "antigravity" && graphs.some((g3) => g3.name === name) ? shortName : name
-    };
-  }
-  for (const {
-    name,
-    directory: directory3,
-    entry,
-    tool: tool2,
-    resources,
-    appMessages,
-    claudeCode,
-    antigravityName
-  } of mcp) {
-    if (!entry)
-      continue;
-    if (!directory3)
-      throw new Error(`${target} standalone MCP ${name} is incomplete`);
-    const prefix = `mcp/${name}`;
-    for (const resource of new Set([entry, ...resources ?? []])) {
-      if (["mcp.yaml", distributionFile].includes(resource.toLowerCase()))
-        throw new Error(`Standalone MCP ${name} cannot package declaration ${resource}`);
-      files[`${prefix}/${resource}`] = await readComponentFile(directory3, resource);
-    }
-    stdioBindings[name] = {
-      entry: `${prefix}/${entry}`,
-      tool: tool2,
-      serverName: target === "antigravity" && antigravityName ? antigravityName : name,
-      appMessages,
-      claudeCode
-    };
-    if (name === "obsidian" && vault)
-      stdioBindings[name].env = { CTHU_TOOLKIT_OBSIDIAN_VAULT: vault };
-    if (name === "anki-local") {
-      const url = await readAnkiLocalUrl(paths2.home) ?? defaultAnkiLocalUrl;
-      stdioBindings[name].env = { CTHU_TOOLKIT_ANKI_LOCAL_URL: url };
-    }
-  }
-  for (const { name, directory: directory3, feedback, resources } of selectedToolkitHooks(release, target)) {
-    try {
-      if (!hookTargets.has(target))
-        throw new Error("hook adapter is unavailable");
-      const prefix = `hooks/${name}`;
-      const adapter = `${target}.mjs`;
-      for (const resource of new Set([adapter, ...resources])) {
-        if (resource.toLowerCase() === distributionFile)
-          throw new Error(`${distributionFile} is reserved for packaging metadata`);
-        files[`${prefix}/${resource}`] = await readComponentFile(directory3, resource);
-      }
-      if (feedback !== "markdown") {
-        if (!cardTargets.has(target))
-          throw new Error(`Card presentation is unavailable for companion MCP ${feedback}`);
-        if (bindingNames.has(feedback) && !Object.hasOwn(stdioBindings, feedback))
-          throw new Error(`Companion MCP ${feedback} conflicts with a standalone MCP`);
-        if (!Object.hasOwn(stdioBindings, feedback)) {
-          const companion = await addHookCompanion(release.root, feedback, target, files);
-          if (mcp.some(({ name: name2 }) => name2 === companion.serverName) || Object.values(stdioBindings).some(({ serverName }) => serverName === companion.serverName))
-            throw new Error(`Companion MCP ${feedback} shares the server name ${companion.serverName}`);
-          stdioBindings[feedback] = companion;
-          bindingNames.add(feedback);
-        }
-      }
-      hooks.push({ name, entry: `${prefix}/${adapter}`, feedback });
-    } catch (error) {
-      throw new Error(`${target} hook ${name} (${feedback}): ${error instanceof Error ? error.message : String(error)}`, { cause: error });
-    }
-  }
-  const selection = resolveToolkitSkills(target, selections, new Set(selectedMcp.map((server) => server.name)), bindingNames);
-  skipped.push(...selection.skipped);
-  for (const {
-    directory: directory3,
-    name,
-    resources,
-    requiresSkills,
-    requires,
-    requiresAny,
-    whenAny
-  } of selection.active) {
-    try {
-      let skill = await readComponentFile(directory3, "SKILL.md");
-      const packagedResources = [...resources];
-      if (target === "antigravity" && (name === "logseq" || name === "logseq-tech-learning-learn")) {
-        let text = Buffer.from(skill).toString("utf8");
-        for (const graph of graphs) {
-          const alias = stdioBindings[graph.name]?.serverName;
-          if (alias && alias !== graph.name)
-            text = text.replaceAll(`\`${graph.name}\``, `\`${graph.name}\` (local MCP: \`${alias}\`)`);
-        }
-        if (name === "logseq-tech-learning-learn" && Buffer.byteLength(text) > 24000) {
-          const start = text.search(/^## 2\. /m);
-          const end = text.search(/^## 3\. /m);
-          const resource = "references/learning-path.md";
-          if (start < 0 || end <= start || resources.includes(resource))
-            throw new Error("Cannot extract the learning path for Antigravity");
-          files[`skills/${name}/${resource}`] = Buffer.from(text.slice(start, end));
-          packagedResources.push(resource);
-          text = text.slice(0, start) + `## 2. Naming, outlines and registration
-
-Before starting a lesson, read and follow [section 2 in full](references/learning-path.md).
-
-` + text.slice(end);
-          if (Buffer.byteLength(text) > 24000)
-            throw new Error("Learning skill exceeds Antigravity body limit");
-        }
-        skill = Buffer.from(text);
-      }
-      skills.push({
-        name,
-        description: skillDescription(skill, name),
-        dependencies: { requiresSkills, requires, requiresAny, whenAny },
-        resources: packagedResources
-      });
-      files[`skills/${name}/SKILL.md`] = skill;
-      for (const resource of resources) {
-        if (resource.toLowerCase() === distributionFile)
-          throw new Error(`${distributionFile} is reserved for packaging metadata`);
-        files[`skills/${name}/${resource}`] = await readComponentFile(directory3, resource);
-      }
-    } catch (error) {
-      throw new Error(`${target} skill ${name}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
-    }
-  }
-  const mcpBindings = {};
-  for (const { name, entry, url: hostedUrl, auth, enabledTools } of mcp) {
-    if (entry || localBindings.has(name))
-      continue;
-    if (hostedUrl) {
-      const bridge = name === "cthu" && ["hermes", "claude-3p", "deepseek-harness"].includes(target);
-      mcpBindings[name] = {
-        url: hostedUrl,
-        enabledTools,
-        auth: bridge ? undefined : auth
-      };
-      continue;
-    }
-    if (auth === "bearer") {
-      mcpBindings[name] = bearerBindings[name];
-      continue;
-    }
-    if (!remoteAnkiUrl)
-      throw new Error(`Run ${ankiUrlSetup}.`);
-    mcpBindings[name] = { url: remoteAnkiUrl, enabledTools };
-  }
-  if (release.icon && toolkitIconTargets.has(target) && (skills.length > 0 || bindingNames.size > 0 || hooks.length > 0)) {
-    try {
-      files[toolkitIconPath] = await readComponentFile(release.root, release.icon);
-    } catch (error) {
-      throw new Error(`${target} icon ${release.icon}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
-    }
-  }
-  const pluginIds = {
-    "chatgpt-desktop": `${toolkitId}-chatgpt-desktop`,
-    "chatgpt-web": webToolkitName
-  };
-  const pluginId = target === "chatgpt-desktop" || target === "chatgpt-web" ? pluginIds[target] : toolkitId;
-  if (target === "claude-3p" && skills.length && !paths2.claudeRoot)
-    throw new Error("The Claude 3P deployment target requires Windows or macOS");
-  const parent = resolve4(paths2.state, "artifacts", release.version, target);
-  const directory2 = target === "chatgpt-desktop" ? join6(parent, "codex", "plugins", pluginId) : join6(parent, pluginId);
-  const artifacts = {
-    "chatgpt-desktop": parent,
-    "chatgpt-web": chatgptToolkitArchivePath(paths2.state, release.version),
-    antigravity: directory2,
-    hermes: join6(paths2.state, "hermes", pluginId),
-    "claude-3p": directory2,
-    "deepseek-harness": join6(parent, `${pluginId}-${release.version}.tgz`)
-  };
-  const destinations = {
-    "chatgpt-desktop": join6(paths2.home, ".codex", "plugins", "cache", "personal", pluginId),
-    "chatgpt-web": `Private ChatGPT Web app (${webToolkitPluginId})`,
-    antigravity: join6(paths2.home, ".gemini", "config", "plugins", pluginId),
-    hermes: join6(process.env.HERMES_HOME || join6(paths2.home, ".hermes"), "plugins", pluginId),
-    "claude-3p": paths2.claudeRoot ? join6(paths2.claudeRoot, pluginId) : "",
-    "deepseek-harness": `DeepSeek Harness profile ${paths2.dshProfile}`
-  };
-  return {
-    target,
-    version: release.version,
-    pluginId,
-    skills,
-    skipped,
-    bindings: [...bindingNames],
-    mcpBindings,
-    stdioBindings,
-    hooks,
-    artifact: artifacts[target],
-    destination: destinations[target],
-    directory: directory2,
-    files
-  };
-}
-
-// src/domain/ai-toolkit-package.ts
-import { mkdir as mkdir5, readFile as readFile6, writeFile as writeFile4 } from "node:fs/promises";
-import { dirname as dirname4, join as join8 } from "node:path";
-import { gzipSync } from "node:zlib";
-
-// ../../node_modules/.pnpm/fflate@0.8.2/node_modules/fflate/esm/index.mjs
-import { createRequire as createRequire2 } from "module";
-var require2 = createRequire2("/");
-var Worker;
-try {
-  Worker = require2("worker_threads").Worker;
-} catch (e2) {}
-var u8 = Uint8Array;
-var u16 = Uint16Array;
-var i32 = Int32Array;
-var fleb = new u8([0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0, 0, 0, 0]);
-var fdeb = new u8([0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 0, 0]);
-var clim = new u8([16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]);
-var freb = function(eb, start) {
-  var b2 = new u16(31);
-  for (var i2 = 0;i2 < 31; ++i2) {
-    b2[i2] = start += 1 << eb[i2 - 1];
-  }
-  var r3 = new i32(b2[30]);
-  for (var i2 = 1;i2 < 30; ++i2) {
-    for (var j = b2[i2];j < b2[i2 + 1]; ++j) {
-      r3[j] = j - b2[i2] << 5 | i2;
-    }
-  }
-  return { b: b2, r: r3 };
-};
-var _a = freb(fleb, 2);
-var fl = _a.b;
-var revfl = _a.r;
-fl[28] = 258, revfl[258] = 28;
-var _b = freb(fdeb, 0);
-var fd = _b.b;
-var revfd = _b.r;
-var rev = new u16(32768);
-for (i2 = 0;i2 < 32768; ++i2) {
-  x2 = (i2 & 43690) >> 1 | (i2 & 21845) << 1;
-  x2 = (x2 & 52428) >> 2 | (x2 & 13107) << 2;
-  x2 = (x2 & 61680) >> 4 | (x2 & 3855) << 4;
-  rev[i2] = ((x2 & 65280) >> 8 | (x2 & 255) << 8) >> 1;
-}
-var x2;
-var i2;
-var hMap = function(cd, mb, r3) {
-  var s2 = cd.length;
-  var i3 = 0;
-  var l2 = new u16(mb);
-  for (;i3 < s2; ++i3) {
-    if (cd[i3])
-      ++l2[cd[i3] - 1];
-  }
-  var le2 = new u16(mb);
-  for (i3 = 1;i3 < mb; ++i3) {
-    le2[i3] = le2[i3 - 1] + l2[i3 - 1] << 1;
-  }
-  var co;
-  if (r3) {
-    co = new u16(1 << mb);
-    var rvb = 15 - mb;
-    for (i3 = 0;i3 < s2; ++i3) {
-      if (cd[i3]) {
-        var sv = i3 << 4 | cd[i3];
-        var r_1 = mb - cd[i3];
-        var v2 = le2[cd[i3] - 1]++ << r_1;
-        for (var m2 = v2 | (1 << r_1) - 1;v2 <= m2; ++v2) {
-          co[rev[v2] >> rvb] = sv;
-        }
-      }
-    }
-  } else {
-    co = new u16(s2);
-    for (i3 = 0;i3 < s2; ++i3) {
-      if (cd[i3]) {
-        co[i3] = rev[le2[cd[i3] - 1]++] >> 15 - cd[i3];
-      }
-    }
-  }
-  return co;
-};
-var flt = new u8(288);
-for (i2 = 0;i2 < 144; ++i2)
-  flt[i2] = 8;
-var i2;
-for (i2 = 144;i2 < 256; ++i2)
-  flt[i2] = 9;
-var i2;
-for (i2 = 256;i2 < 280; ++i2)
-  flt[i2] = 7;
-var i2;
-for (i2 = 280;i2 < 288; ++i2)
-  flt[i2] = 8;
-var i2;
-var fdt = new u8(32);
-for (i2 = 0;i2 < 32; ++i2)
-  fdt[i2] = 5;
-var i2;
-var flm = /* @__PURE__ */ hMap(flt, 9, 0);
-var fdm = /* @__PURE__ */ hMap(fdt, 5, 0);
-var shft = function(p) {
-  return (p + 7) / 8 | 0;
-};
-var slc = function(v2, s2, e2) {
-  if (s2 == null || s2 < 0)
-    s2 = 0;
-  if (e2 == null || e2 > v2.length)
-    e2 = v2.length;
-  return new u8(v2.subarray(s2, e2));
-};
-var ec = [
-  "unexpected EOF",
-  "invalid block type",
-  "invalid length/literal",
-  "invalid distance",
-  "stream finished",
-  "no stream handler",
-  ,
-  "no callback",
-  "invalid UTF-8 data",
-  "extra field too long",
-  "date not in range 1980-2099",
-  "filename too long",
-  "stream finishing",
-  "invalid zip data"
-];
-var err = function(ind, msg, nt) {
-  var e2 = new Error(msg || ec[ind]);
-  e2.code = ind;
-  if (Error.captureStackTrace)
-    Error.captureStackTrace(e2, err);
-  if (!nt)
-    throw e2;
-  return e2;
-};
-var wbits = function(d2, p, v2) {
-  v2 <<= p & 7;
-  var o3 = p / 8 | 0;
-  d2[o3] |= v2;
-  d2[o3 + 1] |= v2 >> 8;
-};
-var wbits16 = function(d2, p, v2) {
-  v2 <<= p & 7;
-  var o3 = p / 8 | 0;
-  d2[o3] |= v2;
-  d2[o3 + 1] |= v2 >> 8;
-  d2[o3 + 2] |= v2 >> 16;
-};
-var hTree = function(d2, mb) {
-  var t2 = [];
-  for (var i3 = 0;i3 < d2.length; ++i3) {
-    if (d2[i3])
-      t2.push({ s: i3, f: d2[i3] });
-  }
-  var s2 = t2.length;
-  var t22 = t2.slice();
-  if (!s2)
-    return { t: et, l: 0 };
-  if (s2 == 1) {
-    var v2 = new u8(t2[0].s + 1);
-    v2[t2[0].s] = 1;
-    return { t: v2, l: 1 };
-  }
-  t2.sort(function(a2, b2) {
-    return a2.f - b2.f;
-  });
-  t2.push({ s: -1, f: 25001 });
-  var l2 = t2[0], r3 = t2[1], i0 = 0, i1 = 1, i22 = 2;
-  t2[0] = { s: -1, f: l2.f + r3.f, l: l2, r: r3 };
-  while (i1 != s2 - 1) {
-    l2 = t2[t2[i0].f < t2[i22].f ? i0++ : i22++];
-    r3 = t2[i0 != i1 && t2[i0].f < t2[i22].f ? i0++ : i22++];
-    t2[i1++] = { s: -1, f: l2.f + r3.f, l: l2, r: r3 };
-  }
-  var maxSym = t22[0].s;
-  for (var i3 = 1;i3 < s2; ++i3) {
-    if (t22[i3].s > maxSym)
-      maxSym = t22[i3].s;
-  }
-  var tr = new u16(maxSym + 1);
-  var mbt = ln(t2[i1 - 1], tr, 0);
-  if (mbt > mb) {
-    var i3 = 0, dt = 0;
-    var lft = mbt - mb, cst2 = 1 << lft;
-    t22.sort(function(a2, b2) {
-      return tr[b2.s] - tr[a2.s] || a2.f - b2.f;
-    });
-    for (;i3 < s2; ++i3) {
-      var i2_1 = t22[i3].s;
-      if (tr[i2_1] > mb) {
-        dt += cst2 - (1 << mbt - tr[i2_1]);
-        tr[i2_1] = mb;
-      } else
-        break;
-    }
-    dt >>= lft;
-    while (dt > 0) {
-      var i2_2 = t22[i3].s;
-      if (tr[i2_2] < mb)
-        dt -= 1 << mb - tr[i2_2]++ - 1;
-      else
-        ++i3;
-    }
-    for (;i3 >= 0 && dt; --i3) {
-      var i2_3 = t22[i3].s;
-      if (tr[i2_3] == mb) {
-        --tr[i2_3];
-        ++dt;
-      }
-    }
-    mbt = mb;
-  }
-  return { t: new u8(tr), l: mbt };
-};
-var ln = function(n2, l2, d2) {
-  return n2.s == -1 ? Math.max(ln(n2.l, l2, d2 + 1), ln(n2.r, l2, d2 + 1)) : l2[n2.s] = d2;
-};
-var lc = function(c3) {
-  var s2 = c3.length;
-  while (s2 && !c3[--s2])
-    ;
-  var cl = new u16(++s2);
-  var cli = 0, cln = c3[0], cls = 1;
-  var w2 = function(v2) {
-    cl[cli++] = v2;
-  };
-  for (var i3 = 1;i3 <= s2; ++i3) {
-    if (c3[i3] == cln && i3 != s2)
-      ++cls;
-    else {
-      if (!cln && cls > 2) {
-        for (;cls > 138; cls -= 138)
-          w2(32754);
-        if (cls > 2) {
-          w2(cls > 10 ? cls - 11 << 5 | 28690 : cls - 3 << 5 | 12305);
-          cls = 0;
-        }
-      } else if (cls > 3) {
-        w2(cln), --cls;
-        for (;cls > 6; cls -= 6)
-          w2(8304);
-        if (cls > 2)
-          w2(cls - 3 << 5 | 8208), cls = 0;
-      }
-      while (cls--)
-        w2(cln);
-      cls = 1;
-      cln = c3[i3];
-    }
-  }
-  return { c: cl.subarray(0, cli), n: s2 };
-};
-var clen = function(cf, cl) {
-  var l2 = 0;
-  for (var i3 = 0;i3 < cl.length; ++i3)
-    l2 += cf[i3] * cl[i3];
-  return l2;
-};
-var wfblk = function(out, pos, dat) {
-  var s2 = dat.length;
-  var o3 = shft(pos + 2);
-  out[o3] = s2 & 255;
-  out[o3 + 1] = s2 >> 8;
-  out[o3 + 2] = out[o3] ^ 255;
-  out[o3 + 3] = out[o3 + 1] ^ 255;
-  for (var i3 = 0;i3 < s2; ++i3)
-    out[o3 + i3 + 4] = dat[i3];
-  return (o3 + 4 + s2) * 8;
-};
-var wblk = function(dat, out, final, syms, lf, df, eb, li, bs, bl, p) {
-  wbits(out, p++, final);
-  ++lf[256];
-  var _a2 = hTree(lf, 15), dlt = _a2.t, mlb = _a2.l;
-  var _b2 = hTree(df, 15), ddt = _b2.t, mdb = _b2.l;
-  var _c = lc(dlt), lclt = _c.c, nlc = _c.n;
-  var _d = lc(ddt), lcdt = _d.c, ndc = _d.n;
-  var lcfreq = new u16(19);
-  for (var i3 = 0;i3 < lclt.length; ++i3)
-    ++lcfreq[lclt[i3] & 31];
-  for (var i3 = 0;i3 < lcdt.length; ++i3)
-    ++lcfreq[lcdt[i3] & 31];
-  var _e = hTree(lcfreq, 7), lct = _e.t, mlcb = _e.l;
-  var nlcc = 19;
-  for (;nlcc > 4 && !lct[clim[nlcc - 1]]; --nlcc)
-    ;
-  var flen = bl + 5 << 3;
-  var ftlen = clen(lf, flt) + clen(df, fdt) + eb;
-  var dtlen = clen(lf, dlt) + clen(df, ddt) + eb + 14 + 3 * nlcc + clen(lcfreq, lct) + 2 * lcfreq[16] + 3 * lcfreq[17] + 7 * lcfreq[18];
-  if (bs >= 0 && flen <= ftlen && flen <= dtlen)
-    return wfblk(out, p, dat.subarray(bs, bs + bl));
-  var lm, ll, dm, dl;
-  wbits(out, p, 1 + (dtlen < ftlen)), p += 2;
-  if (dtlen < ftlen) {
-    lm = hMap(dlt, mlb, 0), ll = dlt, dm = hMap(ddt, mdb, 0), dl = ddt;
-    var llm = hMap(lct, mlcb, 0);
-    wbits(out, p, nlc - 257);
-    wbits(out, p + 5, ndc - 1);
-    wbits(out, p + 10, nlcc - 4);
-    p += 14;
-    for (var i3 = 0;i3 < nlcc; ++i3)
-      wbits(out, p + 3 * i3, lct[clim[i3]]);
-    p += 3 * nlcc;
-    var lcts = [lclt, lcdt];
-    for (var it = 0;it < 2; ++it) {
-      var clct = lcts[it];
-      for (var i3 = 0;i3 < clct.length; ++i3) {
-        var len = clct[i3] & 31;
-        wbits(out, p, llm[len]), p += lct[len];
-        if (len > 15)
-          wbits(out, p, clct[i3] >> 5 & 127), p += clct[i3] >> 12;
-      }
-    }
-  } else {
-    lm = flm, ll = flt, dm = fdm, dl = fdt;
-  }
-  for (var i3 = 0;i3 < li; ++i3) {
-    var sym = syms[i3];
-    if (sym > 255) {
-      var len = sym >> 18 & 31;
-      wbits16(out, p, lm[len + 257]), p += ll[len + 257];
-      if (len > 7)
-        wbits(out, p, sym >> 23 & 31), p += fleb[len];
-      var dst = sym & 31;
-      wbits16(out, p, dm[dst]), p += dl[dst];
-      if (dst > 3)
-        wbits16(out, p, sym >> 5 & 8191), p += fdeb[dst];
-    } else {
-      wbits16(out, p, lm[sym]), p += ll[sym];
-    }
-  }
-  wbits16(out, p, lm[256]);
-  return p + ll[256];
-};
-var deo = /* @__PURE__ */ new i32([65540, 131080, 131088, 131104, 262176, 1048704, 1048832, 2114560, 2117632]);
-var et = /* @__PURE__ */ new u8(0);
-var dflt = function(dat, lvl, plvl, pre, post, st) {
-  var s2 = st.z || dat.length;
-  var o3 = new u8(pre + s2 + 5 * (1 + Math.ceil(s2 / 7000)) + post);
-  var w2 = o3.subarray(pre, o3.length - post);
-  var lst = st.l;
-  var pos = (st.r || 0) & 7;
-  if (lvl) {
-    if (pos)
-      w2[0] = st.r >> 3;
-    var opt = deo[lvl - 1];
-    var n2 = opt >> 13, c3 = opt & 8191;
-    var msk_1 = (1 << plvl) - 1;
-    var prev = st.p || new u16(32768), head = st.h || new u16(msk_1 + 1);
-    var bs1_1 = Math.ceil(plvl / 3), bs2_1 = 2 * bs1_1;
-    var hsh = function(i4) {
-      return (dat[i4] ^ dat[i4 + 1] << bs1_1 ^ dat[i4 + 2] << bs2_1) & msk_1;
-    };
-    var syms = new i32(25000);
-    var lf = new u16(288), df = new u16(32);
-    var lc_1 = 0, eb = 0, i3 = st.i || 0, li = 0, wi = st.w || 0, bs = 0;
-    for (;i3 + 2 < s2; ++i3) {
-      var hv = hsh(i3);
-      var imod = i3 & 32767, pimod = head[hv];
-      prev[imod] = pimod;
-      head[hv] = imod;
-      if (wi <= i3) {
-        var rem = s2 - i3;
-        if ((lc_1 > 7000 || li > 24576) && (rem > 423 || !lst)) {
-          pos = wblk(dat, w2, 0, syms, lf, df, eb, li, bs, i3 - bs, pos);
-          li = lc_1 = eb = 0, bs = i3;
-          for (var j = 0;j < 286; ++j)
-            lf[j] = 0;
-          for (var j = 0;j < 30; ++j)
-            df[j] = 0;
-        }
-        var l2 = 2, d2 = 0, ch_1 = c3, dif = imod - pimod & 32767;
-        if (rem > 2 && hv == hsh(i3 - dif)) {
-          var maxn = Math.min(n2, rem) - 1;
-          var maxd = Math.min(32767, i3);
-          var ml = Math.min(258, rem);
-          while (dif <= maxd && --ch_1 && imod != pimod) {
-            if (dat[i3 + l2] == dat[i3 + l2 - dif]) {
-              var nl = 0;
-              for (;nl < ml && dat[i3 + nl] == dat[i3 + nl - dif]; ++nl)
-                ;
-              if (nl > l2) {
-                l2 = nl, d2 = dif;
-                if (nl > maxn)
-                  break;
-                var mmd = Math.min(dif, nl - 2);
-                var md = 0;
-                for (var j = 0;j < mmd; ++j) {
-                  var ti = i3 - dif + j & 32767;
-                  var pti = prev[ti];
-                  var cd = ti - pti & 32767;
-                  if (cd > md)
-                    md = cd, pimod = ti;
-                }
-              }
-            }
-            imod = pimod, pimod = prev[imod];
-            dif += imod - pimod & 32767;
-          }
-        }
-        if (d2) {
-          syms[li++] = 268435456 | revfl[l2] << 18 | revfd[d2];
-          var lin = revfl[l2] & 31, din = revfd[d2] & 31;
-          eb += fleb[lin] + fdeb[din];
-          ++lf[257 + lin];
-          ++df[din];
-          wi = i3 + l2;
-          ++lc_1;
-        } else {
-          syms[li++] = dat[i3];
-          ++lf[dat[i3]];
-        }
-      }
-    }
-    for (i3 = Math.max(i3, wi);i3 < s2; ++i3) {
-      syms[li++] = dat[i3];
-      ++lf[dat[i3]];
-    }
-    pos = wblk(dat, w2, lst, syms, lf, df, eb, li, bs, i3 - bs, pos);
-    if (!lst) {
-      st.r = pos & 7 | w2[pos / 8 | 0] << 3;
-      pos -= 7;
-      st.h = head, st.p = prev, st.i = i3, st.w = wi;
-    }
-  } else {
-    for (var i3 = st.w || 0;i3 < s2 + lst; i3 += 65535) {
-      var e2 = i3 + 65535;
-      if (e2 >= s2) {
-        w2[pos / 8 | 0] = lst;
-        e2 = s2;
-      }
-      pos = wfblk(w2, pos + 1, dat.subarray(i3, e2));
-    }
-    st.i = s2;
-  }
-  return slc(o3, 0, pre + shft(pos) + post);
-};
-var crct = /* @__PURE__ */ function() {
-  var t2 = new Int32Array(256);
-  for (var i3 = 0;i3 < 256; ++i3) {
-    var c3 = i3, k2 = 9;
-    while (--k2)
-      c3 = (c3 & 1 && -306674912) ^ c3 >>> 1;
-    t2[i3] = c3;
-  }
-  return t2;
-}();
-var crc = function() {
-  var c3 = -1;
-  return {
-    p: function(d2) {
-      var cr = c3;
-      for (var i3 = 0;i3 < d2.length; ++i3)
-        cr = crct[cr & 255 ^ d2[i3]] ^ cr >>> 8;
-      c3 = cr;
-    },
-    d: function() {
-      return ~c3;
-    }
-  };
-};
-var dopt = function(dat, opt, pre, post, st) {
-  if (!st) {
-    st = { l: 1 };
-    if (opt.dictionary) {
-      var dict = opt.dictionary.subarray(-32768);
-      var newDat = new u8(dict.length + dat.length);
-      newDat.set(dict);
-      newDat.set(dat, dict.length);
-      dat = newDat;
-      st.w = dict.length;
-    }
-  }
-  return dflt(dat, opt.level == null ? 6 : opt.level, opt.mem == null ? st.l ? Math.ceil(Math.max(8, Math.min(13, Math.log(dat.length))) * 1.5) : 20 : 12 + opt.mem, pre, post, st);
-};
-var mrg = function(a2, b2) {
-  var o3 = {};
-  for (var k2 in a2)
-    o3[k2] = a2[k2];
-  for (var k2 in b2)
-    o3[k2] = b2[k2];
-  return o3;
-};
-var wbytes = function(d2, b2, v2) {
-  for (;v2; ++b2)
-    d2[b2] = v2, v2 >>>= 8;
-};
-function deflateSync(data, opts) {
-  return dopt(data, opts || {}, 0, 0);
-}
-var fltn = function(d2, p, t2, o3) {
-  for (var k2 in d2) {
-    var val = d2[k2], n2 = p + k2, op = o3;
-    if (Array.isArray(val))
-      op = mrg(o3, val[1]), val = val[0];
-    if (val instanceof u8)
-      t2[n2] = [val, op];
-    else {
-      t2[n2 += "/"] = [new u8(0), op];
-      fltn(val, n2, t2, o3);
-    }
-  }
-};
-var te = typeof TextEncoder != "undefined" && /* @__PURE__ */ new TextEncoder;
-var td = typeof TextDecoder != "undefined" && /* @__PURE__ */ new TextDecoder;
-var tds = 0;
-try {
-  td.decode(et, { stream: true });
-  tds = 1;
-} catch (e2) {}
-function strToU8(str, latin1) {
-  if (latin1) {
-    var ar_1 = new u8(str.length);
-    for (var i3 = 0;i3 < str.length; ++i3)
-      ar_1[i3] = str.charCodeAt(i3);
-    return ar_1;
-  }
-  if (te)
-    return te.encode(str);
-  var l2 = str.length;
-  var ar = new u8(str.length + (str.length >> 1));
-  var ai = 0;
-  var w2 = function(v2) {
-    ar[ai++] = v2;
-  };
-  for (var i3 = 0;i3 < l2; ++i3) {
-    if (ai + 5 > ar.length) {
-      var n2 = new u8(ai + 8 + (l2 - i3 << 1));
-      n2.set(ar);
-      ar = n2;
-    }
-    var c3 = str.charCodeAt(i3);
-    if (c3 < 128 || latin1)
-      w2(c3);
-    else if (c3 < 2048)
-      w2(192 | c3 >> 6), w2(128 | c3 & 63);
-    else if (c3 > 55295 && c3 < 57344)
-      c3 = 65536 + (c3 & 1023 << 10) | str.charCodeAt(++i3) & 1023, w2(240 | c3 >> 18), w2(128 | c3 >> 12 & 63), w2(128 | c3 >> 6 & 63), w2(128 | c3 & 63);
-    else
-      w2(224 | c3 >> 12), w2(128 | c3 >> 6 & 63), w2(128 | c3 & 63);
-  }
-  return slc(ar, 0, ai);
-}
-var exfl = function(ex) {
-  var le2 = 0;
-  if (ex) {
-    for (var k2 in ex) {
-      var l2 = ex[k2].length;
-      if (l2 > 65535)
-        err(9);
-      le2 += l2 + 4;
-    }
-  }
-  return le2;
-};
-var wzh = function(d2, b2, f3, fn, u3, c3, ce2, co) {
-  var fl2 = fn.length, ex = f3.extra, col = co && co.length;
-  var exl = exfl(ex);
-  wbytes(d2, b2, ce2 != null ? 33639248 : 67324752), b2 += 4;
-  if (ce2 != null)
-    d2[b2++] = 20, d2[b2++] = f3.os;
-  d2[b2] = 20, b2 += 2;
-  d2[b2++] = f3.flag << 1 | (c3 < 0 && 8), d2[b2++] = u3 && 8;
-  d2[b2++] = f3.compression & 255, d2[b2++] = f3.compression >> 8;
-  var dt = new Date(f3.mtime == null ? Date.now() : f3.mtime), y3 = dt.getFullYear() - 1980;
-  if (y3 < 0 || y3 > 119)
-    err(10);
-  wbytes(d2, b2, y3 << 25 | dt.getMonth() + 1 << 21 | dt.getDate() << 16 | dt.getHours() << 11 | dt.getMinutes() << 5 | dt.getSeconds() >> 1), b2 += 4;
-  if (c3 != -1) {
-    wbytes(d2, b2, f3.crc);
-    wbytes(d2, b2 + 4, c3 < 0 ? -c3 - 2 : c3);
-    wbytes(d2, b2 + 8, f3.size);
-  }
-  wbytes(d2, b2 + 12, fl2);
-  wbytes(d2, b2 + 14, exl), b2 += 16;
-  if (ce2 != null) {
-    wbytes(d2, b2, col);
-    wbytes(d2, b2 + 6, f3.attrs);
-    wbytes(d2, b2 + 10, ce2), b2 += 14;
-  }
-  d2.set(fn, b2);
-  b2 += fl2;
-  if (exl) {
-    for (var k2 in ex) {
-      var exf = ex[k2], l2 = exf.length;
-      wbytes(d2, b2, +k2);
-      wbytes(d2, b2 + 2, l2);
-      d2.set(exf, b2 + 4), b2 += 4 + l2;
-    }
-  }
-  if (col)
-    d2.set(co, b2), b2 += col;
-  return b2;
-};
-var wzf = function(o3, b2, c3, d2, e2) {
-  wbytes(o3, b2, 101010256);
-  wbytes(o3, b2 + 8, c3);
-  wbytes(o3, b2 + 10, c3);
-  wbytes(o3, b2 + 12, d2);
-  wbytes(o3, b2 + 16, e2);
-};
-function zipSync(data, opts) {
-  if (!opts)
-    opts = {};
-  var r3 = {};
-  var files = [];
-  fltn(data, "", r3, opts);
-  var o3 = 0;
-  var tot = 0;
-  for (var fn in r3) {
-    var _a2 = r3[fn], file = _a2[0], p = _a2[1];
-    var compression = p.level == 0 ? 0 : 8;
-    var f3 = strToU8(fn), s2 = f3.length;
-    var com = p.comment, m2 = com && strToU8(com), ms = m2 && m2.length;
-    var exl = exfl(p.extra);
-    if (s2 > 65535)
-      err(11);
-    var d2 = compression ? deflateSync(file, p) : file, l2 = d2.length;
-    var c3 = crc();
-    c3.p(file);
-    files.push(mrg(p, {
-      size: file.length,
-      crc: c3.d(),
-      c: d2,
-      f: f3,
-      m: m2,
-      u: s2 != fn.length || m2 && com.length != ms,
-      o: o3,
-      compression
-    }));
-    o3 += 30 + s2 + exl + l2;
-    tot += 76 + 2 * (s2 + exl) + (ms || 0) + l2;
-  }
-  var out = new u8(tot + 22), oe = o3, cdl = tot - o3;
-  for (var i3 = 0;i3 < files.length; ++i3) {
-    var f3 = files[i3];
-    wzh(out, f3.o, f3, f3.f, f3.u, f3.c.length);
-    var badd = 30 + f3.f.length + exfl(f3.extra);
-    out.set(f3.c, f3.o + badd);
-    wzh(out, o3, f3, f3.f, f3.u, f3.c.length, f3.o, f3.m), o3 += 16 + badd + (f3.m ? f3.m.length : 0);
-  }
-  wzf(out, o3, files.length, cdl, oe);
-  return out;
-}
-
-// src/infra/ai-toolkit-files.ts
+// src/domain/cli-source-manager.ts
+import { spawn as spawn2 } from "node:child_process";
 import { randomUUID as randomUUID4 } from "node:crypto";
+import { existsSync as existsSync3, readFileSync as readFileSync2 } from "node:fs";
 import {
-  cp,
-  lstat as lstat5,
-  mkdir as mkdir4,
-  mkdtemp,
-  readdir as readdir4,
+  mkdir as mkdir6,
   readFile as readFile5,
+  realpath as realpath3,
   rename as rename4,
   rm as rm2,
-  writeFile as writeFile3
+  writeFile as writeFile4
 } from "node:fs/promises";
-import { dirname as dirname3, join as join7 } from "node:path";
-import { setTimeout as delay2 } from "node:timers/promises";
-function toolkitMissing(error) {
-  return error.code === "ENOENT";
-}
-async function readToolkitRecord(path) {
-  try {
-    return toolkitRecord(JSON.parse(await readFile5(path, "utf8")));
-  } catch (error) {
-    if (toolkitMissing(error))
-      return;
-    throw error;
-  }
-}
-async function writeToolkitFile(path, data, mode) {
-  const temporary = `${path}.${randomUUID4()}.tmp`;
-  await mkdir4(dirname3(path), { recursive: true });
-  try {
-    await writeFile3(temporary, data, { mode });
-    await rename4(temporary, path);
-  } finally {
-    await rm2(temporary, { force: true });
-  }
-}
-function toolkitJson(value) {
-  return `${JSON.stringify(value, null, 2)}
-`;
-}
-async function renameToolkitDirectory(source, destination) {
-  for (let attempt = 0;; attempt++) {
-    try {
-      await rename4(source, destination);
-      return;
-    } catch (error) {
-      const code = error.code;
-      if (process.platform !== "win32" || attempt >= 5 || code !== "EPERM" && code !== "EBUSY")
-        throw error;
-      await delay2(20 * 2 ** attempt);
-    }
-  }
-}
-async function replaceToolkitDirectory(target, populate, stagingParent = dirname3(target)) {
-  await mkdir4(dirname3(target), { recursive: true });
-  const work = await mkdtemp(join7(stagingParent, ".cthu-ai-toolkit-"));
-  const next = join7(work, "next");
-  const previous = join7(work, "previous");
-  let backedUp = false;
-  try {
-    await mkdir4(next);
-    await populate(next);
-    try {
-      await renameToolkitDirectory(target, previous);
-      backedUp = true;
-    } catch (error) {
-      if (!toolkitMissing(error))
-        throw error;
-    }
-    try {
-      await renameToolkitDirectory(next, target);
-    } catch (error) {
-      if (backedUp) {
-        await renameToolkitDirectory(previous, target);
-        backedUp = false;
-      }
-      throw error;
-    }
-    backedUp = false;
-  } finally {
-    if (!backedUp)
-      await rm2(work, { recursive: true, force: true });
-  }
-}
-async function deployToolkitDirectory(source, destination, prepare) {
-  if (await toolkitDirectoryMatches(destination, await toolkitFiles(source))) {
-    await prepare?.(destination);
-    return;
-  }
-  return replaceToolkitDirectory(destination, async (staging) => {
-    await cp(source, staging, { recursive: true });
-    await prepare?.(staging);
-  }, dirname3(dirname3(destination)));
-}
-async function toolkitFiles(root, prefix = "") {
-  const files = new Map;
-  const directory2 = join7(root, prefix);
-  if (!(await lstat5(directory2)).isDirectory())
-    throw new Error(`Expected ordinary directory: ${directory2}`);
-  for (const entry of await readdir4(directory2, { withFileTypes: true })) {
-    const path = prefix ? `${prefix}/${entry.name}` : entry.name;
-    if (entry.isDirectory()) {
-      for (const [name, bytes] of await toolkitFiles(root, path))
-        files.set(name, bytes);
-    } else if (entry.isFile()) {
-      files.set(path, await readFile5(join7(root, path)));
-    } else {
-      throw new Error(`Unsupported entry in toolkit directory: ${path}`);
-    }
-  }
-  return files;
-}
-async function toolkitDirectoryMatches(directory2, expected) {
-  try {
-    const current = await toolkitFiles(directory2);
-    return current.size === expected.size && [...expected].every(([path, bytes]) => current.get(path)?.equals(bytes));
-  } catch (error) {
-    if (toolkitMissing(error))
-      return false;
-    throw error;
-  }
-}
-async function updateToolkitFiles(source, destination, manifest, id) {
-  const previous = await toolkitFiles(destination);
-  if (JSON.parse(previous.get(manifest)?.toString() ?? "{}").name !== id) {
-    throw new Error(`The installed directory does not belong to ${id}`);
-  }
-  const next = await toolkitFiles(source);
-  const changed = [];
-  const paths2 = new Set([...previous.keys(), ...next.keys()]);
-  paths2.delete(manifest);
-  paths2.add(manifest);
-  const apply = async (file, data) => {
-    const path = join7(destination, file);
-    if (data) {
-      const privateConfig = [
-        ".mcp.json",
-        "mcp_config.json",
-        "cordis.patch.yml"
-      ].includes(file);
-      await writeToolkitFile(path, data, privateConfig ? 384 : undefined);
-    } else
-      await rm2(path, { force: true });
-  };
-  try {
-    for (const file of paths2) {
-      const data = next.get(file);
-      if (data && previous.get(file)?.equals(data))
-        continue;
-      await apply(file, data);
-      changed.push(file);
-    }
-  } catch (error) {
-    for (const file of changed.reverse())
-      await apply(file, previous.get(file));
-    throw error;
-  }
-}
-
-// src/domain/ai-toolkit-package.ts
-var portableSchema = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json";
-var portableMcpSchema = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json";
-var description = "CthuTool workflows distributed to supported AI tools.";
-var toolkitMcpBridgeFile = "mcp/gateway-bridge.mjs";
-var hermesObsidianKeyEnv = "CTHU_TOOLKIT_OBSIDIAN_API_KEY";
-function hermesBearerKeyEnv(name) {
-  return name === "obsidian" ? hermesObsidianKeyEnv : `CTHU_TOOLKIT_${name.toUpperCase().replaceAll("-", "_")}_API_KEY`;
-}
-function claudeCodePluginDirectory(plan) {
-  return join8(dirname4(plan.directory), `${plan.pluginId}-code`);
-}
-function localMcpServer(name, binding, args) {
-  return {
-    command: "node",
-    args,
-    env: name === "cthu" ? {
-      CTHU_TOOLKIT_GATEWAY_URL: binding.url,
-      CTHU_TOOLKIT_GATEWAY_TOOLS: JSON.stringify(binding.enabledTools)
-    } : { CTHU_TOOLKIT_ANKI_TOOLS: JSON.stringify(binding.enabledTools) }
-  };
-}
-function embeddedStdioModule(source) {
-  const compressed = gzipSync(source).toString("base64");
-  return [
-    "--input-type=module",
-    "--eval",
-    "import { gunzipSync } from 'node:zlib'; " + "await import('data:text/javascript;base64,' + " + `gunzipSync(Buffer.from('${compressed}', 'base64')).toString('base64'));`
-  ];
-}
-function skillCatalog(plan) {
-  return plan.skills.map(({ name, description: description2 }) => {
-    const metadata = plan.files[`skills/${name}/agents/openai.yaml`];
-    const policy = metadata ? $parse(new TextDecoder().decode(metadata))?.policy : undefined;
-    const { allow_implicit_invocation: modelInvocable = true } = policy ?? {};
-    if (typeof modelInvocable !== "boolean")
-      throw new Error(`Invalid allow_implicit_invocation for ${name}`);
-    return { name, description: description2, modelInvocable };
-  });
-}
-function chatgptSkillsArchive(plan) {
-  if (plan.target !== "chatgpt-web" || Object.keys(plan.files).some((path) => !path.startsWith("skills/")) || Object.keys(plan.stdioBindings).length || plan.hooks.length || Object.entries(plan.mcpBindings).some(([name, binding]) => name !== "cthu" || binding.auth !== "oauth"))
-    throw new Error("Unsupported ChatGPT Web connection");
-  const members = {};
-  for (const [path, data] of Object.entries(plan.files)) {
-    members[`${plan.pluginId}/${path}`] = [
-      data,
-      { mtime: new Date(2000, 0, 1) }
-    ];
-  }
-  return zipSync(members);
-}
-async function buildToolkitPackage(plan, source) {
-  if (plan.target === "chatgpt-web") {
-    await writeToolkitFile(plan.artifact, chatgptSkillsArchive(plan));
-    return Object.keys(plan.files);
-  }
-  const files = { ...plan.files };
-  const manifest = { name: plan.pluginId, version: plan.version, description };
-  const hasIcon = Object.hasOwn(files, toolkitIconPath);
-  const openAiIcon = hasIcon ? { logo: `./${toolkitIconPath}`, composerIcon: `./${toolkitIconPath}` } : {};
-  const add = (path, data) => {
-    files[path] = strToU8(toolkitJson(data));
-  };
-  const mcp = Object.entries(plan.mcpBindings);
-  const localMcp = mcp.filter(([, binding]) => binding.auth === undefined);
-  const oauthMcp = mcp.filter(([, binding]) => binding.auth === "oauth");
-  const bearerMcp = mcp.filter(([, binding]) => binding.auth === "bearer");
-  const bearerHeaders = (apiKey) => {
-    if (!apiKey)
-      throw new Error("Missing MCP bearer credential");
-    return { Authorization: `Bearer ${apiKey}` };
-  };
-  const claudeBearerMcp = bearerMcp.map(([name, binding]) => [
-    name,
-    { type: "http", url: binding.url, headers: bearerHeaders(binding.apiKey) }
-  ]);
-  const stdio = Object.entries(plan.stdioBindings);
-  const readBridge = () => readFile6(join8(source, "mcp/cthu/bridge.mjs"));
-  const hookCommand = (root, { entry, feedback }, serverName) => ({
-    type: "command",
-    command: `node "${root}/${entry}"${feedback === "markdown" ? "" : " card"}${serverName ? ` ${plan.pluginId}_${serverName}` : ""}`,
-    timeout: 5
-  });
-  switch (plan.target) {
-    case "chatgpt-desktop": {
-      const mcpServers = Object.fromEntries([
-        ...mcp.map(([name, binding]) => [
-          name,
-          {
-            url: binding.url,
-            ...binding.auth === "bearer" ? { http_headers: bearerHeaders(binding.apiKey) } : {}
-          }
-        ]),
-        ...stdio.map(([name, { entry, env: env2 }]) => [
-          name,
-          {
-            command: "node",
-            args: [`./${entry}`],
-            env: { CTHU_TOOLKIT_TARGET: plan.target, ...env2 }
-          }
-        ])
-      ]);
-      const hasMcp = Object.keys(mcpServers).length > 0;
-      if (hasMcp)
-        add(".mcp.json", { mcpServers });
-      if (plan.hooks.length)
-        add("hooks/hooks.json", {
-          hooks: {
-            UserPromptSubmit: [
-              {
-                hooks: plan.hooks.map((hook) => ({
-                  ...hookCommand("<PLUGIN_ROOT>", hook),
-                  statusMessage: "Preparing language coaching"
-                }))
-              }
-            ]
-          }
-        });
-      add(".codex-plugin/plugin.json", {
-        ...manifest,
-        ...plan.skills.length ? { skills: "./skills/" } : {},
-        ...hasMcp ? { mcpServers: "./.mcp.json" } : {},
-        interface: {
-          displayName: toolkitName,
-          shortDescription: description,
-          ...openAiIcon
-        }
-      });
-      break;
-    }
-    case "hermes":
-      add("plugin.json", { $schema: portableSchema, ...manifest });
-      if (mcp.length || stdio.length) {
-        if (localMcp.length)
-          files[toolkitMcpBridgeFile] = await readBridge();
-        add("mcp.json", {
-          $schema: portableMcpSchema,
-          mcpServers: Object.fromEntries([
-            ...localMcp.map(([name, binding]) => [
-              name,
-              {
-                type: "stdio",
-                ...localMcpServer(name, binding, [
-                  `\${PLUGIN_ROOT}/${toolkitMcpBridgeFile}`
-                ])
-              }
-            ]),
-            ...oauthMcp.map(([name, binding]) => [
-              name,
-              { type: "streamable-http", url: binding.url }
-            ]),
-            ...bearerMcp.map(([name, binding]) => [
-              name,
-              {
-                type: "streamable-http",
-                url: binding.url,
-                headers: bearerHeaders(`\${${hermesBearerKeyEnv(name)}}`)
-              }
-            ]),
-            ...stdio.map(([name, { entry, env: env2 }]) => [
-              name,
-              {
-                type: "stdio",
-                command: "node",
-                args: [`\${PLUGIN_ROOT}/${entry}`],
-                ...env2 ? { env: env2 } : {}
-              }
-            ])
-          ])
-        });
-      }
-      break;
-    case "antigravity":
-      add("plugin.json", {
-        $schema: "https://antigravity.google/schemas/v1/plugin.json",
-        ...manifest,
-        displayName: toolkitName,
-        ...hasIcon ? { logo: toolkitIconPath } : {}
-      });
-      if (plan.hooks.length)
-        add("hooks.json", Object.fromEntries(plan.hooks.map((hook) => [
-          `${plan.pluginId}-${hook.name}`,
-          {
-            PreInvocation: [
-              hookCommand(".", hook, plan.stdioBindings[hook.feedback]?.serverName)
-            ]
-          }
-        ])));
-      if (mcp.length || stdio.length)
-        add("mcp_config.json", {
-          mcpServers: Object.fromEntries([
-            ...mcp.map(([name, { url, enabledTools, auth, apiKey }]) => [
-              name,
-              {
-                serverUrl: url,
-                ...auth === "bearer" ? { headers: bearerHeaders(apiKey) } : { enabledTools }
-              }
-            ]),
-            ...stdio.map(([, { entry, serverName, tool: tool2, env: env2 }]) => [
-              serverName,
-              {
-                command: "node",
-                args: [`\${PLUGIN_ROOT}/${entry}`],
-                ...env2 ? { env: env2 } : {},
-                ...tool2 ? { tools: { [tool2]: { eager: true } } } : {}
-              }
-            ])
-          ])
-        });
-      break;
-    case "claude-3p":
-      add(".claude-plugin/plugin.json", {
-        ...manifest,
-        installationPreference: "auto_install"
-      });
-      add("version.json", { version: plan.version });
-      if (plan.hooks.length)
-        add("hooks/hooks.json", {
-          hooks: {
-            UserPromptSubmit: [
-              {
-                hooks: plan.hooks.map((hook) => ({
-                  type: "command",
-                  command: "node",
-                  args: [`\${CLAUDE_PLUGIN_ROOT}/${hook.entry}`],
-                  timeout: 5
-                }))
-              }
-            ]
-          }
-        });
-      if (mcp.length || stdio.length) {
-        if (localMcp.length)
-          files[toolkitMcpBridgeFile] = await readBridge();
-        add(".mcp.json", {
-          mcpServers: Object.fromEntries([
-            ...localMcp.map(([name, binding]) => [
-              name,
-              {
-                type: "stdio",
-                ...localMcpServer(name, binding, [
-                  `\${CLAUDE_PLUGIN_ROOT}/${toolkitMcpBridgeFile}`
-                ])
-              }
-            ]),
-            ...oauthMcp.map(([name, binding]) => [
-              name,
-              { type: "http", url: binding.url, oauth: true }
-            ]),
-            ...claudeBearerMcp,
-            ...stdio.map(([name, { entry, env: env2 }]) => [
-              name,
-              {
-                type: "stdio",
-                command: "node",
-                args: [`\${CLAUDE_PLUGIN_ROOT}/${entry}`],
-                ...env2 ? { env: env2 } : {}
-              }
-            ])
-          ])
-        });
-      }
-      break;
-    case "deepseek-harness": {
-      const panels = stdio.filter(([, { tool: tool2 }]) => tool2);
-      const hasCard = panels.length > 0;
-      const mcpAppsConfig = "dsh-mcp-apps.yml";
-      const hookEntries = plan.hooks.map((hook) => ({
-        ...hook,
-        exportName: `./hooks/${hook.name}`
-      }));
-      if (hasCard)
-        files[mcpAppsConfig] = strToU8($stringify([
-          {
-            id: "mcp-apps",
-            name: "dsh-mcp-apps",
-            config: {
-              servers: Object.fromEntries(panels.map(([, { entry, serverName, appMessages }]) => [
-                serverName,
-                {
-                  transport: "stdio",
-                  command: "node",
-                  args: [
-                    {
-                      __jsExpr: `process.getBuiltinModule('node:url').fileURLToPath(new URL(${JSON.stringify(entry)}, baseUrl))`
-                    }
-                  ],
-                  allowAppToolCalls: "deny",
-                  allowAppMessages: appMessages ?? "deny"
-                }
-              ]))
-            }
-          }
-        ]));
-      add("package.json", {
-        ...manifest,
-        type: "module",
-        exports: {
-          ".": "./provider.mjs",
-          "./cordis.patch.yml": "./cordis.patch.yml",
-          "./package.json": "./package.json",
-          ...Object.fromEntries(hookEntries.map(({ exportName, entry }) => [
-            exportName,
-            `./${entry}`
-          ]))
-        },
-        ...hasCard ? { dependencies: { "dsh-mcp-apps": "0.3.1" } } : {},
-        ...hasIcon ? { icon: `./${toolkitIconPath}` } : {},
-        files: [
-          "provider.mjs",
-          "catalog.json",
-          "cordis.patch.yml",
-          ...Object.keys(files)
-        ],
-        dsh: { bundle: { patch: "./cordis.patch.yml" } }
-      });
-      add("catalog.json", skillCatalog(plan));
-      const bridge = localMcp.length ? (await readBridge()).toString("utf8") : "";
-      files["cordis.patch.yml"] = strToU8($stringify([
-        {
-          insert: [
-            { id: plan.pluginId, name: plan.pluginId },
-            ...hasCard ? [
-              {
-                id: `${plan.pluginId}-mcp-apps`,
-                name: "@deepseek-ai/cordis-plugin-include",
-                config: {
-                  path: `./node_modules/${plan.pluginId}/${mcpAppsConfig}`
-                }
-              }
-            ] : [],
-            ...hookEntries.map(({ name, exportName, feedback }) => ({
-              id: `${plan.pluginId}-${name}`,
-              name: `${plan.pluginId}${exportName.slice(1)}`,
-              ...feedback === "markdown" ? {} : { config: { card: true } }
-            })),
-            ...localMcp.map(([name, binding]) => ({
-              id: `${plan.pluginId}-mcp-${name}`,
-              name: "@deepseek-ai/dsh-mcp-client",
-              config: {
-                transport: "stdio",
-                serverName: name,
-                ...localMcpServer(name, binding, [
-                  "--input-type=module",
-                  "--eval",
-                  bridge
-                ])
-              }
-            })),
-            ...bearerMcp.map(([name, binding]) => ({
-              id: `${plan.pluginId}-mcp-${name}`,
-              name: "@deepseek-ai/dsh-mcp-client",
-              config: {
-                transport: "streamable-http",
-                serverName: name,
-                url: binding.url,
-                headers: bearerHeaders(binding.apiKey)
-              }
-            })),
-            ...stdio.filter(([, { tool: tool2 }]) => !tool2).map(([name, { entry, env: env2 }]) => ({
-              id: `${plan.pluginId}-mcp-${name}`,
-              name: "@deepseek-ai/dsh-mcp-client",
-              config: {
-                transport: "stdio",
-                serverName: name,
-                command: "node",
-                args: embeddedStdioModule(files[entry]),
-                ...env2 ? { env: env2 } : {}
-              }
-            }))
-          ]
-        }
-      ]));
-      files["provider.mjs"] = await readFile6(join8(source, "deepseek-harness", "provider.mjs"));
-      break;
-    }
-  }
-  const writePackage = async (directory2, packageFiles) => {
-    const members = new Map(Object.entries(packageFiles));
-    if (await toolkitDirectoryMatches(directory2, members))
-      return;
-    await replaceToolkitDirectory(directory2, async (staging) => {
-      for (const [path, data] of members) {
-        const target = join8(staging, path);
-        await mkdir5(dirname4(target), { recursive: true });
-        const containsCredential = bearerMcp.length > 0 && [".mcp.json", "mcp_config.json", "cordis.patch.yml"].includes(path);
-        await writeFile4(target, data, {
-          mode: containsCredential ? 384 : undefined
-        });
-      }
-    });
-  };
-  await writePackage(plan.directory, files);
-  if (plan.target === "claude-3p") {
-    const codeStdio = stdio.filter(([, binding]) => binding.claudeCode !== false);
-    const codeFiles = {
-      ...files,
-      ".claude-plugin/plugin.json": strToU8(toolkitJson(manifest))
-    };
-    if (oauthMcp.length || codeStdio.length !== stdio.length) {
-      if (localMcp.length || bearerMcp.length || codeStdio.length)
-        codeFiles[".mcp.json"] = strToU8(toolkitJson({
-          mcpServers: Object.fromEntries([
-            ...localMcp.map(([name, binding]) => [
-              name,
-              {
-                type: "stdio",
-                ...localMcpServer(name, binding, [
-                  `\${CLAUDE_PLUGIN_ROOT}/${toolkitMcpBridgeFile}`
-                ])
-              }
-            ]),
-            ...claudeBearerMcp,
-            ...codeStdio.map(([name, { entry, env: env2 }]) => [
-              name,
-              {
-                type: "stdio",
-                command: "node",
-                args: [`\${CLAUDE_PLUGIN_ROOT}/${entry}`],
-                ...env2 ? { env: env2 } : {}
-              }
-            ])
-          ])
-        }));
-      else
-        delete codeFiles[".mcp.json"];
-    }
-    await writePackage(claudeCodePluginDirectory(plan), codeFiles);
-  }
-  return Object.keys(files);
-}
-
-// src/domain/self-update-manager.ts
-import { spawn } from "node:child_process";
-import { existsSync as existsSync2, readFileSync, statSync } from "node:fs";
-import { mkdir as mkdir6 } from "node:fs/promises";
-import { homedir as homedir4 } from "node:os";
-import { dirname as dirname6, join as join10, resolve as resolve6 } from "node:path";
-import { fileURLToPath } from "node:url";
+import { homedir as homedir6 } from "node:os";
+import { dirname as dirname7, isAbsolute as isAbsolute5, join as join9, resolve as resolve6 } from "node:path";
 
 // src/infra/node-command.ts
 import { existsSync } from "node:fs";
-import { dirname as dirname5, join as join9 } from "node:path";
-function resolveNodeCommand(command, args, platform2 = process.platform, node = process.execPath) {
-  if (platform2 === "win32" && /^(?:npm|npm\.cmd)$/i.test(command)) {
-    const cli = join9(dirname5(node), "node_modules/npm/bin/npm-cli.js");
+import { dirname as dirname5, join as join7 } from "node:path";
+function resolveNodeCommand(command, args, platform3 = process.platform, node = process.execPath) {
+  if (platform3 === "win32" && /^(?:npm|npm\.cmd)$/i.test(command)) {
+    const cli = join7(dirname5(node), "node_modules/npm/bin/npm-cli.js");
     if (!existsSync(cli))
       throw new Error("The Node 26 runtime is missing its npm CLI; reinstall the complete Node/npm archive before relinking chc.");
     return { command: node, args: [cli, ...args] };
@@ -12697,13 +12765,13 @@ function resolveNodeCommand(command, args, platform2 = process.platform, node = 
 
 // src/domain/cli-source-id.ts
 import { createHash as createHash3 } from "node:crypto";
-import { resolve as resolve5 } from "node:path";
+import { resolve as resolve4 } from "node:path";
 function createWorktreeSourceId(path) {
   const digest = createHash3("sha256").update(normalizeSourcePath(path)).digest("hex").slice(0, 12);
   return `worktree:${digest}`;
 }
 function normalizeSourcePath(path) {
-  const normalized = resolve5(path);
+  const normalized = resolve4(path);
   return process.platform === "win32" ? normalized.toLowerCase() : normalized;
 }
 function sameSourcePath(left, right) {
@@ -12711,6 +12779,12 @@ function sameSourcePath(left, right) {
 }
 
 // src/domain/self-update-manager.ts
+import { spawn } from "node:child_process";
+import { existsSync as existsSync2, readFileSync, statSync } from "node:fs";
+import { mkdir as mkdir5 } from "node:fs/promises";
+import { homedir as homedir5 } from "node:os";
+import { dirname as dirname6, join as join8, resolve as resolve5 } from "node:path";
+import { fileURLToPath } from "node:url";
 var defaultSelfUpdateRepo = "https://github.com/mickmetalholic/CthuTool.git";
 var defaultSelfUpdateRef = "main";
 var committedCliBundlePath = "apps/cli/dist/index.js";
@@ -12719,7 +12793,7 @@ var maxSubjectLength = 120;
 var maxDetailLines = 8;
 var maxDetailLineLength = 240;
 function isLinkedLocalSource(source) {
-  return source.mode === "local" && resolve6(source.installDir) === resolve6(source.runtimeRoot);
+  return source.mode === "local" && resolve5(source.installDir) === resolve5(source.runtimeRoot);
 }
 function checkoutStatusArgs(source) {
   return [
@@ -12751,18 +12825,18 @@ Next: ${hint}`);
     this.result = options.result ? redactCommandResult(options.result) : undefined;
   }
 }
-function getDefaultSelfUpdateInstallDir(home = homedir4()) {
-  return join10(home, ".cthutool", "source", "CthuTool");
+function getDefaultSelfUpdateInstallDir(home = homedir5()) {
+  return join8(home, ".cthutool", "source", "CthuTool");
 }
 function createSelfUpdateDeps(onEvent) {
   return {
     exists: existsSync2,
     mkdir: async (path) => {
-      await mkdir6(path, { recursive: true });
+      await mkdir5(path, { recursive: true });
     },
     run: runCommand2,
     env: process.env,
-    home: homedir4,
+    home: homedir5,
     runtimeRoot: findRepoRootFromModule,
     onEvent
   };
@@ -12779,8 +12853,8 @@ async function resolveSelfUpdateSource(options, deps) {
   const envInstallDir = nonEmpty(deps.env.CHC_INSTALL_DIR);
   const explicitInstallDir = options.installDir !== undefined || envInstallDir !== undefined;
   const installDir = options.installDir ?? envInstallDir ?? runtimeRoot;
-  const mode = resolve6(runtimeRoot) === resolve6(managedRoot) ? "remote" : "local";
-  const gitRoot = join10(installDir, ".git");
+  const mode = resolve5(runtimeRoot) === resolve5(managedRoot) ? "remote" : "local";
+  const gitRoot = join8(installDir, ".git");
   const canInspectCheckout = deps.exists(gitRoot);
   const repoOverride = options.repo ?? nonEmpty(deps.env.CHC_REPO_URL) ?? nonEmpty(deps.env.CHC_REPO);
   const refOverride = options.ref ?? nonEmpty(deps.env.CHC_REF);
@@ -12933,7 +13007,7 @@ async function planSelfUpdate(options = {}, deps = createSelfUpdateDeps()) {
     installDir: resolved.installDir
   };
   const phases = [];
-  const gitRoot = join10(resolved.installDir, ".git");
+  const gitRoot = join8(resolved.installDir, ".git");
   if (isLinkedLocalSource(resolved) && !deps.exists(gitRoot)) {
     phases.push("preflight");
     return finishPlan(deps, {
@@ -13009,7 +13083,7 @@ async function planSelfUpdate(options = {}, deps = createSelfUpdateDeps()) {
       before: initial,
       target: remote.target,
       targetKind: remote.isBranch ? "branch" : "detached",
-      relinkRequired: resolve6(resolved.installDir) !== resolve6(resolved.runtimeRoot),
+      relinkRequired: resolve5(resolved.installDir) !== resolve5(resolved.runtimeRoot),
       phases
     });
   }
@@ -13213,10 +13287,10 @@ async function runSelfUpdate(options = {}, deps = createSelfUpdateDeps()) {
 }
 async function getCliInstallationStatus(options = {}, deps = createSelfUpdateDeps()) {
   const resolved = await resolveSelfUpdateSource(options, deps);
-  const bundlePath = join10(resolved.installDir, committedCliBundlePath);
-  const gitRoot = join10(resolved.installDir, ".git");
+  const bundlePath = join8(resolved.installDir, committedCliBundlePath);
+  const gitRoot = join8(resolved.installDir, ".git");
   const canInspectCheckout = deps.exists(gitRoot);
-  const mode = resolve6(resolved.installDir) === resolve6(resolved.managedRoot) ? "remote" : "local";
+  const mode = resolve5(resolved.installDir) === resolve5(resolved.managedRoot) ? "remote" : "local";
   const repo = canInspectCheckout ? await runOptional(deps, "git", ["remote", "get-url", "origin"], {
     cwd: resolved.installDir
   }) ?? resolved.repo : resolved.repo;
@@ -13272,10 +13346,10 @@ function sanitizeCommitSubject(value) {
   return characters.length <= maxSubjectLength ? safe : `${characters.slice(0, maxSubjectLength - 1).join("")}…`;
 }
 function describeCliSource(installDir, managedRoot) {
-  if (resolve6(installDir) === resolve6(managedRoot))
+  if (resolve5(installDir) === resolve5(managedRoot))
     return { sourceKind: "managed", sourceId: "remote" };
   try {
-    if (statSync(join10(installDir, ".git")).isFile())
+    if (statSync(join8(installDir, ".git")).isFile())
       return {
         sourceKind: "worktree",
         sourceId: createWorktreeSourceId(installDir)
@@ -13299,7 +13373,7 @@ async function runOptional(deps, command, args, options) {
   return value.length > 0 ? value : undefined;
 }
 function verifyCommittedBundle(deps, installDir) {
-  const bundlePath = join10(installDir, committedCliBundlePath);
+  const bundlePath = join8(installDir, committedCliBundlePath);
   if (!deps.exists(bundlePath)) {
     throw new SelfUpdateError({
       phase: "verify_bundle",
@@ -13346,12 +13420,12 @@ function runCommand2(command, args, options = {}) {
       cwd: options.cwd,
       stdio: ["ignore", "pipe", "pipe"]
     });
-    let stdout2 = "";
+    let stdout3 = "";
     let stderr = "";
     child.stdout.setEncoding("utf8");
     child.stderr.setEncoding("utf8");
     child.stdout.on("data", (chunk) => {
-      stdout2 += chunk;
+      stdout3 += chunk;
     });
     child.stderr.on("data", (chunk) => {
       stderr += chunk;
@@ -13365,7 +13439,7 @@ function runCommand2(command, args, options = {}) {
         args,
         cwd: options.cwd,
         code: code ?? 1,
-        stdout: stdout2,
+        stdout: stdout3,
         stderr
       });
     });
@@ -13386,7033 +13460,21 @@ function findRepoRootFromModule() {
 }
 function isCthuToolRoot(path) {
   try {
-    const pkg = JSON.parse(readFileSync(join10(path, "package.json"), "utf8"));
+    const pkg = JSON.parse(readFileSync(join8(path, "package.json"), "utf8"));
     return pkg.name === "cthutool";
   } catch {
     return false;
   }
 }
 function readPackageVersion(root) {
-  const pkg = JSON.parse(readFileSync(join10(root, "package.json"), "utf8"));
+  const pkg = JSON.parse(readFileSync(join8(root, "package.json"), "utf8"));
   if (typeof pkg.version !== "string" || pkg.version.trim().length === 0) {
-    throw new Error(`Package version is missing: ${join10(root, "package.json")}`);
+    throw new Error(`Package version is missing: ${join8(root, "package.json")}`);
   }
   return pkg.version;
 }
 
-// src/infra/ai-toolkit-claude-code.ts
-import { cp as cp2, readFile as readFile7, stat as stat2 } from "node:fs/promises";
-import { join as join11, resolve as resolve7 } from "node:path";
-var marketplaceName = "cthu-ai-toolkit";
-var pluginId = `cthu-ai-toolkit@${marketplaceName}`;
-function claudeCodeMarketplacePath(paths2) {
-  return join11(paths2.state, "claude-code-marketplace");
-}
-async function cli(run, args) {
-  const result = await run("claude", args);
-  if (result.code !== 0)
-    throw new Error(`claude ${args.slice(0, 3).join(" ")} exited with ${result.code}: ${(result.stderr || result.stdout).trim().slice(-1000)}`);
-  return result.stdout;
-}
-function rows(stdout2, label) {
-  const value = JSON.parse(stdout2);
-  if (!Array.isArray(value) || value.some((row) => !toolkitRecord(row)))
-    throw new Error(`Claude returned an unexpected ${label} inventory`);
-  return value;
-}
-async function installedPlugin(run) {
-  return rows(await cli(run, ["plugin", "list", "--json"]), "plugin").find((entry) => entry.id === pluginId);
-}
-async function registeredMarketplace(run, path) {
-  const market = rows(await cli(run, ["plugin", "marketplace", "list", "--json"]), "marketplace").find((entry) => entry.name === marketplaceName);
-  if (market && (market.source !== "directory" || typeof market.path !== "string" || resolve7(market.path) !== resolve7(path)))
-    throw new Error(`Claude marketplace ${marketplaceName} already points to another source`);
-  return Boolean(market);
-}
-async function assertOwnedMarketplace(path) {
-  try {
-    await stat2(path);
-  } catch (error) {
-    if (toolkitMissing(error))
-      return;
-    throw error;
-  }
-  try {
-    const manifest = toolkitRecord(JSON.parse(await readFile7(join11(path, ".claude-plugin", "marketplace.json"), "utf8")));
-    const entries = manifest?.plugins;
-    if (manifest?.name !== marketplaceName || toolkitRecord(manifest.owner)?.name !== "CthuTool" || !Array.isArray(entries) || entries.length !== 1 || toolkitRecord(entries[0])?.name !== "cthu-ai-toolkit" || toolkitRecord(entries[0])?.source !== "./plugins/cthu-ai-toolkit")
-      throw new Error(`Local Claude marketplace is not Toolkit-owned: ${path}`);
-  } catch (error) {
-    if (toolkitMissing(error))
-      throw new Error(`Local Claude marketplace is not Toolkit-owned: ${path}`);
-    throw error;
-  }
-}
-async function stageMarketplace(plan, paths2, run) {
-  const path = claudeCodeMarketplacePath(paths2);
-  await assertOwnedMarketplace(path);
-  await replaceToolkitDirectory(path, async (staging) => {
-    await cp2(claudeCodePluginDirectory(plan), join11(staging, "plugins", plan.pluginId), {
-      recursive: true
-    });
-    await writeToolkitFile(join11(staging, ".claude-plugin", "marketplace.json"), toolkitJson({
-      name: marketplaceName,
-      owner: { name: "CthuTool" },
-      plugins: [
-        {
-          source: `./plugins/${plan.pluginId}`,
-          name: plan.pluginId,
-          description: "Cthu AI Toolkit"
-        }
-      ]
-    }));
-    await cli(run, ["plugin", "validate", staging]);
-  });
-  return path;
-}
-async function installClaudeCodeToolkit(plan, paths2, run) {
-  const marketplace = claudeCodeMarketplacePath(paths2);
-  const artifact = claudeCodePluginDirectory(plan);
-  const destination = `Claude Code user plugin ${pluginId}`;
-  try {
-    const registered = await registeredMarketplace(run, marketplace);
-    const before = await installedPlugin(run);
-    if (before && before.scope !== "user")
-      throw new Error(`${pluginId} is installed at ${before.scope} scope`);
-    await cli(run, ["plugin", "validate", artifact]);
-    await stageMarketplace(plan, paths2, run);
-    if (registered)
-      await cli(run, ["plugin", "marketplace", "update", marketplaceName]);
-    else
-      await cli(run, ["plugin", "marketplace", "add", marketplace]);
-    if (!before)
-      await cli(run, ["plugin", "install", pluginId, "--scope", "user"]);
-    else if (before.version !== plan.version)
-      await cli(run, ["plugin", "update", pluginId]);
-    else if (!!plan.mcpBindings.cthu || Object.values(plan.mcpBindings).some(({ auth }) => auth === "bearer")) {
-      if (typeof before.installPath !== "string")
-        throw new Error("Claude Code did not report its Toolkit installation path");
-      await updateToolkitFiles(artifact, before.installPath, ".claude-plugin/plugin.json", plan.pluginId);
-    }
-    let after = await installedPlugin(run);
-    if (after?.enabled === false) {
-      await cli(run, ["plugin", "enable", pluginId, "--scope", "user"]);
-      after = await installedPlugin(run);
-    }
-    if (after?.id !== pluginId || after.version !== plan.version || after.enabled !== true || after.scope !== "user" || Array.isArray(after.errors) && after.errors.length > 0)
-      throw new Error(`Claude Code did not report ${pluginId} ${plan.version} as enabled at user scope`);
-    return {
-      status: "installed",
-      version: plan.version,
-      artifact,
-      destination,
-      marketplace
-    };
-  } catch (error) {
-    return {
-      status: "failed",
-      version: plan.version,
-      artifact,
-      destination,
-      marketplace,
-      detail: `${error instanceof Error ? error.message : String(error)}. Check the Claude Code CLI, then retry chc ai-toolkit distribute --target claude-3p.`
-    };
-  }
-}
-async function inspectClaudeCodeToolkit(_paths, run) {
-  const destination = `Claude Code user plugin ${pluginId}`;
-  try {
-    const entry = await installedPlugin(run);
-    if (!entry)
-      return {
-        status: "pending_install",
-        destination,
-        detail: "Run chc ai-toolkit distribute --target claude-3p to install the Code plugin."
-      };
-    if (entry.scope !== "user" || entry.enabled !== true)
-      return {
-        status: "pending_install",
-        version: typeof entry.version === "string" ? entry.version : undefined,
-        destination,
-        detail: `Claude Code plugin ${pluginId} is not enabled at user scope. Retry distribution.`
-      };
-    if (Array.isArray(entry.errors) && entry.errors.length > 0)
-      return {
-        status: "failed",
-        version: typeof entry.version === "string" ? entry.version : undefined,
-        destination,
-        detail: `Claude Code reports plugin load errors for ${pluginId}. Retry distribution.`
-      };
-    return {
-      status: "installed",
-      version: typeof entry.version === "string" ? entry.version : undefined,
-      destination
-    };
-  } catch (error) {
-    return {
-      status: "failed",
-      destination,
-      detail: `${error instanceof Error ? error.message : String(error)}. Install or repair the Claude Code CLI, then retry distribution.`
-    };
-  }
-}
-
-// src/infra/ai-toolkit-installers.ts
-import { access as access2, chmod as chmod2, cp as cp4, mkdir as mkdir9, readFile as readFile14, stat as stat5 } from "node:fs/promises";
-import { homedir as homedir8 } from "node:os";
-import { basename as basename3, dirname as dirname12, isAbsolute as isAbsolute8, join as join20 } from "node:path";
-import { setTimeout as delay3 } from "node:timers/promises";
-import { pathToFileURL } from "node:url";
-
-// src/domain/codex-plugin-install-manager.ts
-import { readFile as readFile9 } from "node:fs/promises";
-import { basename, join as join13, resolve as resolve10 } from "node:path";
-
-// src/infra/codex-config-paths.ts
-import { existsSync as existsSync3, readFileSync as readFileSync2 } from "node:fs";
-import { homedir as homedir5 } from "node:os";
-import { dirname as dirname7, isAbsolute as isAbsolute6, join as join12, relative as relative2, resolve as resolve8 } from "node:path";
-function createCodexConfigPaths(options = {}) {
-  const repoRoot = resolve8(options.repoRoot ?? getDefaultRepoRoot());
-  const homeRoot = resolve8(options.homeRoot ?? homedir5());
-  const localCodexRoot = resolve8(options.codexHome ?? join12(homeRoot, ".codex"));
-  return {
-    repoRoot,
-    repoCodexRoot: resolve8(repoRoot, "codex"),
-    homeRoot,
-    localCodexRoot,
-    marketplacePath: resolve8(options.marketplace ?? join12(homeRoot, ".agents", "plugins", "marketplace.json")),
-    pluginsRoot: resolve8(options.pluginsRoot ?? join12(repoRoot, "codex", "plugins")),
-    cacheRoot: resolve8(options.cacheRoot ?? join12(homeRoot, ".codex", "plugins", "cache", "personal"))
-  };
-}
-function assertPathInside(parent, child) {
-  const parentPath = resolve8(parent);
-  const childPath = resolve8(child);
-  const childRelative = relative2(parentPath, childPath);
-  if (childRelative.startsWith("..") || isAbsolute6(childRelative)) {
-    throw new Error(`Refusing to write outside ${parentPath}: ${childPath}`);
-  }
-}
-function getDefaultRepoRoot() {
-  const start = resolve8(process.cwd());
-  let current = start;
-  while (true) {
-    if (isWorkspaceRoot(current)) {
-      return current;
-    }
-    const parent = dirname7(current);
-    if (parent === current) {
-      return start;
-    }
-    current = parent;
-  }
-}
-function isWorkspaceRoot(path) {
-  if (existsSync3(join12(path, "pnpm-workspace.yaml"))) {
-    return true;
-  }
-  try {
-    const pkg = JSON.parse(readFileSync2(join12(path, "package.json"), "utf8"));
-    return pkg.name === "cthutool";
-  } catch {
-    return false;
-  }
-}
-
-// src/domain/codex-plugin-manager.ts
-import { cp as cp3, mkdir as mkdir7, readdir as readdir5, readFile as readFile8, rm as rm3, writeFile as writeFile5 } from "node:fs/promises";
-import { dirname as dirname8, isAbsolute as isAbsolute7, relative as relative3, resolve as resolve9 } from "node:path";
-
-class CodexPluginCacheBusyError extends Error {
-  cachePath;
-  constructor(cachePath, cause) {
-    super(`Codex plugin cache is busy: ${cachePath}. Exit Codex completely, then rerun Toolkit distribution to finish syncing.`, { cause });
-    this.name = "CodexPluginCacheBusyError";
-    this.cachePath = cachePath;
-  }
-}
-async function discoverCodexPlugins(pluginsRoot) {
-  let entries;
-  try {
-    entries = await readdir5(pluginsRoot, { withFileTypes: true });
-  } catch {
-    return [];
-  }
-  const plugins = [];
-  for (const entry of entries) {
-    if (!entry.isDirectory()) {
-      continue;
-    }
-    const root = resolve9(pluginsRoot, entry.name);
-    const manifest = await readPluginManifest(root);
-    if (!manifest?.name) {
-      continue;
-    }
-    plugins.push({
-      name: manifest.name,
-      displayName: manifest.displayName ?? manifest.name,
-      root,
-      marketplacePath: ""
-    });
-  }
-  return plugins.sort((a2, b2) => a2.name.localeCompare(b2.name));
-}
-async function readMarketplace(marketplacePath) {
-  try {
-    const raw = await readFile8(marketplacePath, "utf8");
-    const parsed = JSON.parse(raw);
-    return {
-      name: typeof parsed.name === "string" ? parsed.name : "personal",
-      interface: parsed.interface && typeof parsed.interface === "object" ? parsed.interface : { displayName: "Personal" },
-      plugins: Array.isArray(parsed.plugins) ? parsed.plugins : []
-    };
-  } catch {
-    return {
-      name: "personal",
-      interface: { displayName: "Personal" },
-      plugins: []
-    };
-  }
-}
-async function installCodexPlugins(options) {
-  const plugins = options.plugins.map((plugin) => ({
-    ...plugin,
-    marketplacePath: plugin.marketplacePath || toHomeRelativeMarketplacePath(plugin.root, options.homeRoot)
-  }));
-  const marketplace = await readMarketplace(options.marketplacePath);
-  const results = [];
-  for (const plugin of plugins) {
-    if (!options.selectedNames.includes(plugin.name)) {
-      continue;
-    }
-    const existing = marketplace.plugins.find((p) => p.name === plugin.name);
-    const entry = createMarketplaceEntry(plugin);
-    if (existing) {
-      existing.source = entry.source;
-      existing.policy = entry.policy;
-      existing.category = entry.category;
-      results.push({ name: plugin.name, action: "updated" });
-    } else {
-      marketplace.plugins.push(entry);
-      results.push({ name: plugin.name, action: "installed" });
-    }
-  }
-  await mkdir7(dirname8(options.marketplacePath), { recursive: true });
-  await writeFile5(options.marketplacePath, `${JSON.stringify(marketplace, null, 2)}
-`, "utf8");
-  await enableCodexPlugins(options.configPath, results.map((result) => `${result.name}@personal`));
-  return results;
-}
-async function syncCodexPluginCache(options, dependencies = {}) {
-  const version = options.bumpPatch ? await bumpPluginPatchVersion(options.plugin.root) : await readPluginVersion(options.plugin.root);
-  const cacheRoot = resolve9(options.cacheRoot);
-  const pluginCacheRoot = resolve9(cacheRoot, options.plugin.name);
-  const versionCacheRoot = resolve9(pluginCacheRoot, version);
-  assertPathInside2(cacheRoot, pluginCacheRoot);
-  assertPathInside2(pluginCacheRoot, versionCacheRoot);
-  try {
-    await mkdir7(cacheRoot, { recursive: true });
-    if (dependencies.removeExistingCache) {
-      await dependencies.removeExistingCache(pluginCacheRoot);
-    } else {
-      await rm3(pluginCacheRoot, { recursive: true, force: true });
-    }
-    await mkdir7(pluginCacheRoot, { recursive: true });
-    await cp3(options.plugin.root, versionCacheRoot, {
-      recursive: true,
-      force: true
-    });
-    await normalizePluginHookCommands(versionCacheRoot, options.plugin.root);
-    await normalizePluginMcpServers(versionCacheRoot);
-  } catch (error) {
-    if (isBusyFileError(error)) {
-      throw new CodexPluginCacheBusyError(typeof error.path === "string" && error.path.length > 0 ? error.path : pluginCacheRoot, error);
-    }
-    throw error;
-  }
-  return {
-    name: options.plugin.name,
-    version,
-    action: "synced"
-  };
-}
-function isBusyFileError(error) {
-  return !!error && typeof error === "object" && "code" in error && error.code === "EBUSY";
-}
-function createMarketplaceEntry(plugin) {
-  return {
-    name: plugin.name,
-    source: {
-      source: "local",
-      path: plugin.marketplacePath
-    },
-    policy: {
-      installation: "AVAILABLE",
-      authentication: "ON_INSTALL"
-    },
-    category: "Productivity"
-  };
-}
-function toHomeRelativeMarketplacePath(pluginRoot, homeRoot) {
-  const absolutePluginRoot = resolve9(pluginRoot);
-  const absoluteHomeRoot = resolve9(homeRoot);
-  const homeRelative = relative3(absoluteHomeRoot, absolutePluginRoot);
-  if (!homeRelative.startsWith("..") && !isAbsolute7(homeRelative)) {
-    return `./${homeRelative.replaceAll("\\", "/")}`;
-  }
-  return absolutePluginRoot.replaceAll("\\", "/");
-}
-async function bumpPluginPatchVersion(pluginRoot) {
-  const manifestPath = resolve9(pluginRoot, ".codex-plugin", "plugin.json");
-  const manifest = JSON.parse(await readFile8(manifestPath, "utf8"));
-  const nextVersion = incrementPatchVersion(typeof manifest.version === "string" ? manifest.version : "0.0.0");
-  manifest.version = nextVersion;
-  await writeJsonFile(manifestPath, manifest);
-  const packageJsonPath = resolve9(pluginRoot, "package.json");
-  try {
-    const packageJson = JSON.parse(await readFile8(packageJsonPath, "utf8"));
-    packageJson.version = nextVersion;
-    await writeJsonFile(packageJsonPath, packageJson);
-  } catch {}
-  return nextVersion;
-}
-function incrementPatchVersion(version) {
-  const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
-  if (!match) {
-    throw new Error(`Unsupported plugin version: ${version}`);
-  }
-  const major = Number(match[1]);
-  const minor = Number(match[2]);
-  const patch = Number(match[3]) + 1;
-  return `${major}.${minor}.${patch}`;
-}
-async function readPluginVersion(pluginRoot) {
-  const raw = await readFile8(resolve9(pluginRoot, ".codex-plugin", "plugin.json"), "utf8");
-  const parsed = JSON.parse(raw);
-  if (typeof parsed.version !== "string" || parsed.version.trim() === "") {
-    throw new Error(`Plugin manifest is missing a version: ${pluginRoot}`);
-  }
-  return parsed.version;
-}
-async function writeJsonFile(path, value) {
-  await writeFile5(path, `${JSON.stringify(value, null, 2)}
-`, "utf8");
-}
-async function enableCodexPlugins(configPath, pluginIds) {
-  if (pluginIds.length === 0) {
-    return;
-  }
-  let raw;
-  try {
-    raw = await readFile8(configPath, "utf8");
-  } catch {
-    raw = "";
-  }
-  let lines = raw.length > 0 ? raw.split(/\r?\n/) : [];
-  if (lines.length > 0 && lines.at(-1) === "") {
-    lines = lines.slice(0, -1);
-  }
-  for (const pluginId2 of pluginIds) {
-    lines = upsertEnabledPluginSection(lines, pluginId2);
-  }
-  const newline = raw.includes(`\r
-`) ? `\r
-` : `
-`;
-  const updated2 = `${lines.join(newline)}${newline}`;
-  if (updated2 === raw)
-    return;
-  await mkdir7(dirname8(configPath), { recursive: true });
-  await writeFile5(configPath, updated2, "utf8");
-}
-function upsertEnabledPluginSection(lines, pluginId2) {
-  const heading = `[plugins."${escapeTomlString(pluginId2)}"]`;
-  const start = lines.findIndex((line) => line.trim() === heading);
-  if (start === -1) {
-    return [
-      ...lines,
-      ...lines.length > 0 ? [""] : [],
-      heading,
-      "enabled = true"
-    ];
-  }
-  let end = lines.length;
-  for (let index = start + 1;index < lines.length; index += 1) {
-    if (/^\s*\[/.test(lines[index] ?? "")) {
-      end = index;
-      break;
-    }
-  }
-  const enabledIndex = lines.findIndex((line, index) => index > start && index < end && /^\s*enabled\s*=/.test(line));
-  const next = [...lines];
-  if (enabledIndex === -1) {
-    next.splice(start + 1, 0, "enabled = true");
-  } else {
-    next[enabledIndex] = "enabled = true";
-  }
-  return next;
-}
-function escapeTomlString(value) {
-  return value.replaceAll("\\", "\\\\").replaceAll('"', "\\\"");
-}
-async function normalizePluginHookCommands(runtimePluginRoot, sourcePluginRoot) {
-  const hooksPath = resolve9(runtimePluginRoot, "hooks", "hooks.json");
-  let raw;
-  try {
-    raw = await readFile8(hooksPath, "utf8");
-  } catch {
-    return;
-  }
-  const normalizedRoot = resolve9(sourcePluginRoot).replaceAll("\\", "/");
-  await writeFile5(hooksPath, raw.replaceAll("<PLUGIN_ROOT>", normalizedRoot), "utf8");
-}
-async function normalizePluginMcpServers(runtimePluginRoot) {
-  const mcpPath = resolve9(runtimePluginRoot, ".mcp.json");
-  let raw;
-  try {
-    raw = await readFile8(mcpPath, "utf8");
-  } catch {
-    return;
-  }
-  const parsed = JSON.parse(raw);
-  if (!parsed.mcpServers || typeof parsed.mcpServers !== "object") {
-    return;
-  }
-  const normalizedRoot = resolve9(runtimePluginRoot).replaceAll("\\", "/");
-  let changed = false;
-  for (const [name, server] of Object.entries(parsed.mcpServers)) {
-    if (!server || typeof server !== "object" || Array.isArray(server)) {
-      continue;
-    }
-    const normalizedServer = server;
-    if (typeof normalizedServer.url === "string")
-      continue;
-    if (typeof normalizedServer.cwd !== "string") {
-      normalizedServer.cwd = normalizedRoot;
-      changed = true;
-    } else if (normalizedServer.cwd.includes("<PLUGIN_ROOT>")) {
-      normalizedServer.cwd = normalizedServer.cwd.replaceAll("<PLUGIN_ROOT>", normalizedRoot);
-      changed = true;
-    }
-    parsed.mcpServers[name] = normalizedServer;
-  }
-  if (changed) {
-    await writeJsonFile(mcpPath, parsed);
-  }
-}
-function assertPathInside2(parent, child) {
-  const parentPath = resolve9(parent);
-  const childPath = resolve9(child);
-  const childRelative = relative3(parentPath, childPath);
-  if (childRelative.startsWith("..") || isAbsolute7(childRelative)) {
-    throw new Error(`Refusing to write outside ${parentPath}: ${childPath}`);
-  }
-}
-async function readPluginManifest(pluginRoot) {
-  try {
-    const raw = await readFile8(resolve9(pluginRoot, ".codex-plugin", "plugin.json"), "utf8");
-    const parsed = JSON.parse(raw);
-    if (typeof parsed.name !== "string" || parsed.name.trim().length === 0) {
-      return;
-    }
-    const displayName = parsed.interface?.displayName;
-    return {
-      name: parsed.name,
-      displayName: typeof displayName === "string" ? displayName : undefined
-    };
-  } catch {
-    return;
-  }
-}
-
-// src/domain/codex-plugin-install-manager.ts
-async function installRepositoryCodexPlugins(paths2) {
-  const plugins = await discoverEnabledRepositoryCodexPlugins(paths2);
-  const selectedNames = plugins.map((plugin) => plugin.name);
-  const installedPlugins = await installCodexPlugins({
-    homeRoot: paths2.homeRoot,
-    configPath: join13(paths2.localCodexRoot, "config.toml"),
-    marketplacePath: paths2.marketplacePath,
-    plugins,
-    selectedNames
-  });
-  const syncedPluginCaches = await Promise.all(plugins.map((plugin) => syncCodexPluginCache({ cacheRoot: paths2.cacheRoot, plugin })));
-  return { installedPlugins, syncedPluginCaches };
-}
-async function discoverEnabledRepositoryCodexPlugins(paths2) {
-  const manifest = await readPluginManifest2(paths2.repoCodexRoot);
-  const discovered = await discoverCodexPlugins(paths2.pluginsRoot);
-  const disabledNames = new Set(manifest.plugins.filter((plugin) => plugin.enabled === false).map((plugin) => plugin.name));
-  const configured = manifest.plugins.filter((plugin) => plugin.enabled && plugin.source === "repo");
-  const configuredNames = new Set(configured.map((plugin) => plugin.name));
-  return Promise.all([
-    ...configured.map(async (entry) => {
-      const root = resolve10(paths2.repoRoot, entry.path);
-      assertPathInside(paths2.repoCodexRoot, root);
-      return {
-        name: entry.name,
-        displayName: await readPluginDisplayName(root),
-        root,
-        marketplacePath: ""
-      };
-    }),
-    ...discovered.filter((plugin) => !configuredNames.has(plugin.name) && !disabledNames.has(plugin.name))
-  ]);
-}
-async function readPluginManifest2(repoCodexRoot) {
-  const path = join13(repoCodexRoot, "plugins.manifest.json");
-  try {
-    const value = JSON.parse(await readFile9(path, "utf8"));
-    if (!isRecord(value) || value.version !== 1 || !Array.isArray(value.plugins)) {
-      throw new Error("expected version 1 and a plugins array");
-    }
-    return {
-      version: 1,
-      plugins: value.plugins.map((entry, index) => validatePluginManifestEntry(entry, index))
-    };
-  } catch (error) {
-    if (isMissingFileError(error)) {
-      return { version: 1, plugins: [] };
-    }
-    throw new Error(`Invalid Codex plugins manifest: ${path}`, {
-      cause: error
-    });
-  }
-}
-function validatePluginManifestEntry(value, index) {
-  if (!isRecord(value) || typeof value.name !== "string" || typeof value.source !== "string" || typeof value.path !== "string" || typeof value.enabled !== "boolean") {
-    throw new Error(`Invalid Codex plugin manifest entry at index ${index}.`);
-  }
-  return {
-    name: value.name,
-    source: value.source,
-    path: value.path,
-    enabled: value.enabled
-  };
-}
-async function readPluginDisplayName(root) {
-  try {
-    const value = JSON.parse(await readFile9(join13(root, ".codex-plugin", "plugin.json"), "utf8"));
-    return typeof value.interface?.displayName === "string" ? value.interface.displayName : basename(root);
-  } catch {
-    return basename(root);
-  }
-}
-function isRecord(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-function isMissingFileError(error) {
-  return error instanceof Error && "code" in error && error.code === "ENOENT";
-}
-
-// src/infra/ai-toolkit-hermes-hooks.ts
-import { readFile as readFile10, realpath as realpath4, stat as stat3 } from "node:fs/promises";
-import { dirname as dirname9, join as join14 } from "node:path";
-var eventPath = ["hooks", "pre_llm_call"];
-function quotePosixArg(value) {
-  return `'${value.replaceAll("'", `'"'"'`)}'`;
-}
-function quoteHookPath(value) {
-  return process.platform === "win32" ? `"${value}"` : quotePosixArg(value);
-}
-async function configureHermesToolkitHooks(plan) {
-  const expectedPath = join14(dirname9(dirname9(plan.destination)), "config.yaml");
-  let configPath = expectedPath;
-  let original = "";
-  let mode = 384;
-  try {
-    configPath = await realpath4(expectedPath);
-    original = await readFile10(configPath, "utf8");
-    mode = (await stat3(configPath)).mode & 511;
-  } catch (error) {
-    if (!toolkitMissing(error))
-      throw error;
-    if (!plan.hooks.length)
-      return;
-  }
-  const document = $parseDocument(original);
-  if (document.errors.length || document.contents && !$isMap(document.contents))
-    throw new Error(`Review the Hermes profile YAML before updating Toolkit hooks: ${configPath}`);
-  const root = document.get("hooks", true);
-  const entries = document.getIn(eventPath, true);
-  if (root !== undefined && !$isMap(root) || entries !== undefined && !$isSeq(entries))
-    throw new Error(`Review hooks.pre_llm_call in the Hermes profile: ${configPath}`);
-  const hooksDirectory = join14(plan.destination, "hooks");
-  const normalized = hooksDirectory.replaceAll("\\", "/");
-  const pathPrefix = process.platform === "win32" ? normalized : hooksDirectory;
-  const commandPrefix = `node ${quoteHookPath(`${pathPrefix}/`).slice(0, -1)}`;
-  const endQuote = process.platform === "win32" ? '"' : "'";
-  const legacyPrefix = `node ${quotePosixArg(normalized)}/`;
-  const desired = new Map(plan.hooks.map(({ entry }) => {
-    const relativeEntry = entry.slice("hooks/".length);
-    return [relativeEntry, `${commandPrefix}${relativeEntry}${endQuote}`];
-  }));
-  let changed = false;
-  if ($isSeq(entries)) {
-    for (let index = 0;index < entries.items.length; ) {
-      const item = entries.get(index);
-      const command = $isMap(item) ? item.get("command") : toolkitRecord(item)?.command;
-      const relativeEntry = typeof command === "string" && command.startsWith(commandPrefix) && command.endsWith(endQuote) ? command.slice(commandPrefix.length, -1) : typeof command === "string" && command.startsWith(legacyPrefix) ? command.slice(legacyPrefix.length) : "";
-      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*\/hermes\.mjs$/.test(relativeEntry)) {
-        index++;
-        continue;
-      }
-      const replacement = desired.get(relativeEntry);
-      if (replacement && $isMap(item)) {
-        if (command !== replacement) {
-          item.set("command", replacement);
-          changed = true;
-        }
-        desired.delete(relativeEntry);
-        index++;
-      } else {
-        entries.delete(index);
-        changed = true;
-      }
-    }
-  }
-  for (const command of desired.values()) {
-    const entry = { command, timeout: 5 };
-    if (document.hasIn(eventPath))
-      document.addIn(eventPath, entry);
-    else
-      document.setIn(eventPath, [entry]);
-    changed = true;
-  }
-  if (changed) {
-    const next = document.toString({ lineWidth: 0 });
-    await writeToolkitFile(configPath, original.includes(`\r
-`) ? next.replaceAll(`
-`, `\r
-`) : next, mode);
-  }
-}
-
-// src/infra/ai-toolkit-hermes-mcp.ts
-import { readFile as readFile11, realpath as realpath5, stat as stat4 } from "node:fs/promises";
-import { dirname as dirname10, join as join15 } from "node:path";
-async function configureHermesToolkitCredential(plan) {
-  const credentials = Object.entries(plan.mcpBindings).flatMap(([name, binding]) => binding.auth === "bearer" && binding.apiKey ? [[hermesBearerKeyEnv(name), binding.apiKey]] : []);
-  const assignments = new Map(credentials);
-  const managed = new Set(assignments.keys());
-  for (const server of logseqServers)
-    managed.add(hermesBearerKeyEnv(server.name));
-  managed.add(hermesBearerKeyEnv("obsidian"));
-  managed.add(hermesBearerKeyEnv("obsidian-remote"));
-  const expectedPath = join15(dirname10(dirname10(plan.destination)), ".env");
-  let path = expectedPath;
-  let original = "";
-  try {
-    path = await realpath5(expectedPath);
-    original = await readFile11(path, "utf8");
-  } catch (error) {
-    if (!toolkitMissing(error))
-      throw error;
-  }
-  const eol = original.includes(`\r
-`) ? `\r
-` : `
-`;
-  const lines = original.split(/\r?\n/);
-  const settings = [...managed].map((key) => ({
-    key,
-    pattern: new RegExp(`^\\s*(?:export\\s+)?${key}\\s*=`)
-  }));
-  if (settings.every(({ key, pattern }) => {
-    const matches = lines.filter((line) => pattern.test(line));
-    return assignments.has(key) ? matches.length === 1 && matches[0] === `${key}=${assignments.get(key)}` : matches.length === 0;
-  }))
-    return;
-  const retained = lines.filter((line) => !settings.some(({ pattern }) => pattern.test(line)));
-  if (retained.at(-1) === "")
-    retained.pop();
-  await writeToolkitFile(path, [
-    ...retained,
-    ...credentials.map(([key, value]) => `${key}=${value}`),
-    ""
-  ].join(eol), 384);
-}
-async function configureHermesToolkitMcp(plan, replaceExisting = new Set) {
-  const servers = Object.entries(plan.mcpBindings).filter(([, binding]) => binding.auth === "oauth");
-  if (!servers.length)
-    return [];
-  const expectedPath = join15(dirname10(dirname10(plan.destination)), "config.yaml");
-  let configPath = expectedPath;
-  let original = "";
-  let mode = 384;
-  try {
-    configPath = await realpath5(expectedPath);
-    original = await readFile11(configPath, "utf8");
-    mode = (await stat4(configPath)).mode & 511;
-  } catch (error) {
-    if (!toolkitMissing(error))
-      throw error;
-  }
-  const document = $parseDocument(original);
-  const root = document.get("mcp_servers", true);
-  if (document.errors.length || document.contents && !$isMap(document.contents) || root !== undefined && !$isMap(root))
-    throw new Error(`Review the Hermes MCP configuration: ${configPath}`);
-  const conflicts = servers.flatMap(([name, binding]) => {
-    const current = document.getIn(["mcp_servers", name], true);
-    if (current === undefined || replaceExisting.has(name))
-      return [];
-    return $isMap(current) && current.get("url") === binding.url && current.get("auth") === "oauth" ? [] : [name];
-  });
-  if (conflicts.length)
-    return conflicts;
-  let changed = false;
-  for (const [name, binding] of servers) {
-    if (document.hasIn(["mcp_servers", name]) && !replaceExisting.has(name))
-      continue;
-    if (!document.has("mcp_servers"))
-      document.set("mcp_servers", document.createNode({}));
-    document.setIn(["mcp_servers", name], {
-      url: binding.url,
-      auth: "oauth"
-    });
-    changed = true;
-  }
-  if (changed) {
-    const next = document.toString({ lineWidth: 0 });
-    await writeToolkitFile(configPath, original.includes(`\r
-`) ? next.replaceAll(`
-`, `\r
-`) : next, mode);
-  }
-  return [];
-}
-
-// src/infra/claude-work-directory.ts
-import { execFile } from "node:child_process";
-import { chmod, chown, lstat as lstat6, mkdir as mkdir8, readdir as readdir6 } from "node:fs/promises";
-import { basename as basename2, dirname as dirname11, join as join16 } from "node:path";
-import { promisify } from "node:util";
-var execute2 = promisify(execFile);
-var macClaudeWorkRoot = "/Library/Application Support/Claude/org-plugins";
-function claudeWorkRoot(platform2 = process.platform) {
-  if (platform2 === "win32")
-    return join16(process.env.ProgramFiles || "C:\\Program Files", "Claude", "org-plugins");
-  if (platform2 === "darwin")
-    return macClaudeWorkRoot;
-  return null;
-}
-function administratorRequired() {
-  return Object.assign(new Error("Administrator access is required for Claude Work."), { code: "EACCES" });
-}
-async function protectMacPath(path, change2, directoryOnly = false, reader) {
-  const info = await lstat6(path);
-  if (!info.isDirectory() && (directoryOnly || !info.isFile()))
-    throw new Error(`Expected an ordinary Claude plugin file or directory: ${path}`);
-  const privateConfig = info.isFile() && basename2(path) === ".mcp.json";
-  if (change2) {
-    await chown(path, 0, 0);
-    await chmod(path, privateConfig ? 384 : info.isDirectory() || info.mode & 73 ? 493 : 420);
-    if (privateConfig) {
-      await execute2("/bin/chmod", ["-N", path]);
-      if (reader)
-        await execute2("/bin/chmod", [
-          "+a",
-          `user:${reader} allow read,readattr,readextattr,readsecurity`,
-          path
-        ]);
-    }
-  } else if (info.uid !== 0 || (info.mode & 18) !== 0 || privateConfig && (info.mode & 63) !== 0) {
-    throw administratorRequired();
-  }
-  return info.isDirectory();
-}
-async function protectMacTree(path, change2, reader) {
-  if (await protectMacPath(path, change2, false, reader)) {
-    for (const entry of await readdir6(path))
-      await protectMacTree(join16(path, entry), change2, reader);
-  }
-}
-async function deployMacClaudeWork(source, destination, readerUid = process.getuid?.()) {
-  const root = macClaudeWorkRoot;
-  if (destination !== join16(root, toolkitId))
-    throw new Error("Unexpected macOS Claude Work destination.");
-  const administrative = process.geteuid?.() === 0;
-  let reader;
-  if (administrative && readerUid !== undefined && readerUid !== 0) {
-    if (!Number.isSafeInteger(readerUid) || readerUid < 0)
-      throw new Error("Invalid desktop user UID.");
-    reader = (await execute2("/usr/bin/id", ["-nu", String(readerUid)])).stdout.trim();
-    if (!/^[a-zA-Z0-9_.-]+$/.test(reader))
-      throw new Error("Could not resolve the desktop user.");
-  }
-  for (const directory2 of [dirname11(root), root]) {
-    try {
-      await protectMacPath(directory2, administrative, true);
-    } catch (error) {
-      if (!toolkitMissing(error))
-        throw error;
-      if (!administrative)
-        throw administratorRequired();
-      await mkdir8(directory2, { mode: 493 });
-      await protectMacPath(directory2, true, true);
-    }
-  }
-  try {
-    await protectMacPath(destination, false, true);
-    if (!administrative)
-      await protectMacTree(destination, false);
-  } catch (error) {
-    if (!toolkitMissing(error) && !(administrative && error.code === "EACCES"))
-      throw error;
-    if (!administrative)
-      throw administratorRequired();
-  }
-  await deployToolkitDirectory(source, destination, administrative ? (staging) => protectMacTree(staging, true, reader) : undefined);
-}
-
-// src/infra/claude-work-elevation.ts
-import { execFile as execFile2 } from "node:child_process";
-import { join as join17, resolve as resolve11 } from "node:path";
-import { promisify as promisify2 } from "node:util";
-var execute3 = promisify2(execFile2);
-var quotePowerShell = (value) => `'${value.replaceAll("'", "''")}'`;
-var encodedCommand = (value) => Buffer.from(value, "utf16le").toString("base64");
-function isClaudeWorkProtectedDestination(destination) {
-  const root = claudeWorkRoot();
-  if (!root)
-    return false;
-  const expected = join17(root, toolkitId);
-  return process.platform === "win32" ? resolve11(destination).toLowerCase() === resolve11(expected).toLowerCase() : resolve11(destination) === expected;
-}
-async function deployWorkDirectory(source, destination) {
-  if (process.platform === "darwin" && isClaudeWorkProtectedDestination(destination))
-    return deployMacClaudeWork(source, destination);
-  return deployToolkitDirectory(source, destination);
-}
-async function deployClaudeWork(plan, allowElevation, reportProgress, operations = {
-  deploy: deployWorkDirectory,
-  elevate: elevateClaudeWorkDeployment,
-  isProtected: isClaudeWorkProtectedDestination
-}) {
-  try {
-    await operations.deploy(plan.directory, plan.destination);
-  } catch (error) {
-    const code = error.code;
-    if (!allowElevation || !["EACCES", "EPERM"].includes(code ?? "") || !operations.isProtected(plan.destination))
-      throw error;
-    reportProgress?.("Claude Work · waiting for administrator approval");
-    await operations.elevate(plan);
-  }
-}
-async function elevateClaudeWorkDeployment(plan) {
-  if (plan.target !== "claude-3p" || !isClaudeWorkProtectedDestination(plan.destination))
-    throw new Error("Administrator deployment requires the standard Claude Work plugin directory.");
-  const helper = join17(getCliRuntimeRoot(), "apps", "cli", "dist", "claude-work-deploy.js");
-  const payload = Buffer.from(JSON.stringify({
-    source: plan.directory,
-    version: plan.version,
-    readerUid: process.platform === "darwin" ? process.getuid?.() : undefined
-  })).toString("base64");
-  if (process.platform === "darwin") {
-    const script2 = [
-      "on run argv",
-      'set deployCommand to "/usr/bin/env -u NODE_OPTIONS -u NODE_PATH " & quoted form of (item 1 of argv) & " " & quoted form of (item 2 of argv) & " " & quoted form of (item 3 of argv)',
-      "do shell script deployCommand with administrator privileges",
-      "end run"
-    ].join(`
-`);
-    try {
-      await execute3("/usr/bin/osascript", [
-        "-e",
-        script2,
-        process.execPath,
-        helper,
-        payload
-      ]);
-    } catch (error) {
-      if (/\(-128\)/.test(String(error.stderr ?? "")))
-        throw new Error("Administrator approval was declined. Retry Claude Work when ready.");
-      throw new Error("Administrator deployment failed. Check the Claude Work organization plugin directory and retry.");
-    }
-    await deployWorkDirectory(plan.directory, plan.destination);
-    return;
-  }
-  const powershell = join17(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
-  const script = [
-    "$ErrorActionPreference='Stop'",
-    "Remove-Item Env:NODE_OPTIONS,Env:NODE_PATH -ErrorAction SilentlyContinue",
-    "$programFiles=[Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFiles)",
-    `& ${quotePowerShell(process.execPath)} ${quotePowerShell(helper)} ${quotePowerShell(payload)} $programFiles`,
-    "exit $LASTEXITCODE"
-  ].join("; ");
-  const launcher = [
-    "$ErrorActionPreference='Stop'",
-    `try { $p=Start-Process -FilePath ${quotePowerShell(powershell)} -ArgumentList ${quotePowerShell(`-NoProfile -NonInteractive -EncodedCommand ${encodedCommand(script)}`)} -Verb RunAs -WindowStyle Hidden -Wait -PassThru } catch { $e=$_.Exception; while ($e) { if ($e -is [ComponentModel.Win32Exception] -and $e.NativeErrorCode -eq 1223) { exit 2 }; $e=$e.InnerException }; exit 3 }`,
-    "if ($p.ExitCode -ne 0) { exit 4 }; exit 0"
-  ].join("; ");
-  try {
-    await execute3(powershell, [
-      "-NoProfile",
-      "-NonInteractive",
-      "-EncodedCommand",
-      encodedCommand(launcher)
-    ], { windowsHide: true });
-  } catch (error) {
-    const code = error.code;
-    if (code === 2)
-      throw new Error("Administrator approval was declined. Retry Claude Work when ready.");
-    if (code === 4)
-      throw new Error("Administrator deployment failed. Check the Claude Work organization plugin directory and retry.");
-    throw new Error("Could not start the administrator deployment. Retry Claude Work when ready.");
-  }
-  await deployWorkDirectory(plan.directory, plan.destination);
-}
-
-// src/infra/claude-work-sync.ts
-import { lstat as lstat7, readdir as readdir7 } from "node:fs/promises";
-import { homedir as homedir6 } from "node:os";
-import { join as join18, resolve as resolve12 } from "node:path";
-var workSyncHint = "Open Claude Work, then run chc ai-toolkit status to recheck synchronization.";
-async function directories(root) {
-  if (!(await lstat7(root)).isDirectory())
-    return [];
-  return (await readdir7(root, { withFileTypes: true })).filter((entry) => entry.isDirectory()).map((entry) => join18(root, entry.name));
-}
-async function claudeWorkSynced(paths2, version) {
-  if (!paths2.claudeRoot || !isToolkitReleaseVersion(version))
-    return false;
-  const base = process.platform === "darwin" ? join18(paths2.home, "Library", "Application Support") : process.platform === "win32" && paths2.home === homedir6() && process.env.LOCALAPPDATA || join18(paths2.home, "AppData", "Local");
-  const sessions = join18(base, "Claude-3p", "local-agent-mode-sessions");
-  const deployed = join18(paths2.claudeRoot, toolkitId);
-  try {
-    const manifest = await readToolkitRecord(join18(deployed, ".claude-plugin", "plugin.json"));
-    if (manifest?.name !== toolkitId || manifest.version !== version)
-      return false;
-    let matched = false;
-    for (const account of await directories(sessions)) {
-      for (const profile of await directories(account)) {
-        const root = join18(profile, "cowork_plugins");
-        const info = await lstat7(root).catch((error) => {
-          if (toolkitMissing(error))
-            return;
-          throw error;
-        });
-        if (!info?.isDirectory())
-          continue;
-        const inventory = await readToolkitRecord(join18(root, "installed_plugins.json"));
-        const entries = toolkitRecord(inventory?.plugins)?.[`${toolkitId}@org-provisioned`];
-        if (!entries)
-          continue;
-        if (!Array.isArray(entries) || entries.length !== 1)
-          return false;
-        const entry = toolkitRecord(entries[0]);
-        const copy = join18(root, "org", "org-provisioned", toolkitId);
-        if (entry?.version !== version || entry.disabled === true || entry.enabled === false || typeof entry.installPath !== "string" || resolve12(entry.installPath) !== resolve12(copy))
-          return false;
-        for (const dir of [
-          join18(root, "org"),
-          join18(root, "org", "org-provisioned")
-        ]) {
-          if (!(await lstat7(dir)).isDirectory())
-            return false;
-        }
-        const files = await toolkitFiles(copy);
-        const marker = files.get(".org-plugin-version");
-        if (!marker || JSON.parse(marker.toString()).version !== version)
-          return false;
-        files.delete(".org-plugin-version");
-        if (!await toolkitDirectoryMatches(deployed, files))
-          return false;
-        matched = true;
-      }
-    }
-    return matched;
-  } catch {
-    return false;
-  }
-}
-
-// src/infra/codex-toolkit-mcp-policy.ts
-import { readFile as readFile12 } from "node:fs/promises";
-
-// ../../node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/error.js
-/*!
- * Copyright (c) Squirrel Chat et al., All rights reserved.
- * SPDX-License-Identifier: BSD-3-Clause
- *
- * Redistribution and use in source and binary forms, with or without
- * modification, are permitted provided that the following conditions are met:
- *
- * 1. Redistributions of source code must retain the above copyright notice, this
- *    list of conditions and the following disclaimer.
- * 2. Redistributions in binary form must reproduce the above copyright notice,
- *    this list of conditions and the following disclaimer in the
- *    documentation and/or other materials provided with the distribution.
- * 3. Neither the name of the copyright holder nor the names of its contributors
- *    may be used to endorse or promote products derived from this software without
- *    specific prior written permission.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
- * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
- * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
- * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
- * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
- * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
- * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
- * CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
- * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
- */
-function getLineColFromPtr(string2, ptr) {
-  let lines = string2.slice(0, ptr).split(/\r\n|\n|\r/g);
-  return [lines.length, lines.pop().length + 1];
-}
-function makeCodeBlock(string2, line, column) {
-  let lines = string2.split(/\r\n|\n|\r/g);
-  let codeblock = "";
-  let numberLen = (Math.log10(line + 1) | 0) + 1;
-  for (let i3 = line - 1;i3 <= line + 1; i3++) {
-    let l2 = lines[i3 - 1];
-    if (!l2)
-      continue;
-    codeblock += i3.toString().padEnd(numberLen, " ");
-    codeblock += ":  ";
-    codeblock += l2;
-    codeblock += `
-`;
-    if (i3 === line) {
-      codeblock += " ".repeat(numberLen + column + 2);
-      codeblock += `^
-`;
-    }
-  }
-  return codeblock;
-}
-
-class TomlError extends Error {
-  line;
-  column;
-  codeblock;
-  constructor(message, options) {
-    const [line, column] = getLineColFromPtr(options.toml, options.ptr);
-    const codeblock = makeCodeBlock(options.toml, line, column);
-    super(`Invalid TOML document: ${message}
-
-${codeblock}`, options);
-    this.line = line;
-    this.column = column;
-    this.codeblock = codeblock;
-  }
-}
-
-// ../../node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/util.js
-/*!
- * Copyright (c) Squirrel Chat et al., All rights reserved.
- * SPDX-License-Identifier: BSD-3-Clause
- *
- * Redistribution and use in source and binary forms, with or without
- * modification, are permitted provided that the following conditions are met:
- *
- * 1. Redistributions of source code must retain the above copyright notice, this
- *    list of conditions and the following disclaimer.
- * 2. Redistributions in binary form must reproduce the above copyright notice,
- *    this list of conditions and the following disclaimer in the
- *    documentation and/or other materials provided with the distribution.
- * 3. Neither the name of the copyright holder nor the names of its contributors
- *    may be used to endorse or promote products derived from this software without
- *    specific prior written permission.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
- * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
- * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
- * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
- * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
- * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
- * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
- * CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
- * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
- */
-function isEscaped(str, ptr) {
-  let i3 = 0;
-  while (str[ptr - ++i3] === "\\")
-    ;
-  return --i3 && i3 % 2;
-}
-function indexOfNewline(str, start = 0, end = str.length) {
-  let idx = str.indexOf(`
-`, start);
-  if (str[idx - 1] === "\r")
-    idx--;
-  return idx <= end ? idx : -1;
-}
-function skipComment(str, ptr) {
-  for (let i3 = ptr;i3 < str.length; i3++) {
-    let c3 = str[i3];
-    if (c3 === `
-`)
-      return i3;
-    if (c3 === "\r" && str[i3 + 1] === `
-`)
-      return i3 + 1;
-    if (c3 < " " && c3 !== "\t" || c3 === "") {
-      throw new TomlError("control characters are not allowed in comments", {
-        toml: str,
-        ptr
-      });
-    }
-  }
-  return str.length;
-}
-function skipVoid(str, ptr, banNewLines, banComments) {
-  let c3;
-  while (true) {
-    while ((c3 = str[ptr]) === " " || c3 === "\t" || !banNewLines && (c3 === `
-` || c3 === "\r" && str[ptr + 1] === `
-`))
-      ptr++;
-    if (banComments || c3 !== "#")
-      break;
-    ptr = skipComment(str, ptr);
-  }
-  return ptr;
-}
-function skipUntil(str, ptr, sep3, end, banNewLines = false) {
-  if (!end) {
-    ptr = indexOfNewline(str, ptr);
-    return ptr < 0 ? str.length : ptr;
-  }
-  for (let i3 = ptr;i3 < str.length; i3++) {
-    let c3 = str[i3];
-    if (c3 === "#") {
-      i3 = indexOfNewline(str, i3);
-    } else if (c3 === sep3) {
-      return i3 + 1;
-    } else if (c3 === end || banNewLines && (c3 === `
-` || c3 === "\r" && str[i3 + 1] === `
-`)) {
-      return i3;
-    }
-  }
-  throw new TomlError("cannot find end of structure", {
-    toml: str,
-    ptr
-  });
-}
-function getStringEnd(str, seek) {
-  let first = str[seek];
-  let target = first === str[seek + 1] && str[seek + 1] === str[seek + 2] ? str.slice(seek, seek + 3) : first;
-  seek += target.length - 1;
-  do
-    seek = str.indexOf(target, ++seek);
-  while (seek > -1 && first !== "'" && isEscaped(str, seek));
-  if (seek > -1) {
-    seek += target.length;
-    if (target.length > 1) {
-      if (str[seek] === first)
-        seek++;
-      if (str[seek] === first)
-        seek++;
-    }
-  }
-  return seek;
-}
-
-// ../../node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/date.js
-/*!
- * Copyright (c) Squirrel Chat et al., All rights reserved.
- * SPDX-License-Identifier: BSD-3-Clause
- *
- * Redistribution and use in source and binary forms, with or without
- * modification, are permitted provided that the following conditions are met:
- *
- * 1. Redistributions of source code must retain the above copyright notice, this
- *    list of conditions and the following disclaimer.
- * 2. Redistributions in binary form must reproduce the above copyright notice,
- *    this list of conditions and the following disclaimer in the
- *    documentation and/or other materials provided with the distribution.
- * 3. Neither the name of the copyright holder nor the names of its contributors
- *    may be used to endorse or promote products derived from this software without
- *    specific prior written permission.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
- * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
- * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
- * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
- * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
- * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
- * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
- * CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
- * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
- */
-var DATE_TIME_RE = /^(\d{4}-\d{2}-\d{2})?[T ]?(?:(\d{2}):\d{2}(?::\d{2}(?:\.\d+)?)?)?(Z|[-+]\d{2}:\d{2})?$/i;
-
-class TomlDate extends Date {
-  #hasDate = false;
-  #hasTime = false;
-  #offset = null;
-  constructor(date) {
-    let hasDate = true;
-    let hasTime = true;
-    let offset = "Z";
-    if (typeof date === "string") {
-      let match = date.match(DATE_TIME_RE);
-      if (match) {
-        if (!match[1]) {
-          hasDate = false;
-          date = `0000-01-01T${date}`;
-        }
-        hasTime = !!match[2];
-        hasTime && date[10] === " " && (date = date.replace(" ", "T"));
-        if (match[2] && +match[2] > 23) {
-          date = "";
-        } else {
-          offset = match[3] || null;
-          date = date.toUpperCase();
-          if (!offset && hasTime)
-            date += "Z";
-        }
-      } else {
-        date = "";
-      }
-    }
-    super(date);
-    if (!isNaN(this.getTime())) {
-      this.#hasDate = hasDate;
-      this.#hasTime = hasTime;
-      this.#offset = offset;
-    }
-  }
-  isDateTime() {
-    return this.#hasDate && this.#hasTime;
-  }
-  isLocal() {
-    return !this.#hasDate || !this.#hasTime || !this.#offset;
-  }
-  isDate() {
-    return this.#hasDate && !this.#hasTime;
-  }
-  isTime() {
-    return this.#hasTime && !this.#hasDate;
-  }
-  isValid() {
-    return this.#hasDate || this.#hasTime;
-  }
-  toISOString() {
-    let iso = super.toISOString();
-    if (this.isDate())
-      return iso.slice(0, 10);
-    if (this.isTime())
-      return iso.slice(11, 23);
-    if (this.#offset === null)
-      return iso.slice(0, -1);
-    if (this.#offset === "Z")
-      return iso;
-    let offset = +this.#offset.slice(1, 3) * 60 + +this.#offset.slice(4, 6);
-    offset = this.#offset[0] === "-" ? offset : -offset;
-    let offsetDate = new Date(this.getTime() - offset * 60000);
-    return offsetDate.toISOString().slice(0, -1) + this.#offset;
-  }
-  static wrapAsOffsetDateTime(jsDate, offset = "Z") {
-    let date = new TomlDate(jsDate);
-    date.#offset = offset;
-    return date;
-  }
-  static wrapAsLocalDateTime(jsDate) {
-    let date = new TomlDate(jsDate);
-    date.#offset = null;
-    return date;
-  }
-  static wrapAsLocalDate(jsDate) {
-    let date = new TomlDate(jsDate);
-    date.#hasTime = false;
-    date.#offset = null;
-    return date;
-  }
-  static wrapAsLocalTime(jsDate) {
-    let date = new TomlDate(jsDate);
-    date.#hasDate = false;
-    date.#offset = null;
-    return date;
-  }
-}
-
-// ../../node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/primitive.js
-/*!
- * Copyright (c) Squirrel Chat et al., All rights reserved.
- * SPDX-License-Identifier: BSD-3-Clause
- *
- * Redistribution and use in source and binary forms, with or without
- * modification, are permitted provided that the following conditions are met:
- *
- * 1. Redistributions of source code must retain the above copyright notice, this
- *    list of conditions and the following disclaimer.
- * 2. Redistributions in binary form must reproduce the above copyright notice,
- *    this list of conditions and the following disclaimer in the
- *    documentation and/or other materials provided with the distribution.
- * 3. Neither the name of the copyright holder nor the names of its contributors
- *    may be used to endorse or promote products derived from this software without
- *    specific prior written permission.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
- * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
- * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
- * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
- * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
- * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
- * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
- * CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
- * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
- */
-var INT_REGEX = /^((0x[0-9a-fA-F](_?[0-9a-fA-F])*)|(([+-]|0[ob])?\d(_?\d)*))$/;
-var FLOAT_REGEX = /^[+-]?\d(_?\d)*(\.\d(_?\d)*)?([eE][+-]?\d(_?\d)*)?$/;
-var LEADING_ZERO = /^[+-]?0[0-9_]/;
-var ESCAPE_REGEX = /^[0-9a-f]{2,8}$/i;
-var ESC_MAP = {
-  b: "\b",
-  t: "\t",
-  n: `
-`,
-  f: "\f",
-  r: "\r",
-  e: "\x1B",
-  '"': '"',
-  "\\": "\\"
-};
-function parseString(str, ptr = 0, endPtr = str.length) {
-  let isLiteral = str[ptr] === "'";
-  let isMultiline = str[ptr++] === str[ptr] && str[ptr] === str[ptr + 1];
-  if (isMultiline) {
-    endPtr -= 2;
-    if (str[ptr += 2] === "\r")
-      ptr++;
-    if (str[ptr] === `
-`)
-      ptr++;
-  }
-  let tmp = 0;
-  let isEscape;
-  let parsed = "";
-  let sliceStart = ptr;
-  while (ptr < endPtr - 1) {
-    let c3 = str[ptr++];
-    if (c3 === `
-` || c3 === "\r" && str[ptr] === `
-`) {
-      if (!isMultiline) {
-        throw new TomlError("newlines are not allowed in strings", {
-          toml: str,
-          ptr: ptr - 1
-        });
-      }
-    } else if (c3 < " " && c3 !== "\t" || c3 === "") {
-      throw new TomlError("control characters are not allowed in strings", {
-        toml: str,
-        ptr: ptr - 1
-      });
-    }
-    if (isEscape) {
-      isEscape = false;
-      if (c3 === "x" || c3 === "u" || c3 === "U") {
-        let code = str.slice(ptr, ptr += c3 === "x" ? 2 : c3 === "u" ? 4 : 8);
-        if (!ESCAPE_REGEX.test(code)) {
-          throw new TomlError("invalid unicode escape", {
-            toml: str,
-            ptr: tmp
-          });
-        }
-        try {
-          parsed += String.fromCodePoint(parseInt(code, 16));
-        } catch {
-          throw new TomlError("invalid unicode escape", {
-            toml: str,
-            ptr: tmp
-          });
-        }
-      } else if (isMultiline && (c3 === `
-` || c3 === " " || c3 === "\t" || c3 === "\r")) {
-        ptr = skipVoid(str, ptr - 1, true);
-        if (str[ptr] !== `
-` && str[ptr] !== "\r") {
-          throw new TomlError("invalid escape: only line-ending whitespace may be escaped", {
-            toml: str,
-            ptr: tmp
-          });
-        }
-        ptr = skipVoid(str, ptr);
-      } else if (c3 in ESC_MAP) {
-        parsed += ESC_MAP[c3];
-      } else {
-        throw new TomlError("unrecognized escape sequence", {
-          toml: str,
-          ptr: tmp
-        });
-      }
-      sliceStart = ptr;
-    } else if (!isLiteral && c3 === "\\") {
-      tmp = ptr - 1;
-      isEscape = true;
-      parsed += str.slice(sliceStart, tmp);
-    }
-  }
-  return parsed + str.slice(sliceStart, endPtr - 1);
-}
-function parseValue(value, toml, ptr, integersAsBigInt) {
-  if (value === "true")
-    return true;
-  if (value === "false")
-    return false;
-  if (value === "-inf")
-    return -Infinity;
-  if (value === "inf" || value === "+inf")
-    return Infinity;
-  if (value === "nan" || value === "+nan" || value === "-nan")
-    return NaN;
-  if (value === "-0")
-    return integersAsBigInt ? 0n : 0;
-  let isInt = INT_REGEX.test(value);
-  if (isInt || FLOAT_REGEX.test(value)) {
-    if (LEADING_ZERO.test(value)) {
-      throw new TomlError("leading zeroes are not allowed", {
-        toml,
-        ptr
-      });
-    }
-    value = value.replace(/_/g, "");
-    let numeric = +value;
-    if (isNaN(numeric)) {
-      throw new TomlError("invalid number", {
-        toml,
-        ptr
-      });
-    }
-    if (isInt) {
-      if ((isInt = !Number.isSafeInteger(numeric)) && !integersAsBigInt) {
-        throw new TomlError("integer value cannot be represented losslessly", {
-          toml,
-          ptr
-        });
-      }
-      if (isInt || integersAsBigInt === true)
-        numeric = BigInt(value);
-    }
-    return numeric;
-  }
-  const date = new TomlDate(value);
-  if (!date.isValid()) {
-    throw new TomlError("invalid value", {
-      toml,
-      ptr
-    });
-  }
-  return date;
-}
-
-// ../../node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/extract.js
-/*!
- * Copyright (c) Squirrel Chat et al., All rights reserved.
- * SPDX-License-Identifier: BSD-3-Clause
- *
- * Redistribution and use in source and binary forms, with or without
- * modification, are permitted provided that the following conditions are met:
- *
- * 1. Redistributions of source code must retain the above copyright notice, this
- *    list of conditions and the following disclaimer.
- * 2. Redistributions in binary form must reproduce the above copyright notice,
- *    this list of conditions and the following disclaimer in the
- *    documentation and/or other materials provided with the distribution.
- * 3. Neither the name of the copyright holder nor the names of its contributors
- *    may be used to endorse or promote products derived from this software without
- *    specific prior written permission.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
- * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
- * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
- * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
- * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
- * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
- * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
- * CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
- * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
- */
-function sliceAndTrimEndOf(str, startPtr, endPtr) {
-  let value = str.slice(startPtr, endPtr);
-  let commentIdx = value.indexOf("#");
-  if (commentIdx > -1) {
-    skipComment(str, commentIdx);
-    value = value.slice(0, commentIdx);
-  }
-  return [value.trimEnd(), commentIdx];
-}
-function extractValue(str, ptr, end, depth, integersAsBigInt) {
-  if (depth === 0) {
-    throw new TomlError("document contains excessively nested structures. aborting.", {
-      toml: str,
-      ptr
-    });
-  }
-  let c3 = str[ptr];
-  if (c3 === "[" || c3 === "{") {
-    let [value, endPtr2] = c3 === "[" ? parseArray(str, ptr, depth, integersAsBigInt) : parseInlineTable(str, ptr, depth, integersAsBigInt);
-    if (end) {
-      endPtr2 = skipVoid(str, endPtr2);
-      if (str[endPtr2] === ",")
-        endPtr2++;
-      else if (str[endPtr2] !== end) {
-        throw new TomlError("expected comma or end of structure", {
-          toml: str,
-          ptr: endPtr2
-        });
-      }
-    }
-    return [value, endPtr2];
-  }
-  let endPtr;
-  if (c3 === '"' || c3 === "'") {
-    endPtr = getStringEnd(str, ptr);
-    let parsed = parseString(str, ptr, endPtr);
-    if (end) {
-      endPtr = skipVoid(str, endPtr);
-      if (str[endPtr] && str[endPtr] !== "," && str[endPtr] !== end && str[endPtr] !== `
-` && str[endPtr] !== "\r") {
-        throw new TomlError("unexpected character encountered", {
-          toml: str,
-          ptr: endPtr
-        });
-      }
-      endPtr += +(str[endPtr] === ",");
-    }
-    return [parsed, endPtr];
-  }
-  endPtr = skipUntil(str, ptr, ",", end);
-  let slice = sliceAndTrimEndOf(str, ptr, endPtr - +(str[endPtr - 1] === ","));
-  if (!slice[0]) {
-    throw new TomlError("incomplete key-value declaration: no value specified", {
-      toml: str,
-      ptr
-    });
-  }
-  if (end && slice[1] > -1) {
-    endPtr = skipVoid(str, ptr + slice[1]);
-    endPtr += +(str[endPtr] === ",");
-  }
-  return [
-    parseValue(slice[0], str, ptr, integersAsBigInt),
-    endPtr
-  ];
-}
-
-// ../../node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/struct.js
-/*!
- * Copyright (c) Squirrel Chat et al., All rights reserved.
- * SPDX-License-Identifier: BSD-3-Clause
- *
- * Redistribution and use in source and binary forms, with or without
- * modification, are permitted provided that the following conditions are met:
- *
- * 1. Redistributions of source code must retain the above copyright notice, this
- *    list of conditions and the following disclaimer.
- * 2. Redistributions in binary form must reproduce the above copyright notice,
- *    this list of conditions and the following disclaimer in the
- *    documentation and/or other materials provided with the distribution.
- * 3. Neither the name of the copyright holder nor the names of its contributors
- *    may be used to endorse or promote products derived from this software without
- *    specific prior written permission.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
- * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
- * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
- * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
- * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
- * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
- * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
- * CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
- * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
- */
-var KEY_PART_RE = /^[a-zA-Z0-9-_]+[ \t]*$/;
-function parseKey(str, ptr, end = "=") {
-  let dot = ptr - 1;
-  let parsed = [];
-  let endPtr = str.indexOf(end, ptr);
-  if (endPtr < 0) {
-    throw new TomlError("incomplete key-value: cannot find end of key", {
-      toml: str,
-      ptr
-    });
-  }
-  do {
-    let c3 = str[ptr = ++dot];
-    if (c3 !== " " && c3 !== "\t") {
-      if (c3 === '"' || c3 === "'") {
-        if (c3 === str[ptr + 1] && c3 === str[ptr + 2]) {
-          throw new TomlError("multiline strings are not allowed in keys", {
-            toml: str,
-            ptr
-          });
-        }
-        let eos = getStringEnd(str, ptr);
-        if (eos < 0) {
-          throw new TomlError("unfinished string encountered", {
-            toml: str,
-            ptr
-          });
-        }
-        dot = str.indexOf(".", eos);
-        let strEnd = str.slice(eos, dot < 0 || dot > endPtr ? endPtr : dot);
-        let newLine = indexOfNewline(strEnd);
-        if (newLine > -1) {
-          throw new TomlError("newlines are not allowed in keys", {
-            toml: str,
-            ptr: ptr + dot + newLine
-          });
-        }
-        if (strEnd.trimStart()) {
-          throw new TomlError("found extra tokens after the string part", {
-            toml: str,
-            ptr: eos
-          });
-        }
-        if (endPtr < eos) {
-          endPtr = str.indexOf(end, eos);
-          if (endPtr < 0) {
-            throw new TomlError("incomplete key-value: cannot find end of key", {
-              toml: str,
-              ptr
-            });
-          }
-        }
-        parsed.push(parseString(str, ptr, eos));
-      } else {
-        dot = str.indexOf(".", ptr);
-        let part = str.slice(ptr, dot < 0 || dot > endPtr ? endPtr : dot);
-        if (!KEY_PART_RE.test(part)) {
-          throw new TomlError("only letter, numbers, dashes and underscores are allowed in keys", {
-            toml: str,
-            ptr
-          });
-        }
-        parsed.push(part.trimEnd());
-      }
-    }
-  } while (dot + 1 && dot < endPtr);
-  return [parsed, skipVoid(str, endPtr + 1, true, true)];
-}
-function parseInlineTable(str, ptr, depth, integersAsBigInt) {
-  let res = {};
-  let seen = new Set;
-  let c3;
-  ptr++;
-  while ((c3 = str[ptr++]) !== "}" && c3) {
-    if (c3 === ",") {
-      throw new TomlError("expected value, found comma", {
-        toml: str,
-        ptr: ptr - 1
-      });
-    } else if (c3 === "#")
-      ptr = skipComment(str, ptr);
-    else if (c3 !== " " && c3 !== "\t" && c3 !== `
-` && c3 !== "\r") {
-      let k2;
-      let t2 = res;
-      let hasOwn = false;
-      let [key, keyEndPtr] = parseKey(str, ptr - 1);
-      for (let i3 = 0;i3 < key.length; i3++) {
-        if (i3)
-          t2 = hasOwn ? t2[k2] : t2[k2] = {};
-        k2 = key[i3];
-        if ((hasOwn = Object.hasOwn(t2, k2)) && (typeof t2[k2] !== "object" || seen.has(t2[k2]))) {
-          throw new TomlError("trying to redefine an already defined value", {
-            toml: str,
-            ptr
-          });
-        }
-        if (!hasOwn && k2 === "__proto__") {
-          Object.defineProperty(t2, k2, { enumerable: true, configurable: true, writable: true });
-        }
-      }
-      if (hasOwn) {
-        throw new TomlError("trying to redefine an already defined value", {
-          toml: str,
-          ptr
-        });
-      }
-      let [value, valueEndPtr] = extractValue(str, keyEndPtr, "}", depth - 1, integersAsBigInt);
-      seen.add(value);
-      t2[k2] = value;
-      ptr = valueEndPtr;
-    }
-  }
-  if (!c3) {
-    throw new TomlError("unfinished table encountered", {
-      toml: str,
-      ptr
-    });
-  }
-  return [res, ptr];
-}
-function parseArray(str, ptr, depth, integersAsBigInt) {
-  let res = [];
-  let c3;
-  ptr++;
-  while ((c3 = str[ptr++]) !== "]" && c3) {
-    if (c3 === ",") {
-      throw new TomlError("expected value, found comma", {
-        toml: str,
-        ptr: ptr - 1
-      });
-    } else if (c3 === "#")
-      ptr = skipComment(str, ptr);
-    else if (c3 !== " " && c3 !== "\t" && c3 !== `
-` && c3 !== "\r") {
-      let e2 = extractValue(str, ptr - 1, "]", depth - 1, integersAsBigInt);
-      res.push(e2[0]);
-      ptr = e2[1];
-    }
-  }
-  if (!c3) {
-    throw new TomlError("unfinished array encountered", {
-      toml: str,
-      ptr
-    });
-  }
-  return [res, ptr];
-}
-
-// ../../node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/parse.js
-/*!
- * Copyright (c) Squirrel Chat et al., All rights reserved.
- * SPDX-License-Identifier: BSD-3-Clause
- *
- * Redistribution and use in source and binary forms, with or without
- * modification, are permitted provided that the following conditions are met:
- *
- * 1. Redistributions of source code must retain the above copyright notice, this
- *    list of conditions and the following disclaimer.
- * 2. Redistributions in binary form must reproduce the above copyright notice,
- *    this list of conditions and the following disclaimer in the
- *    documentation and/or other materials provided with the distribution.
- * 3. Neither the name of the copyright holder nor the names of its contributors
- *    may be used to endorse or promote products derived from this software without
- *    specific prior written permission.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
- * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
- * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
- * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
- * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
- * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
- * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
- * CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
- * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
- */
-function peekTable(key, table, meta, type) {
-  let t2 = table;
-  let m2 = meta;
-  let k2;
-  let hasOwn = false;
-  let state;
-  for (let i3 = 0;i3 < key.length; i3++) {
-    if (i3) {
-      t2 = hasOwn ? t2[k2] : t2[k2] = {};
-      m2 = (state = m2[k2]).c;
-      if (type === 0 && (state.t === 1 || state.t === 2)) {
-        return null;
-      }
-      if (state.t === 2) {
-        let l2 = t2.length - 1;
-        t2 = t2[l2];
-        m2 = m2[l2].c;
-      }
-    }
-    k2 = key[i3];
-    if ((hasOwn = Object.hasOwn(t2, k2)) && m2[k2]?.t === 0 && m2[k2]?.d) {
-      return null;
-    }
-    if (!hasOwn) {
-      if (k2 === "__proto__") {
-        Object.defineProperty(t2, k2, { enumerable: true, configurable: true, writable: true });
-        Object.defineProperty(m2, k2, { enumerable: true, configurable: true, writable: true });
-      }
-      m2[k2] = {
-        t: i3 < key.length - 1 && type === 2 ? 3 : type,
-        d: false,
-        i: 0,
-        c: {}
-      };
-    }
-  }
-  state = m2[k2];
-  if (state.t !== type && !(type === 1 && state.t === 3)) {
-    return null;
-  }
-  if (type === 2) {
-    if (!state.d) {
-      state.d = true;
-      t2[k2] = [];
-    }
-    t2[k2].push(t2 = {});
-    state.c[state.i++] = state = { t: 1, d: false, i: 0, c: {} };
-  }
-  if (state.d) {
-    return null;
-  }
-  state.d = true;
-  if (type === 1) {
-    t2 = hasOwn ? t2[k2] : t2[k2] = {};
-  } else if (type === 0 && hasOwn) {
-    return null;
-  }
-  return [k2, t2, state.c];
-}
-function parse2(toml, { maxDepth = 1000, integersAsBigInt } = {}) {
-  let res = {};
-  let meta = {};
-  let tbl = res;
-  let m2 = meta;
-  for (let ptr = skipVoid(toml, 0);ptr < toml.length; ) {
-    if (toml[ptr] === "[") {
-      let isTableArray = toml[++ptr] === "[";
-      let k2 = parseKey(toml, ptr += +isTableArray, "]");
-      if (isTableArray) {
-        if (toml[k2[1] - 1] !== "]") {
-          throw new TomlError("expected end of table declaration", {
-            toml,
-            ptr: k2[1] - 1
-          });
-        }
-        k2[1]++;
-      }
-      let p = peekTable(k2[0], res, meta, isTableArray ? 2 : 1);
-      if (!p) {
-        throw new TomlError("trying to redefine an already defined table or value", {
-          toml,
-          ptr
-        });
-      }
-      m2 = p[2];
-      tbl = p[1];
-      ptr = k2[1];
-    } else {
-      let k2 = parseKey(toml, ptr);
-      let p = peekTable(k2[0], tbl, m2, 0);
-      if (!p) {
-        throw new TomlError("trying to redefine an already defined table or value", {
-          toml,
-          ptr
-        });
-      }
-      let v2 = extractValue(toml, k2[1], undefined, maxDepth, integersAsBigInt);
-      p[1][p[0]] = v2[0];
-      ptr = v2[1];
-    }
-    ptr = skipVoid(toml, ptr, true);
-    if (toml[ptr] && toml[ptr] !== `
-` && toml[ptr] !== "\r") {
-      throw new TomlError("each key-value declaration must be followed by an end-of-line", {
-        toml,
-        ptr
-      });
-    }
-    ptr = skipVoid(toml, ptr);
-  }
-  return res;
-}
-
-// ../../node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/stringify.js
-/*!
- * Copyright (c) Squirrel Chat et al., All rights reserved.
- * SPDX-License-Identifier: BSD-3-Clause
- *
- * Redistribution and use in source and binary forms, with or without
- * modification, are permitted provided that the following conditions are met:
- *
- * 1. Redistributions of source code must retain the above copyright notice, this
- *    list of conditions and the following disclaimer.
- * 2. Redistributions in binary form must reproduce the above copyright notice,
- *    this list of conditions and the following disclaimer in the
- *    documentation and/or other materials provided with the distribution.
- * 3. Neither the name of the copyright holder nor the names of its contributors
- *    may be used to endorse or promote products derived from this software without
- *    specific prior written permission.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
- * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
- * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
- * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
- * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
- * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
- * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
- * CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
- * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
- */
-
-// ../../node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/index.js
-/*!
- * Copyright (c) Squirrel Chat et al., All rights reserved.
- * SPDX-License-Identifier: BSD-3-Clause
- *
- * Redistribution and use in source and binary forms, with or without
- * modification, are permitted provided that the following conditions are met:
- *
- * 1. Redistributions of source code must retain the above copyright notice, this
- *    list of conditions and the following disclaimer.
- * 2. Redistributions in binary form must reproduce the above copyright notice,
- *    this list of conditions and the following disclaimer in the
- *    documentation and/or other materials provided with the distribution.
- * 3. Neither the name of the copyright holder nor the names of its contributors
- *    may be used to endorse or promote products derived from this software without
- *    specific prior written permission.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
- * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
- * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
- * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
- * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
- * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
- * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
- * CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
- * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
- */
-
-// src/infra/codex-toolkit-mcp-policy.ts
-function serverPolicy(content, pluginId2, server) {
-  const plugins = toolkitRecord(parse2(content).plugins);
-  const plugin = toolkitRecord(plugins?.[pluginId2]);
-  const servers = toolkitRecord(plugin?.mcp_servers);
-  return toolkitRecord(servers?.[server]);
-}
-async function configureCodexToolkitMcpPolicy(configPath, pluginId2, bindings) {
-  if (!Object.keys(bindings).length)
-    return;
-  let original;
-  try {
-    original = await readFile12(configPath, "utf8");
-  } catch (error) {
-    if (!toolkitMissing(error))
-      throw error;
-    original = "";
-  }
-  const eol = original.includes(`\r
-`) ? `\r
-` : `
-`;
-  let next = original;
-  for (const [server, { enabledTools }] of Object.entries(bindings)) {
-    if (!enabledTools.length)
-      continue;
-    const heading = `[plugins.${JSON.stringify(pluginId2)}.mcp_servers.${JSON.stringify(server)}]`;
-    const current = serverPolicy(next, pluginId2, server);
-    const existing = current?.enabled_tools;
-    if (existing !== undefined) {
-      if (!Array.isArray(existing) || existing.some((tool2) => typeof tool2 !== "string" || !enabledTools.includes(tool2))) {
-        throw new Error(`Review enabled_tools under ${heading} before installing Cthu AI Toolkit`);
-      }
-      continue;
-    }
-    const lines = next.split(/\r?\n/);
-    const section = lines.findIndex((line) => {
-      if (!line.trimStart().startsWith("[") || !line.includes(pluginId2))
-        return false;
-      try {
-        const policy = serverPolicy(line, pluginId2, server);
-        return policy !== undefined && Object.keys(policy).length === 0;
-      } catch {
-        return false;
-      }
-    });
-    const setting = `enabled_tools = ${JSON.stringify(enabledTools)}`;
-    if (section >= 0) {
-      lines.splice(section + 1, 0, setting);
-      next = lines.join(eol);
-    } else {
-      const separator = next ? next.endsWith(eol) ? eol : eol + eol : "";
-      next = `${next}${separator}${heading}${eol}${setting}${eol}`;
-    }
-    try {
-      if (!Array.isArray(serverPolicy(next, pluginId2, server)?.enabled_tools))
-        throw new Error("The scoped policy was not found");
-    } catch (error) {
-      throw new Error(`Cannot apply the Toolkit tool allowlist under ${heading}`, { cause: error });
-    }
-  }
-  if (next !== original)
-    await writeToolkitFile(configPath, next);
-}
-
-// src/infra/dotfiles/system.ts
-import { spawn as spawn2 } from "node:child_process";
-import { access, constants, readFile as readFile13 } from "node:fs/promises";
-import { homedir as homedir7, release } from "node:os";
-import { delimiter, join as join19 } from "node:path";
-function createDotfilesSystem(home = homedir7()) {
-  return {
-    home,
-    environment: process.env,
-    os: process.platform === "win32" ? "windows" : process.platform,
-    wsl: process.platform === "linux" && (/microsoft/i.test(release()) || !!process.env.WSL_DISTRO_NAME),
-    arch: process.arch,
-    fetch: globalThis.fetch,
-    async which(command) {
-      for (const dir of [
-        ...(process.env.PATH ?? "").split(delimiter),
-        join19(home, ".local/bin")
-      ])
-        for (const ext of process.platform === "win32" ? ["", ".exe", ".cmd", ".bat"] : [""]) {
-          const p = join19(dir, command + ext);
-          try {
-            await access(p, constants.X_OK);
-            return p;
-          } catch {}
-        }
-      return;
-    },
-    run(command, args, options = {}) {
-      return new Promise((resolve13, reject) => {
-        const invocation = resolveNodeCommand(command, command === "sudo" && !options.live ? ["-n", ...args] : args);
-        const environment = { ...options.env ?? process.env };
-        delete environment.NOTION_TOKEN;
-        let executablePath = environment.PATH;
-        if (process.platform === "win32") {
-          for (const key of Object.keys(environment)) {
-            if (key.toUpperCase() !== "PATH")
-              continue;
-            executablePath ??= environment[key];
-            delete environment[key];
-          }
-        }
-        environment.PATH = `${executablePath ?? ""}${delimiter}${join19(home, ".local/bin")}`;
-        const p = spawn2(invocation.command, invocation.args, {
-          cwd: options.cwd,
-          env: environment,
-          windowsHide: true,
-          stdio: options.terminal ? "inherit" : [options.live ? "inherit" : "pipe", "pipe", "pipe"]
-        });
-        const timer = options.terminal ? undefined : setTimeout(() => p.kill("SIGTERM"), options.timeoutMs ?? 300000);
-        timer?.unref();
-        let stdout2 = "";
-        let stderr = "";
-        p.stdout?.on("data", (c3) => {
-          stdout2 += c3;
-          if (options.live)
-            process.stderr.write(c3);
-        });
-        p.stderr?.on("data", (c3) => {
-          stderr += c3;
-          if (options.live)
-            process.stderr.write(c3);
-        });
-        p.on("error", (error) => {
-          clearTimeout(timer);
-          reject(error);
-        });
-        p.on("close", (code) => {
-          clearTimeout(timer);
-          resolve13({ code: code ?? 1, stdout: stdout2, stderr });
-        });
-        p.stdin?.end(options.input);
-      });
-    }
-  };
-}
-async function checkedRun(system, command, args, options) {
-  const r3 = await system.run(command, args, options);
-  if (r3.code !== 0)
-    throw new Error(`${command} failed (${r3.code}): ${r3.stderr.slice(0, 2000)}`);
-  return r3.stdout;
-}
-
-// src/infra/ai-toolkit-installers.ts
-function toolkitPathsFor(profile, home = homedir8()) {
-  return {
-    home,
-    state: join20(home, ".cthutool", "ai-toolkit"),
-    claudeRoot: claudeWorkRoot(),
-    dshProfile: profile
-  };
-}
-function hostRunner(home, environment, timeoutMs) {
-  const system = createDotfilesSystem(home);
-  return async (command, args, cwd) => {
-    if (process.platform === "win32" && (command === "dsh" || command === "claude" || isAbsolute8(command) && command.endsWith(".cmd"))) {
-      const script = "$ErrorActionPreference='Stop'; & " + [command, ...args].map((arg) => `'${arg.replaceAll("'", "''")}'`).join(" ") + "; exit $LASTEXITCODE";
-      return system.run("powershell.exe", [
-        "-NoProfile",
-        "-NonInteractive",
-        "-EncodedCommand",
-        Buffer.from(script, "utf16le").toString("base64")
-      ], { cwd, env: environment, timeoutMs });
-    }
-    const executable = command === "npm" ? command : await system.which(command);
-    if (!executable)
-      throw new Error(`Could not find ${command} on PATH`);
-    return system.run(executable, args, { cwd, env: environment, timeoutMs });
-  };
-}
-async function requireSuccess(run, command, args, cwd) {
-  const result = await run(command, args, cwd);
-  if (result.code !== 0) {
-    throw new Error(`${command} exited with ${result.code}: ${(result.stderr || result.stdout).trim().slice(-1800)}`);
-  }
-  return result.stdout;
-}
-function inventoryEntry(stdout2, id) {
-  const result = JSON.parse(stdout2);
-  const rows2 = Array.isArray(result) ? result : toolkitRecord(result)?.plugins;
-  if (!Array.isArray(rows2))
-    throw new Error("Installer returned an unexpected plugin inventory");
-  return rows2.map(toolkitRecord).find((entry) => entry?.name === id || entry?.id === id);
-}
-function enabledAtVersion(entry, version) {
-  return entry?.version === version && (entry.enabled === true || entry.status === "enabled");
-}
-function needsActivation(entry) {
-  return entry?.enabled === false || entry?.disabled === true || entry?.status === "disabled";
-}
-async function installAntigravity(plan, run) {
-  const check2 = async () => inventoryEntry(await requireSuccess(run, "agy", ["plugin", "list", "--json"]), plan.pluginId);
-  await requireSuccess(run, "agy", [
-    "plugin",
-    "validate",
-    "--strict",
-    plan.directory
-  ]);
-  const before = await check2();
-  if (before?.version !== plan.version) {
-    try {
-      await requireSuccess(run, "agy", ["plugin", "install", plan.directory]);
-    } catch (error) {
-      if (process.platform !== "win32" || !(error instanceof Error) || !/failed to copy plugin:.*rename .*Access is denied/i.test(error.message)) {
-        throw error;
-      }
-      if (before) {
-        await updateToolkitFiles(plan.directory, plan.destination, "plugin.json", plan.pluginId);
-      } else {
-        await replaceToolkitDirectory(plan.destination, (staging) => cp4(plan.directory, staging, { recursive: true }));
-      }
-    }
-  } else if (Object.keys(plan.mcpBindings).length || plan.hooks.length) {
-    await updateToolkitFiles(plan.directory, plan.destination, "plugin.json", plan.pluginId);
-  }
-  if (needsActivation(await check2())) {
-    await requireSuccess(run, "agy", ["plugin", "enable", plan.pluginId]);
-  }
-  if (!enabledAtVersion(await check2(), plan.version)) {
-    throw new Error(`Antigravity did not report ${plan.pluginId} ${plan.version} as enabled`);
-  }
-  return { status: "installed" };
-}
-async function prepareHermesRevision(plan, files, run) {
-  const repo = plan.artifact;
-  const git = (args) => requireSuccess(run, "git", args, repo);
-  await mkdir9(repo, { recursive: true });
-  await git(["init", "--quiet"]);
-  const tracked = (await git(["ls-files", "-z"])).split("\x00").filter(Boolean);
-  const removed = tracked.filter((path) => !files.includes(path));
-  if (removed.some((path) => path !== "mcp.json" && path !== toolkitMcpBridgeFile && path !== "mcp/anki-bridge.mjs" && path !== "mcp/obsidian/bridge.mjs" && path !== "mcp/obsidian/server.mjs" && path !== "mcp/logseq-reading/local.mjs" && path !== "mcp/logseq-tech-learning/local.mjs" && !/^(?:skills|hooks)\/[a-z0-9-]+\/(?:[a-zA-Z0-9][a-zA-Z0-9._-]*\/)*[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(path))) {
-    throw new Error(`Unexpected tracked files in toolkit staging repository: ${repo}`);
-  }
-  if (removed.length)
-    await git(["rm", "-f", "--", ...removed]);
-  for (const path of files) {
-    const target = join20(repo, path);
-    await mkdir9(dirname12(target), { recursive: true });
-    await cp4(join20(plan.directory, path), target);
-  }
-  await git(["add", "--", ...files]);
-  if (await git(["diff", "--cached", "--name-only"])) {
-    await git([
-      "-c",
-      "user.name=Cthu AI Toolkit",
-      "-c",
-      "user.email=toolkit@cthutool.local",
-      "-c",
-      "commit.gpgSign=false",
-      "-c",
-      "core.hooksPath=/dev/null",
-      "commit",
-      "--quiet",
-      "-m",
-      `Release ${plan.version}`
-    ]);
-  }
-  return (await git(["rev-parse", "HEAD"])).trim();
-}
-async function installHermes(plan, files, run) {
-  const revision = await prepareHermesRevision(plan, files, run);
-  await configureHermesToolkitCredential(plan);
-  const check2 = async () => inventoryEntry(await requireSuccess(run, "hermes", [
-    "plugins",
-    "list",
-    "--user",
-    "--json"
-  ]), plan.pluginId);
-  const before = await check2();
-  const installedRevision = typeof before?.source === "string" && before.source.startsWith("git pinned@") ? before.source.slice("git pinned@".length) : undefined;
-  if (before?.version !== plan.version || installedRevision !== undefined && !revision.startsWith(installedRevision)) {
-    await requireSuccess(run, "hermes", [
-      "plugins",
-      "install",
-      pathToFileURL(plan.artifact).href,
-      "--ref",
-      revision,
-      "--enable",
-      ...before ? ["--force"] : []
-    ]);
-  } else if (before.status !== "enabled") {
-    await requireSuccess(run, "hermes", ["plugins", "enable", plan.pluginId]);
-  }
-  if (!enabledAtVersion(await check2(), plan.version)) {
-    throw new Error(`Hermes did not report ${plan.pluginId} ${plan.version} as enabled`);
-  }
-  await configureHermesToolkitHooks(plan);
-  const mcpConflicts = await configureHermesToolkitMcp(plan);
-  if (mcpConflicts.length)
-    return {
-      status: "pending_install",
-      revision,
-      detail: `Hermes already has a different ${mcpConflicts.join(", ")} MCP server. Keep that entry or replace it manually before retrying Toolkit distribution.`
-    };
-  const guidance = [
-    ...plan.hooks.length ? [
-      "Review the Toolkit pre_llm_call hook in Hermes and approve it for this profile before use."
-    ] : [],
-    ...Object.values(plan.mcpBindings).some(({ auth }) => auth === "oauth") ? [
-      "Authorize Notion with hermes mcp login notion, then reload MCP in Hermes."
-    ] : []
-  ];
-  return {
-    status: "installed",
-    revision,
-    ...guidance.length ? { detail: guidance.join(" ") } : {}
-  };
-}
-async function readDshDesktopToolkit(paths2, id) {
-  const root = join20(process.env.DSH_HOME || join20(paths2.home, ".dsh"), "profiles", "desktop");
-  try {
-    const profile = JSON.parse(await readFile14(join20(root, "package.json"), "utf8"));
-    const installed = JSON.parse(await readFile14(join20(root, "node_modules", id, "package.json"), "utf8"));
-    return {
-      version: installed.version,
-      directory: join20(root, "node_modules", id),
-      enabled: Array.isArray(profile.dsh?.profile?.bundles) && profile.dsh.profile.bundles.includes(id)
-    };
-  } catch (error) {
-    if (toolkitMissing(error))
-      return;
-    throw error;
-  }
-}
-async function isDshDesktopToolkitInstalled(paths2, id, version) {
-  const installed = await readDshDesktopToolkit(paths2, id);
-  return installed?.version === version && installed?.enabled === true;
-}
-async function findDshDesktopCli(home) {
-  const roots = process.platform === "win32" ? [
-    join20(process.env.LOCALAPPDATA || join20(home, "AppData", "Local"), "Programs"),
-    process.env.ProgramFiles
-  ] : process.platform === "darwin" ? [join20(home, "Applications"), "/Applications"] : [];
-  const app = process.platform === "win32" ? "DeepSeek Harness/resources" : "DeepSeek Harness.app/Contents/Resources";
-  const launcher = process.platform === "win32" ? "dsh.cmd" : "dsh";
-  for (const root of roots) {
-    if (!root)
-      continue;
-    const path = join20(root, app, "runtime", "cli", "bin", launcher);
-    try {
-      if ((await stat5(path)).isFile())
-        return path;
-    } catch (error) {
-      if (!toolkitMissing(error))
-        throw error;
-    }
-  }
-}
-async function isDshDesktopRunning(run) {
-  if (process.platform === "win32") {
-    const processes = await requireSuccess(run, "tasklist.exe", [
-      "/FI",
-      "IMAGENAME eq DeepSeek Harness.exe",
-      "/FO",
-      "CSV",
-      "/NH"
-    ]);
-    return /^"DeepSeek Harness\.exe",/im.test(processes);
-  }
-  const result = await run("pgrep", [
-    "-f",
-    String.raw`/DeepSeek Harness\.app/Contents/MacOS/DeepSeek Harness( |$)`
-  ]);
-  if (result.code > 1)
-    throw new Error(`Could not check if DeepSeek Harness Desktop is running: ${result.stderr.trim()}`);
-  return result.code === 0;
-}
-async function waitForDshExit(running, wait) {
-  const controller = new AbortController;
-  const { signal } = controller;
-  const deadline = performance.now() + (wait.timeoutMs ?? 120000);
-  wait.onWait(() => controller.abort());
-  while (!signal.aborted && performance.now() < deadline) {
-    try {
-      await delay3(Math.min(wait.intervalMs ?? 1000, deadline - performance.now()), undefined, { signal });
-    } catch (error) {
-      if (signal.aborted)
-        return false;
-      throw error;
-    }
-    if (signal.aborted || performance.now() >= deadline)
-      return false;
-    if (!await running())
-      return !signal.aborted && performance.now() < deadline;
-  }
-  return false;
-}
-async function installDshDesktop(plan, paths2, run, reportProgress, desktopWait) {
-  const { pluginId: pluginId2, version, artifact } = plan;
-  reportProgress?.("Checking Desktop profile");
-  let installed = await readDshDesktopToolkit(paths2, pluginId2);
-  const requiresCredentialRefresh = installed?.version === version && (!!plan.mcpBindings.cthu || Object.values(plan.mcpBindings).some(({ auth }) => auth === "bearer")) && !(await readFile14(join20(installed.directory, "cordis.patch.yml")).catch((error) => {
-    if (toolkitMissing(error))
-      return;
-    throw error;
-  }))?.equals(await readFile14(join20(plan.directory, "cordis.patch.yml")));
-  if (installed?.version !== version || requiresCredentialRefresh) {
-    const launcher = await findDshDesktopCli(paths2.home);
-    if (!launcher) {
-      return {
-        status: "pending_install",
-        detail: "DeepSeek Harness Desktop CLI was not found. Use Plugins → Add plugin with this tarball, then enable the toolkit."
-      };
-    }
-    if (await isDshDesktopRunning(run) && (!desktopWait || !await waitForDshExit(() => isDshDesktopRunning(run), desktopWait))) {
-      return {
-        status: "pending_install",
-        detail: "Fully quit DeepSeek Harness Desktop from the application menu or system tray, then run chc ai-toolkit distribute --target deepseek-harness."
-      };
-    }
-    reportProgress?.("Installing plugin and dependencies");
-    await requireSuccess(run, launcher, ["plugin", "--profile", "desktop", "add", `file:./${basename3(artifact)}`], dirname12(artifact));
-    reportProgress?.("Checking installed plugin");
-    installed = await readDshDesktopToolkit(paths2, pluginId2);
-  }
-  if (installed?.version !== version)
-    throw new Error(`DeepSeek Harness Desktop did not install ${pluginId2} ${version}`);
-  if ((!!plan.mcpBindings.cthu || Object.values(plan.mcpBindings).some(({ auth }) => auth === "bearer")) && !(await readFile14(join20(installed.directory, "cordis.patch.yml"))).equals(await readFile14(join20(plan.directory, "cordis.patch.yml")))) {
-    throw new Error("DeepSeek Harness Desktop did not refresh the Toolkit MCP configuration. Retry distribution after fully quitting Desktop.");
-  }
-  if (!installed?.enabled) {
-    return {
-      status: "pending_install",
-      detail: "Open DeepSeek Harness Desktop and enable Cthu AI Toolkit under Plugins."
-    };
-  }
-  return { status: "installed" };
-}
-async function installDsh(plan, paths2, run, reportProgress, desktopWait) {
-  reportProgress?.("Packing plugin archive");
-  await requireSuccess(run, "npm", ["pack", "--ignore-scripts", "--pack-destination", dirname12(plan.artifact)], plan.directory);
-  await access2(plan.artifact);
-  if (!!plan.mcpBindings.cthu || Object.values(plan.mcpBindings).some(({ auth }) => auth === "bearer"))
-    await chmod2(plan.artifact, 384);
-  if (paths2.dshProfile.toLowerCase() === "desktop")
-    return installDshDesktop(plan, paths2, run, reportProgress, desktopWait);
-  reportProgress?.("Installing plugin and dependencies");
-  await requireSuccess(run, "dsh", [
-    "plugin",
-    "--profile",
-    paths2.dshProfile,
-    "add",
-    plan.artifact
-  ]);
-  reportProgress?.("Checking installed plugin");
-  const composed = $parse(await requireSuccess(run, "dsh", [
-    "--profile",
-    paths2.dshProfile,
-    "--dump-config"
-  ]), { logLevel: "silent" });
-  if (!Array.isArray(composed) || !composed.some((row) => row?.id === plan.pluginId && !row.disabled)) {
-    throw new Error(`DeepSeek Harness did not enable ${plan.pluginId} in ${paths2.dshProfile}`);
-  }
-  return { status: "installed" };
-}
-async function installToolkitTarget(plan, source, paths2, run = hostRunner(paths2.home), reportProgress, allowElevation = false, desktopWait) {
-  if (plan.target === "chatgpt-web")
-    throw new Error(webPublicationHint);
-  reportProgress?.("Building package");
-  const files = await buildToolkitPackage(plan, source);
-  if (plan.target !== "deepseek-harness")
-    reportProgress?.("Installing or updating plugin");
-  switch (plan.target) {
-    case "chatgpt-desktop": {
-      const codexPaths = createCodexConfigPaths({
-        repoRoot: plan.artifact,
-        homeRoot: paths2.home
-      });
-      await configureCodexToolkitMcpPolicy(join20(codexPaths.localCodexRoot, "config.toml"), `${plan.pluginId}@personal`, plan.mcpBindings);
-      const result = await installRepositoryCodexPlugins(codexPaths);
-      if (result.syncedPluginCaches.length !== 1 || result.syncedPluginCaches[0].name !== plan.pluginId) {
-        throw new Error("The ChatGPT Desktop installer did not report exactly one toolkit cache");
-      }
-      return {
-        status: "installed",
-        ...plan.hooks.length ? {
-          detail: "Review and trust the new Toolkit hook in ChatGPT Desktop before use."
-        } : {}
-      };
-    }
-    case "antigravity":
-      return installAntigravity(plan, run);
-    case "hermes":
-      return installHermes(plan, files, run);
-    case "claude-3p": {
-      let desktop;
-      try {
-        await deployClaudeWork(plan, allowElevation, reportProgress);
-        desktop = {
-          status: "pending_sync",
-          version: plan.version,
-          artifact: plan.artifact,
-          destination: plan.destination,
-          detail: workSyncHint
-        };
-      } catch (error) {
-        const code2 = error.code;
-        desktop = {
-          status: "failed",
-          version: plan.version,
-          artifact: plan.artifact,
-          destination: plan.destination,
-          detail: code2 === "EACCES" || code2 === "EPERM" ? `Administrator access is required to deploy to ${plan.destination}` : error instanceof Error ? error.message : String(error)
-        };
-      }
-      const code = await installClaudeCodeToolkit(plan, paths2, run);
-      if (desktop.status === "pending_sync") {
-        reportProgress?.("Checking Claude Work synchronization");
-        if (await claudeWorkSynced(paths2, plan.version)) {
-          desktop.status = "installed";
-          delete desktop.detail;
-        }
-      }
-      return {
-        status: desktop.status === "failed" || code.status === "failed" ? "failed" : desktop.status,
-        detail: [desktop.detail, code.detail].filter(Boolean).join(" "),
-        surfaces: { desktop, code }
-      };
-    }
-    case "deepseek-harness":
-      return installDsh(plan, paths2, run, reportProgress, desktopWait);
-  }
-}
-
-// src/infra/ai-toolkit-retention.ts
-import { createHash as createHash4 } from "node:crypto";
-import { lstat as lstat8, readdir as readdir8, rmdir as rmdir2, unlink as unlink3 } from "node:fs/promises";
-import { dirname as dirname13, join as join21 } from "node:path";
-async function snapshot(root, version, target) {
-  const parent = join21(root, version);
-  for (const dir of [root, parent]) {
-    if (!(await lstat8(dir)).isDirectory())
-      throw new Error("Invalid artifact directory");
-  }
-  const directory2 = join21(parent, target);
-  const files = await toolkitFiles(directory2);
-  const hash2 = createHash4("sha256");
-  for (const [name, bytes] of [...files].sort(([a2], [b2]) => a2 < b2 ? -1 : 1)) {
-    hash2.update(JSON.stringify([name, bytes.length])).update(bytes);
-  }
-  return { directory: directory2, files, digest: hash2.digest("hex") };
-}
-async function referenced(paths2, target, version) {
-  if (target === "chatgpt-web") {
-    const receipt = await readToolkitRecord(join21(paths2.state, "chatgpt-publication.json"));
-    return !isToolkitReleaseVersion(receipt?.version) || receipt.version === version;
-  }
-  if (target === "deepseek-harness") {
-    const profiles = join21(process.env.DSH_HOME || join21(paths2.home, ".dsh"), "profiles");
-    for (const entry of await readdir8(profiles, { withFileTypes: true })) {
-      if (entry.name === "node_modules")
-        continue;
-      if (entry.isSymbolicLink())
-        return true;
-      if (!entry.isDirectory())
-        continue;
-      const data = await readToolkitRecord(join21(profiles, entry.name, "package.json"));
-      if (data && JSON.stringify(data).includes(`cthu-ai-toolkit-${version}.tgz`))
-        return true;
-    }
-  }
-  return false;
-}
-async function retainToolkitArtifacts(paths2, target, version) {
-  if (!isToolkitReleaseVersion(version))
-    return;
-  const root = join21(paths2.state, "artifacts");
-  const index = join21(paths2.state, "history", `${target}.json`);
-  const current = await snapshot(root, version, target).catch((error) => {
-    if (toolkitMissing(error))
-      return;
-    throw error;
-  });
-  if (!current?.files.size)
-    return;
-  const history = await readToolkitRecord(index) ?? {};
-  const previous = Object.keys(history).filter((v2) => isToolkitReleaseVersion(v2) && v2 !== version);
-  const keep = { [version]: current.digest };
-  for (const [i3, old] of previous.entries()) {
-    keep[old] = history[old];
-    if (i3 === 0)
-      continue;
-    try {
-      if (await referenced(paths2, target, old))
-        continue;
-      const prior = await snapshot(root, old, target);
-      if (prior.digest !== history[old])
-        continue;
-      const dirs = new Set([prior.directory]);
-      for (const name of prior.files.keys()) {
-        const file = join21(prior.directory, name);
-        await unlink3(file);
-        for (let dir = dirname13(file);dir !== prior.directory; dir = dirname13(dir))
-          dirs.add(dir);
-      }
-      for (const dir of [...dirs].sort((a2, b2) => b2.length - a2.length))
-        await rmdir2(dir);
-      delete keep[old];
-      await rmdir2(dirname13(prior.directory)).catch(() => {});
-    } catch {}
-  }
-  await writeToolkitFile(index, toolkitJson(keep));
-}
-
-// src/infra/opentui-runtime.ts
-import { execFile as execFile3 } from "node:child_process";
-import { mkdir as mkdir10, mkdtemp as mkdtemp2, readFile as readFile15, rename as rename5, rm as rm4 } from "node:fs/promises";
-import { createRequire as createRequire3 } from "node:module";
-import { homedir as homedir9 } from "node:os";
-import { dirname as dirname14, join as join22, resolve as resolve13 } from "node:path";
-import { pathToFileURL as pathToFileURL2 } from "node:url";
-import { promisify as promisify3 } from "node:util";
-
-// src/runtime/output.ts
-var processOutput = {
-  stdout: process.stdout,
-  stderr: process.stderr
-};
-function writeJsonValue(output, value) {
-  output.stdout.write(`${JSON.stringify(value)}
-`);
-}
-function writeCommandError(context, output, error) {
-  if (context.json) {
-    writeJsonValue(output, {
-      ok: false,
-      error: {
-        code: error.code,
-        message: error.message
-      }
-    });
-    return;
-  }
-  output.stderr.write(`${error.message}
-`);
-}
-function writeWarning(output, message) {
-  output.stderr.write(`${message}
-`);
-}
-function writeHumanStatus(context, output, message = "") {
-  if (context.json || context.quiet) {
-    return;
-  }
-  output.stdout.write(`${message}
-`);
-}
-
-// src/infra/opentui-runtime.ts
-var packageName = "@opentui/core";
-var version = "0.9.19";
-var execute4 = promisify3(execFile3);
-async function resolveCore(from) {
-  try {
-    const entry = createRequire3(from).resolve(packageName);
-    const manifest = JSON.parse(await readFile15(join22(dirname14(entry), "package.json"), "utf8"));
-    return manifest.version === version ? entry : undefined;
-  } catch {
-    return;
-  }
-}
-async function loadOpenTui(allowInstall = true) {
-  const local = await resolveCore(import.meta.url);
-  if (local)
-    return import(pathToFileURL2(local).href);
-  const cache = join22(homedir9(), ".cthutool", "runtime", "opentui");
-  const directory2 = join22(cache, version);
-  const resolveCached = () => resolveCore(join22(directory2, "package.json"));
-  const cached = await resolveCached();
-  if (cached)
-    return import(pathToFileURL2(cached).href);
-  if (!allowInstall)
-    throw new Error("OpenTUI is not installed in the local runtime cache.");
-  await mkdir10(cache, { recursive: true });
-  const staging = await mkdtemp2(join22(cache, "install-"));
-  processOutput.stderr.write(`Preparing the interactive terminal interface…
-`);
-  try {
-    const command = resolveNodeCommand("npm", [
-      "install",
-      "--prefix",
-      staging,
-      "--no-save",
-      "--no-package-lock",
-      "--ignore-scripts",
-      "--omit=dev",
-      "--include=optional",
-      "--no-audit",
-      "--no-fund",
-      `${packageName}@${version}`
-    ]);
-    await execute4(command.command, command.args, {
-      windowsHide: true,
-      timeout: 120000
-    });
-    if (!await resolveCore(join22(staging, "package.json")))
-      throw new Error("The OpenTUI installation is incomplete.");
-    try {
-      await rename5(staging, directory2);
-    } catch (error) {
-      if (!await resolveCached())
-        throw error;
-    }
-  } finally {
-    if (dirname14(resolve13(staging)) === resolve13(cache))
-      await rm4(staging, { recursive: true, force: true });
-  }
-  const entry = await resolveCached();
-  if (!entry)
-    throw new Error("The OpenTUI runtime could not be located.");
-  return import(pathToFileURL2(entry).href);
-}
-
-// src/runtime/cli-context.ts
-var cliContractArgs = {
-  json: {
-    type: "boolean",
-    description: "Print one machine-readable JSON value to stdout"
-  },
-  noInteractive: {
-    type: "boolean",
-    alias: "no-interactive",
-    description: "Disable prompts even when stdin is a TTY"
-  },
-  quiet: {
-    type: "boolean",
-    description: "Suppress non-essential human status output"
-  }
-};
-function createCliContext(args, deps = {
-  isTty: () => process.stdin.isTTY === true
-}) {
-  const isTty = deps.isTty();
-  return {
-    isTty,
-    interactive: isTty && args.noInteractive !== true,
-    json: args.json === true,
-    quiet: args.quiet === true
-  };
-}
-
-// src/runtime/cli-error.ts
-class CliCommandError extends Error {
-  code;
-  exitCode;
-  constructor(code, message, exitCode = 1) {
-    super(message);
-    this.name = "CliCommandError";
-    this.code = code;
-    this.exitCode = exitCode;
-  }
-}
-function createCliError(code, message, exitCode = 1) {
-  return new CliCommandError(code, message, exitCode);
-}
-function isCliCommandError(value) {
-  return value instanceof CliCommandError;
-}
-
-// src/runtime/observability.ts
-import { basename as basename4, dirname as dirname15, sep as sep3 } from "node:path";
-var CLI_DIAGNOSTICS_ENV = "CHC_CLI_DIAGNOSTICS";
-var REDACTED = "[redacted]";
-var MAX_STRING_LENGTH = 160;
-var MAX_OBJECT_KEYS = 16;
-function isCliDiagnosticsEnabled(env2 = process.env) {
-  const raw = env2[CLI_DIAGNOSTICS_ENV];
-  return raw === "1" || raw === "true" || raw === "yes";
-}
-function createCliDiagnostics(context, output, base = {}, deps = {}) {
-  const now = deps.now ?? (() => new Date);
-  const isEnabled = deps.isEnabled ?? (() => isCliDiagnosticsEnabled());
-  const diagnostics = {
-    isEnabled,
-    child: (childBase) => createCliDiagnostics(context, output, { ...base, ...childBase }, { isEnabled, now }),
-    emit: (input) => {
-      if (!isEnabled() || isSuppressed(context, input.level)) {
-        return;
-      }
-      const event = {
-        source: "cthutool.cli",
-        timestamp: now().toISOString(),
-        ...base,
-        ...input,
-        message: input.message === undefined ? undefined : sanitizeDiagnosticMessage(input.message),
-        details: input.details ? sanitizeDiagnosticDetails(input.details) : undefined
-      };
-      output.stderr.write(`${JSON.stringify(dropUndefined(event))}
-`);
-    }
-  };
-  return diagnostics;
-}
-function createCliCommandDiagnostics(context, output, base, deps = {}) {
-  const nowMs = deps.nowMs ?? (() => Date.now());
-  const startedAt = nowMs();
-  const diagnostics = createCliDiagnostics(context, output, base, deps);
-  diagnostics.emit({
-    level: "debug",
-    event: "cli.command_started",
-    phase: "start",
-    details: modeDetails(context)
-  });
-  return {
-    complete: (input = {}) => {
-      diagnostics.emit({
-        level: "info",
-        event: "cli.command_completed",
-        phase: "complete",
-        durationMs: Math.max(0, nowMs() - startedAt),
-        exitCode: input.exitCode ?? 0,
-        details: { ...modeDetails(context), ...input.details }
-      });
-    },
-    fail: (error, input = {}) => {
-      diagnostics.emit({
-        level: "error",
-        event: "cli.command_failed",
-        phase: "failure",
-        durationMs: Math.max(0, nowMs() - startedAt),
-        exitCode: error.exitCode,
-        errorCode: error.code,
-        message: error.message,
-        details: { ...modeDetails(context), ...input.details }
-      });
-    }
-  };
-}
-function summarizeScriptArgs(args) {
-  const keys = Object.keys(args).sort();
-  return {
-    argumentCount: keys.length,
-    argumentKeys: keys
-  };
-}
-function sanitizeDiagnosticDetails(details) {
-  return sanitizeObject(details, 0);
-}
-function modeDetails(context) {
-  return {
-    interactive: context.interactive,
-    isTty: context.isTty,
-    json: context.json,
-    quiet: context.quiet
-  };
-}
-function isSuppressed(context, level) {
-  return context.quiet && (level === "debug" || level === "info");
-}
-function sanitizeObject(value, depth) {
-  const entries = Object.entries(value).slice(0, MAX_OBJECT_KEYS);
-  return Object.fromEntries(entries.map(([key, item]) => [key, sanitizeValue(key, item, depth)]));
-}
-function sanitizeValue(key, value, depth) {
-  if (isSensitiveKey(key)) {
-    return REDACTED;
-  }
-  if (typeof value === "string") {
-    return isPathKey(key) ? summarizePath(value) : truncate(redactUrlUserinfo(value));
-  }
-  if (typeof value === "number" || typeof value === "boolean" || value === null || value === undefined) {
-    return value;
-  }
-  if (Array.isArray(value)) {
-    if (value.length <= 8 && value.every((item) => ["string", "number", "boolean"].includes(typeof item))) {
-      return value.map((item, index) => sanitizeValue(`${key}.${index}`, item, depth + 1));
-    }
-    return {
-      itemCount: value.length,
-      items: value.slice(0, 8).map((item, index) => sanitizeValue(`${key}.${index}`, item, depth + 1))
-    };
-  }
-  if (typeof value === "object") {
-    if (depth >= 2) {
-      return "[object]";
-    }
-    return sanitizeObject(value, depth + 1);
-  }
-  return String(value);
-}
-function isSensitiveKey(key) {
-  return /token|secret|password|passwd|cookie|authorization|credential|storage.?state/i.test(key);
-}
-function isPathKey(key) {
-  return /path|dir|directory|root|file/i.test(key);
-}
-function summarizePath(value) {
-  const normalized = value.replaceAll("\\", sep3);
-  const name = basename4(normalized);
-  const parent = basename4(dirname15(normalized));
-  return parent && parent !== "." ? `${parent}${sep3}${name}` : name;
-}
-function truncate(value) {
-  if (value.length <= MAX_STRING_LENGTH) {
-    return value;
-  }
-  return `${value.slice(0, MAX_STRING_LENGTH - 3)}...`;
-}
-function sanitizeDiagnosticMessage(value) {
-  return truncate(redactUrlUserinfo(value).replace(/(token|secret|password|passwd|cookie|authorization|credential)=([^&\s]+)/gi, "$1=[redacted]"));
-}
-function redactUrlUserinfo(value) {
-  return value.replace(/:\/\/[^/\s]+@/g, "://***@");
-}
-function dropUndefined(value) {
-  return Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined));
-}
-
-// src/runtime/command-diagnostics.ts
-async function runObservedCliCommand(args, base, run, deps = {}) {
-  const context = createCliContext(args, deps.isTty ? { isTty: deps.isTty } : undefined);
-  const diagnostics = deps.diagnostics ?? createCliCommandDiagnostics(context, processOutput, base);
-  let finalized = false;
-  const scope = {
-    context,
-    complete: (input = {}) => {
-      diagnostics.complete({
-        ...input,
-        exitCode: input.exitCode ?? numericProcessExitCode()
-      });
-      finalized = true;
-    },
-    fail: (error, input = {}) => {
-      diagnostics.fail(error, input);
-      finalized = true;
-    }
-  };
-  try {
-    await run(scope);
-    if (!finalized) {
-      scope.complete();
-    }
-  } catch (error) {
-    if (!finalized) {
-      scope.fail(toDiagnosticCliError(error));
-    }
-    throw error;
-  }
-}
-function numericProcessExitCode() {
-  return typeof process.exitCode === "number" ? process.exitCode : 0;
-}
-function toDiagnosticCliError(error) {
-  if (isCliCommandError(error)) {
-    return error;
-  }
-  return createCliError("invalid_option", error instanceof Error ? error.message : "command failed unexpectedly");
-}
-
-// src/runtime/terminal-ui.ts
-function tuiPalette(ui) {
-  return {
-    background: ui.RGBA.defaultBackground(),
-    border: ui.RGBA.fromIndex(8),
-    text: ui.RGBA.defaultForeground(),
-    muted: ui.RGBA.fromIndex(8),
-    accent: ui.RGBA.fromIndex(6),
-    green: ui.RGBA.fromIndex(2),
-    yellow: ui.RGBA.fromIndex(3),
-    red: ui.RGBA.fromIndex(1),
-    cyan: ui.RGBA.fromIndex(6),
-    dim: ui.RGBA.fromIndex(8)
-  };
-}
-function canUseTui(context, requireMinimumSize = true) {
-  return context.interactive && !context.json && !context.quiet && process.stdout.isTTY === true && process.env.TERM !== "dumb" && (!requireMinimumSize || process.stdout.columns >= 54 && process.stdout.rows >= 13);
-}
-function createTuiRenderer(ui) {
-  return ui.createCliRenderer({
-    screenMode: "alternate-screen",
-    useMouse: true,
-    autoFocus: false,
-    enableMouseMovement: false,
-    exitOnCtrlC: false,
-    clearOnShutdown: false,
-    consoleMode: "disabled",
-    openConsoleOnError: false,
-    backgroundColor: ui.RGBA.defaultBackground()
-  });
-}
-
-// src/command/ai-toolkit-distribute-tui.ts
-var outcomes = {
-  queued: { marker: "○", label: "Queued", tone: "muted" },
-  running: { marker: "◉", label: "Running", tone: "accent" },
-  planned: { marker: "○", label: "Planned", tone: "cyan" },
-  installed: { marker: "●", label: "Installed", tone: "green" },
-  pending_sync: { marker: "◐", label: "Awaiting sync", tone: "yellow" },
-  pending_install: { marker: "◐", label: "Awaiting install", tone: "yellow" },
-  skipped: { marker: "○", label: "Skipped", tone: "muted" },
-  failed: { marker: "!", label: "Failed", tone: "red" }
-};
-var labelFor = (status) => outcomes[status] ?? { marker: "?", label: status, tone: "muted" };
-function resultLines(row, details) {
-  const status = labelFor(row.status);
-  const lines = [
-    {
-      text: `${status.marker} ${status.label} · ${String(row.version ?? "")}`,
-      tone: status.tone
-    }
-  ];
-  const surfaces = toolkitRecord(row.surfaces);
-  if (surfaces) {
-    for (const [name, result] of [
-      ["Work", surfaces.desktop],
-      ["Code", surfaces.code]
-    ]) {
-      const surface = toolkitRecord(result);
-      if (!surface)
-        continue;
-      const outcome = labelFor(String(surface.status));
-      lines.push({ text: "" }, {
-        text: `${name}  ${outcome.marker} ${outcome.label}`,
-        tone: outcome.tone
-      });
-      if (typeof surface.detail === "string")
-        lines.push({ text: surface.detail });
-      if (details) {
-        for (const key of ["artifact", "destination", "marketplace"]) {
-          if (typeof surface[key] === "string")
-            lines.push({ text: `${key}  ${surface[key]}`, tone: "muted" });
-        }
-      }
-    }
-  } else if (typeof row.detail === "string") {
-    lines.push({ text: "" }, { text: row.detail });
-  }
-  if (Array.isArray(row.skills) || Array.isArray(row.bindings) || Array.isArray(row.hooks)) {
-    const groups = [
-      [
-        "Skills",
-        Array.isArray(row.skills) ? row.skills.map((skill) => toolkitRecord(skill)?.name).filter((name) => typeof name === "string") : []
-      ],
-      [
-        "MCP",
-        Array.isArray(row.bindings) ? row.bindings.filter((name) => typeof name === "string") : []
-      ],
-      [
-        "Hooks",
-        Array.isArray(row.hooks) ? row.hooks.filter((name) => typeof name === "string") : []
-      ]
-    ];
-    for (const [label, names] of groups) {
-      if (!names.length)
-        continue;
-      lines.push({ text: "" }, { text: `${label} · ${names.length}`, tone: "accent" });
-      for (const name of names)
-        lines.push({ text: `•  ${name}` });
-    }
-  }
-  if (details || row.status === "pending_install") {
-    if (typeof row.artifact === "string")
-      lines.push({ text: "" }, { text: "Artifact", tone: "muted" }, { text: row.artifact });
-  }
-  if (details && typeof row.destination === "string") {
-    lines.push({ text: "" }, { text: "Destination", tone: "muted" }, { text: row.destination });
-  }
-  if (details && Array.isArray(row.files) && row.files.length) {
-    lines.push({ text: "" }, { text: "Packaged files", tone: "muted" });
-    for (const file of row.files)
-      lines.push({ text: String(file) });
-  }
-  return lines;
-}
-function distributionDashboard(targets, rows2, progress, version2, options) {
-  const { dryRun, details, done } = options;
-  const failed = rows2.filter((row) => row.status === "failed").length;
-  const pending = rows2.filter((row) => row.status.startsWith("pending_")).length;
-  return {
-    title: "Cthu AI Toolkit",
-    subtitle: `${dryRun ? "Distribution preview" : "Distribution"}${version2 ? ` · ${version2}` : ""}`,
-    summary: [
-      { text: `${rows2.length}/${targets.length} complete`, tone: "muted" },
-      ...pending ? [{ text: `◐ ${pending} pending`, tone: "yellow" }] : [],
-      ...failed ? [{ text: `! ${failed} failed`, tone: "red" }] : [],
-      ...!done ? [
-        {
-          text: progress.target ? toolkitTargetLabels[progress.target] : progress.message,
-          tone: "accent"
-        }
-      ] : []
-    ],
-    busy: !done,
-    skipWait: done ? undefined : progress.skip,
-    detailsOnly: true,
-    sections: targets.map((target) => {
-      const result = rows2.find((row) => row.target === target);
-      const state = labelFor(result?.status ?? (progress.target === target ? "running" : "queued"));
-      return {
-        id: target,
-        label: toolkitTargetLabels[target],
-        marker: state.marker,
-        tone: state.tone,
-        subtitle: !done && progress.skip && progress.target === target ? "Waiting for exit" : state.label,
-        rows: [
-          {
-            id: target,
-            label: toolkitTargetLabels[target],
-            lines: result ? resultLines(result, details) : [
-              { text: `${state.marker} ${state.label}`, tone: state.tone },
-              { text: "" },
-              {
-                text: progress.target === target || !progress.target ? progress.message : "Waiting for distribution…",
-                tone: "muted"
-              }
-            ]
-          }
-        ]
-      };
-    })
-  };
-}
-
-// src/command/ai-toolkit-output.ts
-var import_picocolors = __toESM(require_picocolors(), 1);
-import { stripVTControlCharacters } from "node:util";
-
-// src/infra/ai-toolkit-notion-status.ts
-import { readFile as readFile16 } from "node:fs/promises";
-import { join as join23 } from "node:path";
-async function inspectNotionMcp(release2, target, paths2) {
-  const server = release2.mcp.find((entry) => entry.name === "notion");
-  if (!server?.targets.includes(target))
-    return release2.skills.some((skill) => skill.name === "notion" && skill.targets.includes(target)) ? "Agent-managed" : undefined;
-  try {
-    if (target === "hermes") {
-      const home = process.env.HERMES_HOME || join23(paths2.home, ".hermes");
-      const doc = $parseDocument(await readFile16(join23(home, "config.yaml"), "utf8"));
-      if (doc.errors.length || doc.contents && !$isMap(doc.contents))
-        return "Unreadable config";
-      const servers = doc.get("mcp_servers", true);
-      if (servers === undefined)
-        return "Missing";
-      if (!$isMap(servers))
-        return "Unreadable config";
-      const entry = servers.get("notion", true);
-      if (entry === undefined)
-        return "Missing";
-      if (!$isMap(entry) || entry.get("url") !== server.url || entry.get("auth") !== "oauth")
-        return "Config mismatch";
-      return entry.get("enabled") === false ? "Disabled" : "Configured (OAuth)";
-    }
-    if (target === "claude-3p") {
-      if (!paths2.claudeRoot)
-        return "Unavailable";
-      const file = await readToolkitRecord(join23(paths2.claudeRoot, toolkitId, ".mcp.json"));
-      if (!file)
-        return "Missing";
-      const servers = toolkitRecord(file.mcpServers);
-      if (!servers)
-        return "Unreadable config";
-      if (!Object.hasOwn(servers, "notion"))
-        return "Missing";
-      const entry = toolkitRecord(servers.notion);
-      return entry?.type === "http" && entry.url === server.url && entry.oauth === true ? "Configured (OAuth)" : "Config mismatch";
-    }
-    return "Unavailable";
-  } catch (error) {
-    return toolkitMissing(error) ? "Missing" : "Unreadable config";
-  }
-}
-
-// src/runtime/terminal-text.ts
-var segmenter2 = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-function terminalText(value) {
-  return value.replace(/[\p{Cc}\p{Bidi_Control}]/gu, (character) => {
-    const code = character.charCodeAt(0);
-    const hex = code.toString(16);
-    return code <= 255 ? `\\x${hex.padStart(2, "0")}` : `\\u${hex.padStart(4, "0")}`;
-  });
-}
-function displayWidth(value) {
-  let width = 0;
-  for (const { segment } of segmenter2.segment(value)) {
-    if (/^\p{Mark}+$/u.test(segment))
-      continue;
-    const point = segment.codePointAt(0) ?? 0;
-    if (point < 32 || point >= 127 && point < 160)
-      continue;
-    width += /\p{Extended_Pictographic}/u.test(segment) || point >= 4352 && (point <= 4447 || point === 9001 || point === 9002 || point >= 11904 && point <= 42191 || point >= 44032 && point <= 55203 || point >= 63744 && point <= 64255 || point >= 65040 && point <= 65049 || point >= 65072 && point <= 65135 || point >= 65280 && point <= 65376 || point >= 65504 && point <= 65510 || point >= 131072) ? 2 : 1;
-  }
-  return width;
-}
-function truncateTerminalText(value, width) {
-  if (width <= 0)
-    return "";
-  if (displayWidth(value) <= width)
-    return value;
-  let result = "";
-  let used = 0;
-  for (const { segment } of segmenter2.segment(value)) {
-    const size = displayWidth(segment);
-    if (used + size >= width)
-      break;
-    result += segment;
-    used += size;
-  }
-  return `${result}…`;
-}
-function wrapTerminalText(value, width) {
-  const lines = [];
-  let line = "";
-  let used = 0;
-  for (const { segment } of segmenter2.segment(value)) {
-    const size = displayWidth(segment);
-    if (line && used + size > width) {
-      const boundaries = [...line.matchAll(/[ /\\]/gu)];
-      const last = boundaries.at(-1);
-      const cut = last && displayWidth(line.slice(0, last.index + 1)) >= width / 2 ? last.index + 1 : line.length;
-      lines.push(line.slice(0, cut));
-      line = line.slice(cut);
-      used = displayWidth(line);
-    }
-    line += segment;
-    used += size;
-  }
-  lines.push(line);
-  return lines;
-}
-
-// src/command/ai-toolkit-output.ts
-var statuses = {
-  planned: ["○ Planned", "cyan"],
-  installed: ["● Installed", "green"],
-  published: ["● Published", "green"],
-  pending_publication: ["◐ Awaiting publication", "yellow"],
-  pending_sync: ["◐ Awaiting sync", "yellow"],
-  pending_install: ["◐ Awaiting install", "yellow"],
-  not_distributed: ["○ Not distributed", "dim"],
-  failed: ["! Failed", "red"]
-};
-async function withToolkitProgress(enabled, label, action, intervalMs = 1e4) {
-  if (!enabled)
-    return action(() => {});
-  processOutput.stderr.write(`→ ${label}
-`);
-  const started = performance.now();
-  let phase = "";
-  const timer = setInterval(() => {
-    const elapsed = Math.floor((performance.now() - started) / 1000);
-    const detail = phase ? ` · ${phase}` : "";
-    processOutput.stderr.write(`  ${label}${detail} · ${elapsed}s elapsed
-`);
-  }, intervalMs);
-  timer.unref();
-  try {
-    return await action((value) => {
-      phase = value;
-    });
-  } finally {
-    clearInterval(timer);
-  }
-}
-function dependencyLabel(deps) {
-  if (!deps)
-    return "";
-  const { requiresSkills, requires, requiresAny, whenAny } = deps;
-  return [
-    requiresSkills.length && `Skills · ${requiresSkills.join(", ")}`,
-    requires.length && `MCP · ${requires.join(" + ")}`,
-    requiresAny.length && `MCP · ${requiresAny.join(" or ")}`,
-    whenAny.length && `When available · ${whenAny.join(" or ")}`
-  ].filter(Boolean).join("   ");
-}
-async function toolkitStatusSource(release2, paths2, planner = planToolkitTarget) {
-  const plans = new Map;
-  const checked = new Map;
-  function configured(id, check2) {
-    let pending = checked.get(id);
-    if (!pending) {
-      pending = check2().then((present) => present ? "configured" : undefined);
-      checked.set(id, pending);
-    }
-    return pending;
-  }
-  for (const target of toolkitTargets) {
-    const notionMcp = await inspectNotionMcp(release2, target, paths2);
-    try {
-      const plan = await planner(release2, target, paths2, (home, settings) => configured(`obsidian:${settings.url}`, () => readObsidianCredential(home, settings, true)), (home, settings) => configured(`${settings.service}:${settings.url}`, () => readBearerCredential(home, settings, true)));
-      const codeMcp = target === "claude-3p" ? plan.bindings.filter((name) => {
-        const server = release2.mcp.find((entry) => entry.name === name);
-        return (name === "cthu" || server?.auth !== "oauth") && server?.claudeCode !== false;
-      }) : undefined;
-      plans.set(target, {
-        notionMcp,
-        codeMcp: codeMcp?.length !== plan.bindings.length ? codeMcp : undefined,
-        skipped: plan.skipped,
-        skills: plan.skills.map(({ name, description: description2, dependencies }) => ({
-          name,
-          description: description2,
-          dependencies
-        })),
-        mcp: plan.bindings.map((name) => target === "chatgpt-web" && name === "cthu" ? "cthu (Cthu AI Toolkit · OAuth)" : name),
-        hooks: plan.hooks.map(({ name }) => name)
-      });
-    } catch (error) {
-      plans.set(target, {
-        notionMcp,
-        error: error instanceof Error ? error.message : String(error)
-      });
-    }
-  }
-  return { version: release2.version, plans };
-}
-var plain = (value) => value;
-var targetWidth = Math.max(...Object.values(toolkitTargetLabels).map(displayWidth));
-function terminalLayout(options, maxWidth = 104) {
-  const c3 = import_picocolors.default.createColors(options.color ?? (process.stdout.isTTY === true && import_picocolors.default.isColorSupported));
-  const width = Math.max(16, Math.min(options.columns || process.stdout.columns || 96, maxWidth));
-  const title = (subtitle) => [
-    ...wrapTerminalText(toolkitName, width).map(c3.bold),
-    ...wrapTerminalText(subtitle, width).map(c3.dim),
-    ""
-  ];
-  const detail = (value) => value.split(/\r?\n/).flatMap((line) => wrapTerminalText(terminalText(line), width - 2).map((text) => `  ${text}`));
-  return { c: c3, width, title, detail };
-}
-function tableRow(widths, values, styles) {
-  const cells = values.map((value, index) => wrapTerminalText(value, widths[index]));
-  const height = Math.max(...cells.map((cell) => cell.length));
-  return Array.from({ length: height }, (_3, line) => cells.map((cell, index) => {
-    const value = cell[line] ?? "";
-    const padding = index === cells.length - 1 ? "" : " ".repeat(widths[index] - displayWidth(value));
-    return styles[index](value) + padding;
-  }).join("  ").trimEnd());
-}
-function statusLabel(status) {
-  return Object.hasOwn(statuses, status) ? statuses[status] : ["? Unknown", "dim"];
-}
-function packageContents(skills, mcp, hooks) {
-  return [
-    ...skills ? [`${skills} ${skills === 1 ? "skill" : "skills"}`] : [],
-    ...mcp ? [`${mcp} MCP`] : [],
-    ...hooks ? [`${hooks} ${hooks === 1 ? "hook" : "hooks"}`] : []
-  ].join(" · ");
-}
-function wrapComponentNames(names, width) {
-  if (!names.length)
-    return ["—"];
-  const lines = [];
-  let line = "";
-  for (const name of names) {
-    const next = line ? `${line} · ${name}` : name;
-    if (displayWidth(next) <= width) {
-      line = next;
-      continue;
-    }
-    if (line)
-      lines.push(line);
-    const wrapped = wrapTerminalText(name, width);
-    lines.push(...wrapped.slice(0, -1));
-    line = wrapped.at(-1) ?? "";
-  }
-  if (line)
-    lines.push(line);
-  return lines;
-}
-function visibleWidth(value) {
-  return displayWidth(stripVTControlCharacters(value));
-}
-function cardHeader(name, value, width, nameStyle, valueStyle) {
-  const gap = width - displayWidth(name) - displayWidth(value);
-  if (gap >= 2)
-    return [nameStyle(name) + " ".repeat(gap) + valueStyle(value)];
-  return [
-    ...wrapTerminalText(name, width).map(nameStyle),
-    ...wrapTerminalText(value, width).map(valueStyle)
-  ];
-}
-function renderTerminalCard(card, width, border, height = 0) {
-  const horizontal = (left, right) => border(left + "─".repeat(width - 2) + right);
-  const row = (value) => border("│") + " " + value + " ".repeat(Math.max(0, width - 4 - visibleWidth(value))) + " " + border("│");
-  const lines = [
-    horizontal("╭", "╮"),
-    ...card.header.map(row),
-    horizontal("├", "┤"),
-    ...card.body.map(row)
-  ];
-  if (card.footer?.length)
-    lines.push(horizontal("├", "┤"), ...card.footer.map(row));
-  while (lines.length + 1 < height)
-    lines.push(row(""));
-  lines.push(horizontal("╰", "╯"));
-  return lines;
-}
-function statusSummary(rows2, width, c3) {
-  const counts = new Map;
-  for (const { result } of rows2) {
-    const status = String(result.status);
-    const group = status.startsWith("pending_") ? "pending" : status;
-    counts.set(group, (counts.get(group) ?? 0) + 1);
-  }
-  const labels = [
-    ["installed", "●", "installed", c3.green],
-    ["published", "●", "published", c3.green],
-    ["pending", "◐", "pending", c3.yellow],
-    ["failed", "!", "failed", c3.red],
-    ["not_distributed", "○", "not distributed", c3.dim]
-  ];
-  const sections = [[`${rows2.length} targets`, c3.bold]];
-  for (const [status, icon, label, style] of labels) {
-    const count = counts.get(status);
-    if (count)
-      sections.push([`${icon} ${count} ${label}`, style]);
-  }
-  const lines = [];
-  let line = "";
-  for (const [label, style] of sections) {
-    for (const part of wrapTerminalText(label, width)) {
-      const separator = line ? c3.dim("  ·  ") : "";
-      const next = line + separator + style(part);
-      if (visibleWidth(next) > width) {
-        lines.push(line);
-        line = style(part);
-      } else {
-        line = next;
-      }
-    }
-  }
-  if (line)
-    lines.push(line);
-  return lines;
-}
-function claudeSurfaceFields(result, details, preview) {
-  const surfaces = toolkitRecord(result.surfaces);
-  if (!surfaces)
-    return [];
-  const fields = [];
-  for (const [name, value] of [
-    ["Work", surfaces.desktop],
-    ["Code", surfaces.code]
-  ]) {
-    const surface = toolkitRecord(value);
-    if (!surface)
-      continue;
-    const label = statusLabel(String(surface.status))[0];
-    const version2 = typeof surface.version === "string" ? ` · ${surface.version}` : "";
-    fields.push(`${name}  ${label}${version2}`);
-    if (typeof surface.detail === "string" && (details || surface.status === "failed" || String(surface.status).startsWith("pending_")))
-      fields.push(`  ${surface.detail}`);
-    if (details || preview) {
-      if (typeof surface.artifact === "string")
-        fields.push(`  Artifact  ${surface.artifact}`);
-      if (typeof surface.destination === "string")
-        fields.push(`  Destination  ${surface.destination}`);
-      if (typeof surface.marketplace === "string")
-        fields.push(`  Marketplace  ${surface.marketplace}`);
-    }
-  }
-  return fields;
-}
-function toolkitStatusView(rows2, source, details = false) {
-  const current = "plans" in source ? source : undefined;
-  const agents = rows2.map(({ target, result }) => {
-    const status = String(result.status);
-    const [label, tone] = statusLabel(status);
-    const version2 = typeof result.version === "string" ? terminalText(result.version) : undefined;
-    const plan = current?.plans.get(target);
-    const notionMcp = plan?.notionMcp ? target === "claude-3p" ? `Notion MCP · Work: ${plan.notionMcp} · Code: Agent-managed` : `Notion MCP · ${plan.notionMcp}` : undefined;
-    const planError = plan && "error" in plan ? plan.error : undefined;
-    const contents = plan && "skills" in plan ? plan : undefined;
-    const { skills = [], mcp = [], hooks = [], codeMcp } = contents ?? {};
-    const hasContents = skills.length > 0 || mcp.length > 0 || hooks.length > 0;
-    const pending = status.startsWith("pending_") && (!current || hasContents && result.version === current.version);
-    const fields = [];
-    if (Array.isArray(result.skills)) {
-      const saved = result.skills.map((item) => typeof item === "string" ? item : toolkitRecord(item)?.name).filter((name) => typeof name === "string");
-      fields.push(`Recorded skills (${saved.length})  ${saved.map(terminalText).join(", ") || "None"}`);
-    } else if (status !== "not_distributed") {
-      fields.push("Recorded skill list unavailable");
-    }
-    for (const [key, group] of [
-      ["bindings", "MCP"],
-      ["hooks", "hooks"]
-    ]) {
-      const names = result[key];
-      if (Array.isArray(names))
-        fields.push(`Recorded ${group}  ${names.filter((name) => typeof name === "string").map(terminalText).join(", ") || "None"}`);
-    }
-    if (target === "claude-3p") {
-      fields.push(...claudeSurfaceFields(result, details, false));
-    } else if ((pending || status === "failed" || details) && typeof result.detail === "string") {
-      fields.unshift(result.detail);
-    }
-    if ((details || pending && status !== "pending_sync") && typeof result.artifact === "string")
-      fields.push(`Artifact  ${result.artifact}`);
-    if (details && typeof result.destination === "string")
-      fields.push(`Destination  ${result.destination}`);
-    return {
-      target,
-      name: toolkitTargetLabels[target],
-      status,
-      label,
-      tone,
-      version: version2,
-      skills,
-      mcp,
-      notionMcp,
-      planError,
-      codeMcp,
-      hooks,
-      hasContents,
-      skipped: contents?.skipped ?? [],
-      fields
-    };
-  });
-  return {
-    agents,
-    releaseVersion: current?.version,
-    error: "error" in source ? source.error : undefined
-  };
-}
-function formatToolkitStatus(rows2, source, options = {}) {
-  const { c: c3, width } = terminalLayout(options, 144);
-  const view = toolkitStatusView(rows2, source, options.details);
-  const banner = {
-    header: cardHeader(toolkitName, view.releaseVersion ? `Source release ${view.releaseVersion}` : "Source release unavailable", width - 4, c3.bold, c3.cyan),
-    body: [
-      ...wrapTerminalText(view.releaseVersion ? "Current plan · Last recorded distribution" : "Last recorded distribution", width - 4).map(c3.dim),
-      ...statusSummary(rows2, width - 4, c3)
-    ]
-  };
-  const lines = renderTerminalCard(banner, width, c3.cyan);
-  const twoColumns = width >= 120;
-  const leftWidth = twoColumns ? Math.floor((width - 2) / 2) : width;
-  const rightWidth = width - 2 - leftWidth;
-  const cards = [];
-  for (const [index, agent] of view.agents.entries()) {
-    const cardWidth = twoColumns && index % 2 === 1 ? rightWidth : leftWidth;
-    const innerWidth = cardWidth - 4;
-    const body = [];
-    const {
-      name,
-      label,
-      tone,
-      version: version2,
-      skills,
-      mcp,
-      codeMcp,
-      hooks,
-      hasContents,
-      fields
-    } = agent;
-    const resultLabel = `${label}${version2 ? ` · ${version2}` : ""}`;
-    const header = cardHeader(name, resultLabel, innerWidth, c3.bold, c3[tone]);
-    if (agent.notionMcp)
-      body.push(...wrapTerminalText(agent.notionMcp, innerWidth).map(c3.cyan));
-    if (view.releaseVersion)
-      body.push(...wrapTerminalText(`Current plan · ${view.releaseVersion}`, innerWidth).map(c3.dim));
-    if (agent.planError) {
-      body.push(...wrapTerminalText(terminalText(agent.planError), innerWidth).map(c3.yellow));
-    } else if (view.releaseVersion && hasContents) {
-      const groups = [
-        ["Skills", skills.map(({ name: name2 }) => name2)],
-        ["MCP", mcp],
-        ["Hooks", hooks]
-      ];
-      if (codeMcp)
-        groups.splice(1, 1, ["MCP (Work)", mcp], ["MCP (Code)", codeMcp]);
-      const labelWidth = Math.max(...groups.map(([label2]) => label2.length));
-      const indent = labelWidth + 2;
-      for (const [group, names] of groups) {
-        if (group === "Skills" && skills.some(({ description: description2 }) => description2)) {
-          const stacked = innerWidth - indent < 16;
-          const nameIndent = stacked ? 2 : indent;
-          const available = innerWidth - nameIndent;
-          if (stacked)
-            body.push(...wrapTerminalText(group, innerWidth).map(c3.cyan));
-          let first = true;
-          for (const { name: name2, description: description2, dependencies } of skills) {
-            for (const line of wrapTerminalText(terminalText(name2), available)) {
-              const prefix = first && !stacked ? `${c3.cyan(group.padEnd(labelWidth))}  ` : " ".repeat(nameIndent);
-              body.push(`${prefix}${c3.bold(line)}`);
-              first = false;
-            }
-            const dependency = dependencyLabel(dependencies);
-            if (dependency)
-              body.push(...wrapTerminalText(terminalText(dependency), available - 2).map((line) => " ".repeat(nameIndent + 2) + c3.cyan(line)));
-            if (description2)
-              body.push(...description2.split(/\r?\n/).flatMap((line) => wrapTerminalText(terminalText(line), available - 2)).map((line) => `${" ".repeat(nameIndent + 2)}${c3.dim(line)}`));
-          }
-          continue;
-        }
-        const nameStyle = names.length ? plain : c3.dim;
-        if (innerWidth - indent < 16) {
-          body.push(...wrapTerminalText(group, innerWidth).map(c3.cyan));
-          body.push(...wrapComponentNames(names, innerWidth - 2).map((line) => `  ${nameStyle(line)}`));
-        } else {
-          body.push(...wrapComponentNames(names, innerWidth - indent).map((line, i3) => i3 === 0 ? `${c3.cyan(group.padEnd(labelWidth))}  ${nameStyle(line)}` : `${" ".repeat(indent)}${nameStyle(line)}`));
-        }
-      }
-    } else {
-      body.push(...wrapTerminalText(view.releaseVersion ? "No package" : "Package contents unavailable", innerWidth).map(c3.dim));
-    }
-    if (agent.skipped.length) {
-      body.push(c3.yellow(`Skipped (${agent.skipped.length})`));
-      for (const { name: name2, kind, reason } of agent.skipped) {
-        const detail = `${kind === "skill" ? "Skill" : "MCP"} · ${name2} — ${reason}`;
-        body.push(...wrapTerminalText(terminalText(detail), innerWidth - 2).map((line) => `  ${c3.dim(line)}`));
-      }
-    }
-    const history = fields.length ? ["Last recorded distribution", ...fields] : [];
-    const footer = history.flatMap((field) => field.split(/\r?\n/).flatMap((line) => wrapTerminalText(terminalText(line), innerWidth)));
-    cards.push({ header, body, footer });
-  }
-  for (let index = 0;index < cards.length; index += twoColumns ? 2 : 1) {
-    const left = cards[index];
-    const right = twoColumns ? cards[index + 1] : undefined;
-    lines.push("");
-    if (!right) {
-      lines.push(...renderTerminalCard(left, leftWidth, c3.dim));
-      continue;
-    }
-    const cardHeight = ({ header, body, footer }) => 3 + header.length + body.length + (footer?.length ? footer.length + 1 : 0);
-    const height = Math.max(cardHeight(left), cardHeight(right));
-    const paddedLeft = renderTerminalCard(left, leftWidth, c3.dim, height);
-    const paddedRight = renderTerminalCard(right, rightWidth, c3.dim, height);
-    lines.push(...paddedLeft.map((line, row) => `${line}  ${paddedRight[row]}`));
-  }
-  if (view.error !== undefined) {
-    lines.push("", ...renderTerminalCard({
-      header: wrapTerminalText("Toolkit source", width - 4).map(c3.bold),
-      body: view.error.split(/\r?\n/).flatMap((line) => wrapTerminalText(terminalText(line), width - 4))
-    }, width, c3.yellow));
-  }
-  return lines.join(`
-`);
-}
-function formatToolkitDistribution(rows2, version2, options = {}) {
-  const { c: c3, width, title, detail } = terminalLayout(options);
-  const lines = title(`${options.dryRun ? "Preview" : "Distribution"} · ${version2}`);
-  const tableWidth = Math.min(width, 72);
-  const widths = [targetWidth, 23, tableWidth - targetWidth - 27];
-  const headings = ["Target", "Result", "Contents"];
-  const wide = widths[2] >= displayWidth(headings[2]);
-  const active = rows2.filter(({ status }) => status !== "skipped");
-  const skipped = rows2.filter(({ status }) => status === "skipped");
-  const actions = [];
-  if (wide && active.length) {
-    lines.push(...tableRow(widths, headings, headings.map(() => c3.bold)), c3.dim("─".repeat(tableWidth)));
-  }
-  for (const row of active) {
-    const name = toolkitTargetLabels[row.target];
-    const [label, tone] = statusLabel(row.status);
-    const skills = Array.isArray(row.skills) ? row.skills : [];
-    const mcp = Array.isArray(row.bindings) ? row.bindings : [];
-    const hooks = Array.isArray(row.hooks) ? row.hooks : [];
-    const contents = packageContents(skills.length, mcp.length, hooks.length) || "—";
-    if (wide) {
-      lines.push(...tableRow(widths, [name, label, contents], [c3.bold, c3[tone], plain]));
-    } else {
-      lines.push(...wrapTerminalText(name, width).map(c3.bold));
-      lines.push(...detail(label).map(c3[tone]), ...detail(contents));
-    }
-    const pending = row.status.startsWith("pending_");
-    const fields = [];
-    if (row.target !== "claude-3p" && (pending || row.status === "installed") && typeof row.detail === "string")
-      fields.push(row.detail);
-    if (row.target === "claude-3p")
-      fields.push(...claudeSurfaceFields(row, Boolean(options.details), Boolean(options.dryRun)));
-    if (row.status === "planned" || options.details) {
-      if (skills.length)
-        fields.push(`Skills  ${skills.map(({ name: name2 }) => name2).join(", ")}`);
-      if (mcp.length)
-        fields.push(`MCP  ${mcp.join(", ")}`);
-      if (hooks.length)
-        fields.push(`Hooks  ${hooks.join(", ")}`);
-    }
-    const needsArtifact = row.status === "pending_install";
-    if (row.target !== "claude-3p" && (options.details || needsArtifact) && typeof row.artifact === "string")
-      fields.push(`Artifact  ${row.artifact}`);
-    if (row.target !== "claude-3p" && options.details && typeof row.destination === "string")
-      fields.push(`Destination  ${row.destination}`);
-    if (options.details && Array.isArray(row.files) && row.files.length)
-      fields.push(`Files  ${row.files.join(", ")}`);
-    if (fields.length)
-      actions.push("", ...wrapTerminalText(name, width).map(c3.bold), ...fields.flatMap(detail));
-  }
-  if (skipped.length) {
-    if (active.length)
-      lines.push("");
-    lines.push(...wrapTerminalText(`Skipped (${skipped.length}) · No package selected`, width).map(c3.dim), ...detail(skipped.map(({ target }) => toolkitTargetLabels[target]).join(" · ")));
-  }
-  return [...lines, ...actions].join(`
-`);
-}
-function formatDistributionFailures(rows2, options = {}) {
-  const { c: c3, width, detail } = terminalLayout({
-    ...options,
-    color: options.color ?? (process.stderr.isTTY === true && import_picocolors.default.isColorSupported)
-  });
-  return rows2.filter(({ status }) => status === "failed").flatMap(({ target, detail: reason }) => [
-    ...wrapTerminalText(toolkitTargetLabels[target], width).map(c3.red),
-    ...detail(typeof reason === "string" ? reason : "Distribution failed.")
-  ]).join(`
-`);
-}
-
-// src/command/ai-toolkit-tui.ts
-var pages = ["skills", "mcp", "hooks", "status"];
-function mountToolkitStatus(ui, renderer, view) {
-  const palette = tuiPalette(ui);
-  let agentIndex = 0;
-  let page = "skills";
-  let layout;
-  let scroll;
-  const text = (content, options = {}) => new ui.TextRenderable(renderer, {
-    content,
-    fg: palette.text,
-    selectable: false,
-    height: 1,
-    flexShrink: 0,
-    truncate: true,
-    ...options
-  });
-  const selectAgent = (index) => {
-    const next = (index + view.agents.length) % view.agents.length;
-    if (next === agentIndex)
-      return;
-    agentIndex = next;
-    render();
-  };
-  const selectPage = (next) => {
-    if (next === page)
-      return;
-    page = next;
-    render();
-  };
-  function render() {
-    const agent = view.agents[agentIndex];
-    if (!agent)
-      return;
-    layout?.destroyRecursively();
-    scroll = undefined;
-    const compact = renderer.width < 76;
-    const narrowHeight = renderer.height < 24;
-    const sidebarWidth = compact ? 23 : renderer.width < 100 ? 25 : renderer.width < 120 ? 28 : 30;
-    const gutter = renderer.width < 100 ? 1 : 2;
-    const contentWidth = Math.max(10, renderer.width - sidebarWidth - 4 - gutter * 2 - 2);
-    layout = new ui.BoxRenderable(renderer, {
-      width: "100%",
-      height: "100%",
-      flexDirection: "column",
-      backgroundColor: palette.background,
-      paddingX: 1
-    });
-    renderer.root.add(layout);
-    if (renderer.width < 54 || renderer.height < 13) {
-      layout.add(text(toolkitName, { attributes: ui.TextAttributes.BOLD }));
-      for (const row of wrapTerminalText("Enlarge the terminal to continue. Esc Exit", Math.max(1, renderer.width - 2))) {
-        layout.add(text(row, { fg: palette.muted }));
-      }
-      renderer.requestRender();
-      return;
-    }
-    const header = new ui.BoxRenderable(renderer, {
-      flexDirection: "column",
-      flexShrink: 0,
-      paddingTop: renderer.height >= 30 ? 1 : 0,
-      marginBottom: narrowHeight ? 0 : 1
-    });
-    layout.add(header);
-    const headline = new ui.BoxRenderable(renderer, {
-      height: 1,
-      flexDirection: "row",
-      justifyContent: "space-between",
-      flexShrink: 0
-    });
-    header.add(headline);
-    headline.add(text(toolkitName, {
-      attributes: ui.TextAttributes.BOLD
-    }));
-    headline.add(text(view.releaseVersion ? `Source release ${view.releaseVersion}` : "Source unavailable", { fg: palette.muted, textAlign: "right" }));
-    if (renderer.height >= 20) {
-      const items = [
-        { label: `${view.agents.length} agents`, fg: palette.muted }
-      ];
-      const groups = [
-        ["installed", "●", "installed", palette.green],
-        ["published", "●", "published", palette.green],
-        ["pending_", "◐", "pending", palette.yellow],
-        ["failed", "!", "failed", palette.red],
-        ["not_distributed", "○", "not distributed", palette.muted]
-      ];
-      for (const [status, icon, label, fg] of groups) {
-        const count = view.agents.filter(({ status: value }) => value.startsWith(status)).length;
-        if (count)
-          items.push({ label: `${icon} ${count} ${label}`, fg });
-      }
-      let rows2 = 1;
-      let used = 0;
-      for (const { label } of items) {
-        const width = displayWidth(label);
-        if (used && used + 2 + width > renderer.width - 2) {
-          rows2++;
-          used = 0;
-        }
-        used += (used ? 2 : 0) + width;
-      }
-      const summary = new ui.BoxRenderable(renderer, {
-        height: rows2,
-        flexDirection: "row",
-        flexWrap: "wrap",
-        columnGap: 2,
-        flexShrink: 0
-      });
-      for (const item of items)
-        summary.add(text(item.label, { fg: item.fg }));
-      header.add(summary);
-    }
-    const main = new ui.BoxRenderable(renderer, {
-      flexDirection: "row",
-      flexGrow: 1,
-      flexBasis: 0,
-      minHeight: 0,
-      border: true,
-      borderStyle: "rounded",
-      borderColor: palette.border,
-      backgroundColor: palette.background
-    });
-    layout.add(main);
-    const sidebar = new ui.BoxRenderable(renderer, {
-      width: sidebarWidth,
-      flexShrink: 0,
-      flexDirection: "column",
-      backgroundColor: palette.background,
-      border: ["right"],
-      borderColor: palette.border,
-      paddingTop: narrowHeight ? 0 : 1
-    });
-    main.add(sidebar);
-    sidebar.add(text("Agents", {
-      fg: palette.muted,
-      attributes: ui.TextAttributes.BOLD,
-      marginLeft: 2,
-      marginBottom: narrowHeight ? 0 : 1
-    }));
-    const agentList = new ui.ScrollBoxRenderable(renderer, {
-      flexGrow: 1,
-      flexBasis: 0,
-      minHeight: 0,
-      scrollX: false,
-      scrollY: true,
-      contentOptions: {
-        rowGap: renderer.height >= 30 ? 1 : 0
-      },
-      scrollbarOptions: {
-        showArrows: false,
-        trackOptions: {
-          backgroundColor: palette.background,
-          foregroundColor: palette.border
-        }
-      }
-    });
-    sidebar.add(agentList);
-    const roomy = renderer.height >= 22 && !compact;
-    for (const [index, entry] of view.agents.entries()) {
-      const selected = index === agentIndex;
-      const button = new ui.BoxRenderable(renderer, {
-        width: "100%",
-        height: roomy ? 2 : 1,
-        flexShrink: 0,
-        flexDirection: "column",
-        onMouseDown(event) {
-          if (event.button === 0)
-            selectAgent(index);
-        }
-      });
-      const labelRow = new ui.BoxRenderable(renderer, {
-        height: 1,
-        flexDirection: "row",
-        flexShrink: 0
-      });
-      labelRow.add(text(selected ? "▎" : " ", { width: 2, fg: palette.accent }));
-      labelRow.add(text(entry.label.split(" ")[0], { width: 2, fg: palette[entry.tone] }));
-      const navName = compact && entry.target === "claude-3p" ? "Claude Desktop" : entry.name;
-      labelRow.add(text(navName, {
-        fg: selected ? palette.accent : palette.text,
-        attributes: selected ? ui.TextAttributes.BOLD : 0,
-        flexGrow: 1,
-        flexBasis: 0,
-        minWidth: 0
-      }));
-      button.add(labelRow);
-      if (roomy) {
-        const status = entry.label.slice(2);
-        const versioned = `${status}${entry.version ? ` · ${entry.version}` : ""}`;
-        button.add(text(displayWidth(versioned) <= sidebarWidth - 5 ? versioned : status, {
-          fg: palette.muted,
-          marginLeft: 4
-        }));
-      }
-      agentList.add(button);
-      if (selected)
-        agentList.scrollChildIntoView(button);
-    }
-    const content = new ui.BoxRenderable(renderer, {
-      flexGrow: 1,
-      flexBasis: 0,
-      minWidth: 0,
-      flexDirection: "column",
-      backgroundColor: palette.background,
-      paddingX: gutter,
-      paddingTop: narrowHeight ? 0 : 1
-    });
-    main.add(content);
-    const resultLabel = `${agent.label}${agent.version ? ` · ${agent.version}` : ""}`;
-    const inlineResult = displayWidth(agent.name) + displayWidth(resultLabel) + 3 <= contentWidth;
-    const agentHeader = new ui.BoxRenderable(renderer, {
-      height: inlineResult ? 1 : 2,
-      flexDirection: inlineResult ? "row" : "column",
-      justifyContent: "space-between",
-      flexShrink: 0
-    });
-    agentHeader.add(text(agent.name, { attributes: ui.TextAttributes.BOLD }));
-    agentHeader.add(text(resultLabel, { fg: palette[agent.tone] }));
-    content.add(agentHeader);
-    const tabs = new ui.BoxRenderable(renderer, {
-      height: 2,
-      flexDirection: "row",
-      flexShrink: 0,
-      marginTop: narrowHeight ? 0 : 1
-    });
-    const tabLabels = {
-      skills: compact ? "Skills" : `Skills ${agent.skills.length}`,
-      mcp: compact ? "MCP" : `MCP ${agent.mcp.length}`,
-      hooks: compact ? "Hooks" : `Hooks ${agent.hooks.length}`,
-      status: "Status"
-    };
-    for (const key of pages) {
-      const selected = key === page;
-      const button = new ui.BoxRenderable(renderer, {
-        flexGrow: 1,
-        flexBasis: 0,
-        minWidth: 0,
-        height: 2,
-        border: ["bottom"],
-        borderColor: selected ? palette.accent : palette.border,
-        borderStyle: "single",
-        borderBottomStyle: selected ? "heavy" : "single",
-        onMouseDown(event) {
-          if (event.button === 0)
-            selectPage(key);
-        }
-      });
-      button.add(text(tabLabels[key], {
-        fg: selected ? palette.accent : palette.muted,
-        textAlign: "center",
-        attributes: selected ? ui.TextAttributes.BOLD : 0
-      }));
-      tabs.add(button);
-    }
-    content.add(tabs);
-    scroll = new ui.ScrollBoxRenderable(renderer, {
-      flexGrow: 1,
-      flexBasis: 0,
-      minHeight: 0,
-      scrollX: false,
-      scrollY: true,
-      marginTop: 1,
-      scrollbarOptions: {
-        showArrows: false,
-        trackOptions: {
-          backgroundColor: palette.background,
-          foregroundColor: palette.border
-        }
-      }
-    });
-    content.add(scroll);
-    const line = (value, fg = palette.text) => {
-      const lines = value.split(/\r?\n/).flatMap((part) => wrapTerminalText(terminalText(part), contentWidth));
-      scroll?.add(text(lines.join(`
-`), {
-        fg,
-        height: lines.length,
-        truncate: false,
-        wrapMode: "none"
-      }));
-    };
-    const list = (items) => {
-      if (!items.length)
-        line("No items", palette.muted);
-      for (const { name, description: description2, dependencies } of items) {
-        const width = contentWidth - 3;
-        const lines = wrapTerminalText(terminalText(name), width);
-        const dependency = dependencyLabel(dependencies);
-        const dependencyLines = dependency ? wrapTerminalText(terminalText(dependency), width) : [];
-        const descriptionLines = description2 ? description2.split(/\r?\n/).flatMap((part) => wrapTerminalText(terminalText(part), width)) : [];
-        const row = new ui.BoxRenderable(renderer, {
-          width: "100%",
-          height: lines.length + descriptionLines.length + dependencyLines.length,
-          marginBottom: descriptionLines.length ? 1 : 0,
-          flexShrink: 0,
-          flexDirection: "row"
-        });
-        row.add(text("•", { width: 3, fg: palette.muted }));
-        const item = new ui.BoxRenderable(renderer, {
-          flexDirection: "column",
-          flexGrow: 1,
-          flexBasis: 0,
-          minWidth: 0
-        });
-        item.add(text(lines.join(`
-`), {
-          height: lines.length,
-          truncate: false,
-          wrapMode: "none",
-          attributes: descriptionLines.length ? ui.TextAttributes.BOLD : 0
-        }));
-        if (dependencyLines.length)
-          item.add(text(dependencyLines.join(`
-`), {
-            fg: palette.accent,
-            height: dependencyLines.length,
-            truncate: false,
-            wrapMode: "none"
-          }));
-        if (descriptionLines.length)
-          item.add(text(descriptionLines.join(`
-`), {
-            fg: palette.muted,
-            height: descriptionLines.length,
-            truncate: false,
-            wrapMode: "none"
-          }));
-        row.add(item);
-        scroll?.add(row);
-      }
-    };
-    if ((page === "mcp" || page === "status") && agent.notionMcp) {
-      line(agent.notionMcp, palette.accent);
-      line("");
-    }
-    if (page === "status") {
-      line("Last recorded distribution", palette.muted);
-      if (agent.fields.length) {
-        line("");
-        for (const detail of agent.fields)
-          line(detail);
-      }
-      if (view.error) {
-        line("");
-        line(view.error, palette.yellow);
-      }
-      if (!agent.fields.length && !view.error)
-        line("No additional details.", palette.muted);
-    } else if (agent.planError) {
-      line("Current plan unavailable", palette.muted);
-      line(agent.planError, palette.yellow);
-    } else if (!view.releaseVersion) {
-      line("Package contents unavailable", palette.muted);
-      if (view.error)
-        line(view.error, palette.yellow);
-    } else {
-      const skipped = agent.skipped.filter(({ kind }) => page === "skills" ? kind === "skill" : page === "mcp" && kind === "mcp");
-      line(`Current plan · ${view.releaseVersion}${skipped.length ? ` · ${skipped.length} skipped` : ""}`, palette.muted);
-      if (page === "mcp" && agent.codeMcp) {
-        line(`Work · ${agent.mcp.length}`, palette.accent);
-        list(agent.mcp.map((name) => ({ name })));
-        line("");
-        line(`Code · ${agent.codeMcp.length}`, palette.accent);
-        list(agent.codeMcp.map((name) => ({ name })));
-      } else if (page === "skills") {
-        list(agent.skills);
-      } else {
-        list(agent[page].map((name) => ({ name })));
-      }
-      if (skipped.length) {
-        line("");
-        line(`Skipped (${skipped.length})`, palette.yellow);
-        list(skipped.map(({ name, reason }) => ({ name, description: reason })));
-      }
-    }
-    const footer = new ui.BoxRenderable(renderer, {
-      height: 1,
-      marginTop: narrowHeight ? 0 : 1,
-      flexShrink: 0,
-      flexDirection: "row",
-      justifyContent: "space-between"
-    });
-    footer.add(text(compact ? "↑↓ Agent   ←→ Tabs   PgUp/PgDn Scroll" : "Mouse select/scroll   ↑↓ Agent   ←→ Tabs   PgUp/PgDn Scroll", { fg: palette.muted }));
-    footer.add(text("Esc Exit", {
-      fg: palette.accent,
-      attributes: ui.TextAttributes.BOLD
-    }));
-    layout.add(footer);
-    renderer.requestRender();
-  }
-  const onKey = (key) => {
-    if (key.name === "escape" || key.ctrl && key.name === "c") {
-      key.preventDefault();
-      renderer.destroy();
-    } else if (key.name === "up" || key.name === "down") {
-      key.preventDefault();
-      selectAgent(agentIndex + (key.name === "up" ? -1 : 1));
-    } else if (["left", "right", "tab"].includes(key.name)) {
-      key.preventDefault();
-      const direction = key.name === "left" || key.shift ? -1 : 1;
-      selectPage(pages[(pages.indexOf(page) + direction + pages.length) % pages.length]);
-    } else if (key.name === "pageup" || key.name === "pagedown") {
-      key.preventDefault();
-      scroll?.scrollBy(key.name === "pageup" ? -1 : 1, "viewport");
-    }
-  };
-  renderer.keyInput.on("keypress", onKey);
-  renderer.on("resize", render);
-  render();
-  return () => {
-    renderer.keyInput.off("keypress", onKey);
-    renderer.off("resize", render);
-  };
-}
-async function showToolkitStatusTui(ui, view) {
-  const renderer = await createTuiRenderer(ui);
-  let unmount;
-  try {
-    unmount = mountToolkitStatus(ui, renderer, view);
-    await renderer.closed;
-  } finally {
-    unmount?.();
-    renderer.destroy();
-    await renderer.closed;
-  }
-}
-
-// src/command/dashboard-tui.ts
-function mountDashboard(ui, renderer, initial, onAction) {
-  const palette = tuiPalette(ui);
-  let view = initial;
-  let groupId = view.sections[0]?.id;
-  let rowId = view.sections[0]?.rows[0]?.id;
-  let layout;
-  let detailScroll;
-  let rowScroll;
-  const activeDiffs = [];
-  let renderedPatch;
-  let renderedSecondPatch;
-  let actionRunning = false;
-  let follow = true;
-  let focus = "groups";
-  let renderedGroup;
-  let renderedRow;
-  let renderedNotice;
-  let busyText;
-  let loadingMarkers = [];
-  let animation;
-  let frame = 0;
-  const frames = ["·", "✢", "✣", "✶", "✻", "✽", "✻", "✶", "✣", "✢"];
-  const busyLabel = () => view.skipWait ? "Esc Skip wait" : "Working…";
-  function syncAnimation() {
-    if (!view.busy && animation) {
-      clearInterval(animation);
-      animation = undefined;
-    } else if (view.busy && !animation) {
-      animation = setInterval(() => {
-        if (renderer.isDestroyed)
-          return;
-        frame = (frame + 1) % frames.length;
-        if (busyText)
-          busyText.content = `${frames[frame]} ${busyLabel()}`;
-        renderer.requestRender();
-        for (const marker of loadingMarkers)
-          marker.content = frames[frame];
-      }, 120);
-      animation.unref();
-    }
-  }
-  const text = (value, options = {}) => new ui.TextRenderable(renderer, {
-    content: terminalText(value),
-    fg: palette.text,
-    height: 1,
-    flexShrink: 0,
-    truncate: true,
-    selectable: false,
-    ...options
-  });
-  const section = () => view.sections.find(({ id }) => id === groupId);
-  const selectedRow = () => section()?.rows.find(({ id }) => id === rowId);
-  function selectGroup(id) {
-    if (actionRunning)
-      return;
-    const group = view.sections.find((entry) => entry.id === id);
-    if (!group)
-      return;
-    follow = false;
-    const sameGroup = groupId === id;
-    const sameFocus = focus === "groups";
-    focus = "groups";
-    if (sameGroup && sameFocus)
-      return;
-    groupId = id;
-    if (!sameGroup && view.wrapValues)
-      view = { ...view, notice: undefined };
-    if (!sameGroup || !group.rows.some((row) => row.id === rowId))
-      rowId = group.rows[0]?.id;
-    render();
-  }
-  function selectRow(id) {
-    if (actionRunning)
-      return;
-    if (id === rowId && focus === "items")
-      return;
-    if (id !== rowId && view.wrapValues)
-      view = { ...view, notice: undefined };
-    focus = "items";
-    rowId = id;
-    render();
-  }
-  function focusItems() {
-    if (rowId)
-      selectRow(rowId);
-  }
-  function action(selected, row) {
-    if (!onAction || view.busy || actionRunning)
-      return;
-    focus = "items";
-    actionRunning = true;
-    render();
-    Promise.resolve().then(() => onAction(selected, row)).catch((error) => {
-      view = {
-        ...view,
-        notice: error instanceof Error ? error.message : String(error)
-      };
-    }).finally(() => {
-      actionRunning = false;
-      if (!renderer.isDestroyed)
-        render();
-    });
-  }
-  function render() {
-    loadingMarkers = [];
-    const detailOffset = groupId === renderedGroup && rowId === renderedRow && view.notice === renderedNotice && selectedRow()?.diff?.patch === renderedPatch && selectedRow()?.secondDiff?.patch === renderedSecondPatch ? detailScroll?.scrollTop ?? 0 : 0;
-    renderedGroup = groupId;
-    renderedRow = rowId;
-    renderedNotice = view.notice;
-    renderedPatch = selectedRow()?.diff?.patch;
-    renderedSecondPatch = selectedRow()?.secondDiff?.patch;
-    layout?.destroyRecursively();
-    activeDiffs.length = 0;
-    detailScroll = undefined;
-    rowScroll = undefined;
-    const compact = renderer.width < 76;
-    const spacious = renderer.height >= 30;
-    const tall = renderer.height >= 24;
-    const sidebarWidth = compact ? 22 : renderer.width < 100 ? 25 : renderer.width < 120 ? 28 : 30;
-    const inset = renderer.width < 100 ? 1 : 2;
-    const width = Math.max(10, renderer.width - sidebarWidth - 4 - inset * 2 - 2);
-    const group = section();
-    const row = selectedRow();
-    const showDetails = view.detailsOnly || focus === "items";
-    layout = new ui.BoxRenderable(renderer, {
-      width: "100%",
-      height: "100%",
-      flexDirection: "column",
-      paddingX: 1,
-      backgroundColor: palette.background
-    });
-    renderer.root.add(layout);
-    const header = new ui.BoxRenderable(renderer, {
-      height: 1,
-      flexDirection: "row",
-      justifyContent: "space-between",
-      flexShrink: 0,
-      marginTop: spacious ? 1 : 0
-    });
-    header.add(text(view.title, { attributes: ui.TextAttributes.BOLD }));
-    if (view.subtitle)
-      header.add(text(view.subtitle, { fg: palette.muted }));
-    layout.add(header);
-    if (renderer.width < 54 || renderer.height < 13) {
-      layout.add(text("Enlarge terminal to continue · Esc Exit", { fg: palette.muted }));
-      renderer.requestRender();
-      return;
-    }
-    if (view.summary?.length) {
-      let summaryRows = 1;
-      let used = 0;
-      for (const line of view.summary) {
-        const cells = displayWidth(terminalText(line.text));
-        if (used && used + 2 + cells > renderer.width - 2) {
-          summaryRows++;
-          used = 0;
-        }
-        used += (used ? 2 : 0) + cells;
-      }
-      const summary = new ui.BoxRenderable(renderer, {
-        height: summaryRows,
-        flexDirection: "row",
-        flexWrap: "wrap",
-        columnGap: 2,
-        flexShrink: 0,
-        marginBottom: tall ? 1 : 0
-      });
-      for (const line of view.summary)
-        summary.add(text(line.text, { fg: palette[line.tone ?? "muted"] }));
-      layout.add(summary);
-    }
-    const main = new ui.BoxRenderable(renderer, {
-      flexDirection: "row",
-      flexGrow: 1,
-      flexBasis: 0,
-      minHeight: 0,
-      backgroundColor: palette.background,
-      border: true,
-      borderStyle: "rounded",
-      borderColor: palette.border
-    });
-    layout.add(main);
-    const sidebar = new ui.BoxRenderable(renderer, {
-      width: sidebarWidth,
-      flexShrink: 0,
-      flexDirection: "column",
-      paddingTop: tall ? 1 : 0,
-      border: ["right"],
-      borderColor: palette.border,
-      backgroundColor: palette.background
-    });
-    main.add(sidebar);
-    sidebar.add(text(view.detailsOnly ? "Agents" : "Groups", {
-      fg: focus === "groups" ? palette.accent : palette.muted,
-      marginLeft: 2,
-      marginBottom: tall ? 1 : 0
-    }));
-    const showSubtitles = !compact && renderer.height >= 24 && view.sections.some((entry) => entry.subtitle);
-    const nav = new ui.ScrollBoxRenderable(renderer, {
-      flexGrow: 1,
-      flexBasis: 0,
-      minHeight: 0,
-      scrollX: false,
-      scrollY: true,
-      contentOptions: { rowGap: spacious || tall && !showSubtitles ? 1 : 0 },
-      scrollbarOptions: {
-        showArrows: false,
-        trackOptions: {
-          backgroundColor: palette.background,
-          foregroundColor: palette.border
-        }
-      }
-    });
-    sidebar.add(nav);
-    for (const entry of view.sections) {
-      const active = entry.id === groupId;
-      const focused = active && focus === "groups";
-      const button = new ui.BoxRenderable(renderer, {
-        height: showSubtitles && entry.subtitle ? 2 : 1,
-        width: "100%",
-        flexDirection: "column",
-        flexShrink: 0,
-        onMouseDown(event) {
-          if (event.button === 0)
-            selectGroup(entry.id);
-        }
-      });
-      const label = new ui.BoxRenderable(renderer, {
-        height: 1,
-        flexShrink: 0,
-        flexDirection: "row"
-      });
-      label.add(text(focused ? "▎" : active ? "›" : " ", {
-        width: 2,
-        fg: focused ? palette.accent : palette.muted
-      }));
-      const groupMarker = text(entry.loading ? frames[frame] : entry.marker ?? " ", {
-        width: 2,
-        fg: palette[entry.tone ?? "muted"]
-      });
-      if (entry.loading)
-        loadingMarkers.push(groupMarker);
-      label.add(groupMarker);
-      label.add(text(entry.label, {
-        flexGrow: 1,
-        flexBasis: 0,
-        minWidth: 0,
-        fg: focused ? palette.accent : palette.text,
-        attributes: active ? ui.TextAttributes.BOLD : 0
-      }));
-      button.add(label);
-      if (showSubtitles && entry.subtitle)
-        button.add(text(entry.subtitle, {
-          marginLeft: 4,
-          fg: palette[entry.tone ?? "muted"]
-        }));
-      nav.add(button);
-      if (active)
-        nav.scrollChildIntoView(button);
-    }
-    const content = new ui.BoxRenderable(renderer, {
-      flexGrow: 1,
-      flexBasis: 0,
-      minWidth: 0,
-      flexDirection: "column",
-      paddingX: inset,
-      paddingTop: tall ? 1 : 0,
-      backgroundColor: palette.background
-    });
-    main.add(content);
-    content.add(text(group?.label ?? "Overview", {
-      attributes: ui.TextAttributes.BOLD,
-      fg: focus === "items" ? palette.accent : palette.text
-    }));
-    let showValueInDetails = false;
-    if (!view.detailsOnly && group?.rows.length) {
-      const wrapValues = group.wrapValues ?? view.wrapValues;
-      const sourceWidth = wrapValues ? Math.min(12, Math.max(0, ...group.rows.map((entry) => displayWidth(terminalText(entry.valueSource ?? ""))))) : 0;
-      const settingNameWidth = Math.max(4, width - 4 - (sourceWidth ? sourceWidth + 1 : 0));
-      const settingRows = wrapValues ? group.rows.map((entry) => ({
-        heading: entry.heading ? wrapTerminalText(terminalText(entry.heading), width - 2) : [],
-        label: wrapTerminalText(terminalText(entry.label), settingNameWidth),
-        value: wrapTerminalText(terminalText(entry.value ?? ""), width - 4)
-      })) : undefined;
-      const rowGap = settingRows && spacious ? 1 : 0;
-      const totalHeight = settingRows ? settingRows.reduce((sum, entry) => sum + entry.heading.length + entry.label.length + entry.value.length, 0) + (settingRows.length - 1) * rowGap : group.rows.length;
-      const rowsHeight = Math.min(totalHeight, Math.max(2, Math.floor((renderer.height - (tall ? 9 : 7)) * (settingRows ? 0.7 : 0.4))));
-      const selectedSetting = settingRows?.[group.rows.findIndex((entry) => entry.id === rowId)];
-      showValueInDetails = Boolean(selectedSetting && selectedSetting.heading.length + selectedSetting.label.length + selectedSetting.value.length > rowsHeight);
-      const list = new ui.ScrollBoxRenderable(renderer, {
-        ...showDetails ? { height: rowsHeight, flexShrink: 0 } : { flexGrow: 1, flexBasis: 0, minHeight: 0 },
-        scrollX: false,
-        scrollY: true,
-        contentOptions: { rowGap },
-        marginTop: tall ? 1 : 0,
-        scrollbarOptions: {
-          showArrows: false,
-          trackOptions: {
-            backgroundColor: palette.background,
-            foregroundColor: palette.border
-          }
-        }
-      });
-      rowScroll = list;
-      content.add(list);
-      const largestValue = Math.max(0, ...group.rows.map((entry) => displayWidth(terminalText([entry.value, entry.valueSource].filter(Boolean).join(" · ")))));
-      const valueWidth = !settingRows && largestValue && !compact ? Math.min(largestValue, Math.max(8, Math.floor(width * 0.36))) : 0;
-      const nameWidth = Math.max(4, width - 4 - (valueWidth ? valueWidth + 1 : 0));
-      for (const [index, entry] of group.rows.entries()) {
-        const active = focus === "items" && entry.id === rowId;
-        const setting = settingRows?.[index];
-        const button = new ui.BoxRenderable(renderer, {
-          height: setting ? setting.heading.length + setting.label.length + setting.value.length : 1,
-          width: "100%",
-          flexDirection: setting ? "column" : "row",
-          flexShrink: 0,
-          onMouseDown(event) {
-            if (event.button === 0)
-              selectRow(entry.id);
-          }
-        });
-        if (setting?.heading.length)
-          for (const line of setting.heading)
-            button.add(text(line, {
-              fg: palette.accent,
-              attributes: ui.TextAttributes.BOLD,
-              marginLeft: 2
-            }));
-        const heading = setting ? new ui.BoxRenderable(renderer, {
-          height: setting.label.length,
-          flexShrink: 0,
-          flexDirection: "row"
-        }) : button;
-        heading.add(text(active ? "▎" : " ", {
-          width: 2,
-          fg: active ? palette.accent : palette.muted
-        }));
-        const marker = text(entry.loading ? frames[frame] : entry.marker ?? " ", {
-          width: 2,
-          fg: palette[entry.tone ?? "muted"]
-        });
-        if (entry.loading)
-          loadingMarkers.push(marker);
-        heading.add(marker);
-        if (setting) {
-          heading.add(new ui.TextRenderable(renderer, {
-            content: setting.label.join(`
-`),
-            width: settingNameWidth,
-            height: setting.label.length,
-            flexShrink: 0,
-            selectable: false,
-            truncate: false,
-            wrapMode: "none",
-            fg: active ? palette.accent : palette.text,
-            attributes: active ? ui.TextAttributes.BOLD : 0
-          }));
-          if (sourceWidth)
-            heading.add(text(entry.valueSource ?? "", {
-              width: sourceWidth,
-              marginLeft: 1,
-              textAlign: "right",
-              fg: palette[entry.valueSourceTone ?? entry.tone ?? "muted"]
-            }));
-          button.add(heading);
-          button.add(new ui.TextRenderable(renderer, {
-            content: setting.value.join(`
-`),
-            width: width - 4,
-            marginLeft: 4,
-            height: setting.value.length,
-            flexShrink: 0,
-            selectable: false,
-            truncate: false,
-            wrapMode: "none",
-            fg: palette[entry.valueTone ?? entry.tone ?? "text"]
-          }));
-        } else {
-          heading.add(text(truncateTerminalText(terminalText(entry.label), nameWidth), {
-            width: nameWidth,
-            fg: active ? palette.accent : palette.text,
-            attributes: active ? ui.TextAttributes.BOLD : 0
-          }));
-        }
-        if (!setting && valueWidth) {
-          const value = terminalText(entry.value ?? "");
-          const source = terminalText(entry.valueSource ?? "");
-          const available = valueWidth - (source ? displayWidth(source) + 3 : 0);
-          const preview = source && available < Math.min(10, displayWidth(value)) ? source : [truncateTerminalText(value, available), source].filter(Boolean).join(" · ");
-          button.add(text(truncateTerminalText(preview, valueWidth), {
-            fg: palette[entry.valueTone ?? entry.tone ?? "muted"],
-            width: valueWidth,
-            textAlign: "right",
-            marginLeft: 1
-          }));
-        }
-        list.add(button);
-        if (active)
-          list.scrollChildIntoView(button);
-      }
-    }
-    if (showDetails) {
-      const detail = new ui.ScrollBoxRenderable(renderer, {
-        flexGrow: 1,
-        flexBasis: 0,
-        minHeight: 0,
-        scrollX: false,
-        scrollY: true,
-        marginTop: spacious ? 1 : 0,
-        border: ["top"],
-        borderColor: palette.border,
-        paddingTop: spacious ? 1 : 0,
-        scrollbarOptions: {
-          showArrows: false,
-          trackOptions: {
-            backgroundColor: palette.background,
-            foregroundColor: palette.border
-          }
-        }
-      });
-      detailScroll = detail;
-      content.add(detail);
-      const addLine = (line) => {
-        const lines = line.text.split(/\r?\n/).flatMap((part) => wrapTerminalText(terminalText(part), width));
-        detail.add(new ui.TextRenderable(renderer, {
-          content: lines.join(`
-`),
-          fg: palette[line.tone ?? "text"],
-          height: lines.length,
-          flexShrink: 0,
-          selectable: false,
-          wrapMode: "none"
-        }));
-      };
-      if (row) {
-        if (!view.detailsOnly && !(group?.wrapValues ?? view.wrapValues))
-          addLine({ text: row.label, tone: "accent" });
-        if (view.notice)
-          addLine({ text: view.notice, tone: "yellow" });
-        if (showValueInDetails && row.value !== undefined)
-          addLine({ text: row.value, tone: row.tone });
-        for (const line of row.lines)
-          addLine(line);
-        for (const data of [row.diff, row.secondDiff]) {
-          if (!data)
-            continue;
-          const sideBySide = data.mode !== "unified" && renderer.width >= 124;
-          const mode = sideBySide ? "split" : "unified";
-          const stats = `+${data.added}  −${data.removed}   ·   ${data.hunks}${data.hunks === 1 ? " hunk" : " hunks"}`;
-          const heading = new ui.BoxRenderable(renderer, {
-            height: 1,
-            flexShrink: 0,
-            flexDirection: "row",
-            marginTop: 1
-          });
-          const size = sideBySide ? Math.floor(width / 2) : width;
-          heading.add(text(sideBySide ? `− ${data.from}` : `− ${data.from}  /  + ${data.to}`, {
-            width: size,
-            fg: sideBySide ? palette.red : palette.text,
-            attributes: ui.TextAttributes.BOLD
-          }));
-          if (sideBySide)
-            heading.add(text(`+ ${data.to}`, {
-              width: size,
-              fg: palette.green,
-              attributes: ui.TextAttributes.BOLD
-            }));
-          detail.add(text(`${stats}   ·   ${mode}`, { fg: palette.muted }));
-          detail.add(heading);
-          const activeDiff = new ui.DiffRenderable(renderer, {
-            diff: data.patch,
-            view: mode,
-            width: "100%",
-            flexShrink: 0,
-            wrapMode: "char",
-            showLineNumbers: true,
-            lineNumberFg: palette.muted,
-            lineNumberBg: palette.background,
-            addedSignColor: palette.green,
-            removedSignColor: palette.red,
-            addedBg: "#133b2d",
-            removedBg: "#47242c",
-            addedLineNumberBg: "#184833",
-            removedLineNumberBg: "#532831",
-            contextBg: palette.background,
-            contextContentBg: palette.background,
-            fg: palette.text
-          });
-          activeDiffs.push(activeDiff);
-          detail.add(activeDiff);
-        }
-      } else {
-        addLine({ text: view.notice ?? "No items", tone: "muted" });
-      }
-      if (detailOffset)
-        detail.scrollTo(detailOffset);
-      if (row?.actions?.length && !view.busy && onAction) {
-        const buttons = new ui.BoxRenderable(renderer, {
-          height: 1,
-          flexShrink: 0,
-          flexDirection: "row",
-          columnGap: 2,
-          marginTop: spacious ? 1 : 0
-        });
-        for (const entry of row.actions) {
-          buttons.add(text(`[ ${entry.label} ]`, {
-            fg: palette.accent,
-            attributes: ui.TextAttributes.BOLD,
-            onMouseDown(event) {
-              if (event.button === 0)
-                action(entry, row);
-            }
-          }));
-        }
-        content.add(buttons);
-      }
-    } else if (!group?.rows.length) {
-      content.add(text(view.notice ?? "No items", {
-        fg: palette.muted,
-        marginTop: tall ? 1 : 0
-      }));
-    }
-    const footer = new ui.BoxRenderable(renderer, {
-      height: 1,
-      flexShrink: 0,
-      flexDirection: "row",
-      justifyContent: "space-between",
-      marginTop: tall ? 1 : 0
-    });
-    footer.add(text(view.diffNavigation ? compact ? "Tab Pane" : focus === "groups" ? "↑↓ Groups   Tab Files" : "↑↓ Items   Tab Groups   PgUp/PgDn" : view.detailsOnly ? "↑↓ Agents   Wheel Scroll" : compact ? `↑↓ ${focus === "groups" ? "Groups" : "Items"}   ←→ Pane` : `↑↓ ${focus === "groups" ? "Groups" : "Items"}   ←→ / Tab Pane   PgUp/PgDn Scroll`, { fg: palette.muted }));
-    const editingFile = view.diffNavigation && focus === "items" && row?.actions?.some((entry) => entry.id === "edit");
-    const footerStatus = text(view.busy || actionRunning ? `${frames[frame]} ${busyLabel()}` : editingFile ? [
-      row?.arrows && "←→ Choice",
-      renderer.width < 88 ? "Space ☑" : "Space Toggle",
-      "M Edit",
-      "A Review",
-      renderer.width >= 118 && "D Diff   N/P Hunk   Esc Exit"
-    ].filter(Boolean).join("   ") : view.diffNavigation && renderer.width < 94 ? "A Review   R Refresh   Esc Exit" : view.hint ?? (!view.detailsOnly && focus === "groups" && row ? "Enter Select   Esc Exit" : row?.actions?.length ? row.actions.some((entry) => entry.id === "unset") ? "Enter Edit  R Reset  Esc Exit" : "Enter Edit   Esc Exit" : "Esc Exit"), { fg: palette.accent });
-    busyText = view.busy ? footerStatus : undefined;
-    footer.add(footerStatus);
-    layout.add(footer);
-    renderer.requestRender();
-  }
-  const onKey = (key) => {
-    if (actionRunning)
-      return;
-    if (key.name === "escape" || key.ctrl && key.name === "c") {
-      key.preventDefault();
-      if (view.busy)
-        view.skipWait?.();
-      else
-        renderer.destroy();
-      return;
-    }
-    const current = selectedRow();
-    if (!key.ctrl && !key.meta && !view.busy && activeDiffs.length && detailScroll && ["n", "p"].includes(key.name)) {
-      key.preventDefault();
-      const scroll = detailScroll;
-      const offsets = activeDiffs.flatMap((diff) => {
-        const origin = diff.y - scroll.y + scroll.scrollTop - 1;
-        return diff.getHunkRowOffsets().map((h2) => h2 + origin);
-      });
-      const next = key.name === "n" ? offsets.find((h2) => h2 > scroll.scrollTop + 1) : offsets.reverse().find((h2) => h2 < scroll.scrollTop - 1);
-      if (next !== undefined)
-        scroll.scrollTo(Math.max(0, next));
-      return;
-    }
-    const horizontal = focus === "items" && (key.name === "left" || key.name === "right") ? current?.arrows?.[key.name] : undefined;
-    const shortcut = key.ctrl || key.meta ? undefined : horizontal ?? view.shortcuts?.[key.name];
-    if (shortcut && current && !view.busy && (!["space", "d", "m", "t"].includes(key.name) || focus === "items")) {
-      key.preventDefault();
-      action(shortcut, current);
-      return;
-    }
-    if (key.name === "pageup" || key.name === "pagedown") {
-      key.preventDefault();
-      (detailScroll ?? rowScroll)?.scrollBy(key.name === "pageup" ? -1 : 1, "viewport");
-      return;
-    }
-    if (!view.detailsOnly && ["left", "right", "tab"].includes(key.name)) {
-      key.preventDefault();
-      if (key.name === "left" || key.name === "tab" && focus === "items") {
-        if (groupId)
-          selectGroup(groupId);
-      } else if (key.name === "right" || key.name === "tab")
-        focusItems();
-      return;
-    }
-    const direction = key.name === "up" || key.name === "left" || key.shift ? -1 : 1;
-    if (["up", "down"].includes(key.name) || view.detailsOnly && ["left", "right", "tab"].includes(key.name)) {
-      key.preventDefault();
-      if (focus === "groups" || view.detailsOnly) {
-        const index = view.sections.findIndex(({ id }) => id === groupId);
-        const next = view.sections[(index + direction + view.sections.length) % view.sections.length];
-        if (next)
-          selectGroup(next.id);
-      } else {
-        const rows2 = section()?.rows ?? [];
-        const index = rows2.findIndex(({ id }) => id === rowId);
-        const next = rows2[(index + direction + rows2.length) % rows2.length];
-        if (next)
-          selectRow(next.id);
-      }
-    } else if (key.name === "return" || key.name === "enter") {
-      key.preventDefault();
-      if (view.detailsOnly)
-        return;
-      if (focus === "groups") {
-        focusItems();
-        return;
-      }
-      const row = selectedRow();
-      if (row?.actions?.[0])
-        action(row.actions[0], row);
-    } else if (key.name === "r" && focus === "items") {
-      const row = selectedRow();
-      const reset = row?.actions?.find((entry) => entry.id === "unset");
-      if (row && reset) {
-        key.preventDefault();
-        action(reset, row);
-      }
-    }
-  };
-  renderer.keyInput.on("keypress", onKey);
-  renderer.on("resize", render);
-  render();
-  syncAnimation();
-  return {
-    update(next, activeGroup) {
-      view = next;
-      syncAnimation();
-      if (activeGroup && follow)
-        groupId = activeGroup;
-      if (!section())
-        groupId = view.sections[0]?.id;
-      if (!selectedRow())
-        rowId = section()?.rows[0]?.id;
-      if (view.detailsOnly || !rowId)
-        focus = "groups";
-      render();
-    },
-    unmount() {
-      if (animation)
-        clearInterval(animation);
-      renderer.keyInput.off("keypress", onKey);
-      renderer.off("resize", render);
-    }
-  };
-}
-async function openDashboard(context, view, onAction, allowRuntimeInstall = true) {
-  if (!canUseTui(context, !view.wrapValues))
-    return;
-  let renderer;
-  try {
-    const ui = await loadOpenTui(allowRuntimeInstall);
-    renderer = await createTuiRenderer(ui);
-    const active = renderer;
-    const mounted = mountDashboard(ui, active, view, onAction);
-    return {
-      ui,
-      update(next, activeGroup) {
-        if (active.isDestroyed)
-          return false;
-        try {
-          mounted.update(next, activeGroup);
-          return true;
-        } catch {
-          mounted.unmount();
-          active.destroy();
-          return false;
-        }
-      },
-      renderer: active,
-      async wait() {
-        try {
-          await active.closed;
-        } finally {
-          mounted.unmount();
-        }
-      },
-      async close() {
-        mounted.unmount();
-        active.destroy();
-        await active.closed;
-      }
-    };
-  } catch (error) {
-    renderer?.destroy();
-    if (renderer)
-      await renderer.closed;
-    processOutput.stderr.write(`Interactive view unavailable: ${error instanceof Error ? error.message : String(error)}
-`);
-    return;
-  }
-}
-
-// src/command/ai-toolkit.command.ts
-function publicPlan({
-  files: _files,
-  directory: _directory,
-  mcpBindings: _mcpBindings,
-  stdioBindings: _stdioBindings,
-  hooks,
-  ...plan
-}) {
-  return { ...plan, hooks: hooks.map(({ name }) => name) };
-}
-function message(error) {
-  return error instanceof Error ? error.message : String(error);
-}
-function redactMcpDetails(detail, plan) {
-  return Object.values(plan?.mcpBindings ?? {}).reduce((description2, { url, apiKey }) => {
-    const redacted = description2.replaceAll(url, "[configured MCP URL]");
-    return apiKey ? redacted.replaceAll(apiKey, "[configured MCP API key]") : redacted;
-  }, detail);
-}
-function resultPath(state, target) {
-  return join24(state, "results", `${target}.json`);
-}
-async function statusFor(target, paths2, inspectCode) {
-  let saved = await readToolkitRecord(resultPath(paths2.state, target));
-  const legacy = legacyToolkitTargets[target];
-  if (!saved && legacy)
-    saved = await readToolkitRecord(resultPath(paths2.state, legacy));
-  if (!saved)
-    return { target, status: "not_distributed" };
-  const previous = { ...saved, target };
-  if (target === "chatgpt-web" && previous.status === "pending_publication") {
-    const receipt = await readToolkitRecord(join24(paths2.state, "chatgpt-publication.json"));
-    if (receipt?.version === previous.version && receipt?.archiveSha256 === previous.archiveSha256 && receipt?.accountPluginId === webToolkitPluginId && isToolkitReleaseVersion(receipt.appVersion) && typeof receipt.releaseId === "string") {
-      return {
-        ...previous,
-        status: "published",
-        detail: receipt.url,
-        appVersion: receipt.appVersion,
-        accountPluginId: receipt.accountPluginId,
-        releaseId: receipt.releaseId
-      };
-    }
-  }
-  if (target === "claude-3p") {
-    const previousSurfaces = toolkitRecord(previous.surfaces);
-    let desktop = toolkitRecord(previousSurfaces?.desktop) ?? {
-      status: previous.status,
-      version: previous.version,
-      detail: previous.detail,
-      artifact: previous.artifact,
-      destination: previous.destination
-    };
-    if (desktop.status === "pending_sync" || desktop.status === "installed") {
-      const synced = await claudeWorkSynced(paths2, desktop.version);
-      desktop = {
-        ...desktop,
-        status: synced ? "installed" : "pending_sync",
-        detail: synced ? undefined : workSyncHint
-      };
-    }
-    const code = await inspectCode(paths2);
-    if (code.status === "installed" && code.version !== previous.version) {
-      code.status = "pending_install";
-      code.detail = `Claude Code has ${code.version}; run chc ai-toolkit distribute --target claude-3p for ${previous.version}.`;
-    }
-    const status = desktop.status === "failed" || code.status === "failed" ? "failed" : code.status !== "installed" ? "pending_install" : desktop.status;
-    return {
-      ...previous,
-      status,
-      detail: [desktop.detail, code.detail].filter(Boolean).join(" "),
-      surfaces: { desktop, code }
-    };
-  }
-  if (target === "deepseek-harness" && previous.status === "pending_install" && typeof previous.pluginId === "string" && typeof previous.version === "string" && await isDshDesktopToolkitInstalled(paths2, previous.pluginId, previous.version)) {
-    return { ...previous, status: "installed", detail: undefined };
-  }
-  return previous;
-}
-function outputJson(subcommand, rows2, source) {
-  const failed = rows2.some((row) => row.status === "failed");
-  writeJsonValue(processOutput, {
-    ok: !failed,
-    command: `ai-toolkit ${subcommand}`,
-    result: rows2,
-    ...source ? {
-      currentPlan: "plans" in source ? {
-        version: source.version,
-        targets: Object.fromEntries(source.plans)
-      } : source
-    } : {}
-  });
-  if (failed)
-    process.exitCode = 1;
-}
-function createAiToolkitCommand(deps = {
-  source: () => join24(getCliRuntimeRoot(), "ai-toolkit"),
-  paths: toolkitPathsFor,
-  install: installToolkitTarget
-}) {
-  const distribute = defineCommand({
-    meta: {
-      name: "distribute",
-      description: "Build and install Cthu AI Toolkit for local agents."
-    },
-    args: {
-      ...cliContractArgs,
-      target: {
-        type: "string",
-        default: "all",
-        description: `all local agents or one of ${localToolkitTargets.join(", ")}`
-      },
-      "dry-run": {
-        type: "boolean",
-        description: "Preview without writing artifacts or installing plugins"
-      },
-      details: {
-        type: "boolean",
-        description: "Include package contents and artifact and destination paths"
-      },
-      "dsh-profile": {
-        type: "string",
-        default: "desktop",
-        description: "DeepSeek Harness profile"
-      }
-    },
-    run: ({ args }) => runObservedCliCommand(args, { command: "ai-toolkit", subcommand: "distribute" }, async (scope) => {
-      let dashboard;
-      try {
-        const targets = selectToolkitTargets(args.target);
-        const profile = args["dsh-profile"];
-        if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(profile))
-          throw new Error("Invalid DeepSeek Harness profile name");
-        const paths2 = deps.paths(profile);
-        const dryRun = args["dry-run"];
-        const interactive = scope.context.interactive && process.stdout.isTTY === true && !scope.context.json && !scope.context.quiet;
-        const rows2 = [];
-        let progress = {
-          message: "Reading Cthu AI Toolkit release"
-        };
-        let version2;
-        const dashboardView = (done = false) => distributionDashboard(targets, rows2, progress, version2, {
-          dryRun,
-          details: args.details,
-          done
-        });
-        dashboard = await openDashboard(scope.context, dashboardView());
-        const reportProgress = (message2, target) => {
-          progress = { message: message2, target };
-          dashboard?.update(dashboardView(), target);
-        };
-        const showProgress = !dashboard && !dryRun && !scope.context.json && !scope.context.quiet;
-        const release2 = await withToolkitProgress(showProgress, "Reading Cthu AI Toolkit release", () => readToolkitRelease(deps.source()));
-        version2 = release2.version;
-        for (const target of targets) {
-          reportProgress("Planning package", target);
-          let plan;
-          let report;
-          try {
-            const selectedPlan = await planToolkitTarget(release2, target, paths2);
-            plan = selectedPlan;
-            if (!plan.skills.length && !plan.bindings.length && !plan.hooks.length) {
-              rows2.push({
-                target,
-                version: release2.version,
-                pluginId: plan.pluginId,
-                skills: [],
-                skipped: plan.skipped,
-                bindings: [],
-                hooks: [],
-                status: "skipped",
-                detail: "No skills, MCP servers, or hooks select this target."
-              });
-              dashboard?.update(dashboardView(), target);
-              continue;
-            }
-            report = {
-              ...publicPlan(plan),
-              ...dryRun ? {
-                status: "planned",
-                files: Object.keys(plan.files),
-                ...target === "claude-3p" ? {
-                  surfaces: {
-                    desktop: {
-                      status: "planned",
-                      version: plan.version,
-                      artifact: plan.artifact,
-                      destination: plan.destination
-                    },
-                    code: {
-                      status: "planned",
-                      version: plan.version,
-                      artifact: claudeCodePluginDirectory(plan),
-                      destination: `Claude Code user plugin ${plan.pluginId}@cthu-ai-toolkit`,
-                      marketplace: claudeCodeMarketplacePath(paths2)
-                    }
-                  }
-                } : {}
-              } : await withToolkitProgress(showProgress, `Distributing to ${toolkitTargetLabels[target]}`, (reportPhase) => deps.install(selectedPlan, release2.root, paths2, undefined, (phase) => {
-                reportPhase(phase);
-                reportProgress(phase, target);
-              }, interactive, interactive && target === "deepseek-harness" ? {
-                onWait(skip) {
-                  const message2 = "Quit DeepSeek Harness Desktop from the app menu or system tray. Waiting up to 2 minutes to resume installation automatically.";
-                  progress = { target, message: message2, skip };
-                  if (dashboard) {
-                    if (!dashboard.update(dashboardView(), target))
-                      skip();
-                  } else
-                    processOutput.stderr.write(`→ ${message2}
-`);
-                }
-              } : undefined))
-            };
-            if ("detail" in report && report.detail)
-              report.detail = redactMcpDetails(report.detail, plan);
-            if ("surfaces" in report && report.surfaces) {
-              for (const surface of Object.values(report.surfaces)) {
-                if (surface.detail)
-                  surface.detail = redactMcpDetails(surface.detail, plan);
-              }
-            }
-          } catch (error) {
-            const detail = redactMcpDetails(message(error), plan);
-            const result = {
-              ...plan ? publicPlan(plan) : { target, version: release2.version },
-              status: "failed",
-              detail
-            };
-            if (!dryRun)
-              await writeToolkitFile(resultPath(paths2.state, target), toolkitJson(result));
-            rows2.push(result);
-            dashboard?.update(dashboardView(), target);
-            continue;
-          }
-          if (!dryRun) {
-            await writeToolkitFile(resultPath(paths2.state, target), toolkitJson(report));
-            if (report.status === "installed" || report.status === "pending_sync")
-              await retainToolkitArtifacts(paths2, target, report.version).catch(() => {
-                if (!scope.context.quiet && !scope.context.json && !dashboard)
-                  processOutput.stderr.write(`Skipped artifact cleanup for ${target}.
-`);
-              });
-          }
-          rows2.push(report);
-          dashboard?.update(dashboardView(), target);
-        }
-        if (scope.context.json) {
-          outputJson("distribute", rows2);
-          return;
-        }
-        const dashboardComplete = dashboard?.update(dashboardView(true));
-        if (dashboard && dashboardComplete) {
-          await dashboard.wait();
-        } else if (!scope.context.quiet)
-          writeHumanStatus(scope.context, processOutput, formatToolkitDistribution(rows2, release2.version, {
-            dryRun,
-            details: args.details
-          }));
-        if (rows2.some(({ status: status2 }) => status2 === "failed")) {
-          if (!dashboardComplete)
-            processOutput.stderr.write(`
-${formatDistributionFailures(rows2)}
-`);
-          process.exitCode = 1;
-        }
-      } catch (error) {
-        if (dashboard && !dashboard.renderer.isDestroyed)
-          await dashboard.close();
-        const failure = createCliError("invalid_option", message(error));
-        scope.fail(failure);
-        writeCommandError(scope.context, processOutput, failure);
-        process.exitCode = failure.exitCode;
-      } finally {
-        if (dashboard && !dashboard.renderer.isDestroyed)
-          await dashboard.close();
-      }
-    })
-  });
-  const status = defineCommand({
-    meta: {
-      name: "status",
-      description: "Show the latest distribution result for each AI tool."
-    },
-    args: {
-      ...cliContractArgs,
-      details: {
-        type: "boolean",
-        description: "Include artifact and destination paths from saved results"
-      }
-    },
-    run: ({ args }) => runObservedCliCommand(args, { command: "ai-toolkit", subcommand: "status" }, async (scope) => {
-      const paths2 = deps.paths("desktop");
-      const rows2 = await Promise.all(toolkitTargets.map(async (target) => {
-        try {
-          return await statusFor(target, paths2, deps.inspectCode ?? ((current) => inspectClaudeCodeToolkit(current, hostRunner(current.home))));
-        } catch (error) {
-          return { target, status: "failed", detail: message(error) };
-        }
-      }));
-      const failed = rows2.filter((row) => row.status === "failed");
-      if (failed.length)
-        process.exitCode = 1;
-      if (scope.context.quiet && !scope.context.json) {
-        for (const row of failed)
-          processOutput.stderr.write(`${row.target}: ${row.detail}
-`);
-        return;
-      }
-      const source = await Promise.resolve().then(() => readToolkitRelease(deps.source())).then((release2) => toolkitStatusSource(release2, paths2), (error) => ({ error: message(error) }));
-      if (scope.context.json) {
-        outputJson("status", rows2, source);
-        return;
-      }
-      const statusRows = toolkitTargets.map((target, index) => ({
-        target,
-        result: rows2[index]
-      }));
-      if (canUseTui(scope.context)) {
-        try {
-          const ui = await loadOpenTui();
-          await showToolkitStatusTui(ui, toolkitStatusView(statusRows, source, args.details));
-          return;
-        } catch (error) {
-          processOutput.stderr.write(`Interactive view unavailable: ${message(error)}
-`);
-        }
-      }
-      writeHumanStatus(scope.context, processOutput, formatToolkitStatus(statusRows, source, { details: args.details }));
-    })
-  });
-  return defineCommand({
-    meta: {
-      name: "ai-toolkit",
-      description: "Distribute Cthu AI Toolkit to AI tools."
-    },
-    subCommands: { distribute, status }
-  });
-}
-
-// src/domain/completion-candidates.ts
-async function resolveValue2(value) {
-  if (typeof value === "function") {
-    return await value();
-  }
-  return await value;
-}
-function toKebabCase(value) {
-  return value.replace(/[A-Z]/g, (char) => `-${char.toLowerCase()}`);
-}
-async function getSubCommands(command) {
-  const subCommands = await resolveValue2(command.subCommands);
-  if (!subCommands) {
-    return {};
-  }
-  const entries = await Promise.all(Object.entries(subCommands).map(async ([name, value]) => [
-    name,
-    await resolveValue2(value)
-  ]));
-  const publicNames = new Set(getCommandRegistrations(command)?.filter((registration) => registration.visibility === "public").map((registration) => registration.name));
-  return Object.fromEntries(publicNames.size === 0 ? entries : entries.filter(([name]) => publicNames.has(name)));
-}
-async function getArgs(command) {
-  return await resolveValue2(command.args) ?? {};
-}
-function isFlag(word) {
-  return word.startsWith("-");
-}
-function isCompleteFlag(word) {
-  return word.startsWith("--") && word.length > 2 && !word.includes("=");
-}
-function flagName(name, _arg) {
-  return `--${toKebabCase(name)}`;
-}
-async function traverseCommand(rootCommand, completedWords) {
-  let command = rootCommand;
-  const path = [];
-  let skipFlagValue = false;
-  for (const word of completedWords) {
-    if (skipFlagValue) {
-      skipFlagValue = false;
-      continue;
-    }
-    if (isFlag(word)) {
-      const args = await getArgs(command);
-      const arg = Object.entries(args).find(([name]) => flagName(name, args[name]) === word)?.[1];
-      skipFlagValue = arg?.type === "string";
-      continue;
-    }
-    const subCommands = await getSubCommands(command);
-    const next = subCommands[word];
-    if (!next) {
-      return { command, path };
-    }
-    command = next;
-    path.push(word);
-  }
-  return { command, path };
-}
-function filterByPrefix(candidates, prefix) {
-  return [...new Set(candidates)].filter((candidate) => candidate.startsWith(prefix)).sort((a2, b2) => a2.localeCompare(b2));
-}
-async function getFlagCandidates(command, completedWords, prefix) {
-  const args = await getArgs(command);
-  const used = new Set(completedWords.filter(isCompleteFlag));
-  const candidates = Object.entries(args).filter(([, arg]) => arg.type !== "positional").map(([name, arg]) => flagName(name, arg)).filter((candidate) => !used.has(candidate));
-  return filterByPrefix(candidates, prefix);
-}
-async function getCompletionCandidates({
-  rootCommand,
-  words
-}) {
-  const currentWord = words.at(-1) ?? "";
-  const completedWords = words.slice(0, -1);
-  const state = await traverseCommand(rootCommand, completedWords);
-  if (!state) {
-    return [];
-  }
-  if (currentWord.startsWith("-")) {
-    return getFlagCandidates(state.command, completedWords, currentWord);
-  }
-  const positionalCandidates = getPositionalCandidateProvider(state.command);
-  const subCommands = await getSubCommands(state.command);
-  const dynamicCandidates = positionalCandidates ? await positionalCandidates({
-    currentWord,
-    completedWords,
-    path: state.path
-  }) : [];
-  const staticCandidates = completedWords.length === state.path.length ? Object.keys(subCommands) : [];
-  return filterByPrefix([...staticCandidates, ...dynamicCandidates], currentWord);
-}
-
-// src/infra/shell-completion-profile.ts
-import { execFile as execFile4 } from "node:child_process";
-import { mkdir as mkdir11, readFile as readFile17, writeFile as writeFile6 } from "node:fs/promises";
-import { homedir as homedir10, platform as platform2 } from "node:os";
-import { dirname as dirname16, join as join25 } from "node:path";
-import { promisify as promisify4 } from "node:util";
-var supportedCompletionShells = ["powershell", "zsh"];
-var powershellProfileEnv = "CHC_COMPLETION_POWERSHELL_PROFILE";
-var zshProfileEnv = "CHC_COMPLETION_ZSH_PROFILE";
-var powershellCompletionLoadLine = "chc completion powershell | Out-String | Invoke-Expression";
-var powershellCompletionReloadHint = `Restart PowerShell to load it, or run: ${powershellCompletionLoadLine}`;
-var legacyPowerShellCompletionComment = "# CthuTool CLI completion";
-var completionStartMarker = "# >>> cthutool chc completion >>>";
-var completionEndMarker = "# <<< cthutool chc completion <<<";
-var powershellCompletionBlock = `${completionStartMarker}
-${powershellCompletionLoadLine}
-${completionEndMarker}`;
-var zshCompletionLoadLine = "source <(chc completion zsh)";
-var zshCompletionBlock = `${completionStartMarker}
-if (( ! $+functions[compdef] )); then
-  autoload -Uz compinit
-  compinit
-fi
-${zshCompletionLoadLine}
-${completionEndMarker}`;
-var execFileAsync = promisify4(execFile4);
-function isCompletionShell(value) {
-  return supportedCompletionShells.some((shell) => shell === value);
-}
-function escapeRegExp(value) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-function removeManagedCompletionBlock(content) {
-  const pattern = new RegExp(`${escapeRegExp(completionStartMarker)}\\r?\\n[\\s\\S]*?\\r?\\n${escapeRegExp(completionEndMarker)}\\r?\\n?`, "g");
-  const nextContent = content.replace(pattern, "");
-  return { content: nextContent, removed: nextContent !== content };
-}
-function removeLegacyCompletionBlock(content) {
-  const legacyBlockPattern = new RegExp(`${escapeRegExp(legacyPowerShellCompletionComment)}\\r?\\n${escapeRegExp(powershellCompletionLoadLine)}\\r?\\n?`, "g");
-  return content.replace(legacyBlockPattern, "");
-}
-function removeLegacyZshCompletionLine(content) {
-  const legacyLinePattern = new RegExp(`^${escapeRegExp(zshCompletionLoadLine)}\\r?\\n?`, "gm");
-  return content.replace(legacyLinePattern, "");
-}
-async function readTextIfExists(path) {
-  try {
-    return await readFile17(path, "utf8");
-  } catch (error) {
-    if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") {
-      return "";
-    }
-    throw error;
-  }
-}
-async function resolvePowerShellProfilePath() {
-  const override = process.env[powershellProfileEnv]?.trim();
-  if (override) {
-    return override;
-  }
-  for (const executable of ["pwsh", "powershell"]) {
-    try {
-      const { stdout: stdout2 } = await execFileAsync(executable, [
-        "-NoProfile",
-        "-NonInteractive",
-        "-Command",
-        "$PROFILE.CurrentUserCurrentHost"
-      ]);
-      const profilePath = stdout2.trim();
-      if (profilePath.length > 0) {
-        return profilePath;
-      }
-    } catch {}
-  }
-  if (platform2() === "win32") {
-    return join25(process.env.USERPROFILE || homedir10(), "Documents", "PowerShell", "Microsoft.PowerShell_profile.ps1");
-  }
-  return join25(homedir10(), ".config", "powershell", "Microsoft.PowerShell_profile.ps1");
-}
-function resolveZshProfilePath() {
-  const override = process.env[zshProfileEnv]?.trim();
-  if (override) {
-    return override;
-  }
-  const zdotdir = process.env.ZDOTDIR?.trim();
-  return join25(zdotdir || homedir10(), ".zshrc");
-}
-async function loadCompletionProfile(shell) {
-  const path = shell === "powershell" ? await resolvePowerShellProfilePath() : resolveZshProfilePath();
-  const content = await readTextIfExists(path);
-  const state = {
-    shell,
-    path,
-    enabled: content.includes(completionStartMarker) && content.includes(completionEndMarker),
-    reloadHint: shell === "powershell" ? powershellCompletionReloadHint : `Restart zsh to load it, or run: source ${path}`
-  };
-  return { state, content };
-}
-async function readCompletionProfile(shell) {
-  return (await loadCompletionProfile(shell)).state;
-}
-async function setCompletionProfile(shell, enabled) {
-  const { state, content } = await loadCompletionProfile(shell);
-  const cleaned = removeManagedCompletionBlock(content);
-  if (!enabled) {
-    if (cleaned.removed)
-      await writeFile6(state.path, cleaned.content);
-  } else {
-    const migrated = shell === "powershell" ? removeLegacyCompletionBlock(cleaned.content) : removeLegacyZshCompletionLine(cleaned.content);
-    const prefix = migrated.length === 0 || migrated.endsWith(`
-`) ? migrated : `${migrated}
-`;
-    const block = shell === "powershell" ? powershellCompletionBlock : zshCompletionBlock;
-    const next = `${prefix}${block}
-`;
-    if (next !== content) {
-      await mkdir11(dirname16(state.path), { recursive: true });
-      await writeFile6(state.path, next);
-    }
-  }
-  return { ...state, previouslyEnabled: state.enabled, enabled };
-}
-
-// src/command/completion.command.ts
-var emptyCompletionWord = "__cthutool_empty_completion_word__";
-var powershellScript = `Register-ArgumentCompleter -Native -CommandName chc -ScriptBlock {
-  param($wordToComplete, $commandAst, $cursorPosition)
-  $words = @($commandAst.CommandElements | Select-Object -Skip 1 | ForEach-Object { $_.Extent.Text })
-  if ($words.Count -eq 0 -or $words[-1] -ne $wordToComplete) {
-    if ($wordToComplete -eq '') {
-      $words += '__cthutool_empty_completion_word__'
-    } else {
-      $words += $wordToComplete
-    }
-  }
-  chc __complete @words | ForEach-Object {
-    $completionText = if ($_.StartsWith('-')) { $_ } else { "$_ " }
-    [System.Management.Automation.CompletionResult]::new($completionText, $_, 'ParameterValue', $_)
-  }
-}
-`;
-var zshScript = `#compdef chc
-_chc_completion() {
-  local -a candidates
-  candidates=("\${(@f)$(chc __complete "\${words[@]:1}")}")
-  compadd -- "\${candidates[@]}"
-}
-compdef _chc_completion chc
-`;
-var completionShellScripts = {
-  powershell: powershellScript,
-  zsh: zshScript
-};
-function createCompletionShellCommand(shell) {
-  return defineCommand({
-    meta: {
-      name: shell,
-      description: `Print the ${shell} completion adapter.`
-    },
-    async run({ args }) {
-      await runObservedCliCommand(args, { command: "completion", subcommand: shell }, async () => {
-        process.stdout.write(completionShellScripts[shell]);
-        process.exitCode = 0;
-      });
-    }
-  });
-}
-function createCompletionProfileCommand(action) {
-  const command = defineCommand({
-    meta: {
-      name: action,
-      description: `${action[0]?.toUpperCase()}${action.slice(1)} persistent shell completion.`
-    },
-    args: {
-      shell: {
-        type: "positional",
-        description: "Shell profile to manage (powershell or zsh)",
-        required: true
-      }
-    },
-    async run({ args }) {
-      await runObservedCliCommand(args, { command: "completion", subcommand: action }, async ({ fail }) => {
-        const shell = typeof args.shell === "string" ? args.shell : "";
-        if (!isCompletionShell(shell)) {
-          const error = createCliError("invalid_option", `unsupported managed completion shell: ${shell || "<missing>"}`);
-          fail(error, { details: { action, shell } });
-          process.stderr.write(`${error.message}
-`);
-          process.exitCode = error.exitCode;
-          return;
-        }
-        try {
-          const state = action === "status" ? await readCompletionProfile(shell) : await setCompletionProfile(shell, action === "enable");
-          const label = shell === "powershell" ? "PowerShell" : "zsh";
-          const status = state.enabled ? "previouslyEnabled" in state && state.previouslyEnabled ? "already enabled" : "enabled" : "disabled";
-          process.stdout.write(`${label} completion ${status}: ${state.path}
-`);
-          if (state.enabled)
-            process.stdout.write(`${state.reloadHint}
-`);
-          process.exitCode = 0;
-        } catch (error) {
-          const cliError = createCliError("invalid_option", error instanceof Error ? error.message : String(error));
-          fail(cliError, { details: { action, shell } });
-          process.stderr.write(`${cliError.message}
-`);
-          process.exitCode = cliError.exitCode;
-        }
-      });
-    }
-  });
-  return registerPositionalCandidates(command, ({ completedWords, path }) => completedWords.length === path.length ? supportedCompletionShells : []);
-}
-function createCompletionCommand() {
-  const registrations = [
-    ...supportedCompletionShells.map((shell) => ({
-      name: shell,
-      command: createCompletionShellCommand(shell),
-      visibility: "public",
-      bareBehavior: "run"
-    })),
-    ...["enable", "disable", "status"].map((action) => ({
-      name: action,
-      command: createCompletionProfileCommand(action),
-      visibility: "public",
-      bareBehavior: "run"
-    }))
-  ];
-  return registerCommandGroup(defineCommand({
-    meta: {
-      name: "completion",
-      description: "Print or manage shell completion setup."
-    },
-    subCommands: buildRegisteredSubCommands(registrations)
-  }), registrations);
-}
-var completionCommand = createCompletionCommand();
-function createInternalCompleteCommand(resolveRootCommand) {
-  return defineCommand({
-    meta: {
-      name: "__complete",
-      description: "Internal shell completion protocol."
-    },
-    async run({ rawArgs }) {
-      try {
-        const words = rawArgs.map((word) => word === emptyCompletionWord ? "" : word);
-        const candidates = await getCompletionCandidates({
-          rootCommand: resolveRootCommand(),
-          words
-        });
-        if (candidates.length > 0) {
-          process.stdout.write(`${candidates.join(`
-`)}
-`);
-        }
-        process.exitCode = 0;
-      } catch {
-        process.exitCode = 0;
-      }
-    }
-  });
-}
-
-// src/command/config.command.ts
-import { homedir as homedir16 } from "node:os";
-
-// ../../node_modules/.pnpm/@clack+core@1.4.1/node_modules/@clack/core/dist/index.mjs
-import { styleText } from "node:util";
-import { stdout as stdout2, stdin as stdin2 } from "node:process";
-import * as l2 from "node:readline";
-import l__default from "node:readline";
-
-// ../../node_modules/.pnpm/fast-string-truncated-width@3.0.3/node_modules/fast-string-truncated-width/dist/utils.js
-var getCodePointsLength = (() => {
-  const SURROGATE_PAIR_RE = /[\uD800-\uDBFF][\uDC00-\uDFFF]/g;
-  return (input) => {
-    let surrogatePairsNr = 0;
-    SURROGATE_PAIR_RE.lastIndex = 0;
-    while (SURROGATE_PAIR_RE.test(input)) {
-      surrogatePairsNr += 1;
-    }
-    return input.length - surrogatePairsNr;
-  };
-})();
-var isFullWidth2 = (x3) => {
-  return x3 === 12288 || x3 >= 65281 && x3 <= 65376 || x3 >= 65504 && x3 <= 65510;
-};
-var isWideNotCJKTNotEmoji = (x3) => {
-  return x3 === 8987 || x3 === 9001 || x3 >= 12272 && x3 <= 12287 || x3 >= 12289 && x3 <= 12350 || x3 >= 12441 && x3 <= 12543 || x3 >= 12549 && x3 <= 12591 || x3 >= 12593 && x3 <= 12686 || x3 >= 12688 && x3 <= 12771 || x3 >= 12783 && x3 <= 12830 || x3 >= 12832 && x3 <= 12871 || x3 >= 12880 && x3 <= 19903 || x3 >= 65040 && x3 <= 65049 || x3 >= 65072 && x3 <= 65106 || x3 >= 65108 && x3 <= 65126 || x3 >= 65128 && x3 <= 65131 || x3 >= 127488 && x3 <= 127490 || x3 >= 127504 && x3 <= 127547 || x3 >= 127552 && x3 <= 127560 || x3 >= 131072 && x3 <= 196605 || x3 >= 196608 && x3 <= 262141;
-};
-
-// ../../node_modules/.pnpm/fast-string-truncated-width@3.0.3/node_modules/fast-string-truncated-width/dist/index.js
-var ANSI_RE = /[\u001b\u009b][[()#;?]*(?:[0-9]{1,4}(?:;[0-9]{0,4})*)?[0-9A-ORZcf-nqry=><]|\u001b\]8;[^;]*;.*?(?:\u0007|\u001b\u005c)/y;
-var CONTROL_RE = /[\x00-\x08\x0A-\x1F\x7F-\x9F]{1,1000}/y;
-var CJKT_WIDE_RE = /(?:(?![\uFF61-\uFF9F\uFF00-\uFFEF])[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Tangut}]){1,1000}/yu;
-var TAB_RE = /\t{1,1000}/y;
-var EMOJI_RE = /[\u{1F1E6}-\u{1F1FF}]{2}|\u{1F3F4}[\u{E0061}-\u{E007A}]{2}[\u{E0030}-\u{E0039}\u{E0061}-\u{E007A}]{1,3}\u{E007F}|(?:\p{Emoji}\uFE0F\u20E3?|\p{Emoji_Modifier_Base}\p{Emoji_Modifier}?|\p{Emoji_Presentation})(?:\u200D(?:\p{Emoji_Modifier_Base}\p{Emoji_Modifier}?|\p{Emoji_Presentation}|\p{Emoji}\uFE0F\u20E3?))*/yu;
-var LATIN_RE = /(?:[\x20-\x7E\xA0-\xFF](?!\uFE0F)){1,1000}/y;
-var MODIFIER_RE = /\p{M}+/gu;
-var NO_TRUNCATION = { limit: Infinity, ellipsis: "" };
-var getStringTruncatedWidth = (input, truncationOptions = {}, widthOptions = {}) => {
-  const LIMIT = truncationOptions.limit ?? Infinity;
-  const ELLIPSIS = truncationOptions.ellipsis ?? "";
-  const ELLIPSIS_WIDTH = truncationOptions?.ellipsisWidth ?? (ELLIPSIS ? getStringTruncatedWidth(ELLIPSIS, NO_TRUNCATION, widthOptions).width : 0);
-  const ANSI_WIDTH = 0;
-  const CONTROL_WIDTH = widthOptions.controlWidth ?? 0;
-  const TAB_WIDTH = widthOptions.tabWidth ?? 8;
-  const EMOJI_WIDTH = widthOptions.emojiWidth ?? 2;
-  const FULL_WIDTH_WIDTH = 2;
-  const REGULAR_WIDTH = widthOptions.regularWidth ?? 1;
-  const WIDE_WIDTH = widthOptions.wideWidth ?? FULL_WIDTH_WIDTH;
-  const PARSE_BLOCKS = [
-    [LATIN_RE, REGULAR_WIDTH],
-    [ANSI_RE, ANSI_WIDTH],
-    [CONTROL_RE, CONTROL_WIDTH],
-    [TAB_RE, TAB_WIDTH],
-    [EMOJI_RE, EMOJI_WIDTH],
-    [CJKT_WIDE_RE, WIDE_WIDTH]
-  ];
-  let indexPrev = 0;
-  let index = 0;
-  let length = input.length;
-  let lengthExtra = 0;
-  let truncationEnabled = false;
-  let truncationIndex = length;
-  let truncationLimit = Math.max(0, LIMIT - ELLIPSIS_WIDTH);
-  let unmatchedStart = 0;
-  let unmatchedEnd = 0;
-  let width = 0;
-  let widthExtra = 0;
-  outer:
-    while (true) {
-      if (unmatchedEnd > unmatchedStart || index >= length && index > indexPrev) {
-        const unmatched = input.slice(unmatchedStart, unmatchedEnd) || input.slice(indexPrev, index);
-        lengthExtra = 0;
-        for (const char of unmatched.replaceAll(MODIFIER_RE, "")) {
-          const codePoint = char.codePointAt(0) || 0;
-          if (isFullWidth2(codePoint)) {
-            widthExtra = FULL_WIDTH_WIDTH;
-          } else if (isWideNotCJKTNotEmoji(codePoint)) {
-            widthExtra = WIDE_WIDTH;
-          } else {
-            widthExtra = REGULAR_WIDTH;
-          }
-          if (width + widthExtra > truncationLimit) {
-            truncationIndex = Math.min(truncationIndex, Math.max(unmatchedStart, indexPrev) + lengthExtra);
-          }
-          if (width + widthExtra > LIMIT) {
-            truncationEnabled = true;
-            break outer;
-          }
-          lengthExtra += char.length;
-          width += widthExtra;
-        }
-        unmatchedStart = unmatchedEnd = 0;
-      }
-      if (index >= length) {
-        break outer;
-      }
-      for (let i3 = 0, l2 = PARSE_BLOCKS.length;i3 < l2; i3++) {
-        const [BLOCK_RE, BLOCK_WIDTH] = PARSE_BLOCKS[i3];
-        BLOCK_RE.lastIndex = index;
-        if (BLOCK_RE.test(input)) {
-          lengthExtra = BLOCK_RE === CJKT_WIDE_RE ? getCodePointsLength(input.slice(index, BLOCK_RE.lastIndex)) : BLOCK_RE === EMOJI_RE ? 1 : BLOCK_RE.lastIndex - index;
-          widthExtra = lengthExtra * BLOCK_WIDTH;
-          if (width + widthExtra > truncationLimit) {
-            truncationIndex = Math.min(truncationIndex, index + Math.floor((truncationLimit - width) / BLOCK_WIDTH));
-          }
-          if (width + widthExtra > LIMIT) {
-            truncationEnabled = true;
-            break outer;
-          }
-          width += widthExtra;
-          unmatchedStart = indexPrev;
-          unmatchedEnd = index;
-          index = indexPrev = BLOCK_RE.lastIndex;
-          continue outer;
-        }
-      }
-      index += 1;
-    }
-  return {
-    width: truncationEnabled ? truncationLimit : width,
-    index: truncationEnabled ? truncationIndex : length,
-    truncated: truncationEnabled,
-    ellipsed: truncationEnabled && LIMIT >= ELLIPSIS_WIDTH
-  };
-};
-var dist_default = getStringTruncatedWidth;
-
-// ../../node_modules/.pnpm/fast-string-width@3.0.2/node_modules/fast-string-width/dist/index.js
-var NO_TRUNCATION2 = {
-  limit: Infinity,
-  ellipsis: "",
-  ellipsisWidth: 0
-};
-var fastStringWidth = (input, options = {}) => {
-  return dist_default(input, NO_TRUNCATION2, options).width;
-};
-var dist_default2 = fastStringWidth;
-
-// ../../node_modules/.pnpm/fast-wrap-ansi@0.2.2/node_modules/fast-wrap-ansi/lib/main.js
-var ESC = "\x1B";
-var CSI = "";
-var END_CODE = 39;
-var ANSI_ESCAPE_BELL = "\x07";
-var ANSI_CSI = "[";
-var ANSI_OSC = "]";
-var ANSI_SGR_TERMINATOR = "m";
-var ANSI_ESCAPE_LINK = `${ANSI_OSC}8;;`;
-var GROUP_REGEX = new RegExp(`(?:\\${ANSI_CSI}(?<code>\\d+)m|\\${ANSI_ESCAPE_LINK}(?<uri>.*)${ANSI_ESCAPE_BELL})`, "y");
-var getClosingCode = (openingCode) => {
-  if (openingCode >= 30 && openingCode <= 37)
-    return 39;
-  if (openingCode >= 90 && openingCode <= 97)
-    return 39;
-  if (openingCode >= 40 && openingCode <= 47)
-    return 49;
-  if (openingCode >= 100 && openingCode <= 107)
-    return 49;
-  if (openingCode === 1 || openingCode === 2)
-    return 22;
-  if (openingCode === 3)
-    return 23;
-  if (openingCode === 4)
-    return 24;
-  if (openingCode === 7)
-    return 27;
-  if (openingCode === 8)
-    return 28;
-  if (openingCode === 9)
-    return 29;
-  if (openingCode === 0)
-    return 0;
-  return;
-};
-var wrapAnsiCode = (code) => `${ESC}${ANSI_CSI}${code}${ANSI_SGR_TERMINATOR}`;
-var wrapAnsiHyperlink = (url) => `${ESC}${ANSI_ESCAPE_LINK}${url}${ANSI_ESCAPE_BELL}`;
-var wrapWord = (rows2, word, columns) => {
-  const characters = word[Symbol.iterator]();
-  let isInsideEscape = false;
-  let isInsideLinkEscape = false;
-  let lastRow = rows2.at(-1);
-  let visible = lastRow === undefined ? 0 : dist_default2(lastRow);
-  let currentCharacter = characters.next();
-  let nextCharacter = characters.next();
-  let rawCharacterIndex = 0;
-  while (!currentCharacter.done) {
-    const character = currentCharacter.value;
-    const characterLength = dist_default2(character);
-    if (visible + characterLength <= columns) {
-      rows2[rows2.length - 1] += character;
-    } else {
-      rows2.push(character);
-      visible = 0;
-    }
-    if (character === ESC || character === CSI) {
-      isInsideEscape = true;
-      isInsideLinkEscape = word.startsWith(ANSI_ESCAPE_LINK, rawCharacterIndex + 1);
-    }
-    if (isInsideEscape) {
-      if (isInsideLinkEscape) {
-        if (character === ANSI_ESCAPE_BELL) {
-          isInsideEscape = false;
-          isInsideLinkEscape = false;
-        }
-      } else if (character === ANSI_SGR_TERMINATOR) {
-        isInsideEscape = false;
-      }
-    } else {
-      visible += characterLength;
-      if (visible === columns && !nextCharacter.done) {
-        rows2.push("");
-        visible = 0;
-      }
-    }
-    currentCharacter = nextCharacter;
-    nextCharacter = characters.next();
-    rawCharacterIndex += character.length;
-  }
-  lastRow = rows2.at(-1);
-  if (!visible && lastRow !== undefined && lastRow.length && rows2.length > 1) {
-    rows2[rows2.length - 2] += rows2.pop();
-  }
-};
-var stringVisibleTrimSpacesRight = (string2) => {
-  const words = string2.split(" ");
-  let last = words.length;
-  while (last) {
-    if (dist_default2(words[last - 1])) {
-      break;
-    }
-    last--;
-  }
-  if (last === words.length) {
-    return string2;
-  }
-  return words.slice(0, last).join(" ") + words.slice(last).join("");
-};
-var exec = (string2, columns, options = {}) => {
-  if (options.trim !== false && string2.trim() === "") {
-    return "";
-  }
-  let returnValue = "";
-  let escapeCode;
-  let escapeUrl;
-  const words = string2.split(" ");
-  let rows2 = [""];
-  let rowLength = 0;
-  for (let index = 0;index < words.length; index++) {
-    const word = words[index];
-    if (options.trim !== false) {
-      const row = rows2.at(-1) ?? "";
-      const trimmed = row.trimStart();
-      if (row.length !== trimmed.length) {
-        rows2[rows2.length - 1] = trimmed;
-        rowLength = dist_default2(trimmed);
-      }
-    }
-    if (index !== 0) {
-      if (rowLength >= columns && (options.wordWrap === false || options.trim === false)) {
-        rows2.push("");
-        rowLength = 0;
-      }
-      if (rowLength || options.trim === false) {
-        rows2[rows2.length - 1] += " ";
-        rowLength++;
-      }
-    }
-    const wordLength = dist_default2(word);
-    if (options.hard && wordLength > columns) {
-      const remainingColumns = columns - rowLength;
-      const breaksStartingThisLine = 1 + Math.floor((wordLength - remainingColumns - 1) / columns);
-      const breaksStartingNextLine = Math.floor((wordLength - 1) / columns);
-      if (breaksStartingNextLine < breaksStartingThisLine) {
-        rows2.push("");
-      }
-      wrapWord(rows2, word, columns);
-      rowLength = dist_default2(rows2.at(-1) ?? "");
-      continue;
-    }
-    if (rowLength + wordLength > columns && rowLength && wordLength) {
-      if (options.wordWrap === false && rowLength < columns) {
-        wrapWord(rows2, word, columns);
-        rowLength = dist_default2(rows2.at(-1) ?? "");
-        continue;
-      }
-      rows2.push("");
-      rowLength = 0;
-    }
-    if (rowLength + wordLength > columns && options.wordWrap === false) {
-      wrapWord(rows2, word, columns);
-      rowLength = dist_default2(rows2.at(-1) ?? "");
-      continue;
-    }
-    rows2[rows2.length - 1] += word;
-    rowLength += wordLength;
-  }
-  if (options.trim !== false) {
-    rows2 = rows2.map((row) => stringVisibleTrimSpacesRight(row));
-  }
-  const preString = rows2.join(`
-`);
-  let inSurrogate = false;
-  for (let i3 = 0;i3 < preString.length; i3++) {
-    const character = preString[i3];
-    returnValue += character;
-    if (!inSurrogate) {
-      inSurrogate = character >= "\uD800" && character <= "\uDBFF";
-      if (inSurrogate) {
-        continue;
-      }
-    } else {
-      inSurrogate = false;
-    }
-    if (character === ESC || character === CSI) {
-      GROUP_REGEX.lastIndex = i3 + 1;
-      const groupsResult = GROUP_REGEX.exec(preString);
-      const groups = groupsResult?.groups;
-      if (groups?.code !== undefined) {
-        const code = Number.parseFloat(groups.code);
-        escapeCode = code === END_CODE ? undefined : code;
-      } else if (groups?.uri !== undefined) {
-        escapeUrl = groups.uri.length === 0 ? undefined : groups.uri;
-      }
-    }
-    if (preString[i3 + 1] === `
-`) {
-      if (escapeUrl) {
-        returnValue += wrapAnsiHyperlink("");
-      }
-      const closingCode = escapeCode ? getClosingCode(escapeCode) : undefined;
-      if (escapeCode && closingCode) {
-        returnValue += wrapAnsiCode(closingCode);
-      }
-    } else if (character === `
-`) {
-      if (escapeCode && getClosingCode(escapeCode)) {
-        returnValue += wrapAnsiCode(escapeCode);
-      }
-      if (escapeUrl) {
-        returnValue += wrapAnsiHyperlink(escapeUrl);
-      }
-    }
-  }
-  return returnValue;
-};
-var CRLF_OR_LF = /\r?\n/;
-function wrapAnsi(string2, columns, options) {
-  return String(string2).normalize().split(CRLF_OR_LF).map((line) => exec(line, columns, options)).join(`
-`);
-}
-
-// ../../node_modules/.pnpm/@clack+core@1.4.1/node_modules/@clack/core/dist/index.mjs
-var import_sisteransi = __toESM(require_src(), 1);
-import { ReadStream } from "node:tty";
-function findCursor(s2, o3, l3) {
-  if (!l3.some((r3) => !r3.disabled))
-    return s2;
-  const t2 = s2 + o3, n2 = Math.max(l3.length - 1, 0), e2 = t2 < 0 ? n2 : t2 > n2 ? 0 : t2;
-  return l3[e2].disabled ? findCursor(e2, o3 < 0 ? -1 : 1, l3) : e2;
-}
-function findTextCursor(s2, o3, l3, i3) {
-  const t2 = i3.split(`
-`);
-  let n2 = 0, e2 = s2;
-  for (const r3 of t2) {
-    if (e2 <= r3.length)
-      break;
-    e2 -= r3.length + 1, n2++;
-  }
-  for (n2 = Math.max(0, Math.min(t2.length - 1, n2 + l3)), e2 = Math.min(e2, t2[n2].length) + o3;e2 < 0 && n2 > 0; )
-    n2--, e2 += t2[n2].length + 1;
-  for (;e2 > t2[n2].length && n2 < t2.length - 1; )
-    e2 -= t2[n2].length + 1, n2++;
-  e2 = Math.max(0, Math.min(t2[n2].length, e2));
-  let h2 = 0;
-  for (let r3 = 0;r3 < n2; r3++)
-    h2 += t2[r3].length + 1;
-  return h2 + e2;
-}
-var a$2 = ["up", "down", "left", "right", "space", "enter", "cancel"];
-var t2 = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December"
-];
-var settings = {
-  actions: new Set(a$2),
-  aliases: /* @__PURE__ */ new Map([
-    ["k", "up"],
-    ["j", "down"],
-    ["h", "left"],
-    ["l", "right"],
-    ["\x03", "cancel"],
-    ["escape", "cancel"]
-  ]),
-  messages: {
-    cancel: "Canceled",
-    error: "Something went wrong"
-  },
-  withGuide: true,
-  date: {
-    monthNames: [...t2],
-    messages: {
-      required: "Please enter a valid date",
-      invalidMonth: "There are only 12 months in a year",
-      invalidDay: (n2, e2) => `There are only ${n2} days in ${e2}`,
-      afterMin: (n2) => `Date must be on or after ${n2.toISOString().slice(0, 10)}`,
-      beforeMax: (n2) => `Date must be on or before ${n2.toISOString().slice(0, 10)}`
-    }
-  }
-};
-function isActionKey(n2, e2) {
-  if (typeof n2 == "string")
-    return settings.aliases.get(n2) === e2;
-  for (const s2 of n2)
-    if (s2 !== undefined && isActionKey(s2, e2))
-      return true;
-  return false;
-}
-function diffLines(i3, s2) {
-  if (i3 === s2)
-    return;
-  const e2 = i3.split(`
-`), t3 = s2.split(`
-`), r3 = Math.max(e2.length, t3.length), f3 = [];
-  for (let n2 = 0;n2 < r3; n2++)
-    e2[n2] !== t3[n2] && f3.push(n2);
-  return {
-    lines: f3,
-    numLinesBefore: e2.length,
-    numLinesAfter: t3.length,
-    numLines: r3
-  };
-}
-var R3 = globalThis.process.platform.startsWith("win");
-var CANCEL_SYMBOL = Symbol("clack:cancel");
-function isCancel(e2) {
-  return e2 === CANCEL_SYMBOL;
-}
-function setRawMode(e2, r3) {
-  const o3 = e2;
-  o3.isTTY && o3.setRawMode(r3);
-}
-function block({
-  input: e2 = stdin2,
-  output: r3 = stdout2,
-  overwrite: o3 = true,
-  hideCursor: t3 = true
-} = {}) {
-  const s2 = l2.createInterface({
-    input: e2,
-    output: r3,
-    prompt: "",
-    tabSize: 1
-  });
-  l2.emitKeypressEvents(e2, s2), e2 instanceof ReadStream && e2.isTTY && e2.setRawMode(true);
-  const n2 = (f3, { name: a2, sequence: p }) => {
-    const c3 = String(f3);
-    if (isActionKey([c3, a2, p], "cancel")) {
-      t3 && r3.write(import_sisteransi.cursor.show), process.exit(0);
-      return;
-    }
-    if (!o3)
-      return;
-    const i3 = a2 === "return" ? 0 : -1, m2 = a2 === "return" ? -1 : 0;
-    l2.moveCursor(r3, i3, m2, () => {
-      l2.clearLine(r3, 1, () => {
-        e2.once("keypress", n2);
-      });
-    });
-  };
-  return t3 && r3.write(import_sisteransi.cursor.hide), e2.once("keypress", n2), () => {
-    e2.off("keypress", n2), t3 && r3.write(import_sisteransi.cursor.show), e2 instanceof ReadStream && e2.isTTY && !R3 && e2.setRawMode(false), s2.terminal = false, s2.close();
-  };
-}
-var getColumns = (e2) => ("columns" in e2) && typeof e2.columns == "number" ? e2.columns : 80;
-var getRows = (e2) => ("rows" in e2) && typeof e2.rows == "number" ? e2.rows : 20;
-function wrapTextWithPrefix(e2, r3, o3, t3 = o3, s2 = o3, n2) {
-  const f3 = getColumns(e2 ?? stdout2);
-  return wrapAnsi(r3, f3 - o3.length, {
-    hard: true,
-    trim: false
-  }).split(`
-`).map((c3, i3, m2) => {
-    const d2 = n2 ? n2(c3, i3) : c3;
-    return i3 === 0 ? `${t3}${d2}` : i3 === m2.length - 1 ? `${s2}${d2}` : `${o3}${d2}`;
-  }).join(`
-`);
-}
-function runValidation(e2, n2) {
-  if ("~standard" in e2) {
-    const a2 = e2["~standard"].validate(n2);
-    if (a2 instanceof Promise)
-      throw new TypeError("Schema validation must be synchronous. Update `validate()` and remove any asynchronous logic.");
-    return a2.issues?.at(0)?.message;
-  }
-  return e2(n2);
-}
-
-class V2 {
-  input;
-  output;
-  _abortSignal;
-  rl;
-  opts;
-  _render;
-  _track = false;
-  _prevFrame = "";
-  _subscribers = /* @__PURE__ */ new Map;
-  _cursor = 0;
-  state = "initial";
-  error = "";
-  value;
-  userInput = "";
-  constructor(t3, e2 = true) {
-    const { input: i3 = stdin2, output: n2 = stdout2, render: s2, signal: r3, ...o3 } = t3;
-    this.opts = o3, this.onKeypress = this.onKeypress.bind(this), this.close = this.close.bind(this), this.render = this.render.bind(this), this._render = s2.bind(this), this._track = e2, this._abortSignal = r3, this.input = i3, this.output = n2;
-  }
-  unsubscribe() {
-    this._subscribers.clear();
-  }
-  setSubscriber(t3, e2) {
-    const i3 = this._subscribers.get(t3) ?? [];
-    i3.push(e2), this._subscribers.set(t3, i3);
-  }
-  on(t3, e2) {
-    this.setSubscriber(t3, { cb: e2 });
-  }
-  once(t3, e2) {
-    this.setSubscriber(t3, { cb: e2, once: true });
-  }
-  emit(t3, ...e2) {
-    const i3 = this._subscribers.get(t3) ?? [], n2 = [];
-    for (const s2 of i3)
-      s2.cb(...e2), s2.once && n2.push(() => i3.splice(i3.indexOf(s2), 1));
-    for (const s2 of n2)
-      s2();
-  }
-  prompt() {
-    return new Promise((t3) => {
-      if (this._abortSignal) {
-        if (this._abortSignal.aborted)
-          return this.state = "cancel", this.close(), t3(CANCEL_SYMBOL);
-        this._abortSignal.addEventListener("abort", () => {
-          this.state = "cancel", this.close();
-        }, { once: true });
-      }
-      this.rl = l__default.createInterface({
-        input: this.input,
-        tabSize: 2,
-        prompt: "",
-        escapeCodeTimeout: 50,
-        terminal: true
-      }), this.rl.prompt(), this.opts.initialUserInput !== undefined && this._setUserInput(this.opts.initialUserInput, true), this.input.on("keypress", this.onKeypress), setRawMode(this.input, true), this.output.on("resize", this.render), this.render(), this.once("submit", () => {
-        this.output.write(import_sisteransi.cursor.show), this.output.off("resize", this.render), setRawMode(this.input, false), t3(this.value);
-      }), this.once("cancel", () => {
-        this.output.write(import_sisteransi.cursor.show), this.output.off("resize", this.render), setRawMode(this.input, false), t3(CANCEL_SYMBOL);
-      });
-    });
-  }
-  _isActionKey(t3, e2) {
-    return t3 === "\t";
-  }
-  _shouldSubmit(t3, e2) {
-    return true;
-  }
-  _setValue(t3) {
-    this.value = t3, this.emit("value", this.value);
-  }
-  _setUserInput(t3, e2) {
-    this.userInput = t3 ?? "", this.emit("userInput", this.userInput), e2 && this._track && this.rl && (this.rl.write(this.userInput), this._cursor = this.rl.cursor);
-  }
-  _clearUserInput() {
-    this.rl?.write(null, { ctrl: true, name: "u" }), this._setUserInput("");
-  }
-  onKeypress(t3, e2) {
-    if (this._track && e2.name !== "return" && (e2.name && this._isActionKey(t3, e2) && this.rl?.write(null, { ctrl: true, name: "h" }), this._cursor = this.rl?.cursor ?? 0, this._setUserInput(this.rl?.line)), this.state === "error" && (this.state = "active"), e2?.name && (!this._track && settings.aliases.has(e2.name) && this.emit("cursor", settings.aliases.get(e2.name)), settings.actions.has(e2.name) && this.emit("cursor", e2.name)), t3 && (t3.toLowerCase() === "y" || t3.toLowerCase() === "n") && this.emit("confirm", t3.toLowerCase() === "y"), this.emit("key", t3, e2), e2?.name === "return" && this._shouldSubmit(t3, e2)) {
-      if (this.opts.validate) {
-        const i3 = runValidation(this.opts.validate, this.value);
-        i3 && (this.error = i3 instanceof Error ? i3.message : i3, this.state = "error", this.rl?.write(this.userInput));
-      }
-      this.state !== "error" && (this.state = "submit");
-    }
-    isActionKey([t3, e2?.name, e2?.sequence], "cancel") && (this.state = "cancel"), (this.state === "submit" || this.state === "cancel") && this.emit("finalize"), this.render(), (this.state === "submit" || this.state === "cancel") && this.close();
-  }
-  close() {
-    this.input.unpipe(), this.input.removeListener("keypress", this.onKeypress), this.output.write(`
-`), setRawMode(this.input, false), this.rl?.close(), this.rl = undefined, this.emit(`${this.state}`, this.value), this.unsubscribe();
-  }
-  restoreCursor() {
-    const t3 = wrapAnsi(this._prevFrame, process.stdout.columns, { hard: true, trim: false }).split(`
-`).length - 1;
-    this.output.write(import_sisteransi.cursor.move(-999, t3 * -1));
-  }
-  render() {
-    const t3 = wrapAnsi(this._render(this) ?? "", process.stdout.columns, {
-      hard: true,
-      trim: false
-    });
-    if (t3 !== this._prevFrame) {
-      if (this.state === "initial")
-        this.output.write(import_sisteransi.cursor.hide);
-      else {
-        const e2 = diffLines(this._prevFrame, t3), i3 = getRows(this.output);
-        if (this.restoreCursor(), e2) {
-          const n2 = Math.max(0, e2.numLinesAfter - i3), s2 = Math.max(0, e2.numLinesBefore - i3);
-          let r3 = e2.lines.find((o3) => o3 >= n2);
-          if (r3 === undefined) {
-            this._prevFrame = t3;
-            return;
-          }
-          if (e2.lines.length === 1) {
-            this.output.write(import_sisteransi.cursor.move(0, r3 - s2)), this.output.write(import_sisteransi.erase.lines(1));
-            const o3 = t3.split(`
-`);
-            this.output.write(o3[r3]), this._prevFrame = t3, this.output.write(import_sisteransi.cursor.move(0, o3.length - r3 - 1));
-            return;
-          } else if (e2.lines.length > 1) {
-            if (n2 < s2)
-              r3 = n2;
-            else {
-              const h2 = r3 - s2;
-              h2 > 0 && this.output.write(import_sisteransi.cursor.move(0, h2));
-            }
-            this.output.write(import_sisteransi.erase.down());
-            const f3 = t3.split(`
-`).slice(r3);
-            this.output.write(f3.join(`
-`)), this._prevFrame = t3;
-            return;
-          }
-        }
-        this.output.write(import_sisteransi.erase.down());
-      }
-      this.output.write(t3), this.state === "initial" && (this.state = "active"), this._prevFrame = t3;
-    }
-  }
-}
-function p$1(l3, e2) {
-  if (l3 === undefined || e2.length === 0)
-    return 0;
-  const i3 = e2.findIndex((s2) => s2.value === l3);
-  return i3 !== -1 ? i3 : 0;
-}
-function g3(l3, e2) {
-  return (e2.label ?? String(e2.value)).toLowerCase().includes(l3.toLowerCase());
-}
-function m2(l3, e2) {
-  if (e2)
-    return l3 ? e2 : e2[0];
-}
-var T$12 = class T3 extends V2 {
-  filteredOptions;
-  multiple;
-  isNavigating = false;
-  selectedValues = [];
-  focusedValue;
-  #e = 0;
-  #s = "";
-  #t;
-  #i;
-  #n;
-  get cursor() {
-    return this.#e;
-  }
-  get userInputWithCursor() {
-    if (!this.userInput)
-      return styleText(["inverse", "hidden"], "_");
-    if (this._cursor >= this.userInput.length)
-      return `${this.userInput}█`;
-    const e2 = this.userInput.slice(0, this._cursor), [t3, ...i3] = this.userInput.slice(this._cursor);
-    return `${e2}${styleText("inverse", t3)}${i3.join("")}`;
-  }
-  get options() {
-    return typeof this.#i == "function" ? this.#i() : this.#i;
-  }
-  constructor(e2) {
-    super(e2), this.#i = e2.options, this.#n = e2.placeholder;
-    const t3 = this.options;
-    this.filteredOptions = [...t3], this.multiple = e2.multiple === true, this.#t = typeof e2.options == "function" ? e2.filter : e2.filter ?? g3;
-    let i3;
-    if (e2.initialValue && Array.isArray(e2.initialValue) ? this.multiple ? i3 = e2.initialValue : i3 = e2.initialValue.slice(0, 1) : !this.multiple && this.options.length > 0 && (i3 = [this.options[0].value]), i3)
-      for (const s2 of i3) {
-        const n2 = t3.findIndex((o3) => o3.value === s2);
-        n2 !== -1 && (this.toggleSelected(s2), this.#e = n2);
-      }
-    this.focusedValue = this.options[this.#e]?.value, this.on("key", (s2, n2) => this.#l(s2, n2)), this.on("userInput", (s2) => this.#u(s2));
-  }
-  _isActionKey(e2, t3) {
-    return e2 === "\t" || this.multiple && this.isNavigating && t3.name === "space" && e2 !== undefined && e2 !== "";
-  }
-  #l(e2, t3) {
-    const i3 = t3.name === "up", s2 = t3.name === "down", n2 = t3.name === "return", o3 = this.userInput === "" || this.userInput === "\t", u3 = this.#n, h2 = this.options, f3 = u3 !== undefined && u3 !== "" && h2.some((r3) => !r3.disabled && (this.#t ? this.#t(u3, r3) : true));
-    if (t3.name === "tab" && o3 && f3) {
-      this.userInput === "\t" && this._clearUserInput(), this._setUserInput(u3, true), this.isNavigating = false;
-      return;
-    }
-    i3 || s2 ? (this.#e = findCursor(this.#e, i3 ? -1 : 1, this.filteredOptions), this.focusedValue = this.filteredOptions[this.#e]?.value, this.multiple || (this.selectedValues = [this.focusedValue]), this.isNavigating = true) : n2 ? this.value = m2(this.multiple, this.selectedValues) : this.multiple ? this.focusedValue !== undefined && (t3.name === "tab" || this.isNavigating && t3.name === "space") ? this.toggleSelected(this.focusedValue) : this.isNavigating = false : (this.focusedValue && (this.selectedValues = [this.focusedValue]), this.isNavigating = false);
-  }
-  deselectAll() {
-    this.selectedValues = [];
-  }
-  toggleSelected(e2) {
-    this.filteredOptions.length !== 0 && (this.multiple ? this.selectedValues.includes(e2) ? this.selectedValues = this.selectedValues.filter((t3) => t3 !== e2) : this.selectedValues = [...this.selectedValues, e2] : this.selectedValues = [e2]);
-  }
-  #u(e2) {
-    if (e2 !== this.#s) {
-      this.#s = e2;
-      const t3 = this.options;
-      e2 && this.#t ? this.filteredOptions = t3.filter((n2) => this.#t?.(e2, n2)) : this.filteredOptions = [...t3];
-      const i3 = p$1(this.focusedValue, this.filteredOptions);
-      this.#e = findCursor(i3, 0, this.filteredOptions);
-      const s2 = this.filteredOptions[this.#e];
-      s2 && !s2.disabled ? this.focusedValue = s2.value : this.focusedValue = undefined, this.multiple || (this.focusedValue !== undefined ? this.toggleSelected(this.focusedValue) : this.deselectAll());
-    }
-  }
-};
-var _3 = {
-  Y: { type: "year", len: 4 },
-  M: { type: "month", len: 2 },
-  D: { type: "day", len: 2 }
-};
-function M(r3) {
-  return [...r3].map((t3) => _3[t3]);
-}
-function P3(r3) {
-  const i3 = new Intl.DateTimeFormat(r3, {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-  }).formatToParts(new Date(2000, 0, 15)), s2 = [];
-  let n2 = "/";
-  for (const e2 of i3)
-    e2.type === "literal" ? n2 = e2.value.trim() || e2.value : (e2.type === "year" || e2.type === "month" || e2.type === "day") && s2.push({ type: e2.type, len: e2.type === "year" ? 4 : 2 });
-  return { segments: s2, separator: n2 };
-}
-function p(r3) {
-  return Number.parseInt((r3 || "0").replace(/_/g, "0"), 10) || 0;
-}
-function f3(r3) {
-  return {
-    year: p(r3.year),
-    month: p(r3.month),
-    day: p(r3.day)
-  };
-}
-function c3(r3, t3) {
-  return new Date(r3 || 2001, t3 || 1, 0).getDate();
-}
-function b2(r3) {
-  const { year: t3, month: i3, day: s2 } = f3(r3);
-  if (!t3 || t3 < 0 || t3 > 9999 || !i3 || i3 < 1 || i3 > 12 || !s2 || s2 < 1)
-    return;
-  const n2 = new Date(Date.UTC(t3, i3 - 1, s2));
-  if (!(n2.getUTCFullYear() !== t3 || n2.getUTCMonth() !== i3 - 1 || n2.getUTCDate() !== s2))
-    return { year: t3, month: i3, day: s2 };
-}
-function C3(r3) {
-  const t3 = b2(r3);
-  return t3 ? new Date(Date.UTC(t3.year, t3.month - 1, t3.day)) : undefined;
-}
-function T4(r3, t3, i3, s2) {
-  const n2 = i3 ? {
-    year: i3.getUTCFullYear(),
-    month: i3.getUTCMonth() + 1,
-    day: i3.getUTCDate()
-  } : null, e2 = s2 ? {
-    year: s2.getUTCFullYear(),
-    month: s2.getUTCMonth() + 1,
-    day: s2.getUTCDate()
-  } : null;
-  return r3 === "year" ? { min: n2?.year ?? 1, max: e2?.year ?? 9999 } : r3 === "month" ? {
-    min: n2 && t3.year === n2.year ? n2.month : 1,
-    max: e2 && t3.year === e2.year ? e2.month : 12
-  } : {
-    min: n2 && t3.year === n2.year && t3.month === n2.month ? n2.day : 1,
-    max: e2 && t3.year === e2.year && t3.month === e2.month ? e2.day : c3(t3.year, t3.month)
-  };
-}
-
-class U extends V2 {
-  #i;
-  #o;
-  #t;
-  #h;
-  #u;
-  #e = { segmentIndex: 0, positionInSegment: 0 };
-  #n = true;
-  #s = null;
-  inlineError = "";
-  get segmentCursor() {
-    return { ...this.#e };
-  }
-  get segmentValues() {
-    return { ...this.#t };
-  }
-  get segments() {
-    return this.#i;
-  }
-  get separator() {
-    return this.#o;
-  }
-  get formattedValue() {
-    return this.#l(this.#t);
-  }
-  #l(t3) {
-    return this.#i.map((i3) => t3[i3.type]).join(this.#o);
-  }
-  #r() {
-    this._setUserInput(this.#l(this.#t)), this._setValue(C3(this.#t) ?? undefined);
-  }
-  constructor(t3) {
-    const i3 = t3.format ? { segments: M(t3.format), separator: t3.separator ?? "/" } : P3(t3.locale), s2 = t3.separator ?? i3.separator, n2 = t3.format ? M(t3.format) : i3.segments, e2 = t3.initialValue ?? t3.defaultValue, m3 = e2 ? {
-      year: String(e2.getUTCFullYear()).padStart(4, "0"),
-      month: String(e2.getUTCMonth() + 1).padStart(2, "0"),
-      day: String(e2.getUTCDate()).padStart(2, "0")
-    } : { year: "____", month: "__", day: "__" }, o3 = n2.map((a2) => m3[a2.type]).join(s2);
-    super({ ...t3, initialUserInput: o3 }, false), this.#i = n2, this.#o = s2, this.#t = m3, this.#h = t3.minDate, this.#u = t3.maxDate, this.#r(), this.on("cursor", (a2) => this.#f(a2)), this.on("key", (a2, u3) => this.#y(a2, u3)), this.on("finalize", () => this.#p(t3));
-  }
-  #a() {
-    const t3 = Math.max(0, Math.min(this.#e.segmentIndex, this.#i.length - 1)), i3 = this.#i[t3];
-    if (i3)
-      return this.#e.positionInSegment = Math.max(0, Math.min(this.#e.positionInSegment, i3.len - 1)), { segment: i3, index: t3 };
-  }
-  #m(t3) {
-    this.inlineError = "", this.#s = null;
-    const i3 = this.#a();
-    i3 && (this.#e.segmentIndex = Math.max(0, Math.min(this.#i.length - 1, i3.index + t3)), this.#e.positionInSegment = 0, this.#n = true);
-  }
-  #d(t3) {
-    const i3 = this.#a();
-    if (!i3)
-      return;
-    const { segment: s2 } = i3, n2 = this.#t[s2.type], e2 = !n2 || n2.replace(/_/g, "") === "", m3 = Number.parseInt((n2 || "0").replace(/_/g, "0"), 10) || 0, o3 = T4(s2.type, f3(this.#t), this.#h, this.#u);
-    let a2;
-    e2 ? a2 = t3 === 1 ? o3.min : o3.max : a2 = Math.max(Math.min(o3.max, m3 + t3), o3.min), this.#t = {
-      ...this.#t,
-      [s2.type]: a2.toString().padStart(s2.len, "0")
-    }, this.#n = true, this.#s = null, this.#r();
-  }
-  #f(t3) {
-    if (t3)
-      switch (t3) {
-        case "right":
-          return this.#m(1);
-        case "left":
-          return this.#m(-1);
-        case "up":
-          return this.#d(1);
-        case "down":
-          return this.#d(-1);
-      }
-  }
-  #y(t3, i3) {
-    if (i3?.name === "backspace" || i3?.sequence === "" || i3?.sequence === "\b" || t3 === "" || t3 === "\b") {
-      this.inlineError = "";
-      const n2 = this.#a();
-      if (!n2)
-        return;
-      if (!this.#t[n2.segment.type].replace(/_/g, "")) {
-        this.#m(-1);
-        return;
-      }
-      this.#t[n2.segment.type] = "_".repeat(n2.segment.len), this.#n = true, this.#e.positionInSegment = 0, this.#r();
-      return;
-    }
-    if (i3?.name === "tab") {
-      this.inlineError = "";
-      const n2 = this.#a();
-      if (!n2)
-        return;
-      const e2 = i3.shift ? -1 : 1, m3 = n2.index + e2;
-      m3 >= 0 && m3 < this.#i.length && (this.#e.segmentIndex = m3, this.#e.positionInSegment = 0, this.#n = true);
-      return;
-    }
-    if (t3 && /^[0-9]$/.test(t3)) {
-      const n2 = this.#a();
-      if (!n2)
-        return;
-      const { segment: e2 } = n2, m3 = !this.#t[e2.type].replace(/_/g, "");
-      if (this.#n && this.#s !== null && !m3) {
-        const h2 = this.#s + t3, d2 = { ...this.#t, [e2.type]: h2 }, g4 = this.#g(d2, e2);
-        if (g4) {
-          this.inlineError = g4, this.#s = null, this.#n = false;
-          return;
-        }
-        this.inlineError = "", this.#t[e2.type] = h2, this.#s = null, this.#n = false, this.#r(), n2.index < this.#i.length - 1 && (this.#e.segmentIndex = n2.index + 1, this.#e.positionInSegment = 0, this.#n = true);
-        return;
-      }
-      this.#n && !m3 && (this.#t[e2.type] = "_".repeat(e2.len), this.#e.positionInSegment = 0), this.#n = false, this.#s = null;
-      const o3 = this.#t[e2.type], a2 = o3.indexOf("_"), u3 = a2 >= 0 ? a2 : Math.min(this.#e.positionInSegment, e2.len - 1);
-      if (u3 < 0 || u3 >= e2.len)
-        return;
-      let l3 = o3.slice(0, u3) + t3 + o3.slice(u3 + 1), D2 = false;
-      if (u3 === 0 && o3 === "__" && (e2.type === "month" || e2.type === "day")) {
-        const h2 = Number.parseInt(t3, 10);
-        l3 = `0${t3}`, D2 = h2 <= (e2.type === "month" ? 1 : 2);
-      }
-      if (e2.type === "year" && (l3 = (o3.replace(/_/g, "") + t3).padStart(e2.len, "_")), !l3.includes("_")) {
-        const h2 = { ...this.#t, [e2.type]: l3 }, d2 = this.#g(h2, e2);
-        if (d2) {
-          this.inlineError = d2;
-          return;
-        }
-      }
-      this.inlineError = "", this.#t[e2.type] = l3;
-      const y3 = l3.includes("_") ? undefined : b2(this.#t);
-      if (y3) {
-        const { year: h2, month: d2 } = y3, g4 = c3(h2, d2);
-        this.#t = {
-          year: String(Math.max(0, Math.min(9999, h2))).padStart(4, "0"),
-          month: String(Math.max(1, Math.min(12, d2))).padStart(2, "0"),
-          day: String(Math.max(1, Math.min(g4, y3.day))).padStart(2, "0")
-        };
-      }
-      this.#r();
-      const S3 = l3.indexOf("_");
-      D2 ? (this.#n = true, this.#s = t3) : S3 >= 0 ? this.#e.positionInSegment = S3 : a2 >= 0 && n2.index < this.#i.length - 1 ? (this.#e.segmentIndex = n2.index + 1, this.#e.positionInSegment = 0, this.#n = true) : this.#e.positionInSegment = Math.min(u3 + 1, e2.len - 1);
-    }
-  }
-  #g(t3, i3) {
-    const { month: s2, day: n2 } = f3(t3);
-    if (i3.type === "month" && (s2 < 0 || s2 > 12))
-      return settings.date.messages.invalidMonth;
-    if (i3.type === "day" && (n2 < 0 || n2 > 31))
-      return settings.date.messages.invalidDay(31, "any month");
-  }
-  #p(t3) {
-    const { year: i3, month: s2, day: n2 } = f3(this.#t);
-    if (i3 && s2 && n2) {
-      const e2 = c3(i3, s2);
-      this.#t = {
-        ...this.#t,
-        day: String(Math.min(n2, e2)).padStart(2, "0")
-      };
-    }
-    this.value = C3(this.#t) ?? t3.defaultValue ?? undefined;
-  }
-}
-var u$1 = class u3 extends V2 {
-  options;
-  cursor = 0;
-  #t;
-  getGroupItems(t3) {
-    return this.options.filter((r3) => r3.group === t3);
-  }
-  isGroupSelected(t3) {
-    const r3 = this.getGroupItems(t3), e2 = this.value;
-    return e2 === undefined ? false : r3.every((s2) => e2.includes(s2.value));
-  }
-  toggleValue() {
-    const t3 = this.options[this.cursor];
-    if (this.value === undefined && (this.value = []), t3.group === true) {
-      const r3 = t3.value, e2 = this.getGroupItems(r3);
-      this.isGroupSelected(r3) ? this.value = this.value.filter((s2) => e2.findIndex((i3) => i3.value === s2) === -1) : this.value = [...this.value, ...e2.map((s2) => s2.value)], this.value = Array.from(new Set(this.value));
-    } else {
-      const r3 = this.value.includes(t3.value);
-      this.value = r3 ? this.value.filter((e2) => e2 !== t3.value) : [...this.value, t3.value];
-    }
-  }
-  constructor(t3) {
-    super(t3, false);
-    const { options: r3 } = t3;
-    this.#t = t3.selectableGroups !== false, this.options = Object.entries(r3).flatMap(([e2, s2]) => [
-      { value: e2, group: true, label: e2 },
-      ...s2.map((i3) => ({ ...i3, group: e2 }))
-    ]), this.value = [...t3.initialValues ?? []], this.cursor = Math.max(this.options.findIndex(({ value: e2 }) => e2 === t3.cursorAt), this.#t ? 0 : 1), this.on("cursor", (e2) => {
-      switch (e2) {
-        case "left":
-        case "up": {
-          this.cursor = this.cursor === 0 ? this.options.length - 1 : this.cursor - 1;
-          const s2 = this.options[this.cursor]?.group === true;
-          !this.#t && s2 && (this.cursor = this.cursor === 0 ? this.options.length - 1 : this.cursor - 1);
-          break;
-        }
-        case "down":
-        case "right": {
-          this.cursor = this.cursor === this.options.length - 1 ? 0 : this.cursor + 1;
-          const s2 = this.options[this.cursor]?.group === true;
-          !this.#t && s2 && (this.cursor = this.cursor === this.options.length - 1 ? 0 : this.cursor + 1);
-          break;
-        }
-        case "space":
-          this.toggleValue();
-          break;
-      }
-    });
-  }
-};
-var o$1 = /* @__PURE__ */ new Set(["up", "down", "left", "right"]);
-
-class h2 extends V2 {
-  #s = false;
-  #t;
-  focused = "editor";
-  get userInputWithCursor() {
-    if (this.state === "submit")
-      return this.userInput;
-    const t3 = this.userInput;
-    if (this.cursor >= t3.length)
-      return `${t3}█`;
-    const s2 = t3.slice(0, this.cursor), r3 = t3[this.cursor], e2 = t3.slice(this.cursor + 1);
-    return r3 === `
-` ? `${s2}█
-${e2}` : `${s2}${styleText("inverse", r3)}${e2}`;
-  }
-  get cursor() {
-    return this._cursor;
-  }
-  #r(t3) {
-    if (this.userInput.length === 0) {
-      this._setUserInput(t3);
-      return;
-    }
-    this._setUserInput(this.userInput.slice(0, this.cursor) + t3 + this.userInput.slice(this.cursor));
-  }
-  #i(t3) {
-    const s2 = this.value ?? "";
-    switch (t3) {
-      case "up":
-        this._cursor = findTextCursor(this._cursor, 0, -1, s2);
-        return;
-      case "down":
-        this._cursor = findTextCursor(this._cursor, 0, 1, s2);
-        return;
-      case "left":
-        this._cursor = findTextCursor(this._cursor, -1, 0, s2);
-        return;
-      case "right":
-        this._cursor = findTextCursor(this._cursor, 1, 0, s2);
-        return;
-    }
-  }
-  _shouldSubmit(t3, s2) {
-    if (this.#t)
-      return this.focused === "submit" ? true : (this.#r(`
-`), this._cursor++, false);
-    const r3 = this.#s;
-    return this.#s = true, r3 ? (this.userInput[this.cursor - 1] === `
-` && (this._setUserInput(this.userInput.slice(0, this.cursor - 1) + this.userInput.slice(this.cursor)), this._cursor--), true) : (this.#r(`
-`), this._cursor++, false);
-  }
-  constructor(t3) {
-    super(t3, false), this.#t = t3.showSubmit ?? false, this.on("key", (s2, r3) => {
-      if (r3?.name && o$1.has(r3.name)) {
-        this.#i(r3.name);
-        return;
-      }
-      if (s2 === "\t" && this.#t) {
-        this.focused = this.focused === "editor" ? "submit" : "editor";
-        return;
-      }
-      if (r3?.name !== "return") {
-        if (this.#s = false, r3?.name === "backspace" && this.cursor > 0) {
-          this._setUserInput(this.userInput.slice(0, this.cursor - 1) + this.userInput.slice(this.cursor)), this._cursor--;
-          return;
-        }
-        if (r3?.name === "delete" && this.cursor < this.userInput.length) {
-          this._setUserInput(this.userInput.slice(0, this.cursor) + this.userInput.slice(this.cursor + 1));
-          return;
-        }
-        s2 && (this.#t && this.focused === "submit" && (this.focused = "editor"), this.#r(s2 ?? ""), this._cursor++);
-      }
-    }), this.on("userInput", (s2) => {
-      this._setValue(s2);
-    }), this.on("finalize", () => {
-      this.value || (this.value = t3.defaultValue), this.value === undefined && (this.value = "");
-    });
-  }
-}
-class o3 extends V2 {
-  _mask = "•";
-  get cursor() {
-    return this._cursor;
-  }
-  get masked() {
-    return this.userInput.replaceAll(/./g, this._mask);
-  }
-  get userInputWithCursor() {
-    if (this.state === "submit" || this.state === "cancel")
-      return this.masked;
-    const t3 = this.userInput;
-    if (this.cursor >= t3.length)
-      return `${this.masked}${styleText(["inverse", "hidden"], "_")}`;
-    const s2 = this.masked, r3 = s2.slice(0, this.cursor), e2 = s2.slice(this.cursor);
-    return `${r3}${styleText("inverse", e2[0])}${e2.slice(1)}`;
-  }
-  clear() {
-    this._clearUserInput();
-  }
-  constructor({ mask: t3, ...s2 }) {
-    super(s2), this._mask = t3 ?? "•", this.on("userInput", (r3) => {
-      this._setValue(r3);
-    });
-  }
-}
-
-class a2 extends V2 {
-  options;
-  cursor = 0;
-  get _selectedValue() {
-    return this.options[this.cursor];
-  }
-  changeValue() {
-    this.value = this._selectedValue.value;
-  }
-  constructor(t3) {
-    super(t3, false), this.options = t3.options;
-    const i3 = this.options.findIndex(({ value: s2 }) => s2 === t3.initialValue), e2 = i3 === -1 ? 0 : i3;
-    this.cursor = this.options[e2].disabled ? findCursor(e2, 1, this.options) : e2, this.changeValue(), this.on("cursor", (s2) => {
-      switch (s2) {
-        case "left":
-        case "up":
-          this.cursor = findCursor(this.cursor, -1, this.options);
-          break;
-        case "down":
-        case "right":
-          this.cursor = findCursor(this.cursor, 1, this.options);
-          break;
-      }
-      this.changeValue();
-    });
-  }
-}
-class n2 extends V2 {
-  get userInputWithCursor() {
-    if (this.state === "submit")
-      return this.userInput;
-    const t3 = this.userInput;
-    if (this.cursor >= t3.length)
-      return `${this.userInput}█`;
-    const e2 = t3.slice(0, this.cursor), [s2, ...r3] = t3.slice(this.cursor);
-    return `${e2}${styleText("inverse", s2)}${r3.join("")}`;
-  }
-  get cursor() {
-    return this._cursor;
-  }
-  constructor(t3) {
-    super({
-      ...t3,
-      initialUserInput: t3.initialUserInput ?? t3.initialValue
-    }), this.on("userInput", (e2) => {
-      this._setValue(e2);
-    }), this.on("finalize", () => {
-      this.value || (this.value = t3.defaultValue), this.value === undefined && (this.value = "");
-    });
-  }
-}
-
-// ../../node_modules/.pnpm/@clack+prompts@1.5.1/node_modules/@clack/prompts/dist/index.mjs
-import { styleText as styleText2, stripVTControlCharacters as stripVTControlCharacters2 } from "node:util";
-import process$1 from "node:process";
-var import_sisteransi2 = __toESM(require_src(), 1);
-function isUnicodeSupported2() {
-  if (process$1.platform !== "win32") {
-    return process$1.env.TERM !== "linux";
-  }
-  return Boolean(process$1.env.CI) || Boolean(process$1.env.WT_SESSION) || Boolean(process$1.env.TERMINUS_SUBLIME) || process$1.env.ConEmuTask === "{cmd::Cmder}" || process$1.env.TERM_PROGRAM === "Terminus-Sublime" || process$1.env.TERM_PROGRAM === "vscode" || process$1.env.TERM === "xterm-256color" || process$1.env.TERM === "alacritty" || process$1.env.TERMINAL_EMULATOR === "JetBrains-JediTerm";
-}
-var unicode2 = isUnicodeSupported2();
-var isCI2 = () => process.env.CI === "true";
-var unicodeOr = (e2, o4) => unicode2 ? e2 : o4;
-var S_STEP_ACTIVE = unicodeOr("◆", "*");
-var S_STEP_CANCEL = unicodeOr("■", "x");
-var S_STEP_ERROR = unicodeOr("▲", "x");
-var S_STEP_SUBMIT = unicodeOr("◇", "o");
-var S_BAR_START = unicodeOr("┌", "T");
-var S_BAR = unicodeOr("│", "|");
-var S_BAR_END = unicodeOr("└", "—");
-var S_BAR_START_RIGHT = unicodeOr("┐", "T");
-var S_BAR_END_RIGHT = unicodeOr("┘", "—");
-var S_RADIO_ACTIVE = unicodeOr("●", ">");
-var S_RADIO_INACTIVE = unicodeOr("○", " ");
-var S_CHECKBOX_ACTIVE = unicodeOr("◻", "[•]");
-var S_CHECKBOX_SELECTED = unicodeOr("◼", "[+]");
-var S_CHECKBOX_INACTIVE = unicodeOr("◻", "[ ]");
-var S_PASSWORD_MASK = unicodeOr("▪", "•");
-var S_BAR_H = unicodeOr("─", "-");
-var S_CORNER_TOP_RIGHT = unicodeOr("╮", "+");
-var S_CONNECT_LEFT = unicodeOr("├", "+");
-var S_CORNER_BOTTOM_RIGHT = unicodeOr("╯", "+");
-var S_CORNER_BOTTOM_LEFT = unicodeOr("╰", "+");
-var S_CORNER_TOP_LEFT = unicodeOr("╭", "+");
-var S_INFO = unicodeOr("●", "•");
-var S_SUCCESS = unicodeOr("◆", "*");
-var S_WARN = unicodeOr("▲", "!");
-var S_ERROR = unicodeOr("■", "x");
-var symbol = (e2) => {
-  switch (e2) {
-    case "initial":
-    case "active":
-      return styleText2("cyan", S_STEP_ACTIVE);
-    case "cancel":
-      return styleText2("red", S_STEP_CANCEL);
-    case "error":
-      return styleText2("yellow", S_STEP_ERROR);
-    case "submit":
-      return styleText2("green", S_STEP_SUBMIT);
-  }
-};
-var symbolBar = (e2) => {
-  switch (e2) {
-    case "initial":
-    case "active":
-      return styleText2("cyan", S_BAR);
-    case "cancel":
-      return styleText2("red", S_BAR);
-    case "error":
-      return styleText2("yellow", S_BAR);
-    case "submit":
-      return styleText2("green", S_BAR);
-  }
-};
-var E$1 = (l3, o4, g4, c4, h3, O3 = false) => {
-  let r4 = o4, w2 = 0;
-  if (O3)
-    for (let i3 = c4 - 1;i3 >= g4 && (r4 -= l3[i3].length, w2++, !(r4 <= h3)); i3--)
-      ;
-  else
-    for (let i3 = g4;i3 < c4 && (r4 -= l3[i3].length, w2++, !(r4 <= h3)); i3++)
-      ;
-  return { lineCount: r4, removals: w2 };
-};
-var limitOptions = ({
-  cursor: l3,
-  options: o4,
-  style: g4,
-  output: c4 = process.stdout,
-  maxItems: h3 = Number.POSITIVE_INFINITY,
-  columnPadding: O3 = 0,
-  rowPadding: r4 = 4
-}) => {
-  const i3 = getColumns(c4) - O3, I3 = getRows(c4), C4 = styleText2("dim", "..."), x3 = Math.max(I3 - r4, 0), m3 = Math.max(Math.min(h3, x3), 5);
-  let p2 = 0;
-  l3 >= m3 - 3 && (p2 = Math.max(Math.min(l3 - m3 + 3, o4.length - m3), 0));
-  let f4 = m3 < o4.length && p2 > 0, u5 = m3 < o4.length && p2 + m3 < o4.length;
-  const W2 = Math.min(p2 + m3, o4.length), e2 = [];
-  let d2 = 0;
-  f4 && d2++, u5 && d2++;
-  const v2 = p2 + (f4 ? 1 : 0), P4 = W2 - (u5 ? 1 : 0);
-  for (let t3 = v2;t3 < P4; t3++) {
-    const n3 = wrapAnsi(g4(o4[t3], t3 === l3), i3, {
-      hard: true,
-      trim: false
-    }).split(`
-`);
-    e2.push(n3), d2 += n3.length;
-  }
-  if (d2 > x3) {
-    let t3 = 0, n3 = 0, s2 = d2;
-    const M2 = l3 - v2;
-    let a3 = x3;
-    const T5 = () => E$1(e2, s2, 0, M2, a3), L3 = () => E$1(e2, s2, M2 + 1, e2.length, a3, true);
-    f4 ? ({ lineCount: s2, removals: t3 } = T5(), s2 > a3 && (u5 || (a3 -= 1), { lineCount: s2, removals: n3 } = L3())) : (u5 || (a3 -= 1), { lineCount: s2, removals: n3 } = L3(), s2 > a3 && (a3 -= 1, { lineCount: s2, removals: t3 } = T5())), t3 > 0 && (f4 = true, e2.splice(0, t3)), n3 > 0 && (u5 = true, e2.splice(e2.length - n3, n3));
-  }
-  const b3 = [];
-  f4 && b3.push(C4);
-  for (const t3 of e2)
-    for (const n3 of t3)
-      b3.push(n3);
-  return u5 && b3.push(C4), b3;
-};
-var intro = (o4 = "", t3) => {
-  const i3 = t3?.output ?? process.stdout, e2 = t3?.withGuide ?? settings.withGuide ? `${styleText2("gray", S_BAR_START)}  ` : "";
-  i3.write(`${e2}${o4}
-`);
-};
-var password = (r4) => new o3({
-  validate: r4.validate,
-  mask: r4.mask ?? S_PASSWORD_MASK,
-  signal: r4.signal,
-  input: r4.input,
-  output: r4.output,
-  render() {
-    const e2 = r4.withGuide ?? settings.withGuide, o4 = `${e2 ? `${styleText2("gray", S_BAR)}
-` : ""}${symbol(this.state)}  ${r4.message}
-`, c4 = this.userInputWithCursor, i3 = this.masked;
-    switch (this.state) {
-      case "error": {
-        const s2 = e2 ? `${styleText2("yellow", S_BAR)}  ` : "", n3 = e2 ? `${styleText2("yellow", S_BAR_END)}  ` : "", l3 = i3 ?? "";
-        return r4.clearOnError && this.clear(), `${o4.trim()}
-${s2}${l3}
-${n3}${styleText2("yellow", this.error)}
-`;
-      }
-      case "submit": {
-        const s2 = e2 ? `${styleText2("gray", S_BAR)}  ` : "", n3 = i3 ? styleText2("dim", i3) : "";
-        return `${o4}${s2}${n3}`;
-      }
-      case "cancel": {
-        const s2 = e2 ? `${styleText2("gray", S_BAR)}  ` : "", n3 = i3 ? styleText2(["strikethrough", "dim"], i3) : "";
-        return `${o4}${s2}${n3}${i3 && e2 ? `
-${styleText2("gray", S_BAR)}` : ""}`;
-      }
-      default: {
-        const s2 = e2 ? `${styleText2("cyan", S_BAR)}  ` : "", n3 = e2 ? styleText2("cyan", S_BAR_END) : "";
-        return `${o4}${s2}${c4}
-${n3}
-`;
-      }
-    }
-  }
-}).prompt();
-var W2 = (l3) => styleText2("magenta", l3);
-var spinner = ({
-  indicator: l3 = "dots",
-  onCancel: h3,
-  output: n3 = process.stdout,
-  cancelMessage: G3,
-  errorMessage: O3,
-  frames: E = unicode2 ? ["◒", "◐", "◓", "◑"] : ["•", "o", "O", "0"],
-  delay: F3 = unicode2 ? 80 : 120,
-  signal: m3,
-  ...I3
-} = {}) => {
-  const u5 = isCI2();
-  let M2, T5, d2 = false, S3 = false, s2 = "", p2, w2 = performance.now();
-  const x3 = getColumns(n3), k2 = I3?.styleFrame ?? W2, g4 = (e2) => {
-    const r4 = e2 > 1 ? O3 ?? settings.messages.error : G3 ?? settings.messages.cancel;
-    S3 = e2 === 1, d2 && (a3(r4, e2), S3 && typeof h3 == "function" && h3());
-  }, f4 = () => g4(2), i3 = () => g4(1), A3 = () => {
-    process.on("uncaughtExceptionMonitor", f4), process.on("unhandledRejection", f4), process.on("SIGINT", i3), process.on("SIGTERM", i3), process.on("exit", g4), m3 && m3.addEventListener("abort", i3);
-  }, H = () => {
-    process.removeListener("uncaughtExceptionMonitor", f4), process.removeListener("unhandledRejection", f4), process.removeListener("SIGINT", i3), process.removeListener("SIGTERM", i3), process.removeListener("exit", g4), m3 && m3.removeEventListener("abort", i3);
-  }, y3 = () => {
-    if (p2 === undefined)
-      return;
-    u5 && n3.write(`
-`);
-    const r4 = wrapAnsi(p2, x3, {
-      hard: true,
-      trim: false
-    }).split(`
-`);
-    r4.length > 1 && n3.write(import_sisteransi2.cursor.up(r4.length - 1)), n3.write(import_sisteransi2.cursor.to(0)), n3.write(import_sisteransi2.erase.down());
-  }, C4 = (e2) => e2.replace(/\.+$/, ""), _4 = (e2) => {
-    const r4 = (performance.now() - e2) / 1000, t3 = Math.floor(r4 / 60), o4 = Math.floor(r4 % 60);
-    return t3 > 0 ? `[${t3}m ${o4}s]` : `[${o4}s]`;
-  }, N3 = I3.withGuide ?? settings.withGuide, P4 = (e2 = "") => {
-    d2 = true, M2 = block({ output: n3 }), s2 = C4(e2), w2 = performance.now(), N3 && n3.write(`${styleText2("gray", S_BAR)}
-`);
-    let r4 = 0, t3 = 0;
-    A3(), T5 = setInterval(() => {
-      if (u5 && s2 === p2)
-        return;
-      y3(), p2 = s2;
-      const o4 = k2(E[r4]);
-      let v2;
-      if (u5)
-        v2 = `${o4}  ${s2}...`;
-      else if (l3 === "timer")
-        v2 = `${o4}  ${s2} ${_4(w2)}`;
-      else {
-        const B2 = ".".repeat(Math.floor(t3)).slice(0, 3);
-        v2 = `${o4}  ${s2}${B2}`;
-      }
-      const j = wrapAnsi(v2, x3, {
-        hard: true,
-        trim: false
-      });
-      n3.write(j), r4 = r4 + 1 < E.length ? r4 + 1 : 0, t3 = t3 < 4 ? t3 + 0.125 : 0;
-    }, F3);
-  }, a3 = (e2 = "", r4 = 0, t3 = false) => {
-    if (!d2)
-      return;
-    d2 = false, clearInterval(T5), y3();
-    const o4 = r4 === 0 ? styleText2("green", S_STEP_SUBMIT) : r4 === 1 ? styleText2("red", S_STEP_CANCEL) : styleText2("red", S_STEP_ERROR);
-    s2 = e2 ?? s2, t3 || (l3 === "timer" ? n3.write(`${o4}  ${s2} ${_4(w2)}
-`) : n3.write(`${o4}  ${s2}
-`)), H(), M2();
-  };
-  return {
-    start: P4,
-    stop: (e2 = "") => a3(e2, 0),
-    message: (e2 = "") => {
-      s2 = C4(e2 ?? s2);
-    },
-    cancel: (e2 = "") => a3(e2, 1),
-    error: (e2 = "") => a3(e2, 2),
-    clear: () => a3("", 0, true),
-    get isCancelled() {
-      return S3;
-    }
-  };
-};
-var u5 = {
-  light: unicodeOr("─", "-"),
-  heavy: unicodeOr("━", "="),
-  block: unicodeOr("█", "#")
-};
-var c4 = (e2, a3) => e2.includes(`
-`) ? e2.split(`
-`).map((t3) => a3(t3)).join(`
-`) : a3(e2);
-var select = (e2) => {
-  const a3 = (t3, d2) => {
-    const s2 = t3.label ?? String(t3.value);
-    switch (d2) {
-      case "disabled":
-        return `${styleText2("gray", S_RADIO_INACTIVE)} ${c4(s2, (n3) => styleText2("gray", n3))}${t3.hint ? ` ${styleText2("dim", `(${t3.hint ?? "disabled"})`)}` : ""}`;
-      case "selected":
-        return `${c4(s2, (n3) => styleText2("dim", n3))}`;
-      case "active":
-        return `${styleText2("green", S_RADIO_ACTIVE)} ${s2}${t3.hint ? ` ${styleText2("dim", `(${t3.hint})`)}` : ""}`;
-      case "cancelled":
-        return `${c4(s2, (n3) => styleText2(["strikethrough", "dim"], n3))}`;
-      default:
-        return `${styleText2("dim", S_RADIO_INACTIVE)} ${c4(s2, (n3) => styleText2("dim", n3))}`;
-    }
-  };
-  return new a2({
-    options: e2.options,
-    signal: e2.signal,
-    input: e2.input,
-    output: e2.output,
-    initialValue: e2.initialValue,
-    render() {
-      const t3 = e2.withGuide ?? settings.withGuide, d2 = `${symbol(this.state)}  `, s2 = `${symbolBar(this.state)}  `, n3 = wrapTextWithPrefix(e2.output, e2.message, s2, d2), u6 = `${t3 ? `${styleText2("gray", S_BAR)}
-` : ""}${n3}
-`;
-      switch (this.state) {
-        case "submit": {
-          const r4 = t3 ? `${styleText2("gray", S_BAR)}  ` : "", l3 = wrapTextWithPrefix(e2.output, a3(this.options[this.cursor], "selected"), r4);
-          return `${u6}${l3}`;
-        }
-        case "cancel": {
-          const r4 = t3 ? `${styleText2("gray", S_BAR)}  ` : "", l3 = wrapTextWithPrefix(e2.output, a3(this.options[this.cursor], "cancelled"), r4);
-          return `${u6}${l3}${t3 ? `
-${styleText2("gray", S_BAR)}` : ""}`;
-        }
-        default: {
-          const r4 = t3 ? `${styleText2("cyan", S_BAR)}  ` : "", l3 = t3 ? styleText2("cyan", S_BAR_END) : "", g4 = u6.split(`
-`).length, h3 = t3 ? 2 : 1;
-          return `${u6}${r4}${limitOptions({
-            output: e2.output,
-            cursor: this.cursor,
-            options: this.options,
-            maxItems: e2.maxItems,
-            columnPadding: r4.length,
-            rowPadding: g4 + h3,
-            style: (p2, b3) => a3(p2, p2.disabled ? "disabled" : b3 ? "active" : "inactive")
-          }).join(`
-${r4}`)}
-${l3}
-`;
-        }
-      }
-    }
-  }).prompt();
-};
-var i3 = `${styleText2("gray", S_BAR)}  `;
-var text = (t3) => new n2({
-  validate: t3.validate,
-  placeholder: t3.placeholder,
-  defaultValue: t3.defaultValue,
-  initialValue: t3.initialValue,
-  output: t3.output,
-  signal: t3.signal,
-  input: t3.input,
-  render() {
-    const i4 = t3?.withGuide ?? settings.withGuide, s2 = `${`${i4 ? `${styleText2("gray", S_BAR)}
-` : ""}${symbol(this.state)}  `}${t3.message}
-`, c5 = t3.placeholder ? styleText2("inverse", t3.placeholder[0]) + styleText2("dim", t3.placeholder.slice(1)) : styleText2(["inverse", "hidden"], "_"), o4 = this.userInput ? this.userInputWithCursor : c5, a3 = this.value ?? "";
-    switch (this.state) {
-      case "error": {
-        const n3 = this.error ? `  ${styleText2("yellow", this.error)}` : "", r4 = i4 ? `${styleText2("yellow", S_BAR)}  ` : "", d2 = i4 ? styleText2("yellow", S_BAR_END) : "";
-        return `${s2.trim()}
-${r4}${o4}
-${d2}${n3}
-`;
-      }
-      case "submit": {
-        const n3 = a3 ? `  ${styleText2("dim", a3)}` : "", r4 = i4 ? styleText2("gray", S_BAR) : "";
-        return `${s2}${r4}${n3}`;
-      }
-      case "cancel": {
-        const n3 = a3 ? `  ${styleText2(["strikethrough", "dim"], a3)}` : "", r4 = i4 ? styleText2("gray", S_BAR) : "";
-        return `${s2}${r4}${n3}${a3.trim() ? `
-${r4}` : ""}`;
-      }
-      default: {
-        const n3 = i4 ? `${styleText2("cyan", S_BAR)}  ` : "", r4 = i4 ? styleText2("cyan", S_BAR_END) : "";
-        return `${s2}${n3}${o4}
-${r4}
-`;
-      }
-    }
-  }
-}).prompt();
-
-// src/domain/chc-config.ts
-import { homedir as homedir12 } from "node:os";
-
 // src/domain/cli-source-manager.ts
-import { spawn as spawn3 } from "node:child_process";
-import { randomUUID as randomUUID5 } from "node:crypto";
-import { existsSync as existsSync4, readFileSync as readFileSync3 } from "node:fs";
-import {
-  mkdir as mkdir12,
-  readFile as readFile18,
-  realpath as realpath6,
-  rename as rename6,
-  rm as rm5,
-  writeFile as writeFile7
-} from "node:fs/promises";
-import { homedir as homedir11 } from "node:os";
-import { dirname as dirname17, isAbsolute as isAbsolute9, join as join26, resolve as resolve14 } from "node:path";
 var sourceRegistryVersion = 1;
 var sourceSwitchWaitMs = 2000;
 var sourceSwitchPollMs = 50;
@@ -20438,7 +13500,7 @@ class CliSourceError extends Error {
   }
 }
 var defaultDeps = {
-  home: homedir11,
+  home: homedir6,
   cwd: () => process.cwd(),
   runtimeRoot: getCliRuntimeRoot,
   now: Date.now,
@@ -20467,11 +13529,11 @@ var defaultDeps = {
     if (result.code !== 0 || result.stdout.trim().length === 0) {
       return;
     }
-    const packagePath = join26(result.stdout.trim(), "cthutool");
-    if (!existsSync4(packagePath)) {
+    const packagePath = join9(result.stdout.trim(), "cthutool");
+    if (!existsSync3(packagePath)) {
       return;
     }
-    return realpath6(packagePath);
+    return realpath3(packagePath);
   },
   async bootstrapManaged(target) {
     await runSelfUpdate({ installDir: target });
@@ -20480,11 +13542,11 @@ var defaultDeps = {
 function createCliSourceManagerDeps(overrides = {}) {
   return { ...defaultDeps, ...overrides };
 }
-function getCliSourceRegistryPath(home = homedir11()) {
-  return join26(home, ".cthutool", "cli", "source-registry.json");
+function getCliSourceRegistryPath(home = homedir6()) {
+  return join9(home, ".cthutool", "cli", "source-registry.json");
 }
-function getCliSourceSwitchLockPath(home = homedir11()) {
-  return join26(home, ".cthutool", "locks", "cli-source-switch.lock");
+function getCliSourceSwitchLockPath(home = homedir6()) {
+  return join9(home, ".cthutool", "locks", "cli-source-switch.lock");
 }
 function parseGitWorktreeList(value) {
   const records = [];
@@ -20698,8 +13760,8 @@ async function resolveCliSourceSelector(rawSelector, inventory, deps) {
   const discovered = inventory.candidates.find((candidate) => candidate.id === selector);
   if (discovered)
     return discovered;
-  const explicitPath = resolve14(deps.cwd(), selector);
-  if (existsSync4(explicitPath) || isAbsolute9(selector)) {
+  const explicitPath = resolve6(deps.cwd(), selector);
+  if (existsSync3(explicitPath) || isAbsolute5(selector)) {
     return candidateFromExplicitPath(explicitPath, inventory.active.path, deps);
   }
   throw new CliSourceError({
@@ -20724,7 +13786,7 @@ async function candidateFromExplicitPath(path, runtimeRoot, deps) {
   return inspectWorktreeCandidate(record, sameSourcePath(checkout.root, checkout.mainRoot) ? "main" : "worktree", checkout.mainRoot, runtimeRoot, deps);
 }
 async function resolveDevelopmentCheckout(path, deps) {
-  const requested = resolve14(path);
+  const requested = resolve6(path);
   const rootResult = await deps.runGit(requested, [
     "rev-parse",
     "--show-toplevel"
@@ -20750,7 +13812,7 @@ async function resolveDevelopmentCheckout(path, deps) {
     });
   }
   const rawCommonDir = commonResult.stdout.trim();
-  const commonDir = await canonicalExistingPath(isAbsolute9(rawCommonDir) ? rawCommonDir : resolve14(root, rawCommonDir));
+  const commonDir = await canonicalExistingPath(isAbsolute5(rawCommonDir) ? rawCommonDir : resolve6(root, rawCommonDir));
   const listResult = await deps.runGit(root, [
     "worktree",
     "list",
@@ -20772,7 +13834,7 @@ async function resolveDevelopmentCheckout(path, deps) {
   }
   const worktrees = await Promise.all(parsed.map(async (record) => ({
     ...record,
-    path: existsSync4(record.path) ? await canonicalExistingPath(record.path) : resolve14(record.path)
+    path: existsSync3(record.path) ? await canonicalExistingPath(record.path) : resolve6(record.path)
   })));
   const mainRoot = worktrees[0]?.path;
   if (!mainRoot) {
@@ -20793,9 +13855,9 @@ async function tryResolveDevelopmentCheckout(path, deps) {
 async function inspectWorktreeCandidate(record, kind, mainRoot, runtimeRoot, deps) {
   const path = record.path;
   const active = sameSourcePath(path, runtimeRoot);
-  const bundlePresent = existsSync4(join26(path, committedCliBundlePath));
+  const bundlePresent = existsSync3(join9(path, committedCliBundlePath));
   const packageValid = isCthuToolPackage(path);
-  const exists = existsSync4(path);
+  const exists = existsSync3(path);
   const available = exists && packageValid && bundlePresent && !record.prunable;
   let dirty;
   if (exists && packageValid) {
@@ -20832,8 +13894,8 @@ async function inspectWorktreeCandidate(record, kind, mainRoot, runtimeRoot, dep
 }
 async function inspectManagedCandidate(path, runtimeRoot, deps) {
   const active = sameSourcePath(path, runtimeRoot);
-  const bundlePresent = existsSync4(join26(path, committedCliBundlePath));
-  if (!existsSync4(path)) {
+  const bundlePresent = existsSync3(join9(path, committedCliBundlePath));
+  if (!existsSync3(path)) {
     return unavailableCandidate({
       id: "remote",
       kind: "managed",
@@ -20879,11 +13941,11 @@ async function inspectManagedCandidate(path, runtimeRoot, deps) {
     locked: record?.locked,
     prunable: record?.prunable,
     [cliManagedSourceState]: bundlePresent ? "ready" : "invalid",
-    reason: bundlePresent ? undefined : `Missing committed CLI bundle: ${join26(path, committedCliBundlePath)}`
+    reason: bundlePresent ? undefined : `Missing committed CLI bundle: ${join9(path, committedCliBundlePath)}`
   };
 }
 async function inspectFallbackRuntimeCandidate(path, deps) {
-  const bundlePresent = existsSync4(join26(path, committedCliBundlePath));
+  const bundlePresent = existsSync3(join9(path, committedCliBundlePath));
   const status = await deps.runGit(path, [
     "status",
     "--porcelain",
@@ -20898,7 +13960,7 @@ async function inspectFallbackRuntimeCandidate(path, deps) {
     available: isCthuToolPackage(path) && bundlePresent,
     bundlePresent,
     dirty: status.code === 0 ? status.stdout.trim().length > 0 : undefined,
-    reason: bundlePresent ? "The running source is not part of a discoverable Git worktree topology." : `Missing committed CLI bundle: ${join26(path, committedCliBundlePath)}`
+    reason: bundlePresent ? "The running source is not part of a discoverable Git worktree topology." : `Missing committed CLI bundle: ${join9(path, committedCliBundlePath)}`
   };
 }
 function unavailableCandidate(input) {
@@ -20966,11 +14028,11 @@ async function assertGlobalTarget(target, deps) {
 }
 async function withSourceSwitchLock(deps, run) {
   const lockPath = getCliSourceSwitchLockPath(deps.home());
-  await mkdir12(dirname17(lockPath), { mode: 448, recursive: true });
+  await mkdir6(dirname7(lockPath), { mode: 448, recursive: true });
   const deadline = deps.now() + sourceSwitchWaitMs;
   while (true) {
     try {
-      await mkdir12(lockPath, { mode: 448 });
+      await mkdir6(lockPath, { mode: 448 });
       break;
     } catch (error) {
       if (!isNodeError(error, "EEXIST"))
@@ -20988,16 +14050,16 @@ async function withSourceSwitchLock(deps, run) {
   try {
     return await run();
   } finally {
-    await rm5(lockPath, { force: true, recursive: true });
+    await rm2(lockPath, { force: true, recursive: true });
   }
 }
 async function readSourceRegistry(home) {
   const path = getCliSourceRegistryPath(home);
-  if (!existsSync4(path))
+  if (!existsSync3(path))
     return {};
   try {
-    const value = JSON.parse(await readFile18(path, "utf8"));
-    if (value.version !== sourceRegistryVersion || typeof value.mainRoot !== "string" || !isAbsolute9(value.mainRoot) || typeof value.commonDir !== "string" || !isAbsolute9(value.commonDir)) {
+    const value = JSON.parse(await readFile5(path, "utf8"));
+    if (value.version !== sourceRegistryVersion || typeof value.mainRoot !== "string" || !isAbsolute5(value.mainRoot) || typeof value.commonDir !== "string" || !isAbsolute5(value.commonDir)) {
       throw new Error("unsupported or invalid registry fields");
     }
     return {
@@ -21015,16 +14077,16 @@ async function readSourceRegistry(home) {
 }
 async function writeSourceRegistry(registry, home) {
   const path = getCliSourceRegistryPath(home);
-  const temporary = `${path}.${process.pid}.${randomUUID5()}.tmp`;
-  await mkdir12(dirname17(path), { mode: 448, recursive: true });
+  const temporary = `${path}.${process.pid}.${randomUUID4()}.tmp`;
+  await mkdir6(dirname7(path), { mode: 448, recursive: true });
   try {
-    await writeFile7(temporary, `${JSON.stringify(registry, null, 2)}
+    await writeFile4(temporary, `${JSON.stringify(registry, null, 2)}
 `, {
       mode: 384
     });
-    await rename6(temporary, path);
+    await rename4(temporary, path);
   } finally {
-    await rm5(temporary, { force: true });
+    await rm2(temporary, { force: true });
   }
 }
 function assertCthuToolPackage(path) {
@@ -21037,17 +14099,17 @@ function assertCthuToolPackage(path) {
 }
 function isCthuToolPackage(path) {
   try {
-    const pkg = JSON.parse(readFileSync3(join26(path, "package.json"), "utf8"));
+    const pkg = JSON.parse(readFileSync2(join9(path, "package.json"), "utf8"));
     return pkg.name === "cthutool";
   } catch {
     return false;
   }
 }
 async function canonicalExistingPath(path) {
-  return realpath6(resolve14(path));
+  return realpath3(resolve6(path));
 }
 async function canonicalPath(path) {
-  return existsSync4(path) ? canonicalExistingPath(path) : resolve14(path);
+  return existsSync3(path) ? canonicalExistingPath(path) : resolve6(path);
 }
 function deduplicateCandidates(candidates) {
   const seen = new Set;
@@ -21062,12 +14124,12 @@ function deduplicateCandidates(candidates) {
 function isNodeError(error, code) {
   return error instanceof Error && "code" in error && error.code === code;
 }
-function toSwitchError(error, message2) {
+function toSwitchError(error, message) {
   if (error instanceof CliSourceError)
     return error;
   return new CliSourceError({
     code: "source_switch_failed",
-    message: message2,
+    message,
     cause: error instanceof Error ? error.message : String(error),
     hint: remoteInstallerRecoveryHint()
   });
@@ -21082,7 +14144,7 @@ function remoteInstallerRecoveryHint() {
 function runProcess(command, args) {
   return new Promise((resolvePromise, reject) => {
     const invocation = resolveNodeCommand(command, args);
-    const child = spawn3(invocation.command, invocation.args, {
+    const child = spawn2(invocation.command, invocation.args, {
       stdio: ["ignore", "pipe", "pipe"]
     });
     let stdout3 = "";
@@ -21103,18 +14165,18 @@ function runProcess(command, args) {
 }
 
 // src/infra/dotfiles/source.ts
-import { createHash as createHash5 } from "node:crypto";
-import { existsSync as existsSync5 } from "node:fs";
-import { dirname as dirname18, join as join27 } from "node:path";
+import { createHash as createHash4 } from "node:crypto";
+import { existsSync as existsSync4 } from "node:fs";
+import { dirname as dirname8, join as join10 } from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 var notionApiVersion = "2026-03-11";
-var digest = (s2) => createHash5("sha256").update(s2).digest("hex");
+var digest = (s2) => createHash4("sha256").update(s2).digest("hex");
 function installedSource() {
-  let p2 = dirname18(fileURLToPath2(import.meta.url));
+  let p2 = dirname8(fileURLToPath2(import.meta.url));
   while (true) {
-    if (existsSync5(join27(p2, "package.json")) && existsSync5(join27(p2, ".chezmoiroot")))
+    if (existsSync4(join10(p2, "package.json")) && existsSync4(join10(p2, ".chezmoiroot")))
       return p2;
-    const parent = dirname18(p2);
+    const parent = dirname8(p2);
     if (parent === p2)
       throw new Error("Installed dotfiles assets missing");
     p2 = parent;
@@ -21125,8 +14187,8 @@ function installedSource() {
 class NotionError extends Error {
   code;
   status;
-  constructor(code, message2, status) {
-    super(message2);
+  constructor(code, message, status) {
+    super(message);
     this.code = code;
     this.status = status;
   }
@@ -21187,11 +14249,11 @@ class NotionApi {
       if ([429, 500, 502, 503, 504, 529].includes(response.status) && attempt < 3) {
         const header = response.headers.get("retry-after");
         const seconds = header === null ? Math.min(2 ** attempt, 8) : Number(header);
-        const delay4 = Number.isFinite(seconds) ? Math.max(0, seconds * 1000) : Math.max(0, Date.parse(header ?? "") - this.now());
-        if (!Number.isFinite(delay4) || this.now() - start + delay4 >= budget)
+        const delay2 = Number.isFinite(seconds) ? Math.max(0, seconds * 1000) : Math.max(0, Date.parse(header ?? "") - this.now());
+        if (!Number.isFinite(delay2) || this.now() - start + delay2 >= budget)
           throw new NotionError("notion_rate_limited", "Notion requested a wait beyond this request budget; retry later.", response.status);
         await response.body?.cancel();
-        await this.sleep(delay4);
+        await this.sleep(delay2);
         continue;
       }
       const code = response.status === 401 ? "notion_auth_required" : response.status === 403 || response.status === 404 ? "notion_permission" : response.status === 429 || response.status >= 500 ? "notion_rate_limited" : "notion_response";
@@ -21202,7 +14264,7 @@ class NotionApi {
     return this.request("users/me");
   }
   async pages(id, relationName) {
-    const pages2 = [];
+    const pages = [];
     let cursor3;
     const cursors = new Set;
     do {
@@ -21212,14 +14274,14 @@ class NotionApi {
       });
       if (!Array.isArray(page.results))
         throw new NotionError("notion_response", "Invalid query results");
-      pages2.push(...page.results);
+      pages.push(...page.results);
       cursor3 = page.has_more ? page.next_cursor : undefined;
       if (page.has_more && (!cursor3 || cursors.has(cursor3)))
         throw new NotionError("notion_response", "Invalid/repeated query cursor");
       if (cursor3)
         cursors.add(cursor3);
     } while (cursor3);
-    for (const page of pages2)
+    for (const page of pages)
       for (const [property, p2] of Object.entries(page.properties))
         if ((relationName === undefined || property === relationName) && p2.type === "relation" && p2.has_more) {
           if (!/^[A-Za-z0-9%._~!$&'()*+,;=:@+-]+$/.test(p2.id) || p2.id === "." || p2.id === "..")
@@ -21243,7 +14305,7 @@ class NotionApi {
           p2.relation = ids;
           p2.has_more = false;
         }
-    return pages2;
+    return pages;
   }
 }
 
@@ -21356,7 +14418,7 @@ function saved(value, location) {
   };
 }
 async function readChcConfig(keys, selectedSource) {
-  const home = homedir12();
+  const home = homedir7();
   const providers = [
     {
       keys: [cliSourceKey],
@@ -21505,9 +14567,9 @@ async function readChcConfig(keys, selectedSource) {
 }
 
 // src/domain/dotfiles/live.ts
-import { readFile as readFile19 } from "node:fs/promises";
+import { readFile as readFile6 } from "node:fs/promises";
 import { hostname } from "node:os";
-import { join as join28 } from "node:path";
+import { join as join11 } from "node:path";
 function uid(s2) {
   const id = s2.trim().replaceAll("-", "").toLowerCase();
   if (!/^[a-f0-9]{32}$/.test(id))
@@ -21527,7 +14589,7 @@ function platform3(system) {
   return { windows: "Windows", linux: "Linux", darwin: "Darwin" }[system.os];
 }
 async function liveLibrary(system, source) {
-  const { sources, apiVersion } = JSON.parse(await readFile19(join28(source, "dotfiles/notion/live.json"), "utf8"));
+  const { sources, apiVersion } = JSON.parse(await readFile6(join11(source, "dotfiles/notion/live.json"), "utf8"));
   if (apiVersion !== notionApiVersion || !sources?.software || !sources?.devices || uid(sources.software) === uid(sources.devices))
     throw new Error("Invalid Dev Tools sources");
   const api = new NotionApi(requireNotionToken(system), system.fetch);
@@ -21556,19 +14618,19 @@ async function liveLibrary(system, source) {
   return {
     devices,
     async tools(device) {
-      const rows2 = await api.pages(sources.software, "");
-      return resolveDeviceTools(device, rows2, platform3(system) ?? "");
+      const rows = await api.pages(sources.software, "");
+      return resolveDeviceTools(device, rows, platform3(system) ?? "");
     }
   };
 }
-function resolveDeviceTools(device, rows2, os) {
+function resolveDeviceTools(device, rows, os) {
   if (!device.tools.length)
     throw new Error("No linked Dev Tools. Check the device and Notion access.");
   const required = new Set(device.tools);
   const found = new Set;
   const names = new Set;
   const tools = [];
-  for (const row of rows2) {
+  for (const row of rows) {
     const id = uid(row.id);
     const selected = required.has(id);
     const name = title(row);
@@ -21646,6 +14708,88 @@ async function deviceCatalog(system, source, prompt2) {
   return { device, tools: await lib.tools(device) };
 }
 
+// src/infra/dotfiles/system.ts
+import { spawn as spawn3 } from "node:child_process";
+import { access, constants, readFile as readFile7 } from "node:fs/promises";
+import { homedir as homedir8, release } from "node:os";
+import { delimiter, join as join12 } from "node:path";
+function createDotfilesSystem(home = homedir8()) {
+  return {
+    home,
+    environment: process.env,
+    os: process.platform === "win32" ? "windows" : process.platform,
+    wsl: process.platform === "linux" && (/microsoft/i.test(release()) || !!process.env.WSL_DISTRO_NAME),
+    arch: process.arch,
+    fetch: globalThis.fetch,
+    async which(command) {
+      for (const dir of [
+        ...(process.env.PATH ?? "").split(delimiter),
+        join12(home, ".local/bin")
+      ])
+        for (const ext of process.platform === "win32" ? ["", ".exe", ".cmd", ".bat"] : [""]) {
+          const p2 = join12(dir, command + ext);
+          try {
+            await access(p2, constants.X_OK);
+            return p2;
+          } catch {}
+        }
+      return;
+    },
+    run(command, args, options = {}) {
+      return new Promise((resolve7, reject) => {
+        const invocation = resolveNodeCommand(command, command === "sudo" && !options.live ? ["-n", ...args] : args);
+        const environment = { ...options.env ?? process.env };
+        delete environment.NOTION_TOKEN;
+        let executablePath = environment.PATH;
+        if (process.platform === "win32") {
+          for (const key of Object.keys(environment)) {
+            if (key.toUpperCase() !== "PATH")
+              continue;
+            executablePath ??= environment[key];
+            delete environment[key];
+          }
+        }
+        environment.PATH = `${executablePath ?? ""}${delimiter}${join12(home, ".local/bin")}`;
+        const p2 = spawn3(invocation.command, invocation.args, {
+          cwd: options.cwd,
+          env: environment,
+          windowsHide: true,
+          stdio: options.terminal ? "inherit" : [options.live ? "inherit" : "pipe", "pipe", "pipe"]
+        });
+        const timer = options.terminal ? undefined : setTimeout(() => p2.kill("SIGTERM"), options.timeoutMs ?? 300000);
+        timer?.unref();
+        let stdout3 = "";
+        let stderr = "";
+        p2.stdout?.on("data", (c5) => {
+          stdout3 += c5;
+          if (options.live)
+            process.stderr.write(c5);
+        });
+        p2.stderr?.on("data", (c5) => {
+          stderr += c5;
+          if (options.live)
+            process.stderr.write(c5);
+        });
+        p2.on("error", (error) => {
+          clearTimeout(timer);
+          reject(error);
+        });
+        p2.on("close", (code) => {
+          clearTimeout(timer);
+          resolve7({ code: code ?? 1, stdout: stdout3, stderr });
+        });
+        p2.stdin?.end(options.input);
+      });
+    }
+  };
+}
+async function checkedRun(system, command, args, options) {
+  const r4 = await system.run(command, args, options);
+  if (r4.code !== 0)
+    throw new Error(`${command} failed (${r4.code}): ${r4.stderr.slice(0, 2000)}`);
+  return r4.stdout;
+}
+
 // src/runtime/config-prompt-input.ts
 import { PassThrough } from "node:stream";
 var activeInput;
@@ -21687,11 +14831,101 @@ async function withConfigPromptInput(run, terminal = process.stdin) {
   }
 }
 
+// src/runtime/terminal-text.ts
+var segmenter2 = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+function terminalText(value) {
+  return value.replace(/[\p{Cc}\p{Bidi_Control}]/gu, (character) => {
+    const code = character.charCodeAt(0);
+    const hex = code.toString(16);
+    return code <= 255 ? `\\x${hex.padStart(2, "0")}` : `\\u${hex.padStart(4, "0")}`;
+  });
+}
+function displayWidth(value) {
+  let width = 0;
+  for (const { segment } of segmenter2.segment(value)) {
+    if (/^\p{Mark}+$/u.test(segment))
+      continue;
+    const point = segment.codePointAt(0) ?? 0;
+    if (point < 32 || point >= 127 && point < 160)
+      continue;
+    width += /\p{Extended_Pictographic}/u.test(segment) || point >= 4352 && (point <= 4447 || point === 9001 || point === 9002 || point >= 11904 && point <= 42191 || point >= 44032 && point <= 55203 || point >= 63744 && point <= 64255 || point >= 65040 && point <= 65049 || point >= 65072 && point <= 65135 || point >= 65280 && point <= 65376 || point >= 65504 && point <= 65510 || point >= 131072) ? 2 : 1;
+  }
+  return width;
+}
+function truncateTerminalText(value, width) {
+  if (width <= 0)
+    return "";
+  if (displayWidth(value) <= width)
+    return value;
+  let result = "";
+  let used = 0;
+  for (const { segment } of segmenter2.segment(value)) {
+    const size = displayWidth(segment);
+    if (used + size >= width)
+      break;
+    result += segment;
+    used += size;
+  }
+  return `${result}…`;
+}
+function wrapTerminalText(value, width) {
+  const lines = [];
+  let line = "";
+  let used = 0;
+  for (const { segment } of segmenter2.segment(value)) {
+    const size = displayWidth(segment);
+    if (line && used + size > width) {
+      const boundaries = [...line.matchAll(/[ /\\]/gu)];
+      const last = boundaries.at(-1);
+      const cut = last && displayWidth(line.slice(0, last.index + 1)) >= width / 2 ? last.index + 1 : line.length;
+      lines.push(line.slice(0, cut));
+      line = line.slice(cut);
+      used = displayWidth(line);
+    }
+    line += segment;
+    used += size;
+  }
+  lines.push(line);
+  return lines;
+}
+
 // src/command/config-tui.ts
-import { homedir as homedir13 } from "node:os";
+import { homedir as homedir9 } from "node:os";
+
+// src/runtime/terminal-ui.ts
+function tuiPalette(ui) {
+  return {
+    background: ui.RGBA.defaultBackground(),
+    border: ui.RGBA.fromIndex(8),
+    text: ui.RGBA.defaultForeground(),
+    muted: ui.RGBA.fromIndex(8),
+    accent: ui.RGBA.fromIndex(6),
+    green: ui.RGBA.fromIndex(2),
+    yellow: ui.RGBA.fromIndex(3),
+    red: ui.RGBA.fromIndex(1),
+    cyan: ui.RGBA.fromIndex(6),
+    dim: ui.RGBA.fromIndex(8)
+  };
+}
+function canUseTui(context, requireMinimumSize = true) {
+  return context.interactive && !context.json && !context.quiet && process.stdout.isTTY === true && process.env.TERM !== "dumb" && (!requireMinimumSize || process.stdout.columns >= 54 && process.stdout.rows >= 13);
+}
+function createTuiRenderer(ui) {
+  return ui.createCliRenderer({
+    screenMode: "alternate-screen",
+    useMouse: true,
+    autoFocus: false,
+    enableMouseMovement: false,
+    exitOnCtrlC: false,
+    clearOnShutdown: false,
+    consoleMode: "disabled",
+    openConsoleOnError: false,
+    backgroundColor: ui.RGBA.defaultBackground()
+  });
+}
 
 // src/command/source-presentation.ts
-import { isAbsolute as isAbsolute10, relative as relative4, resolve as resolve15, sep as sep4 } from "node:path";
+import { isAbsolute as isAbsolute6, relative, resolve as resolve7, sep as sep3 } from "node:path";
 function presentCliSourceCandidate(candidate, home) {
   const managedState = getCliManagedSourceState(candidate);
   const state = candidate.active ? "active" : managedState === "absent" ? "not installed" : candidate.available ? "ready" : "unavailable";
@@ -21719,16 +14953,16 @@ function actionableCliSourceCandidates(candidates, home) {
   return candidates.filter((candidate) => presentCliSourceCandidate(candidate, home).actionable);
 }
 function abbreviateHomePath(path, home) {
-  const resolvedHome = resolve15(home);
-  const resolvedPath = resolve15(path);
-  const relativePath = relative4(resolvedHome, resolvedPath);
+  const resolvedHome = resolve7(home);
+  const resolvedPath = resolve7(path);
+  const relativePath = relative(resolvedHome, resolvedPath);
   if (relativePath === "")
     return "~";
-  if (relativePath.startsWith(`..${sep4}`) || relativePath === "..")
+  if (relativePath.startsWith(`..${sep3}`) || relativePath === "..")
     return path;
-  if (isAbsolute10(relativePath))
+  if (isAbsolute6(relativePath))
     return path;
-  return `~${sep4}${relativePath}`;
+  return `~${sep3}${relativePath}`;
 }
 
 // src/command/config-tui.ts
@@ -21773,7 +15007,7 @@ function configEditor(entry) {
     };
   }
   if (entry.key === cliSourceKey && entry.sourceInventory) {
-    const home = homedir13();
+    const home = homedir9();
     const choices = actionableCliSourceCandidates(entry.sourceInventory.candidates, home).map((candidate) => ({
       value: candidate.id,
       label: sourceChoiceLabel(candidate, home)
@@ -21785,7 +15019,7 @@ function configEditor(entry) {
 }
 function promptConfigValue(ui, renderer, editor) {
   const palette = tuiPalette(ui);
-  return new Promise((resolve16) => {
+  return new Promise((resolve8) => {
     const overlay = new ui.BoxRenderable(renderer, {
       position: "absolute",
       top: 0,
@@ -21835,7 +15069,7 @@ function promptConfigValue(ui, renderer, editor) {
     }));
     let input;
     let list;
-    let description2;
+    let description;
     let descriptionHeight = 0;
     let masked;
     let secret = "";
@@ -21853,7 +15087,7 @@ function promptConfigValue(ui, renderer, editor) {
       secret = "";
       overlay.destroyRecursively();
       renderer.requestRender();
-      resolve16(value);
+      resolve8(value);
     };
     const submit = () => {
       const value = editor.choices ? editor.choices[selected]?.value : editor.secret ? secret.trim() : input?.value.trim() || editor.current;
@@ -21861,14 +15095,14 @@ function promptConfigValue(ui, renderer, editor) {
         finish(value);
     };
     const renderDescription = () => {
-      description2?.destroyRecursively();
-      description2 = undefined;
+      description?.destroyRecursively();
+      description = undefined;
       descriptionHeight = 0;
       if (!editor.description)
         return;
       const lines = editor.description.split(/\r?\n/).flatMap((line) => wrapTerminalText(terminalText(line), Math.max(1, panelWidth() - 1)));
       descriptionHeight = Math.min(lines.length, Math.max(1, renderer.height - 12));
-      description2 = new ui.ScrollBoxRenderable(renderer, {
+      description = new ui.ScrollBoxRenderable(renderer, {
         height: descriptionHeight,
         marginTop: 1,
         flexShrink: 0,
@@ -21882,14 +15116,14 @@ function promptConfigValue(ui, renderer, editor) {
           }
         }
       });
-      description2.add(wrappedText(lines, palette.muted));
-      panel.add(description2, 1);
+      description.add(wrappedText(lines, palette.muted));
+      panel.add(description, 1);
     };
     const renderChoices = () => {
       list?.destroyRecursively();
       const choices = (editor.choices ?? []).map((choice) => wrapTerminalText(terminalText(choice.label), Math.max(1, panelWidth() - 3)));
       list = new ui.ScrollBoxRenderable(renderer, {
-        height: Math.max(1, Math.min(choices.reduce((sum, lines) => sum + lines.length, 0), renderer.height - 8 - (description2 ? descriptionHeight + 1 : 0))),
+        height: Math.max(1, Math.min(choices.reduce((sum, lines) => sum + lines.length, 0), renderer.height - 8 - (description ? descriptionHeight + 1 : 0))),
         flexShrink: 0,
         scrollX: false,
         scrollY: true,
@@ -21924,7 +15158,7 @@ function promptConfigValue(ui, renderer, editor) {
         if (selected === index)
           list.scrollChildIntoView(button);
       }
-      panel.add(list, description2 ? 2 : 1);
+      panel.add(list, description ? 2 : 1);
       renderer.requestRender();
     };
     const renderCurrent = () => {
@@ -22031,9 +15265,9 @@ function promptConfigValue(ui, renderer, editor) {
       if (key.name === "escape" || key.ctrl && key.name === "c") {
         key.preventDefault();
         finish();
-      } else if ((description2 || list) && (key.name === "pageup" || key.name === "pagedown")) {
+      } else if ((description || list) && (key.name === "pageup" || key.name === "pagedown")) {
         key.preventDefault();
-        (description2 ?? list)?.scrollBy(key.name === "pageup" ? -1 : 1, "viewport");
+        (description ?? list)?.scrollBy(key.name === "pageup" ? -1 : 1, "viewport");
       } else if (editor.secret) {
         key.preventDefault();
         switch (key.name) {
@@ -22128,7 +15362,7 @@ function setting(entry, obsidianConfigured) {
       ...entry.issue ? [{ text: entry.issue, tone: "yellow" }] : [],
       ...!obsidianConfigured && obsidianCredentialKeys.has(entry.key) ? [
         {
-          text: "Optional direct connection · Toolkit uses cthu.",
+          text: "Optional direct connection · CthuAgent uses cthu.",
           tone: "muted"
         }
       ] : [],
@@ -22161,15 +15395,784 @@ function configDashboard(entries) {
       ...unavailable2 ? [{ text: `! ${unavailable2} unavailable`, tone: "yellow" }] : []
     ],
     sections: groupConfigEntries(entries).map(({ label, entries: entries2 }) => {
-      const rows2 = entries2.map((entry) => setting(entry, obsidianConfigured));
+      const rows = entries2.map((entry) => setting(entry, obsidianConfigured));
       return {
         id: label,
         label,
-        ...rows2.some(({ marker }) => marker === "!") ? { marker: "!", tone: "yellow" } : {},
-        rows: rows2
+        ...rows.some(({ marker }) => marker === "!") ? { marker: "!", tone: "yellow" } : {},
+        rows
       };
     })
   };
+}
+
+// src/infra/opentui-runtime.ts
+import { execFile as execFile2 } from "node:child_process";
+import { mkdir as mkdir7, mkdtemp, readFile as readFile8, rename as rename5, rm as rm3 } from "node:fs/promises";
+import { createRequire as createRequire2 } from "node:module";
+import { homedir as homedir10 } from "node:os";
+import { dirname as dirname9, join as join13, resolve as resolve8 } from "node:path";
+import { pathToFileURL } from "node:url";
+import { promisify as promisify2 } from "node:util";
+var packageName = "@opentui/core";
+var version = "0.9.19";
+var execute2 = promisify2(execFile2);
+async function resolveCore(from) {
+  try {
+    const entry = createRequire2(from).resolve(packageName);
+    const manifest = JSON.parse(await readFile8(join13(dirname9(entry), "package.json"), "utf8"));
+    return manifest.version === version ? entry : undefined;
+  } catch {
+    return;
+  }
+}
+async function loadOpenTui(allowInstall = true) {
+  const local = await resolveCore(import.meta.url);
+  if (local)
+    return import(pathToFileURL(local).href);
+  const cache = join13(homedir10(), ".cthutool", "runtime", "opentui");
+  const directory2 = join13(cache, version);
+  const resolveCached = () => resolveCore(join13(directory2, "package.json"));
+  const cached = await resolveCached();
+  if (cached)
+    return import(pathToFileURL(cached).href);
+  if (!allowInstall)
+    throw new Error("OpenTUI is not installed in the local runtime cache.");
+  await mkdir7(cache, { recursive: true });
+  const staging = await mkdtemp(join13(cache, "install-"));
+  processOutput.stderr.write(`Preparing the interactive terminal interface…
+`);
+  try {
+    const command = resolveNodeCommand("npm", [
+      "install",
+      "--prefix",
+      staging,
+      "--no-save",
+      "--no-package-lock",
+      "--ignore-scripts",
+      "--omit=dev",
+      "--include=optional",
+      "--no-audit",
+      "--no-fund",
+      `${packageName}@${version}`
+    ]);
+    await execute2(command.command, command.args, {
+      windowsHide: true,
+      timeout: 120000
+    });
+    if (!await resolveCore(join13(staging, "package.json")))
+      throw new Error("The OpenTUI installation is incomplete.");
+    try {
+      await rename5(staging, directory2);
+    } catch (error) {
+      if (!await resolveCached())
+        throw error;
+    }
+  } finally {
+    if (dirname9(resolve8(staging)) === resolve8(cache))
+      await rm3(staging, { recursive: true, force: true });
+  }
+  const entry = await resolveCached();
+  if (!entry)
+    throw new Error("The OpenTUI runtime could not be located.");
+  return import(pathToFileURL(entry).href);
+}
+
+// src/command/dashboard-tui.ts
+function mountDashboard(ui, renderer, initial, onAction) {
+  const palette = tuiPalette(ui);
+  let view = initial;
+  let groupId = view.sections[0]?.id;
+  let rowId = view.sections[0]?.rows[0]?.id;
+  let layout;
+  let detailScroll;
+  let rowScroll;
+  const activeDiffs = [];
+  let renderedPatch;
+  let renderedSecondPatch;
+  let actionRunning = false;
+  let follow = true;
+  let focus = "groups";
+  let renderedGroup;
+  let renderedRow;
+  let renderedNotice;
+  let busyText;
+  let loadingMarkers = [];
+  let animation;
+  let frame = 0;
+  const frames = ["·", "✢", "✣", "✶", "✻", "✽", "✻", "✶", "✣", "✢"];
+  const busyLabel = () => view.skipWait ? "Esc Skip wait" : "Working…";
+  function syncAnimation() {
+    if (!view.busy && animation) {
+      clearInterval(animation);
+      animation = undefined;
+    } else if (view.busy && !animation) {
+      animation = setInterval(() => {
+        if (renderer.isDestroyed)
+          return;
+        frame = (frame + 1) % frames.length;
+        if (busyText)
+          busyText.content = `${frames[frame]} ${busyLabel()}`;
+        renderer.requestRender();
+        for (const marker of loadingMarkers)
+          marker.content = frames[frame];
+      }, 120);
+      animation.unref();
+    }
+  }
+  const text2 = (value, options = {}) => new ui.TextRenderable(renderer, {
+    content: terminalText(value),
+    fg: palette.text,
+    height: 1,
+    flexShrink: 0,
+    truncate: true,
+    selectable: false,
+    ...options
+  });
+  const section = () => view.sections.find(({ id }) => id === groupId);
+  const selectedRow = () => section()?.rows.find(({ id }) => id === rowId);
+  function selectGroup(id) {
+    if (actionRunning)
+      return;
+    const group = view.sections.find((entry) => entry.id === id);
+    if (!group)
+      return;
+    follow = false;
+    const sameGroup = groupId === id;
+    const sameFocus = focus === "groups";
+    focus = "groups";
+    if (sameGroup && sameFocus)
+      return;
+    groupId = id;
+    if (!sameGroup && view.wrapValues)
+      view = { ...view, notice: undefined };
+    if (!sameGroup || !group.rows.some((row) => row.id === rowId))
+      rowId = group.rows[0]?.id;
+    render();
+  }
+  function selectRow(id) {
+    if (actionRunning)
+      return;
+    if (id === rowId && focus === "items")
+      return;
+    if (id !== rowId && view.wrapValues)
+      view = { ...view, notice: undefined };
+    focus = "items";
+    rowId = id;
+    render();
+  }
+  function focusItems() {
+    if (rowId)
+      selectRow(rowId);
+  }
+  function action(selected, row) {
+    if (!onAction || view.busy || actionRunning)
+      return;
+    focus = "items";
+    actionRunning = true;
+    render();
+    Promise.resolve().then(() => onAction(selected, row)).catch((error) => {
+      view = {
+        ...view,
+        notice: error instanceof Error ? error.message : String(error)
+      };
+    }).finally(() => {
+      actionRunning = false;
+      if (!renderer.isDestroyed)
+        render();
+    });
+  }
+  function render() {
+    loadingMarkers = [];
+    const detailOffset = groupId === renderedGroup && rowId === renderedRow && view.notice === renderedNotice && selectedRow()?.diff?.patch === renderedPatch && selectedRow()?.secondDiff?.patch === renderedSecondPatch ? detailScroll?.scrollTop ?? 0 : 0;
+    renderedGroup = groupId;
+    renderedRow = rowId;
+    renderedNotice = view.notice;
+    renderedPatch = selectedRow()?.diff?.patch;
+    renderedSecondPatch = selectedRow()?.secondDiff?.patch;
+    layout?.destroyRecursively();
+    activeDiffs.length = 0;
+    detailScroll = undefined;
+    rowScroll = undefined;
+    const compact = renderer.width < 76;
+    const spacious = renderer.height >= 30;
+    const tall = renderer.height >= 24;
+    const sidebarWidth = compact ? 22 : renderer.width < 100 ? 25 : renderer.width < 120 ? 28 : 30;
+    const inset = renderer.width < 100 ? 1 : 2;
+    const width = Math.max(10, renderer.width - sidebarWidth - 4 - inset * 2 - 2);
+    const group = section();
+    const row = selectedRow();
+    const showDetails = view.detailsOnly || focus === "items";
+    layout = new ui.BoxRenderable(renderer, {
+      width: "100%",
+      height: "100%",
+      flexDirection: "column",
+      paddingX: 1,
+      backgroundColor: palette.background
+    });
+    renderer.root.add(layout);
+    const header = new ui.BoxRenderable(renderer, {
+      height: 1,
+      flexDirection: "row",
+      justifyContent: "space-between",
+      flexShrink: 0,
+      marginTop: spacious ? 1 : 0
+    });
+    header.add(text2(view.title, { attributes: ui.TextAttributes.BOLD }));
+    if (view.subtitle)
+      header.add(text2(view.subtitle, { fg: palette.muted }));
+    layout.add(header);
+    if (renderer.width < 54 || renderer.height < 13) {
+      layout.add(text2("Enlarge terminal to continue · Esc Exit", { fg: palette.muted }));
+      renderer.requestRender();
+      return;
+    }
+    if (view.summary?.length) {
+      let summaryRows = 1;
+      let used = 0;
+      for (const line of view.summary) {
+        const cells = displayWidth(terminalText(line.text));
+        if (used && used + 2 + cells > renderer.width - 2) {
+          summaryRows++;
+          used = 0;
+        }
+        used += (used ? 2 : 0) + cells;
+      }
+      const summary = new ui.BoxRenderable(renderer, {
+        height: summaryRows,
+        flexDirection: "row",
+        flexWrap: "wrap",
+        columnGap: 2,
+        flexShrink: 0,
+        marginBottom: tall ? 1 : 0
+      });
+      for (const line of view.summary)
+        summary.add(text2(line.text, { fg: palette[line.tone ?? "muted"] }));
+      layout.add(summary);
+    }
+    const main = new ui.BoxRenderable(renderer, {
+      flexDirection: "row",
+      flexGrow: 1,
+      flexBasis: 0,
+      minHeight: 0,
+      backgroundColor: palette.background,
+      border: true,
+      borderStyle: "rounded",
+      borderColor: palette.border
+    });
+    layout.add(main);
+    const sidebar = new ui.BoxRenderable(renderer, {
+      width: sidebarWidth,
+      flexShrink: 0,
+      flexDirection: "column",
+      paddingTop: tall ? 1 : 0,
+      border: ["right"],
+      borderColor: palette.border,
+      backgroundColor: palette.background
+    });
+    main.add(sidebar);
+    sidebar.add(text2(view.detailsOnly ? "Agents" : "Groups", {
+      fg: focus === "groups" ? palette.accent : palette.muted,
+      marginLeft: 2,
+      marginBottom: tall ? 1 : 0
+    }));
+    const showSubtitles = !compact && renderer.height >= 24 && view.sections.some((entry) => entry.subtitle);
+    const nav = new ui.ScrollBoxRenderable(renderer, {
+      flexGrow: 1,
+      flexBasis: 0,
+      minHeight: 0,
+      scrollX: false,
+      scrollY: true,
+      contentOptions: { rowGap: spacious || tall && !showSubtitles ? 1 : 0 },
+      scrollbarOptions: {
+        showArrows: false,
+        trackOptions: {
+          backgroundColor: palette.background,
+          foregroundColor: palette.border
+        }
+      }
+    });
+    sidebar.add(nav);
+    for (const entry of view.sections) {
+      const active = entry.id === groupId;
+      const focused = active && focus === "groups";
+      const button = new ui.BoxRenderable(renderer, {
+        height: showSubtitles && entry.subtitle ? 2 : 1,
+        width: "100%",
+        flexDirection: "column",
+        flexShrink: 0,
+        onMouseDown(event) {
+          if (event.button === 0)
+            selectGroup(entry.id);
+        }
+      });
+      const label = new ui.BoxRenderable(renderer, {
+        height: 1,
+        flexShrink: 0,
+        flexDirection: "row"
+      });
+      label.add(text2(focused ? "▎" : active ? "›" : " ", {
+        width: 2,
+        fg: focused ? palette.accent : palette.muted
+      }));
+      const groupMarker = text2(entry.loading ? frames[frame] : entry.marker ?? " ", {
+        width: 2,
+        fg: palette[entry.tone ?? "muted"]
+      });
+      if (entry.loading)
+        loadingMarkers.push(groupMarker);
+      label.add(groupMarker);
+      label.add(text2(entry.label, {
+        flexGrow: 1,
+        flexBasis: 0,
+        minWidth: 0,
+        fg: focused ? palette.accent : palette.text,
+        attributes: active ? ui.TextAttributes.BOLD : 0
+      }));
+      button.add(label);
+      if (showSubtitles && entry.subtitle)
+        button.add(text2(entry.subtitle, {
+          marginLeft: 4,
+          fg: palette[entry.tone ?? "muted"]
+        }));
+      nav.add(button);
+      if (active)
+        nav.scrollChildIntoView(button);
+    }
+    const content = new ui.BoxRenderable(renderer, {
+      flexGrow: 1,
+      flexBasis: 0,
+      minWidth: 0,
+      flexDirection: "column",
+      paddingX: inset,
+      paddingTop: tall ? 1 : 0,
+      backgroundColor: palette.background
+    });
+    main.add(content);
+    content.add(text2(group?.label ?? "Overview", {
+      attributes: ui.TextAttributes.BOLD,
+      fg: focus === "items" ? palette.accent : palette.text
+    }));
+    let showValueInDetails = false;
+    if (!view.detailsOnly && group?.rows.length) {
+      const wrapValues = group.wrapValues ?? view.wrapValues;
+      const sourceWidth = wrapValues ? Math.min(12, Math.max(0, ...group.rows.map((entry) => displayWidth(terminalText(entry.valueSource ?? ""))))) : 0;
+      const settingNameWidth = Math.max(4, width - 4 - (sourceWidth ? sourceWidth + 1 : 0));
+      const settingRows = wrapValues ? group.rows.map((entry) => ({
+        heading: entry.heading ? wrapTerminalText(terminalText(entry.heading), width - 2) : [],
+        label: wrapTerminalText(terminalText(entry.label), settingNameWidth),
+        value: wrapTerminalText(terminalText(entry.value ?? ""), width - 4)
+      })) : undefined;
+      const rowGap = settingRows && spacious ? 1 : 0;
+      const totalHeight = settingRows ? settingRows.reduce((sum, entry) => sum + entry.heading.length + entry.label.length + entry.value.length, 0) + (settingRows.length - 1) * rowGap : group.rows.length;
+      const rowsHeight = Math.min(totalHeight, Math.max(2, Math.floor((renderer.height - (tall ? 9 : 7)) * (settingRows ? 0.7 : 0.4))));
+      const selectedSetting = settingRows?.[group.rows.findIndex((entry) => entry.id === rowId)];
+      showValueInDetails = Boolean(selectedSetting && selectedSetting.heading.length + selectedSetting.label.length + selectedSetting.value.length > rowsHeight);
+      const list = new ui.ScrollBoxRenderable(renderer, {
+        ...showDetails ? { height: rowsHeight, flexShrink: 0 } : { flexGrow: 1, flexBasis: 0, minHeight: 0 },
+        scrollX: false,
+        scrollY: true,
+        contentOptions: { rowGap },
+        marginTop: tall ? 1 : 0,
+        scrollbarOptions: {
+          showArrows: false,
+          trackOptions: {
+            backgroundColor: palette.background,
+            foregroundColor: palette.border
+          }
+        }
+      });
+      rowScroll = list;
+      content.add(list);
+      const largestValue = Math.max(0, ...group.rows.map((entry) => displayWidth(terminalText([entry.value, entry.valueSource].filter(Boolean).join(" · ")))));
+      const valueWidth = !settingRows && largestValue && !compact ? Math.min(largestValue, Math.max(8, Math.floor(width * 0.36))) : 0;
+      const nameWidth = Math.max(4, width - 4 - (valueWidth ? valueWidth + 1 : 0));
+      for (const [index, entry] of group.rows.entries()) {
+        const active = focus === "items" && entry.id === rowId;
+        const setting2 = settingRows?.[index];
+        const button = new ui.BoxRenderable(renderer, {
+          height: setting2 ? setting2.heading.length + setting2.label.length + setting2.value.length : 1,
+          width: "100%",
+          flexDirection: setting2 ? "column" : "row",
+          flexShrink: 0,
+          onMouseDown(event) {
+            if (event.button === 0)
+              selectRow(entry.id);
+          }
+        });
+        if (setting2?.heading.length)
+          for (const line of setting2.heading)
+            button.add(text2(line, {
+              fg: palette.accent,
+              attributes: ui.TextAttributes.BOLD,
+              marginLeft: 2
+            }));
+        const heading = setting2 ? new ui.BoxRenderable(renderer, {
+          height: setting2.label.length,
+          flexShrink: 0,
+          flexDirection: "row"
+        }) : button;
+        heading.add(text2(active ? "▎" : " ", {
+          width: 2,
+          fg: active ? palette.accent : palette.muted
+        }));
+        const marker = text2(entry.loading ? frames[frame] : entry.marker ?? " ", {
+          width: 2,
+          fg: palette[entry.tone ?? "muted"]
+        });
+        if (entry.loading)
+          loadingMarkers.push(marker);
+        heading.add(marker);
+        if (setting2) {
+          heading.add(new ui.TextRenderable(renderer, {
+            content: setting2.label.join(`
+`),
+            width: settingNameWidth,
+            height: setting2.label.length,
+            flexShrink: 0,
+            selectable: false,
+            truncate: false,
+            wrapMode: "none",
+            fg: active ? palette.accent : palette.text,
+            attributes: active ? ui.TextAttributes.BOLD : 0
+          }));
+          if (sourceWidth)
+            heading.add(text2(entry.valueSource ?? "", {
+              width: sourceWidth,
+              marginLeft: 1,
+              textAlign: "right",
+              fg: palette[entry.valueSourceTone ?? entry.tone ?? "muted"]
+            }));
+          button.add(heading);
+          button.add(new ui.TextRenderable(renderer, {
+            content: setting2.value.join(`
+`),
+            width: width - 4,
+            marginLeft: 4,
+            height: setting2.value.length,
+            flexShrink: 0,
+            selectable: false,
+            truncate: false,
+            wrapMode: "none",
+            fg: palette[entry.valueTone ?? entry.tone ?? "text"]
+          }));
+        } else {
+          heading.add(text2(truncateTerminalText(terminalText(entry.label), nameWidth), {
+            width: nameWidth,
+            fg: active ? palette.accent : palette.text,
+            attributes: active ? ui.TextAttributes.BOLD : 0
+          }));
+        }
+        if (!setting2 && valueWidth) {
+          const value = terminalText(entry.value ?? "");
+          const source = terminalText(entry.valueSource ?? "");
+          const available = valueWidth - (source ? displayWidth(source) + 3 : 0);
+          const preview = source && available < Math.min(10, displayWidth(value)) ? source : [truncateTerminalText(value, available), source].filter(Boolean).join(" · ");
+          button.add(text2(truncateTerminalText(preview, valueWidth), {
+            fg: palette[entry.valueTone ?? entry.tone ?? "muted"],
+            width: valueWidth,
+            textAlign: "right",
+            marginLeft: 1
+          }));
+        }
+        list.add(button);
+        if (active)
+          list.scrollChildIntoView(button);
+      }
+    }
+    if (showDetails) {
+      const detail = new ui.ScrollBoxRenderable(renderer, {
+        flexGrow: 1,
+        flexBasis: 0,
+        minHeight: 0,
+        scrollX: false,
+        scrollY: true,
+        marginTop: spacious ? 1 : 0,
+        border: ["top"],
+        borderColor: palette.border,
+        paddingTop: spacious ? 1 : 0,
+        scrollbarOptions: {
+          showArrows: false,
+          trackOptions: {
+            backgroundColor: palette.background,
+            foregroundColor: palette.border
+          }
+        }
+      });
+      detailScroll = detail;
+      content.add(detail);
+      const addLine = (line) => {
+        const lines = line.text.split(/\r?\n/).flatMap((part) => wrapTerminalText(terminalText(part), width));
+        detail.add(new ui.TextRenderable(renderer, {
+          content: lines.join(`
+`),
+          fg: palette[line.tone ?? "text"],
+          height: lines.length,
+          flexShrink: 0,
+          selectable: false,
+          wrapMode: "none"
+        }));
+      };
+      if (row) {
+        if (!view.detailsOnly && !(group?.wrapValues ?? view.wrapValues))
+          addLine({ text: row.label, tone: "accent" });
+        if (view.notice)
+          addLine({ text: view.notice, tone: "yellow" });
+        if (showValueInDetails && row.value !== undefined)
+          addLine({ text: row.value, tone: row.tone });
+        for (const line of row.lines)
+          addLine(line);
+        for (const data of [row.diff, row.secondDiff]) {
+          if (!data)
+            continue;
+          const sideBySide = data.mode !== "unified" && renderer.width >= 124;
+          const mode = sideBySide ? "split" : "unified";
+          const stats = `+${data.added}  −${data.removed}   ·   ${data.hunks}${data.hunks === 1 ? " hunk" : " hunks"}`;
+          const heading = new ui.BoxRenderable(renderer, {
+            height: 1,
+            flexShrink: 0,
+            flexDirection: "row",
+            marginTop: 1
+          });
+          const size = sideBySide ? Math.floor(width / 2) : width;
+          heading.add(text2(sideBySide ? `− ${data.from}` : `− ${data.from}  /  + ${data.to}`, {
+            width: size,
+            fg: sideBySide ? palette.red : palette.text,
+            attributes: ui.TextAttributes.BOLD
+          }));
+          if (sideBySide)
+            heading.add(text2(`+ ${data.to}`, {
+              width: size,
+              fg: palette.green,
+              attributes: ui.TextAttributes.BOLD
+            }));
+          detail.add(text2(`${stats}   ·   ${mode}`, { fg: palette.muted }));
+          detail.add(heading);
+          const activeDiff = new ui.DiffRenderable(renderer, {
+            diff: data.patch,
+            view: mode,
+            width: "100%",
+            flexShrink: 0,
+            wrapMode: "char",
+            showLineNumbers: true,
+            lineNumberFg: palette.muted,
+            lineNumberBg: palette.background,
+            addedSignColor: palette.green,
+            removedSignColor: palette.red,
+            addedBg: "#133b2d",
+            removedBg: "#47242c",
+            addedLineNumberBg: "#184833",
+            removedLineNumberBg: "#532831",
+            contextBg: palette.background,
+            contextContentBg: palette.background,
+            fg: palette.text
+          });
+          activeDiffs.push(activeDiff);
+          detail.add(activeDiff);
+        }
+      } else {
+        addLine({ text: view.notice ?? "No items", tone: "muted" });
+      }
+      if (detailOffset)
+        detail.scrollTo(detailOffset);
+      if (row?.actions?.length && !view.busy && onAction) {
+        const buttons = new ui.BoxRenderable(renderer, {
+          height: 1,
+          flexShrink: 0,
+          flexDirection: "row",
+          columnGap: 2,
+          marginTop: spacious ? 1 : 0
+        });
+        for (const entry of row.actions) {
+          buttons.add(text2(`[ ${entry.label} ]`, {
+            fg: palette.accent,
+            attributes: ui.TextAttributes.BOLD,
+            onMouseDown(event) {
+              if (event.button === 0)
+                action(entry, row);
+            }
+          }));
+        }
+        content.add(buttons);
+      }
+    } else if (!group?.rows.length) {
+      content.add(text2(view.notice ?? "No items", {
+        fg: palette.muted,
+        marginTop: tall ? 1 : 0
+      }));
+    }
+    const footer = new ui.BoxRenderable(renderer, {
+      height: 1,
+      flexShrink: 0,
+      flexDirection: "row",
+      justifyContent: "space-between",
+      marginTop: tall ? 1 : 0
+    });
+    footer.add(text2(view.diffNavigation ? compact ? "Tab Pane" : focus === "groups" ? "↑↓ Groups   Tab Files" : "↑↓ Items   Tab Groups   PgUp/PgDn" : view.detailsOnly ? "↑↓ Agents   Wheel Scroll" : compact ? `↑↓ ${focus === "groups" ? "Groups" : "Items"}   ←→ Pane` : `↑↓ ${focus === "groups" ? "Groups" : "Items"}   ←→ / Tab Pane   PgUp/PgDn Scroll`, { fg: palette.muted }));
+    const editingFile = view.diffNavigation && focus === "items" && row?.actions?.some((entry) => entry.id === "edit");
+    const footerStatus = text2(view.busy || actionRunning ? `${frames[frame]} ${busyLabel()}` : editingFile ? [
+      row?.arrows && "←→ Choice",
+      renderer.width < 88 ? "Space ☑" : "Space Toggle",
+      "M Edit",
+      "A Review",
+      renderer.width >= 118 && "D Diff   N/P Hunk   Esc Exit"
+    ].filter(Boolean).join("   ") : view.diffNavigation && renderer.width < 94 ? "A Review   R Refresh   Esc Exit" : view.hint ?? (!view.detailsOnly && focus === "groups" && row ? "Enter Select   Esc Exit" : row?.actions?.length ? row.actions.some((entry) => entry.id === "unset") ? "Enter Edit  R Reset  Esc Exit" : "Enter Edit   Esc Exit" : "Esc Exit"), { fg: palette.accent });
+    busyText = view.busy ? footerStatus : undefined;
+    footer.add(footerStatus);
+    layout.add(footer);
+    renderer.requestRender();
+  }
+  const onKey = (key) => {
+    if (actionRunning)
+      return;
+    if (key.name === "escape" || key.ctrl && key.name === "c") {
+      key.preventDefault();
+      if (view.busy)
+        view.skipWait?.();
+      else
+        renderer.destroy();
+      return;
+    }
+    const current = selectedRow();
+    if (!key.ctrl && !key.meta && !view.busy && activeDiffs.length && detailScroll && ["n", "p"].includes(key.name)) {
+      key.preventDefault();
+      const scroll = detailScroll;
+      const offsets = activeDiffs.flatMap((diff) => {
+        const origin = diff.y - scroll.y + scroll.scrollTop - 1;
+        return diff.getHunkRowOffsets().map((h3) => h3 + origin);
+      });
+      const next = key.name === "n" ? offsets.find((h3) => h3 > scroll.scrollTop + 1) : offsets.reverse().find((h3) => h3 < scroll.scrollTop - 1);
+      if (next !== undefined)
+        scroll.scrollTo(Math.max(0, next));
+      return;
+    }
+    const horizontal = focus === "items" && (key.name === "left" || key.name === "right") ? current?.arrows?.[key.name] : undefined;
+    const shortcut = key.ctrl || key.meta ? undefined : horizontal ?? view.shortcuts?.[key.name];
+    if (shortcut && current && !view.busy && (!["space", "d", "m", "t"].includes(key.name) || focus === "items")) {
+      key.preventDefault();
+      action(shortcut, current);
+      return;
+    }
+    if (key.name === "pageup" || key.name === "pagedown") {
+      key.preventDefault();
+      (detailScroll ?? rowScroll)?.scrollBy(key.name === "pageup" ? -1 : 1, "viewport");
+      return;
+    }
+    if (!view.detailsOnly && ["left", "right", "tab"].includes(key.name)) {
+      key.preventDefault();
+      if (key.name === "left" || key.name === "tab" && focus === "items") {
+        if (groupId)
+          selectGroup(groupId);
+      } else if (key.name === "right" || key.name === "tab")
+        focusItems();
+      return;
+    }
+    const direction = key.name === "up" || key.name === "left" || key.shift ? -1 : 1;
+    if (["up", "down"].includes(key.name) || view.detailsOnly && ["left", "right", "tab"].includes(key.name)) {
+      key.preventDefault();
+      if (focus === "groups" || view.detailsOnly) {
+        const index = view.sections.findIndex(({ id }) => id === groupId);
+        const next = view.sections[(index + direction + view.sections.length) % view.sections.length];
+        if (next)
+          selectGroup(next.id);
+      } else {
+        const rows = section()?.rows ?? [];
+        const index = rows.findIndex(({ id }) => id === rowId);
+        const next = rows[(index + direction + rows.length) % rows.length];
+        if (next)
+          selectRow(next.id);
+      }
+    } else if (key.name === "return" || key.name === "enter") {
+      key.preventDefault();
+      if (view.detailsOnly)
+        return;
+      if (focus === "groups") {
+        focusItems();
+        return;
+      }
+      const row = selectedRow();
+      if (row?.actions?.[0])
+        action(row.actions[0], row);
+    } else if (key.name === "r" && focus === "items") {
+      const row = selectedRow();
+      const reset = row?.actions?.find((entry) => entry.id === "unset");
+      if (row && reset) {
+        key.preventDefault();
+        action(reset, row);
+      }
+    }
+  };
+  renderer.keyInput.on("keypress", onKey);
+  renderer.on("resize", render);
+  render();
+  syncAnimation();
+  return {
+    update(next, activeGroup) {
+      view = next;
+      syncAnimation();
+      if (activeGroup && follow)
+        groupId = activeGroup;
+      if (!section())
+        groupId = view.sections[0]?.id;
+      if (!selectedRow())
+        rowId = section()?.rows[0]?.id;
+      if (view.detailsOnly || !rowId)
+        focus = "groups";
+      render();
+    },
+    unmount() {
+      if (animation)
+        clearInterval(animation);
+      renderer.keyInput.off("keypress", onKey);
+      renderer.off("resize", render);
+    }
+  };
+}
+async function openDashboard(context, view, onAction, allowRuntimeInstall = true) {
+  if (!canUseTui(context, !view.wrapValues))
+    return;
+  let renderer;
+  try {
+    const ui = await loadOpenTui(allowRuntimeInstall);
+    renderer = await createTuiRenderer(ui);
+    const active = renderer;
+    const mounted = mountDashboard(ui, active, view, onAction);
+    return {
+      ui,
+      update(next, activeGroup) {
+        if (active.isDestroyed)
+          return false;
+        try {
+          mounted.update(next, activeGroup);
+          return true;
+        } catch {
+          mounted.unmount();
+          active.destroy();
+          return false;
+        }
+      },
+      renderer: active,
+      async wait() {
+        try {
+          await active.closed;
+        } finally {
+          mounted.unmount();
+        }
+      },
+      async close() {
+        mounted.unmount();
+        active.destroy();
+        await active.closed;
+      }
+    };
+  } catch (error) {
+    renderer?.destroy();
+    if (renderer)
+      await renderer.closed;
+    processOutput.stderr.write(`Interactive view unavailable: ${error instanceof Error ? error.message : String(error)}
+`);
+    return;
+  }
 }
 
 // src/command/config-menu.command.ts
@@ -22228,8 +16231,8 @@ function createConfigMenuCommand(applyConfig, unsetConfig) {
 }
 
 // src/command/config-output.ts
-var import_picocolors2 = __toESM(require_picocolors(), 1);
-import { homedir as homedir14 } from "node:os";
+var import_picocolors = __toESM(require_picocolors(), 1);
+import { homedir as homedir11 } from "node:os";
 var groupTitles = {
   chc: "CHC",
   completion: "Shell completion",
@@ -22264,9 +16267,9 @@ function groupEntries(entries) {
   }
   return [...groups];
 }
-var plain2 = (value) => value;
+var plain = (value) => value;
 function formatConfigTable(entries, options = {}) {
-  const c5 = import_picocolors2.default.createColors(options.color ?? (process.stdout.isTTY === true && import_picocolors2.default.isColorSupported));
+  const c5 = import_picocolors.default.createColors(options.color ?? (process.stdout.isTTY === true && import_picocolors.default.isColorSupported));
   const columns = options.columns ?? process.stdout.columns;
   const width = Math.max(16, Math.min(columns || 100, 112));
   const inner = width - 4;
@@ -22283,7 +16286,7 @@ function formatConfigTable(entries, options = {}) {
     Unset: c5.dim,
     Unavailable: c5.yellow
   };
-  const cell = (value, size, style = plain2) => style(value) + " ".repeat(size - displayWidth(value));
+  const cell = (value, size, style = plain) => style(value) + " ".repeat(size - displayWidth(value));
   const frame = (content) => `${c5.dim("│")} ${content} ${c5.dim("│")}`;
   const fullRow = (value, style) => frame(cell(value, inner, style));
   const rail = (left, right) => c5.dim(left + "─".repeat(width - 2) + right);
@@ -22315,7 +16318,7 @@ function formatConfigTable(entries, options = {}) {
     for (const [settingIndex, entry] of settings2.entries()) {
       const source = sourceLabel(entry.source);
       const sourceStyle = tones[entry.source];
-      const valueStyle = entry.value === null || entry.source === "Default" ? sourceStyle : plain2;
+      const valueStyle = entry.value === null || entry.source === "Default" ? sourceStyle : plain;
       if (wide) {
         const values = valueLines(entry).flatMap((value) => wrapTerminalText(value, valueWidth));
         for (const [line, value] of values.entries()) {
@@ -22343,15 +16346,15 @@ function formatConfigTable(entries, options = {}) {
   }
   if (detail?.sourceInventory) {
     const { active, candidates, warnings } = detail.sourceInventory;
-    const description2 = [
+    const description = [
       active.branch,
       active.commit?.slice(0, 12),
       active.dirty === undefined ? undefined : active.dirty ? "dirty" : "clean",
       active.bundlePresent ? "bundle present" : "bundle missing"
     ].filter(Boolean).join(" · ");
-    lines.push(...wrapTerminalText(terminalText(description2), width - 2).map((line) => `  ${line}`), "", c5.bold("Available sources"));
+    lines.push(...wrapTerminalText(terminalText(description), width - 2).map((line) => `  ${line}`), "", c5.bold("Available sources"));
     for (const candidate of candidates) {
-      const item = presentCliSourceCandidate(candidate, homedir14());
+      const item = presentCliSourceCandidate(candidate, homedir11());
       const label = `${item.selector} · ${sourcePresentationDescription(item)}`;
       lines.push(...wrapTerminalText(terminalText(label), width - 2).map((line) => `  ${line}`));
       lines.push(...wrapTerminalText(terminalText(item.displayPath), width - 4).map((line) => `    ${line}`));
@@ -22385,10 +16388,10 @@ function formatConfigTable(entries, options = {}) {
 }
 
 // src/command/source.command.ts
-var import_picocolors6 = __toESM(require_picocolors(), 1);
+var import_picocolors5 = __toESM(require_picocolors(), 1);
 
 // src/command/self-update-output.ts
-var import_picocolors3 = __toESM(require_picocolors(), 1);
+var import_picocolors2 = __toESM(require_picocolors(), 1);
 var defaultDeps2 = {
   output: processOutput,
   isOutputTty: () => process.stdout.isTTY === true,
@@ -22403,13 +16406,13 @@ var phaseLabels = {
   verify_bundle: "Verifying the committed CLI bundle",
   install_global: "Installing the global command"
 };
-function identity2(value) {
+function identity(value) {
   return `${value.ref}@${value.shortCommit}`;
 }
 function createSelfUpdateRenderer(context, options, deps = defaultDeps2) {
   const human = !context.json && !context.quiet;
   const interactiveOutput = human && context.isTty && deps.isOutputTty();
-  const colors2 = import_picocolors3.default.createColors(interactiveOutput);
+  const colors2 = import_picocolors2.default.createColors(interactiveOutput);
   let activeSpinner;
   let activePhase;
   let headerWritten = false;
@@ -22420,13 +16423,13 @@ function createSelfUpdateRenderer(context, options, deps = defaultDeps2) {
     deps.output.stdout.write(`${colors2.cyan("CthuTool update")}
 `);
   };
-  const stopSpinner = (message2, code) => {
+  const stopSpinner = (message, code) => {
     if (!activeSpinner)
       return;
     if (code)
-      activeSpinner.error(message2);
+      activeSpinner.error(message);
     else
-      activeSpinner.stop(message2);
+      activeSpinner.stop(message);
     activeSpinner = undefined;
     activePhase = undefined;
   };
@@ -22439,11 +16442,11 @@ function createSelfUpdateRenderer(context, options, deps = defaultDeps2) {
     deps.output.stdout.write(`target: ${plan.repo}#${plan.ref}
 `);
     if (plan.before) {
-      deps.output.stdout.write(`current: ${identity2(plan.before)}
+      deps.output.stdout.write(`current: ${identity(plan.before)}
 `);
     }
     if (plan.target) {
-      deps.output.stdout.write(`latest:  ${identity2(plan.target)}
+      deps.output.stdout.write(`latest:  ${identity(plan.target)}
 `);
     }
     if (plan.changes && plan.changes.count > 0) {
@@ -22515,13 +16518,13 @@ function createSelfUpdateRenderer(context, options, deps = defaultDeps2) {
       if (!human)
         return;
       if (plan.status === "up_to_date" && plan.relinkRequired && plan.target) {
-        deps.output.stdout.write(`${colors2.yellow("Global relink required")} · run chc update · ${identity2(plan.target)}
+        deps.output.stdout.write(`${colors2.yellow("Global relink required")} · run chc update · ${identity(plan.target)}
 `);
       } else if (plan.status === "up_to_date" && plan.target) {
-        deps.output.stdout.write(`${colors2.green("✓")} chc is already up to date · ${identity2(plan.target)}
+        deps.output.stdout.write(`${colors2.green("✓")} chc is already up to date · ${identity(plan.target)}
 `);
       } else if (plan.status === "update_available" && plan.target) {
-        deps.output.stdout.write(`${colors2.cyan("Update available")} · ${identity2(plan.target)}
+        deps.output.stdout.write(`${colors2.cyan("Update available")} · ${identity(plan.target)}
 `);
       } else if (plan.status === "install_required") {
         deps.output.stdout.write(`${colors2.yellow("Managed installation required")} · run chc update
@@ -22533,12 +16536,12 @@ function createSelfUpdateRenderer(context, options, deps = defaultDeps2) {
         return;
       const after = result.after ?? result.target;
       if (result.status === "up_to_date" && after) {
-        deps.output.stdout.write(`${colors2.green("✓")} chc is already up to date · ${identity2(after)}
+        deps.output.stdout.write(`${colors2.green("✓")} chc is already up to date · ${identity(after)}
 `);
         return;
       }
-      const before = result.before ? `${identity2(result.before)} → ` : "";
-      const target = after ? identity2(after) : result.ref;
+      const before = result.before ? `${identity(result.before)} → ` : "";
+      const target = after ? identity(after) : result.ref;
       const verb = result.status === "installed" ? "Installed" : "Updated";
       deps.output.stdout.write(`${colors2.green("✓")} ${verb} chc successfully · ${before}${target}
 `);
@@ -22554,11 +16557,11 @@ function createSelfUpdateRenderer(context, options, deps = defaultDeps2) {
 }
 
 // src/command/self-update-status-output.ts
-var import_picocolors4 = __toESM(require_picocolors(), 1);
+var import_picocolors3 = __toESM(require_picocolors(), 1);
 var defaultDeps3 = {
   output: processOutput,
   isOutputTty: () => process.stdout.isTTY === true,
-  isColorSupported: () => import_picocolors4.default.isColorSupported
+  isColorSupported: () => import_picocolors3.default.isColorSupported
 };
 var statusMessageLength = 120;
 function formatCommitTime(value) {
@@ -22573,7 +16576,7 @@ function boundStatusMessage(value) {
 function renderCliInstallationStatus(context, status, deps = defaultDeps3) {
   if (context.json || context.quiet)
     return;
-  const colors2 = import_picocolors4.default.createColors(deps.isOutputTty() && deps.isColorSupported());
+  const colors2 = import_picocolors3.default.createColors(deps.isOutputTty() && deps.isColorSupported());
   const mode = status.mode === "local" ? colors2.magenta("● LOCAL") : colors2.blue("● REMOTE");
   const commit = colors2.yellow(status.commit ?? "unavailable");
   const commitIdentity = status.commitTime ? `${commit} ${colors2.dim(`· ${formatCommitTime(status.commitTime)}`)}` : commit;
@@ -22808,13 +16811,13 @@ var sourceUpdateCommand = createUpdateCommand({
 });
 
 // src/command/source-status-output.ts
-var import_picocolors5 = __toESM(require_picocolors(), 1);
-import { homedir as homedir15 } from "node:os";
+var import_picocolors4 = __toESM(require_picocolors(), 1);
+import { homedir as homedir12 } from "node:os";
 var defaultDeps4 = {
   output: processOutput,
-  home: homedir15,
+  home: homedir12,
   isOutputTty: () => process.stdout.isTTY === true,
-  isColorSupported: () => import_picocolors5.default.isColorSupported
+  isColorSupported: () => import_picocolors4.default.isColorSupported
 };
 function formatCommitTime2(value) {
   const match = value.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})(Z|[+-]\d{2}:\d{2})$/);
@@ -22827,7 +16830,7 @@ function boundMessage(value) {
 function renderSourceStatus(context, status, inventory, explicit, deps = defaultDeps4) {
   if (context.json || context.quiet)
     return;
-  const colors2 = import_picocolors5.default.createColors(deps.isOutputTty() && deps.isColorSupported());
+  const colors2 = import_picocolors4.default.createColors(deps.isOutputTty() && deps.isColorSupported());
   const home = deps.home();
   const mode = status.mode === "local" ? colors2.magenta("LOCAL") : colors2.blue("REMOTE");
   const sourceKind = status.sourceKind.toUpperCase();
@@ -22925,20 +16928,20 @@ function getStringArg2(value) {
 }
 function writeSourceCandidate(candidate, home) {
   const presentation = presentCliSourceCandidate(candidate, home);
-  const marker = presentation.state === "active" ? import_picocolors6.default.green("●") : presentation.state === "ready" ? "○" : presentation.state === "not installed" ? "◌" : import_picocolors6.default.yellow("×");
+  const marker = presentation.state === "active" ? import_picocolors5.default.green("●") : presentation.state === "ready" ? "○" : presentation.state === "not installed" ? "◌" : import_picocolors5.default.yellow("×");
   processOutput.stdout.write(`${marker} ${presentation.selector.padEnd(23)} ${sourcePresentationDescription(presentation)}
 `);
   processOutput.stdout.write(`  ${presentation.displayPath}
 `);
   if (presentation.hint) {
-    processOutput.stdout.write(`  ${import_picocolors6.default.yellow(presentation.hint)}
+    processOutput.stdout.write(`  ${import_picocolors5.default.yellow(presentation.hint)}
 `);
   }
 }
 function writeSourceInventory(context, inventory, home) {
   if (context.quiet)
     return;
-  writeHumanStatus(context, processOutput, import_picocolors6.default.cyan("CthuTool sources"));
+  writeHumanStatus(context, processOutput, import_picocolors5.default.cyan("CthuTool sources"));
   processOutput.stdout.write(`
 `);
   for (const candidate of inventory.candidates) {
@@ -22947,7 +16950,7 @@ function writeSourceInventory(context, inventory, home) {
 `);
   }
   for (const warning of inventory.warnings) {
-    writeWarning(processOutput, import_picocolors6.default.yellow(warning));
+    writeWarning(processOutput, import_picocolors5.default.yellow(warning));
   }
 }
 function toCliSourceError(error) {
@@ -23041,10 +17044,10 @@ function createSourceUseCommand(deps) {
             });
           } else {
             const verb = result.status === "already_active" ? "Already using" : result.status === "bootstrapped" ? "Bootstrapped and switched to" : "Switched to";
-            writeHumanStatus(scope.context, processOutput, `${import_picocolors6.default.green("✓")} ${verb} ${result.selected.id}`);
+            writeHumanStatus(scope.context, processOutput, `${import_picocolors5.default.green("✓")} ${verb} ${result.selected.id}`);
             writeHumanStatus(scope.context, processOutput, `  ${result.selected.path}`);
             if (result.selected.kind === "worktree") {
-              writeHumanStatus(scope.context, processOutput, import_picocolors6.default.yellow("  Switch away before deleting this worktree; otherwise restore chc with the public remote installer."));
+              writeHumanStatus(scope.context, processOutput, import_picocolors5.default.yellow("  Switch away before deleting this worktree; otherwise restore chc with the public remote installer."));
             }
           }
           process.exitCode = 0;
@@ -23070,7 +17073,7 @@ function createSourceCommand(overrides = {}) {
         output: processOutput,
         home: deps.manager.home,
         isOutputTty: () => process.stdout.isTTY === true,
-        isColorSupported: () => import_picocolors6.default.isColorSupported
+        isColorSupported: () => import_picocolors5.default.isColorSupported
       })
     }
   });
@@ -23116,7 +17119,7 @@ function canPrompt(args) {
   return context.interactive && !context.json;
 }
 async function saveMcpApiKey(args, options = {}, keyName) {
-  const home = homedir16();
+  const home = homedir13();
   const config = await readConfig(chcConfigPath(home));
   const logseq = logseqServers.find((server) => server.apiKey === keyName);
   let key;
@@ -23155,10 +17158,10 @@ async function saveMcpApiKey(args, options = {}, keyName) {
   await storeObsidianCredential(home, settings2, key);
   return true;
 }
-function configResult(args, subcommand, execute5, essential = false) {
+function configResult(args, subcommand, execute3, essential = false) {
   return runObservedCliCommand(args, { command: "config", subcommand }, async (scope) => {
     try {
-      const { result, human } = await execute5();
+      const { result, human } = await execute3();
       if (scope.context.json) {
         writeJsonValue(processOutput, {
           ok: true,
@@ -23372,17 +17375,17 @@ ${state.reloadHint}` : ""}`
     const input = await configInput(key, args, options);
     if (input !== undefined) {
       if (logseq && key === logseq.localKey)
-        await updateLogseqPath(homedir16(), logseq, input);
+        await updateLogseqPath(homedir13(), logseq, input);
       else if (logseq)
-        await updateLogseqUrl(homedir16(), logseq, input);
+        await updateLogseqUrl(homedir13(), logseq, input);
       else if (key === ankiUrlKey)
-        await updateAnkiUrl(homedir16(), input);
+        await updateAnkiUrl(homedir13(), input);
       else if (key === ankiLocalUrlKey)
-        await updateAnkiLocalUrl(homedir16(), input);
+        await updateAnkiLocalUrl(homedir13(), input);
       else if (key === obsidianRemoteUrlKey)
-        await updateObsidianRemoteUrl(homedir16(), input);
+        await updateObsidianRemoteUrl(homedir13(), input);
       else if (key === obsidianVaultKey)
-        await updateObsidianVault(homedir16(), input);
+        await updateObsidianVault(homedir13(), input);
       else
         throw new Error("Unknown setting");
       updated2 = true;
@@ -23394,26 +17397,26 @@ ${state.reloadHint}` : ""}`
 async function unsetConfigValue(args) {
   const key = writableConfigKey(args.key);
   if (key === "dotfiles.device") {
-    await setDevice(homedir16());
+    await setDevice(homedir13());
     return { result: { key, updated: true }, human: "Device binding cleared." };
   }
   const logseq = logseqServers.find((server) => server.localKey === key || server.urlKey === key || server.apiKey === key);
   if (logseq && key === logseq.apiKey) {
-    const home = homedir16();
+    const home = homedir13();
     const settings2 = logseqSettings(logseq, await readConfig(chcConfigPath(home)));
     await removeBearerCredential(home, settings2);
   } else if (logseq && key === logseq.localKey)
-    await updateLogseqPath(homedir16(), logseq);
+    await updateLogseqPath(homedir13(), logseq);
   else if (logseq)
-    await updateLogseqUrl(homedir16(), logseq);
+    await updateLogseqUrl(homedir13(), logseq);
   else if (key === ankiUrlKey)
-    await updateAnkiUrl(homedir16());
+    await updateAnkiUrl(homedir13());
   else if (key === ankiLocalUrlKey)
-    await updateAnkiLocalUrl(homedir16());
+    await updateAnkiLocalUrl(homedir13());
   else if (key === obsidianRemoteUrlKey)
-    await updateObsidianRemoteUrl(homedir16());
+    await updateObsidianRemoteUrl(homedir13());
   else if (key === obsidianVaultKey)
-    await updateObsidianVault(homedir16());
+    await updateObsidianVault(homedir13());
   else
     throw new Error(`To manage ${key}, use ${configHints[key]}.`);
   return { result: { key, updated: true }, human: `Cleared ${key}.` };
@@ -23537,12 +17540,6083 @@ var configCommand = registerCommandGroup(defineCommand({
   }
 }), registrations);
 
+// src/command/cthuagent.command.ts
+import { join as join29 } from "node:path";
+
+// src/domain/cthuagent.ts
+import { lstat as lstat4, readdir as readdir3, readFile as readFile9, realpath as realpath4, stat } from "node:fs/promises";
+import { isAbsolute as isAbsolute7, join as join14, relative as relative2, resolve as resolve9, sep as sep4 } from "node:path";
+
+// ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/index.js
+var composer = require_composer();
+var Document = require_Document();
+var Schema = require_Schema();
+var errors = require_errors();
+var Alias = require_Alias();
+var identity2 = require_identity();
+var Pair = require_Pair();
+var Scalar = require_Scalar();
+var YAMLMap = require_YAMLMap();
+var YAMLSeq = require_YAMLSeq();
+var cst = require_cst();
+var lexer = require_lexer();
+var lineCounter = require_line_counter();
+var parser = require_parser();
+var publicApi = require_public_api();
+var visit = require_visit();
+var $Composer = composer.Composer;
+var $Document = Document.Document;
+var $Schema = Schema.Schema;
+var $YAMLError = errors.YAMLError;
+var $YAMLParseError = errors.YAMLParseError;
+var $YAMLWarning = errors.YAMLWarning;
+var $Alias = Alias.Alias;
+var $isAlias = identity2.isAlias;
+var $isCollection = identity2.isCollection;
+var $isDocument = identity2.isDocument;
+var $isMap = identity2.isMap;
+var $isNode = identity2.isNode;
+var $isPair = identity2.isPair;
+var $isScalar = identity2.isScalar;
+var $isSeq = identity2.isSeq;
+var $Pair = Pair.Pair;
+var $Scalar = Scalar.Scalar;
+var $YAMLMap = YAMLMap.YAMLMap;
+var $YAMLSeq = YAMLSeq.YAMLSeq;
+var $Lexer = lexer.Lexer;
+var $LineCounter = lineCounter.LineCounter;
+var $Parser = parser.Parser;
+var $parse = publicApi.parse;
+var $parseAllDocuments = publicApi.parseAllDocuments;
+var $parseDocument = publicApi.parseDocument;
+var $stringify = publicApi.stringify;
+var $visit = visit.visit;
+var $visitAsync = visit.visitAsync;
+
+// src/domain/cthuagent-dependencies.ts
+function resolveToolkitSkills(target, selected, declared, bound) {
+  const skills = new Map(selected.map((skill) => [skill.name, skill]));
+  const visiting = new Set;
+  const resolved = new Map;
+  function visit2(name) {
+    if (resolved.has(name))
+      return resolved.get(name);
+    const skill = skills.get(name);
+    if (!skill || visiting.has(name)) {
+      const path = [...visiting, name].join(" → ");
+      throw new Error(`${target} ${skill ? "skill dependency cycle" : "missing skill dependency"}: ${path}`);
+    }
+    visiting.add(name);
+    let reason;
+    for (const dependency of skill.requiresSkills) {
+      const skipped2 = visit2(dependency);
+      if (skipped2)
+        reason ??= `${dependency} → ${skipped2}`;
+    }
+    for (const binding of skill.whenAny) {
+      if (!declared.has(binding))
+        throw new Error(`${target} has no declared ${binding} conditional MCP for ${name}`);
+    }
+    if (skill.whenAny.length && !skill.whenAny.some((binding) => bound.has(binding)))
+      reason ??= `No configured MCP · ${skill.whenAny.join(" or ")}`;
+    if (!reason) {
+      for (const binding of skill.requires) {
+        if (!bound.has(binding))
+          throw new Error(`${target} has no ${binding} binding for ${name}`);
+      }
+      if (skill.requiresAny.length && !skill.requiresAny.some((binding) => bound.has(binding)))
+        throw new Error(`${target} has none of ${skill.requiresAny.join(", ")} required for ${name}`);
+    }
+    visiting.delete(name);
+    resolved.set(name, reason);
+    return reason;
+  }
+  const skipped = [];
+  const active = selected.filter(({ name }) => {
+    const reason = visit2(name);
+    if (reason)
+      skipped.push({ kind: "skill", name, reason });
+    return !reason;
+  });
+  return { active, skipped };
+}
+
+// src/domain/cthuagent.ts
+var toolkitId = "cthuagent";
+var toolkitName = "CthuAgent";
+var webToolkitPluginId = "plugin_asdk_app_6b33dc9e6a3881918522f6ef730488da";
+var webToolkitName = "dev-6b33dc9e6a3881918522f6ef730488da";
+var toolkitIconPath = "assets/icon.png";
+var toolkitTargets = [
+  "chatgpt-desktop",
+  "chatgpt-web",
+  "antigravity",
+  "hermes",
+  "claude-3p",
+  "deepseek-harness"
+];
+var localToolkitTargets = toolkitTargets.filter((target) => target !== "chatgpt-web");
+var webPublicationHint = "Use $publish-chatgpt-plugin to update ChatGPT Web.";
+var toolkitTargetLabels = {
+  "chatgpt-desktop": "ChatGPT Desktop",
+  "chatgpt-web": "ChatGPT Web",
+  antigravity: "Antigravity",
+  hermes: "Hermes",
+  "claude-3p": "Claude Desktop (3P)",
+  "deepseek-harness": "DeepSeek Harness"
+};
+var legacyToolkitTargets = {
+  "chatgpt-desktop": "codex",
+  "chatgpt-web": "chatgpt"
+};
+var toolkitIconTargets = new Set([
+  "chatgpt-desktop",
+  "antigravity",
+  "deepseek-harness"
+]);
+var identifier = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+var releaseVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+var distributionFile = "distribution.yaml";
+var hookTargets = new Set([
+  "chatgpt-desktop",
+  "antigravity",
+  "hermes",
+  "deepseek-harness",
+  "claude-3p"
+]);
+var cardTargets = new Set([
+  "chatgpt-desktop",
+  "antigravity",
+  "deepseek-harness"
+]);
+var standaloneStdioTargets = new Set([
+  "chatgpt-desktop",
+  "antigravity",
+  "hermes",
+  "claude-3p",
+  "deepseek-harness"
+]);
+function toolkitRecord(value) {
+  return value && typeof value === "object" && !Array.isArray(value) ? value : undefined;
+}
+function requiredRecord(value, label) {
+  const result = toolkitRecord(value);
+  if (!result)
+    throw new Error(`${label} must be a mapping`);
+  return result;
+}
+function strings(value, label) {
+  if (!Array.isArray(value) || value.some((item) => typeof item !== "string")) {
+    throw new Error(`${label} must be a list of strings`);
+  }
+  const seen = new Set;
+  for (const entry of value) {
+    if (seen.has(entry))
+      throw new Error(`${label} contains duplicate entry: ${entry}`);
+    seen.add(entry);
+  }
+  return value;
+}
+function resolveToolkitTarget(name) {
+  return toolkitTargets.find((candidate) => candidate === name || legacyToolkitTargets[candidate] === name);
+}
+function declaredTargets(value) {
+  const entries = requiredRecord(value, "targets");
+  const unknown = Object.keys(entries).filter((name) => !toolkitTargets.some((target) => target === name));
+  if (unknown.length)
+    throw new Error(`Unknown target: ${unknown.join(", ")}`);
+  const missing2 = toolkitTargets.filter((target) => !Object.hasOwn(entries, target));
+  if (missing2.length)
+    throw new Error(`targets must declare every target; missing: ${missing2.join(", ")}`);
+  return entries;
+}
+function selectToolkitTargets(value) {
+  if (value === "all")
+    return localToolkitTargets;
+  const target = typeof value === "string" ? resolveToolkitTarget(value) : undefined;
+  if (target === "chatgpt-web")
+    throw new Error(webPublicationHint);
+  if (target)
+    return [target];
+  throw new Error(`Use --target with all or one of ${localToolkitTargets.join(", ")}`);
+}
+function isToolkitReleaseVersion(value) {
+  return typeof value === "string" && releaseVersion.test(value);
+}
+function chatgptToolkitArchivePath(state, version2, target = "chatgpt-web") {
+  return resolve9(state, "artifacts", version2, target, `cthu-ai-toolkit-${target}-skills-${version2}.zip`);
+}
+async function readToolkitRelease(root) {
+  const manifest = requiredRecord($parse(await readFile9(join14(root, "toolkit.yaml"), "utf8")), "toolkit.yaml");
+  if (!isToolkitReleaseVersion(manifest.version)) {
+    throw new Error("toolkit.yaml version must be a major.minor.patch release");
+  }
+  const { icon } = manifest;
+  if (icon !== undefined && (typeof icon !== "string" || !icon.endsWith(".png")))
+    throw new Error("toolkit.yaml icon must be a relative PNG path");
+  const oldTargets = Object.values(toolkitRecord(manifest.targets) ?? {});
+  if (Object.hasOwn(manifest, "skills") || oldTargets.some((value) => Object.hasOwn(toolkitRecord(value) ?? {}, "skills"))) {
+    throw new Error("Move centralized skill definitions and target lists in toolkit.yaml into each skill’s distribution.yaml");
+  }
+  if (Object.hasOwn(manifest, "targets") || Object.hasOwn(manifest, "bindings"))
+    throw new Error("Move centralized MCP definitions in toolkit.yaml into each MCP directory");
+  const sourceRoot = await realpath4(root);
+  const [skills, mcp, hooks] = await Promise.all([
+    readDistributions(sourceRoot, "skills", async (name, directory2, targets, definition) => {
+      rejectUnknownFields(definition, [
+        "targets",
+        "resources",
+        "requiresSkills",
+        "requires",
+        "requiresAny",
+        "whenAny"
+      ]);
+      const requiresSkills = strings(definition.requiresSkills === undefined ? [] : definition.requiresSkills, "requiresSkills");
+      if (requiresSkills.some((id) => !identifier.test(id)))
+        throw new Error("requiresSkills must contain valid skill names");
+      const description = await readComponentFile(directory2, "SKILL.md").then((skill) => skillDescription(skill, name)).catch(() => {
+        return;
+      });
+      return {
+        directory: directory2,
+        name,
+        description,
+        targets,
+        resources: strings(definition.resources ?? [], "resources"),
+        requiresSkills,
+        requires: strings(definition.requires ?? [], "requires"),
+        requiresAny: strings(definition.requiresAny ?? [], "requiresAny"),
+        whenAny: strings(definition.whenAny ?? [], "whenAny")
+      };
+    }),
+    readDistributions(sourceRoot, "mcp", async (name, directory2, targets, definition) => {
+      rejectUnknownFields(definition, ["targets", "mode"]);
+      const mcpFile = join14(directory2, "mcp.yaml");
+      try {
+        const mcp2 = await readDeclaration(directory2, "mcp.yaml");
+        if (name === "obsidian" && (mcp2.transport !== "stdio" || definition.mode !== "standalone"))
+          throw new Error("Local Obsidian requires standalone stdio");
+        if (definition.mode === "local-graph") {
+          rejectUnknownFields(mcp2, ["transport"]);
+          const graph = logseqServers.find((item) => item.name === name);
+          if (!graph || mcp2.transport !== "stdio" || targets.includes("chatgpt-web"))
+            throw new Error("A local graph requires a known Logseq stdio server on a local target.");
+          return { name, targets, localGraph: graph, enabledTools: [] };
+        }
+        if (mcp2.transport === "stdio") {
+          if (definition.mode === undefined)
+            return;
+          if (definition.mode !== "standalone")
+            throw new Error("stdio mode must be standalone");
+          if (targets.some((target) => !standaloneStdioTargets.has(target)))
+            throw new Error("Standalone stdio MCP selects a target without a local server adapter");
+          rejectUnknownFields(mcp2, [
+            "transport",
+            "entry",
+            "tool",
+            "resources",
+            "appMessages",
+            "claudeCode",
+            "antigravityName"
+          ]);
+          if (typeof mcp2.entry !== "string" || mcp2.tool !== undefined && (typeof mcp2.tool !== "string" || !/^[a-zA-Z0-9_-]+$/.test(mcp2.tool)) || !["deny", "approve", "allow"].includes(String(mcp2.appMessages ?? "deny")))
+            throw new Error("Invalid standalone stdio MCP declaration");
+          if (mcp2.claudeCode !== undefined && typeof mcp2.claudeCode !== "boolean")
+            throw new Error("claudeCode must be true or false");
+          if (mcp2.antigravityName !== undefined && (typeof mcp2.antigravityName !== "string" || !identifier.test(mcp2.antigravityName)))
+            throw new Error("Invalid standalone MCP Antigravity name");
+          return {
+            name,
+            directory: directory2,
+            targets,
+            entry: mcp2.entry,
+            tool: mcp2.tool,
+            resources: strings(mcp2.resources ?? [], "resources"),
+            appMessages: mcp2.appMessages ?? "deny",
+            claudeCode: mcp2.claudeCode,
+            antigravityName: mcp2.antigravityName,
+            enabledTools: []
+          };
+        }
+        if (definition.mode !== undefined)
+          throw new Error("MCP mode is only supported for standalone stdio");
+        rejectUnknownFields(mcp2, [
+          "transport",
+          "urlConfigKey",
+          "url",
+          "auth",
+          "apiKeyConfigKey",
+          "enabledTools"
+        ]);
+        if (mcp2.transport !== "streamable-http")
+          throw new Error("transport must be streamable-http");
+        const anki = mcp2.urlConfigKey === ankiUrlKey || mcp2.urlConfigKey === "mcp.anki.url";
+        const obsidian = mcp2.urlConfigKey === obsidianRemoteUrlKey;
+        const logseq = logseqServers.find((server) => server.name === name || server.urlKey === mcp2.urlConfigKey);
+        const gateway = name === "cthu";
+        const configured = anki || obsidian || Boolean(logseq);
+        const hosted = typeof mcp2.url === "string" && /^https:\/\/[^\s/]+(?:\/[^\s]*)?$/.test(mcp2.url);
+        if (mcp2.urlConfigKey !== undefined && !configured || mcp2.url !== undefined && !hosted)
+          throw new Error("Unsupported MCP URL source");
+        if (gateway && (!hosted || mcp2.url !== toolkitGatewayUrl))
+          throw new Error("Expected the trusted Cthu MCP Portal URL");
+        if (configured === hosted)
+          throw new Error("Declare exactly one supported MCP URL source");
+        if (anki && mcp2.auth !== undefined)
+          throw new Error("Anki MCP URLs cannot declare auth");
+        if (obsidian && (mcp2.auth !== "bearer" || name !== "obsidian-remote" || mcp2.apiKeyConfigKey !== obsidianRemoteApiKey))
+          throw new Error("Obsidian MCP requires bearer authentication using its API key");
+        if (logseq && (name !== logseq.name || mcp2.urlConfigKey !== logseq.urlKey || mcp2.auth !== "bearer" || mcp2.apiKeyConfigKey !== logseq.apiKey))
+          throw new Error("Logseq MCP requires matching server, URL, and bearer credential keys");
+        if (logseq && targets.includes("chatgpt-web"))
+          throw new Error("Logseq MCP is unavailable on ChatGPT Web");
+        if (!obsidian && !logseq && mcp2.apiKeyConfigKey !== undefined)
+          throw new Error("Unsupported MCP API key source");
+        if (obsidian && targets.includes("chatgpt-web"))
+          throw new Error("Obsidian MCP is unavailable on ChatGPT Web");
+        if (hosted && mcp2.auth !== "oauth")
+          throw new Error("Hosted MCP URLs require OAuth");
+        if (hosted && !gateway && targets.some((target) => target !== "hermes" && target !== "claude-3p"))
+          throw new Error("Hosted OAuth MCP supports Hermes and Claude 3P");
+        const enabledTools = strings(mcp2.enabledTools ?? [], "enabledTools");
+        if ((anki || gateway) && !enabledTools.length || (hosted && !gateway || obsidian || logseq) && enabledTools.length || enabledTools.some((tool2) => !/^[a-zA-Z0-9_-]+$/.test(tool2)))
+          throw new Error("enabledTools must match the MCP URL source");
+        return {
+          name,
+          targets,
+          ...logseq ? { urlConfigKey: logseq.urlKey, auth: "bearer" } : obsidian ? {
+            urlConfigKey: obsidianRemoteUrlKey,
+            auth: "bearer"
+          } : anki ? { urlConfigKey: ankiUrlKey } : { url: mcp2.url, auth: "oauth" },
+          enabledTools
+        };
+      } catch (error) {
+        throw new Error(`${mcpFile}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+      }
+    }).then((entries) => entries.filter((entry) => entry !== undefined)),
+    readDeclaredComponents(sourceRoot, "hooks", async (name, directory2, definition) => {
+      rejectUnknownFields(definition, ["targets", "resources"]);
+      const declared = declaredTargets(definition.targets);
+      const targets = {};
+      for (const target of toolkitTargets) {
+        const selection = declared[target];
+        if (selection === false)
+          continue;
+        const config = requiredRecord(selection, target);
+        rejectUnknownFields(config, ["feedback"]);
+        if (typeof config.feedback !== "string" || !identifier.test(config.feedback))
+          throw new Error(`${target} feedback must be markdown or a companion MCP ID`);
+        targets[target] = config.feedback;
+      }
+      if (!Object.keys(targets).length)
+        throw new Error("targets must select at least one target");
+      return {
+        name,
+        directory: directory2,
+        targets,
+        resources: strings(definition.resources ?? [], "resources")
+      };
+    })
+  ]);
+  return { root, version: manifest.version, icon, skills, mcp, hooks };
+}
+function rejectUnknownFields(definition, allowed) {
+  const unknown = Object.keys(definition).filter((field) => !allowed.includes(field));
+  if (unknown.length)
+    throw new Error(`Unknown fields: ${unknown.join(", ")}`);
+}
+async function readDeclaration(directory2, file) {
+  return requiredRecord($parse(new TextDecoder().decode(await readComponentFile(directory2, file))), file);
+}
+async function readDistributions(sourceRoot, kind, read2) {
+  return readDeclaredComponents(sourceRoot, kind, (name, directory2, definition) => {
+    return read2(name, directory2, enabledToolkitTargets(definition.targets), definition);
+  });
+}
+function enabledToolkitTargets(value) {
+  const declared = declaredTargets(value);
+  const targets = toolkitTargets.filter((target) => {
+    const selection = declared[target];
+    if (typeof selection !== "boolean")
+      throw new Error(`${target} must be true or false`);
+    return selection;
+  });
+  if (!targets.length)
+    throw new Error("targets must select at least one target");
+  return targets;
+}
+async function readDeclaredComponents(sourceRoot, kind, read2) {
+  let categoryRoot;
+  try {
+    categoryRoot = await realpath4(join14(sourceRoot, kind));
+  } catch (error) {
+    if (kind !== "skills" && error.code === "ENOENT")
+      return [];
+    throw error;
+  }
+  if (!inside(sourceRoot, categoryRoot) || categoryRoot === sourceRoot)
+    throw new Error(`The toolkit ${kind} directory is outside the toolkit source`);
+  const entries = await readdir3(categoryRoot, { withFileTypes: true });
+  const names = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+  const components = [];
+  for (const name of names) {
+    const directory2 = join14(categoryRoot, name);
+    const path = join14(directory2, distributionFile);
+    try {
+      await lstat4(path);
+    } catch (error) {
+      if (error.code === "ENOENT")
+        continue;
+      throw error;
+    }
+    try {
+      if (!identifier.test(name))
+        throw new Error(`Invalid component name: ${name}`);
+      const definition = await readDeclaration(directory2, distributionFile);
+      components.push(await read2(name, directory2, definition));
+    } catch (error) {
+      throw new Error(`${path}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+    }
+  }
+  return components;
+}
+function inside(root, path) {
+  const name = relative2(root, path);
+  return name !== ".." && !name.startsWith(`..${sep4}`) && !isAbsolute7(name);
+}
+async function readComponentFile(root, resource) {
+  if (!resource.split("/").every((part) => /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(part))) {
+    throw new Error(`Invalid skill resource path: ${resource}`);
+  }
+  const path = await realpath4(join14(root, resource));
+  if (!inside(root, path) || !(await stat(path)).isFile()) {
+    throw new Error(`Skill resource must be a file inside its skill directory: ${resource}`);
+  }
+  return readFile9(path);
+}
+function skillDescription(skill, name) {
+  const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(new TextDecoder().decode(skill));
+  const metadata = requiredRecord(frontmatter && $parse(frontmatter[1]), "SKILL.md frontmatter");
+  if (metadata.name !== name || typeof metadata.description !== "string" || !metadata.description.trim()) {
+    throw new Error("SKILL.md must have a matching name and a description");
+  }
+  return metadata.description;
+}
+function selectedToolkitHooks(release2, target) {
+  return release2.hooks.flatMap((hook) => {
+    const feedback = hook.targets[target];
+    return feedback ? [{ ...hook, feedback }] : [];
+  });
+}
+async function addHookCompanion(root, name, target, files) {
+  const prefix = `mcp/${name}`;
+  const source = await realpath4(root);
+  const directory2 = await realpath4(join14(source, prefix));
+  if (!inside(join14(source, "mcp"), directory2) || directory2 === join14(source, "mcp"))
+    throw new Error(`Companion MCP ${name} is outside the toolkit MCP directory`);
+  const distribution = await readDeclaration(directory2, distributionFile);
+  rejectUnknownFields(distribution, ["targets"]);
+  if (!enabledToolkitTargets(distribution.targets).includes(target))
+    throw new Error(`Companion MCP ${name} is disabled for ${target} in ${distributionFile}`);
+  const definition = await readDeclaration(directory2, "mcp.yaml");
+  rejectUnknownFields(definition, [
+    "transport",
+    "entry",
+    "resources",
+    "tool",
+    "antigravityName"
+  ]);
+  if (definition.transport !== "stdio" || typeof definition.entry !== "string")
+    throw new Error(`Companion MCP ${name} must declare a stdio entry script`);
+  if (typeof definition.tool !== "string" || !/^[a-zA-Z0-9_-]+$/.test(definition.tool))
+    throw new Error(`Companion MCP ${name} must declare its presentation tool`);
+  const paths2 = strings(definition.resources ?? [], "resources");
+  const alias = definition.antigravityName;
+  if (alias !== undefined && (typeof alias !== "string" || !identifier.test(alias)))
+    throw new Error(`Companion MCP ${name} has an invalid Antigravity name`);
+  for (const path of new Set([definition.entry, ...paths2])) {
+    if (["mcp.yaml", distributionFile].includes(path.toLowerCase()))
+      throw new Error(`Companion MCP ${name} cannot package declaration ${path}`);
+    files[`${prefix}/${path}`] = await readComponentFile(directory2, path);
+  }
+  return {
+    entry: `${prefix}/${definition.entry}`,
+    tool: definition.tool,
+    serverName: target === "antigravity" && typeof alias === "string" ? alias : name
+  };
+}
+async function planToolkitTarget(release2, target, paths2, readObsidianKey = readObsidianCredential, readLogseqKey = readBearerCredential) {
+  const selections = release2.skills.filter((skill) => skill.targets.includes(target));
+  const selectedMcp = release2.mcp.filter((server) => server.targets.includes(target));
+  const skipped = [];
+  let vault;
+  if (selectedMcp.some((server) => server.name === "obsidian" && server.entry)) {
+    const location = await locateVault(paths2.home, await readObsidianVault(paths2.home));
+    vault = location.root;
+    if (!vault)
+      skipped.push({
+        kind: "mcp",
+        name: "obsidian",
+        reason: `${location.reason} · chc config set ${obsidianVaultKey} <path>`
+      });
+  }
+  const bearerBindings = {};
+  const bearerServers = selectedMcp.filter((server) => server.auth === "bearer");
+  const graphs = selectedMcp.filter((server) => server.localGraph);
+  const config = bearerServers.length || graphs.length ? await readConfig(chcConfigPath(paths2.home)) : undefined;
+  for (const server of bearerServers) {
+    if (server.urlConfigKey !== obsidianRemoteUrlKey)
+      continue;
+    const key = obsidianRemoteApiKey;
+    try {
+      const settings2 = obsidianRemoteSettings(config);
+      const apiKey = await readObsidianKey(paths2.home, settings2);
+      if (apiKey) {
+        bearerBindings[server.name] = {
+          url: settings2.url,
+          enabledTools: server.enabledTools,
+          auth: "bearer",
+          apiKey
+        };
+        continue;
+      }
+      skipped.push({
+        kind: "mcp",
+        name: server.name,
+        reason: `No key · chc config set ${key}`
+      });
+    } catch {
+      skipped.push({
+        kind: "mcp",
+        name: server.name,
+        reason: `Cannot read endpoint or key · check ${key}`
+      });
+    }
+  }
+  const localBindings = new Map;
+  for (const { name, localGraph: graph } of graphs) {
+    if (!graph)
+      continue;
+    const root = await localGraph(graph, config, paths2.home).catch(() => {
+      return;
+    });
+    if (!root) {
+      skipped.push({
+        kind: "mcp",
+        name,
+        reason: `Local graph unavailable or disabled · check ${graph.localKey}`
+      });
+      continue;
+    }
+    if ([...localBindings.values()].some((binding) => binding.root === root))
+      throw new Error("Logseq graphs must use different local directories.");
+    localBindings.set(name, { root, graph: graph.graph });
+  }
+  for (const server of bearerServers) {
+    const logseq = logseqServers.find((item) => item.urlKey === server.urlConfigKey);
+    if (!logseq)
+      continue;
+    const root = await localGraph(logseq, config, paths2.home);
+    if (root) {
+      if ([...localBindings.values()].some((binding) => binding.root === root))
+        throw new Error("Logseq graphs must use different local directories.");
+      localBindings.set(server.name, { root, graph: logseq.graph });
+      continue;
+    }
+    try {
+      const settings2 = logseqSettings(logseq, config);
+      const apiKey = await readLogseqKey(paths2.home, settings2);
+      if (apiKey) {
+        bearerBindings[server.name] = {
+          url: settings2.url,
+          auth: "bearer",
+          apiKey,
+          enabledTools: server.enabledTools
+        };
+        continue;
+      }
+      skipped.push({
+        kind: "mcp",
+        name: server.name,
+        reason: `No local graph selected or remote key · check ${logseq.localKey} or ${logseq.apiKey}`
+      });
+    } catch {
+      skipped.push({
+        kind: "mcp",
+        name: server.name,
+        reason: `Cannot read endpoint or key · check ${logseq.apiKey}`
+      });
+    }
+  }
+  const mcp = selectedMcp.filter((server) => (server.name !== "obsidian" || !!vault) && (!server.localGraph || localBindings.has(server.name)) && (server.auth !== "bearer" || localBindings.has(server.name) || Object.hasOwn(bearerBindings, server.name)));
+  if (target === "chatgpt-web" && mcp.some((server) => server.name !== "cthu" || server.auth !== "oauth"))
+    throw new Error(`${target} binding adapter is unavailable for ${mcp.map(({ name }) => name).join(", ")}`);
+  let remoteAnkiUrl;
+  if (mcp.some(({ urlConfigKey }) => urlConfigKey === ankiUrlKey)) {
+    try {
+      remoteAnkiUrl = await readAnkiUrl(paths2.home) ?? defaultAnkiRemoteUrl;
+    } catch {
+      throw new Error(`Invalid ${ankiUrlKey}. Run ${ankiUrlSetup}.`);
+    }
+  }
+  const bindingNames = new Set(mcp.map(({ name }) => name));
+  const files = {};
+  const skills = [];
+  const hooks = [];
+  const stdioBindings = {};
+  for (const [name, options] of localBindings) {
+    const entry = `mcp/${name}/local.mjs`;
+    const source = await readComponentFile(release2.root, "logseq/local.mjs");
+    files[entry] = Buffer.concat([
+      source,
+      Buffer.from(`
+await serveLogseq(${JSON.stringify(options)});
+`)
+    ]);
+    const shortName = name === "logseq-reading" ? "ls-read" : "ls-tech";
+    stdioBindings[name] = {
+      entry,
+      serverName: target === "antigravity" && graphs.some((g4) => g4.name === name) ? shortName : name
+    };
+  }
+  for (const {
+    name,
+    directory: directory3,
+    entry,
+    tool: tool2,
+    resources,
+    appMessages,
+    claudeCode,
+    antigravityName
+  } of mcp) {
+    if (!entry)
+      continue;
+    if (!directory3)
+      throw new Error(`${target} standalone MCP ${name} is incomplete`);
+    const prefix = `mcp/${name}`;
+    for (const resource of new Set([entry, ...resources ?? []])) {
+      if (["mcp.yaml", distributionFile].includes(resource.toLowerCase()))
+        throw new Error(`Standalone MCP ${name} cannot package declaration ${resource}`);
+      files[`${prefix}/${resource}`] = await readComponentFile(directory3, resource);
+    }
+    stdioBindings[name] = {
+      entry: `${prefix}/${entry}`,
+      tool: tool2,
+      serverName: target === "antigravity" && antigravityName ? antigravityName : name,
+      appMessages,
+      claudeCode
+    };
+    if (name === "obsidian" && vault)
+      stdioBindings[name].env = { CTHU_TOOLKIT_OBSIDIAN_VAULT: vault };
+    if (name === "anki-local") {
+      const url = await readAnkiLocalUrl(paths2.home) ?? defaultAnkiLocalUrl;
+      stdioBindings[name].env = { CTHU_TOOLKIT_ANKI_LOCAL_URL: url };
+    }
+  }
+  for (const { name, directory: directory3, feedback, resources } of selectedToolkitHooks(release2, target)) {
+    try {
+      if (!hookTargets.has(target))
+        throw new Error("hook adapter is unavailable");
+      const prefix = `hooks/${name}`;
+      const adapter = `${target}.mjs`;
+      for (const resource of new Set([adapter, ...resources])) {
+        if (resource.toLowerCase() === distributionFile)
+          throw new Error(`${distributionFile} is reserved for packaging metadata`);
+        files[`${prefix}/${resource}`] = await readComponentFile(directory3, resource);
+      }
+      if (feedback !== "markdown") {
+        if (!cardTargets.has(target))
+          throw new Error(`Card presentation is unavailable for companion MCP ${feedback}`);
+        if (bindingNames.has(feedback) && !Object.hasOwn(stdioBindings, feedback))
+          throw new Error(`Companion MCP ${feedback} conflicts with a standalone MCP`);
+        if (!Object.hasOwn(stdioBindings, feedback)) {
+          const companion = await addHookCompanion(release2.root, feedback, target, files);
+          if (mcp.some(({ name: name2 }) => name2 === companion.serverName) || Object.values(stdioBindings).some(({ serverName }) => serverName === companion.serverName))
+            throw new Error(`Companion MCP ${feedback} shares the server name ${companion.serverName}`);
+          stdioBindings[feedback] = companion;
+          bindingNames.add(feedback);
+        }
+      }
+      hooks.push({ name, entry: `${prefix}/${adapter}`, feedback });
+    } catch (error) {
+      throw new Error(`${target} hook ${name} (${feedback}): ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+    }
+  }
+  const selection = resolveToolkitSkills(target, selections, new Set(selectedMcp.map((server) => server.name)), bindingNames);
+  skipped.push(...selection.skipped);
+  for (const {
+    directory: directory3,
+    name,
+    resources,
+    requiresSkills,
+    requires,
+    requiresAny,
+    whenAny
+  } of selection.active) {
+    try {
+      let skill = await readComponentFile(directory3, "SKILL.md");
+      const packagedResources = [...resources];
+      if (target === "antigravity" && (name === "logseq" || name === "logseq-tech-learning-learn")) {
+        let text2 = Buffer.from(skill).toString("utf8");
+        for (const graph of graphs) {
+          const alias = stdioBindings[graph.name]?.serverName;
+          if (alias && alias !== graph.name)
+            text2 = text2.replaceAll(`\`${graph.name}\``, `\`${graph.name}\` (local MCP: \`${alias}\`)`);
+        }
+        if (name === "logseq-tech-learning-learn" && Buffer.byteLength(text2) > 24000) {
+          const start = text2.search(/^## 2\. /m);
+          const end = text2.search(/^## 3\. /m);
+          const resource = "references/learning-path.md";
+          if (start < 0 || end <= start || resources.includes(resource))
+            throw new Error("Cannot extract the learning path for Antigravity");
+          files[`skills/${name}/${resource}`] = Buffer.from(text2.slice(start, end));
+          packagedResources.push(resource);
+          text2 = text2.slice(0, start) + `## 2. Naming, outlines and registration
+
+Before starting a lesson, read and follow [section 2 in full](references/learning-path.md).
+
+` + text2.slice(end);
+          if (Buffer.byteLength(text2) > 24000)
+            throw new Error("Learning skill exceeds Antigravity body limit");
+        }
+        skill = Buffer.from(text2);
+      }
+      skills.push({
+        name,
+        description: skillDescription(skill, name),
+        dependencies: { requiresSkills, requires, requiresAny, whenAny },
+        resources: packagedResources
+      });
+      files[`skills/${name}/SKILL.md`] = skill;
+      for (const resource of resources) {
+        if (resource.toLowerCase() === distributionFile)
+          throw new Error(`${distributionFile} is reserved for packaging metadata`);
+        files[`skills/${name}/${resource}`] = await readComponentFile(directory3, resource);
+      }
+    } catch (error) {
+      throw new Error(`${target} skill ${name}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+    }
+  }
+  const mcpBindings = {};
+  for (const { name, entry, url: hostedUrl, auth, enabledTools } of mcp) {
+    if (entry || localBindings.has(name))
+      continue;
+    if (hostedUrl) {
+      const bridge = name === "cthu" && ["hermes", "claude-3p", "deepseek-harness"].includes(target);
+      mcpBindings[name] = {
+        url: hostedUrl,
+        enabledTools,
+        auth: bridge ? undefined : auth
+      };
+      continue;
+    }
+    if (auth === "bearer") {
+      mcpBindings[name] = bearerBindings[name];
+      continue;
+    }
+    if (!remoteAnkiUrl)
+      throw new Error(`Run ${ankiUrlSetup}.`);
+    mcpBindings[name] = { url: remoteAnkiUrl, enabledTools };
+  }
+  if (release2.icon && toolkitIconTargets.has(target) && (skills.length > 0 || bindingNames.size > 0 || hooks.length > 0)) {
+    try {
+      files[toolkitIconPath] = await readComponentFile(release2.root, release2.icon);
+    } catch (error) {
+      throw new Error(`${target} icon ${release2.icon}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+    }
+  }
+  const pluginId = target === "chatgpt-web" ? webToolkitName : toolkitId;
+  if (target === "claude-3p" && skills.length && !paths2.claudeRoot)
+    throw new Error("The Claude 3P deployment target requires Windows or macOS");
+  const parent = resolve9(paths2.state, "artifacts", release2.version, target);
+  const directory2 = target === "chatgpt-desktop" ? join14(parent, "codex", "plugins", pluginId) : join14(parent, pluginId);
+  const artifacts = {
+    "chatgpt-desktop": parent,
+    "chatgpt-web": chatgptToolkitArchivePath(paths2.state, release2.version),
+    antigravity: directory2,
+    hermes: join14(paths2.state, "hermes", pluginId),
+    "claude-3p": directory2,
+    "deepseek-harness": join14(parent, `${pluginId}-${release2.version}.tgz`)
+  };
+  const destinations = {
+    "chatgpt-desktop": join14(paths2.home, ".codex", "plugins", "cache", "personal", pluginId),
+    "chatgpt-web": `Private ChatGPT Web app (${webToolkitPluginId})`,
+    antigravity: join14(paths2.home, ".gemini", "config", "plugins", pluginId),
+    hermes: join14(process.env.HERMES_HOME || join14(paths2.home, ".hermes"), "plugins", pluginId),
+    "claude-3p": paths2.claudeRoot ? join14(paths2.claudeRoot, pluginId) : "",
+    "deepseek-harness": `DeepSeek Harness profile ${paths2.dshProfile}`
+  };
+  return {
+    target,
+    version: release2.version,
+    pluginId,
+    skills,
+    skipped,
+    bindings: [...bindingNames],
+    mcpBindings,
+    stdioBindings,
+    hooks,
+    artifact: artifacts[target],
+    destination: destinations[target],
+    directory: directory2,
+    files
+  };
+}
+
+// src/domain/cthuagent-package.ts
+import { mkdir as mkdir9, readFile as readFile11, writeFile as writeFile6 } from "node:fs/promises";
+import { dirname as dirname11, join as join16 } from "node:path";
+import { gzipSync } from "node:zlib";
+
+// ../../node_modules/.pnpm/fflate@0.8.2/node_modules/fflate/esm/index.mjs
+import { createRequire as createRequire3 } from "module";
+var require2 = createRequire3("/");
+var Worker;
+try {
+  Worker = require2("worker_threads").Worker;
+} catch (e2) {}
+var u8 = Uint8Array;
+var u16 = Uint16Array;
+var i32 = Int32Array;
+var fleb = new u8([0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0, 0, 0, 0]);
+var fdeb = new u8([0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 0, 0]);
+var clim = new u8([16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]);
+var freb = function(eb, start) {
+  var b3 = new u16(31);
+  for (var i3 = 0;i3 < 31; ++i3) {
+    b3[i3] = start += 1 << eb[i3 - 1];
+  }
+  var r4 = new i32(b3[30]);
+  for (var i3 = 1;i3 < 30; ++i3) {
+    for (var j = b3[i3];j < b3[i3 + 1]; ++j) {
+      r4[j] = j - b3[i3] << 5 | i3;
+    }
+  }
+  return { b: b3, r: r4 };
+};
+var _a = freb(fleb, 2);
+var fl = _a.b;
+var revfl = _a.r;
+fl[28] = 258, revfl[258] = 28;
+var _b = freb(fdeb, 0);
+var fd = _b.b;
+var revfd = _b.r;
+var rev = new u16(32768);
+for (i3 = 0;i3 < 32768; ++i3) {
+  x2 = (i3 & 43690) >> 1 | (i3 & 21845) << 1;
+  x2 = (x2 & 52428) >> 2 | (x2 & 13107) << 2;
+  x2 = (x2 & 61680) >> 4 | (x2 & 3855) << 4;
+  rev[i3] = ((x2 & 65280) >> 8 | (x2 & 255) << 8) >> 1;
+}
+var x2;
+var i3;
+var hMap = function(cd, mb, r4) {
+  var s2 = cd.length;
+  var i4 = 0;
+  var l3 = new u16(mb);
+  for (;i4 < s2; ++i4) {
+    if (cd[i4])
+      ++l3[cd[i4] - 1];
+  }
+  var le2 = new u16(mb);
+  for (i4 = 1;i4 < mb; ++i4) {
+    le2[i4] = le2[i4 - 1] + l3[i4 - 1] << 1;
+  }
+  var co;
+  if (r4) {
+    co = new u16(1 << mb);
+    var rvb = 15 - mb;
+    for (i4 = 0;i4 < s2; ++i4) {
+      if (cd[i4]) {
+        var sv = i4 << 4 | cd[i4];
+        var r_1 = mb - cd[i4];
+        var v2 = le2[cd[i4] - 1]++ << r_1;
+        for (var m3 = v2 | (1 << r_1) - 1;v2 <= m3; ++v2) {
+          co[rev[v2] >> rvb] = sv;
+        }
+      }
+    }
+  } else {
+    co = new u16(s2);
+    for (i4 = 0;i4 < s2; ++i4) {
+      if (cd[i4]) {
+        co[i4] = rev[le2[cd[i4] - 1]++] >> 15 - cd[i4];
+      }
+    }
+  }
+  return co;
+};
+var flt = new u8(288);
+for (i3 = 0;i3 < 144; ++i3)
+  flt[i3] = 8;
+var i3;
+for (i3 = 144;i3 < 256; ++i3)
+  flt[i3] = 9;
+var i3;
+for (i3 = 256;i3 < 280; ++i3)
+  flt[i3] = 7;
+var i3;
+for (i3 = 280;i3 < 288; ++i3)
+  flt[i3] = 8;
+var i3;
+var fdt = new u8(32);
+for (i3 = 0;i3 < 32; ++i3)
+  fdt[i3] = 5;
+var i3;
+var flm = /* @__PURE__ */ hMap(flt, 9, 0);
+var fdm = /* @__PURE__ */ hMap(fdt, 5, 0);
+var shft = function(p2) {
+  return (p2 + 7) / 8 | 0;
+};
+var slc = function(v2, s2, e2) {
+  if (s2 == null || s2 < 0)
+    s2 = 0;
+  if (e2 == null || e2 > v2.length)
+    e2 = v2.length;
+  return new u8(v2.subarray(s2, e2));
+};
+var ec = [
+  "unexpected EOF",
+  "invalid block type",
+  "invalid length/literal",
+  "invalid distance",
+  "stream finished",
+  "no stream handler",
+  ,
+  "no callback",
+  "invalid UTF-8 data",
+  "extra field too long",
+  "date not in range 1980-2099",
+  "filename too long",
+  "stream finishing",
+  "invalid zip data"
+];
+var err = function(ind, msg, nt) {
+  var e2 = new Error(msg || ec[ind]);
+  e2.code = ind;
+  if (Error.captureStackTrace)
+    Error.captureStackTrace(e2, err);
+  if (!nt)
+    throw e2;
+  return e2;
+};
+var wbits = function(d2, p2, v2) {
+  v2 <<= p2 & 7;
+  var o4 = p2 / 8 | 0;
+  d2[o4] |= v2;
+  d2[o4 + 1] |= v2 >> 8;
+};
+var wbits16 = function(d2, p2, v2) {
+  v2 <<= p2 & 7;
+  var o4 = p2 / 8 | 0;
+  d2[o4] |= v2;
+  d2[o4 + 1] |= v2 >> 8;
+  d2[o4 + 2] |= v2 >> 16;
+};
+var hTree = function(d2, mb) {
+  var t3 = [];
+  for (var i4 = 0;i4 < d2.length; ++i4) {
+    if (d2[i4])
+      t3.push({ s: i4, f: d2[i4] });
+  }
+  var s2 = t3.length;
+  var t22 = t3.slice();
+  if (!s2)
+    return { t: et, l: 0 };
+  if (s2 == 1) {
+    var v2 = new u8(t3[0].s + 1);
+    v2[t3[0].s] = 1;
+    return { t: v2, l: 1 };
+  }
+  t3.sort(function(a3, b3) {
+    return a3.f - b3.f;
+  });
+  t3.push({ s: -1, f: 25001 });
+  var l3 = t3[0], r4 = t3[1], i0 = 0, i1 = 1, i22 = 2;
+  t3[0] = { s: -1, f: l3.f + r4.f, l: l3, r: r4 };
+  while (i1 != s2 - 1) {
+    l3 = t3[t3[i0].f < t3[i22].f ? i0++ : i22++];
+    r4 = t3[i0 != i1 && t3[i0].f < t3[i22].f ? i0++ : i22++];
+    t3[i1++] = { s: -1, f: l3.f + r4.f, l: l3, r: r4 };
+  }
+  var maxSym = t22[0].s;
+  for (var i4 = 1;i4 < s2; ++i4) {
+    if (t22[i4].s > maxSym)
+      maxSym = t22[i4].s;
+  }
+  var tr = new u16(maxSym + 1);
+  var mbt = ln(t3[i1 - 1], tr, 0);
+  if (mbt > mb) {
+    var i4 = 0, dt = 0;
+    var lft = mbt - mb, cst2 = 1 << lft;
+    t22.sort(function(a3, b3) {
+      return tr[b3.s] - tr[a3.s] || a3.f - b3.f;
+    });
+    for (;i4 < s2; ++i4) {
+      var i2_1 = t22[i4].s;
+      if (tr[i2_1] > mb) {
+        dt += cst2 - (1 << mbt - tr[i2_1]);
+        tr[i2_1] = mb;
+      } else
+        break;
+    }
+    dt >>= lft;
+    while (dt > 0) {
+      var i2_2 = t22[i4].s;
+      if (tr[i2_2] < mb)
+        dt -= 1 << mb - tr[i2_2]++ - 1;
+      else
+        ++i4;
+    }
+    for (;i4 >= 0 && dt; --i4) {
+      var i2_3 = t22[i4].s;
+      if (tr[i2_3] == mb) {
+        --tr[i2_3];
+        ++dt;
+      }
+    }
+    mbt = mb;
+  }
+  return { t: new u8(tr), l: mbt };
+};
+var ln = function(n3, l3, d2) {
+  return n3.s == -1 ? Math.max(ln(n3.l, l3, d2 + 1), ln(n3.r, l3, d2 + 1)) : l3[n3.s] = d2;
+};
+var lc = function(c5) {
+  var s2 = c5.length;
+  while (s2 && !c5[--s2])
+    ;
+  var cl = new u16(++s2);
+  var cli = 0, cln = c5[0], cls = 1;
+  var w2 = function(v2) {
+    cl[cli++] = v2;
+  };
+  for (var i4 = 1;i4 <= s2; ++i4) {
+    if (c5[i4] == cln && i4 != s2)
+      ++cls;
+    else {
+      if (!cln && cls > 2) {
+        for (;cls > 138; cls -= 138)
+          w2(32754);
+        if (cls > 2) {
+          w2(cls > 10 ? cls - 11 << 5 | 28690 : cls - 3 << 5 | 12305);
+          cls = 0;
+        }
+      } else if (cls > 3) {
+        w2(cln), --cls;
+        for (;cls > 6; cls -= 6)
+          w2(8304);
+        if (cls > 2)
+          w2(cls - 3 << 5 | 8208), cls = 0;
+      }
+      while (cls--)
+        w2(cln);
+      cls = 1;
+      cln = c5[i4];
+    }
+  }
+  return { c: cl.subarray(0, cli), n: s2 };
+};
+var clen = function(cf, cl) {
+  var l3 = 0;
+  for (var i4 = 0;i4 < cl.length; ++i4)
+    l3 += cf[i4] * cl[i4];
+  return l3;
+};
+var wfblk = function(out, pos, dat) {
+  var s2 = dat.length;
+  var o4 = shft(pos + 2);
+  out[o4] = s2 & 255;
+  out[o4 + 1] = s2 >> 8;
+  out[o4 + 2] = out[o4] ^ 255;
+  out[o4 + 3] = out[o4 + 1] ^ 255;
+  for (var i4 = 0;i4 < s2; ++i4)
+    out[o4 + i4 + 4] = dat[i4];
+  return (o4 + 4 + s2) * 8;
+};
+var wblk = function(dat, out, final, syms, lf, df, eb, li, bs, bl, p2) {
+  wbits(out, p2++, final);
+  ++lf[256];
+  var _a2 = hTree(lf, 15), dlt = _a2.t, mlb = _a2.l;
+  var _b2 = hTree(df, 15), ddt = _b2.t, mdb = _b2.l;
+  var _c = lc(dlt), lclt = _c.c, nlc = _c.n;
+  var _d = lc(ddt), lcdt = _d.c, ndc = _d.n;
+  var lcfreq = new u16(19);
+  for (var i4 = 0;i4 < lclt.length; ++i4)
+    ++lcfreq[lclt[i4] & 31];
+  for (var i4 = 0;i4 < lcdt.length; ++i4)
+    ++lcfreq[lcdt[i4] & 31];
+  var _e = hTree(lcfreq, 7), lct = _e.t, mlcb = _e.l;
+  var nlcc = 19;
+  for (;nlcc > 4 && !lct[clim[nlcc - 1]]; --nlcc)
+    ;
+  var flen = bl + 5 << 3;
+  var ftlen = clen(lf, flt) + clen(df, fdt) + eb;
+  var dtlen = clen(lf, dlt) + clen(df, ddt) + eb + 14 + 3 * nlcc + clen(lcfreq, lct) + 2 * lcfreq[16] + 3 * lcfreq[17] + 7 * lcfreq[18];
+  if (bs >= 0 && flen <= ftlen && flen <= dtlen)
+    return wfblk(out, p2, dat.subarray(bs, bs + bl));
+  var lm, ll, dm, dl;
+  wbits(out, p2, 1 + (dtlen < ftlen)), p2 += 2;
+  if (dtlen < ftlen) {
+    lm = hMap(dlt, mlb, 0), ll = dlt, dm = hMap(ddt, mdb, 0), dl = ddt;
+    var llm = hMap(lct, mlcb, 0);
+    wbits(out, p2, nlc - 257);
+    wbits(out, p2 + 5, ndc - 1);
+    wbits(out, p2 + 10, nlcc - 4);
+    p2 += 14;
+    for (var i4 = 0;i4 < nlcc; ++i4)
+      wbits(out, p2 + 3 * i4, lct[clim[i4]]);
+    p2 += 3 * nlcc;
+    var lcts = [lclt, lcdt];
+    for (var it = 0;it < 2; ++it) {
+      var clct = lcts[it];
+      for (var i4 = 0;i4 < clct.length; ++i4) {
+        var len = clct[i4] & 31;
+        wbits(out, p2, llm[len]), p2 += lct[len];
+        if (len > 15)
+          wbits(out, p2, clct[i4] >> 5 & 127), p2 += clct[i4] >> 12;
+      }
+    }
+  } else {
+    lm = flm, ll = flt, dm = fdm, dl = fdt;
+  }
+  for (var i4 = 0;i4 < li; ++i4) {
+    var sym = syms[i4];
+    if (sym > 255) {
+      var len = sym >> 18 & 31;
+      wbits16(out, p2, lm[len + 257]), p2 += ll[len + 257];
+      if (len > 7)
+        wbits(out, p2, sym >> 23 & 31), p2 += fleb[len];
+      var dst = sym & 31;
+      wbits16(out, p2, dm[dst]), p2 += dl[dst];
+      if (dst > 3)
+        wbits16(out, p2, sym >> 5 & 8191), p2 += fdeb[dst];
+    } else {
+      wbits16(out, p2, lm[sym]), p2 += ll[sym];
+    }
+  }
+  wbits16(out, p2, lm[256]);
+  return p2 + ll[256];
+};
+var deo = /* @__PURE__ */ new i32([65540, 131080, 131088, 131104, 262176, 1048704, 1048832, 2114560, 2117632]);
+var et = /* @__PURE__ */ new u8(0);
+var dflt = function(dat, lvl, plvl, pre, post, st) {
+  var s2 = st.z || dat.length;
+  var o4 = new u8(pre + s2 + 5 * (1 + Math.ceil(s2 / 7000)) + post);
+  var w2 = o4.subarray(pre, o4.length - post);
+  var lst = st.l;
+  var pos = (st.r || 0) & 7;
+  if (lvl) {
+    if (pos)
+      w2[0] = st.r >> 3;
+    var opt = deo[lvl - 1];
+    var n3 = opt >> 13, c5 = opt & 8191;
+    var msk_1 = (1 << plvl) - 1;
+    var prev = st.p || new u16(32768), head = st.h || new u16(msk_1 + 1);
+    var bs1_1 = Math.ceil(plvl / 3), bs2_1 = 2 * bs1_1;
+    var hsh = function(i5) {
+      return (dat[i5] ^ dat[i5 + 1] << bs1_1 ^ dat[i5 + 2] << bs2_1) & msk_1;
+    };
+    var syms = new i32(25000);
+    var lf = new u16(288), df = new u16(32);
+    var lc_1 = 0, eb = 0, i4 = st.i || 0, li = 0, wi = st.w || 0, bs = 0;
+    for (;i4 + 2 < s2; ++i4) {
+      var hv = hsh(i4);
+      var imod = i4 & 32767, pimod = head[hv];
+      prev[imod] = pimod;
+      head[hv] = imod;
+      if (wi <= i4) {
+        var rem = s2 - i4;
+        if ((lc_1 > 7000 || li > 24576) && (rem > 423 || !lst)) {
+          pos = wblk(dat, w2, 0, syms, lf, df, eb, li, bs, i4 - bs, pos);
+          li = lc_1 = eb = 0, bs = i4;
+          for (var j = 0;j < 286; ++j)
+            lf[j] = 0;
+          for (var j = 0;j < 30; ++j)
+            df[j] = 0;
+        }
+        var l3 = 2, d2 = 0, ch_1 = c5, dif = imod - pimod & 32767;
+        if (rem > 2 && hv == hsh(i4 - dif)) {
+          var maxn = Math.min(n3, rem) - 1;
+          var maxd = Math.min(32767, i4);
+          var ml = Math.min(258, rem);
+          while (dif <= maxd && --ch_1 && imod != pimod) {
+            if (dat[i4 + l3] == dat[i4 + l3 - dif]) {
+              var nl = 0;
+              for (;nl < ml && dat[i4 + nl] == dat[i4 + nl - dif]; ++nl)
+                ;
+              if (nl > l3) {
+                l3 = nl, d2 = dif;
+                if (nl > maxn)
+                  break;
+                var mmd = Math.min(dif, nl - 2);
+                var md = 0;
+                for (var j = 0;j < mmd; ++j) {
+                  var ti = i4 - dif + j & 32767;
+                  var pti = prev[ti];
+                  var cd = ti - pti & 32767;
+                  if (cd > md)
+                    md = cd, pimod = ti;
+                }
+              }
+            }
+            imod = pimod, pimod = prev[imod];
+            dif += imod - pimod & 32767;
+          }
+        }
+        if (d2) {
+          syms[li++] = 268435456 | revfl[l3] << 18 | revfd[d2];
+          var lin = revfl[l3] & 31, din = revfd[d2] & 31;
+          eb += fleb[lin] + fdeb[din];
+          ++lf[257 + lin];
+          ++df[din];
+          wi = i4 + l3;
+          ++lc_1;
+        } else {
+          syms[li++] = dat[i4];
+          ++lf[dat[i4]];
+        }
+      }
+    }
+    for (i4 = Math.max(i4, wi);i4 < s2; ++i4) {
+      syms[li++] = dat[i4];
+      ++lf[dat[i4]];
+    }
+    pos = wblk(dat, w2, lst, syms, lf, df, eb, li, bs, i4 - bs, pos);
+    if (!lst) {
+      st.r = pos & 7 | w2[pos / 8 | 0] << 3;
+      pos -= 7;
+      st.h = head, st.p = prev, st.i = i4, st.w = wi;
+    }
+  } else {
+    for (var i4 = st.w || 0;i4 < s2 + lst; i4 += 65535) {
+      var e2 = i4 + 65535;
+      if (e2 >= s2) {
+        w2[pos / 8 | 0] = lst;
+        e2 = s2;
+      }
+      pos = wfblk(w2, pos + 1, dat.subarray(i4, e2));
+    }
+    st.i = s2;
+  }
+  return slc(o4, 0, pre + shft(pos) + post);
+};
+var crct = /* @__PURE__ */ function() {
+  var t3 = new Int32Array(256);
+  for (var i4 = 0;i4 < 256; ++i4) {
+    var c5 = i4, k2 = 9;
+    while (--k2)
+      c5 = (c5 & 1 && -306674912) ^ c5 >>> 1;
+    t3[i4] = c5;
+  }
+  return t3;
+}();
+var crc = function() {
+  var c5 = -1;
+  return {
+    p: function(d2) {
+      var cr = c5;
+      for (var i4 = 0;i4 < d2.length; ++i4)
+        cr = crct[cr & 255 ^ d2[i4]] ^ cr >>> 8;
+      c5 = cr;
+    },
+    d: function() {
+      return ~c5;
+    }
+  };
+};
+var dopt = function(dat, opt, pre, post, st) {
+  if (!st) {
+    st = { l: 1 };
+    if (opt.dictionary) {
+      var dict = opt.dictionary.subarray(-32768);
+      var newDat = new u8(dict.length + dat.length);
+      newDat.set(dict);
+      newDat.set(dat, dict.length);
+      dat = newDat;
+      st.w = dict.length;
+    }
+  }
+  return dflt(dat, opt.level == null ? 6 : opt.level, opt.mem == null ? st.l ? Math.ceil(Math.max(8, Math.min(13, Math.log(dat.length))) * 1.5) : 20 : 12 + opt.mem, pre, post, st);
+};
+var mrg = function(a3, b3) {
+  var o4 = {};
+  for (var k2 in a3)
+    o4[k2] = a3[k2];
+  for (var k2 in b3)
+    o4[k2] = b3[k2];
+  return o4;
+};
+var wbytes = function(d2, b3, v2) {
+  for (;v2; ++b3)
+    d2[b3] = v2, v2 >>>= 8;
+};
+function deflateSync(data, opts) {
+  return dopt(data, opts || {}, 0, 0);
+}
+var fltn = function(d2, p2, t3, o4) {
+  for (var k2 in d2) {
+    var val = d2[k2], n3 = p2 + k2, op = o4;
+    if (Array.isArray(val))
+      op = mrg(o4, val[1]), val = val[0];
+    if (val instanceof u8)
+      t3[n3] = [val, op];
+    else {
+      t3[n3 += "/"] = [new u8(0), op];
+      fltn(val, n3, t3, o4);
+    }
+  }
+};
+var te = typeof TextEncoder != "undefined" && /* @__PURE__ */ new TextEncoder;
+var td = typeof TextDecoder != "undefined" && /* @__PURE__ */ new TextDecoder;
+var tds = 0;
+try {
+  td.decode(et, { stream: true });
+  tds = 1;
+} catch (e2) {}
+function strToU8(str, latin1) {
+  if (latin1) {
+    var ar_1 = new u8(str.length);
+    for (var i4 = 0;i4 < str.length; ++i4)
+      ar_1[i4] = str.charCodeAt(i4);
+    return ar_1;
+  }
+  if (te)
+    return te.encode(str);
+  var l3 = str.length;
+  var ar = new u8(str.length + (str.length >> 1));
+  var ai = 0;
+  var w2 = function(v2) {
+    ar[ai++] = v2;
+  };
+  for (var i4 = 0;i4 < l3; ++i4) {
+    if (ai + 5 > ar.length) {
+      var n3 = new u8(ai + 8 + (l3 - i4 << 1));
+      n3.set(ar);
+      ar = n3;
+    }
+    var c5 = str.charCodeAt(i4);
+    if (c5 < 128 || latin1)
+      w2(c5);
+    else if (c5 < 2048)
+      w2(192 | c5 >> 6), w2(128 | c5 & 63);
+    else if (c5 > 55295 && c5 < 57344)
+      c5 = 65536 + (c5 & 1023 << 10) | str.charCodeAt(++i4) & 1023, w2(240 | c5 >> 18), w2(128 | c5 >> 12 & 63), w2(128 | c5 >> 6 & 63), w2(128 | c5 & 63);
+    else
+      w2(224 | c5 >> 12), w2(128 | c5 >> 6 & 63), w2(128 | c5 & 63);
+  }
+  return slc(ar, 0, ai);
+}
+var exfl = function(ex) {
+  var le2 = 0;
+  if (ex) {
+    for (var k2 in ex) {
+      var l3 = ex[k2].length;
+      if (l3 > 65535)
+        err(9);
+      le2 += l3 + 4;
+    }
+  }
+  return le2;
+};
+var wzh = function(d2, b3, f4, fn, u6, c5, ce2, co) {
+  var fl2 = fn.length, ex = f4.extra, col = co && co.length;
+  var exl = exfl(ex);
+  wbytes(d2, b3, ce2 != null ? 33639248 : 67324752), b3 += 4;
+  if (ce2 != null)
+    d2[b3++] = 20, d2[b3++] = f4.os;
+  d2[b3] = 20, b3 += 2;
+  d2[b3++] = f4.flag << 1 | (c5 < 0 && 8), d2[b3++] = u6 && 8;
+  d2[b3++] = f4.compression & 255, d2[b3++] = f4.compression >> 8;
+  var dt = new Date(f4.mtime == null ? Date.now() : f4.mtime), y3 = dt.getFullYear() - 1980;
+  if (y3 < 0 || y3 > 119)
+    err(10);
+  wbytes(d2, b3, y3 << 25 | dt.getMonth() + 1 << 21 | dt.getDate() << 16 | dt.getHours() << 11 | dt.getMinutes() << 5 | dt.getSeconds() >> 1), b3 += 4;
+  if (c5 != -1) {
+    wbytes(d2, b3, f4.crc);
+    wbytes(d2, b3 + 4, c5 < 0 ? -c5 - 2 : c5);
+    wbytes(d2, b3 + 8, f4.size);
+  }
+  wbytes(d2, b3 + 12, fl2);
+  wbytes(d2, b3 + 14, exl), b3 += 16;
+  if (ce2 != null) {
+    wbytes(d2, b3, col);
+    wbytes(d2, b3 + 6, f4.attrs);
+    wbytes(d2, b3 + 10, ce2), b3 += 14;
+  }
+  d2.set(fn, b3);
+  b3 += fl2;
+  if (exl) {
+    for (var k2 in ex) {
+      var exf = ex[k2], l3 = exf.length;
+      wbytes(d2, b3, +k2);
+      wbytes(d2, b3 + 2, l3);
+      d2.set(exf, b3 + 4), b3 += 4 + l3;
+    }
+  }
+  if (col)
+    d2.set(co, b3), b3 += col;
+  return b3;
+};
+var wzf = function(o4, b3, c5, d2, e2) {
+  wbytes(o4, b3, 101010256);
+  wbytes(o4, b3 + 8, c5);
+  wbytes(o4, b3 + 10, c5);
+  wbytes(o4, b3 + 12, d2);
+  wbytes(o4, b3 + 16, e2);
+};
+function zipSync(data, opts) {
+  if (!opts)
+    opts = {};
+  var r4 = {};
+  var files = [];
+  fltn(data, "", r4, opts);
+  var o4 = 0;
+  var tot = 0;
+  for (var fn in r4) {
+    var _a2 = r4[fn], file = _a2[0], p2 = _a2[1];
+    var compression = p2.level == 0 ? 0 : 8;
+    var f4 = strToU8(fn), s2 = f4.length;
+    var com = p2.comment, m3 = com && strToU8(com), ms = m3 && m3.length;
+    var exl = exfl(p2.extra);
+    if (s2 > 65535)
+      err(11);
+    var d2 = compression ? deflateSync(file, p2) : file, l3 = d2.length;
+    var c5 = crc();
+    c5.p(file);
+    files.push(mrg(p2, {
+      size: file.length,
+      crc: c5.d(),
+      c: d2,
+      f: f4,
+      m: m3,
+      u: s2 != fn.length || m3 && com.length != ms,
+      o: o4,
+      compression
+    }));
+    o4 += 30 + s2 + exl + l3;
+    tot += 76 + 2 * (s2 + exl) + (ms || 0) + l3;
+  }
+  var out = new u8(tot + 22), oe = o4, cdl = tot - o4;
+  for (var i4 = 0;i4 < files.length; ++i4) {
+    var f4 = files[i4];
+    wzh(out, f4.o, f4, f4.f, f4.u, f4.c.length);
+    var badd = 30 + f4.f.length + exfl(f4.extra);
+    out.set(f4.c, f4.o + badd);
+    wzh(out, o4, f4, f4.f, f4.u, f4.c.length, f4.o, f4.m), o4 += 16 + badd + (f4.m ? f4.m.length : 0);
+  }
+  wzf(out, o4, files.length, cdl, oe);
+  return out;
+}
+
+// src/infra/cthuagent-files.ts
+import { randomUUID as randomUUID5 } from "node:crypto";
+import {
+  cp,
+  lstat as lstat5,
+  mkdir as mkdir8,
+  mkdtemp as mkdtemp2,
+  readdir as readdir4,
+  readFile as readFile10,
+  rename as rename6,
+  rm as rm4,
+  writeFile as writeFile5
+} from "node:fs/promises";
+import { dirname as dirname10, join as join15 } from "node:path";
+import { setTimeout as delay2 } from "node:timers/promises";
+function toolkitMissing(error) {
+  return error.code === "ENOENT";
+}
+async function readToolkitRecord(path) {
+  try {
+    return toolkitRecord(JSON.parse(await readFile10(path, "utf8")));
+  } catch (error) {
+    if (toolkitMissing(error))
+      return;
+    throw error;
+  }
+}
+async function writeToolkitFile(path, data, mode) {
+  const temporary = `${path}.${randomUUID5()}.tmp`;
+  await mkdir8(dirname10(path), { recursive: true });
+  try {
+    await writeFile5(temporary, data, { mode });
+    await rename6(temporary, path);
+  } finally {
+    await rm4(temporary, { force: true });
+  }
+}
+function toolkitJson(value) {
+  return `${JSON.stringify(value, null, 2)}
+`;
+}
+async function renameToolkitDirectory(source, destination) {
+  for (let attempt = 0;; attempt++) {
+    try {
+      await rename6(source, destination);
+      return;
+    } catch (error) {
+      const code = error.code;
+      if (process.platform !== "win32" || attempt >= 5 || code !== "EPERM" && code !== "EBUSY")
+        throw error;
+      await delay2(20 * 2 ** attempt);
+    }
+  }
+}
+async function replaceToolkitDirectory(target, populate, stagingParent = dirname10(target)) {
+  await mkdir8(dirname10(target), { recursive: true });
+  const work = await mkdtemp2(join15(stagingParent, ".cthuagent-"));
+  const next = join15(work, "next");
+  const previous = join15(work, "previous");
+  let backedUp = false;
+  try {
+    await mkdir8(next);
+    await populate(next);
+    try {
+      await renameToolkitDirectory(target, previous);
+      backedUp = true;
+    } catch (error) {
+      if (!toolkitMissing(error))
+        throw error;
+    }
+    try {
+      await renameToolkitDirectory(next, target);
+    } catch (error) {
+      if (backedUp) {
+        await renameToolkitDirectory(previous, target);
+        backedUp = false;
+      }
+      throw error;
+    }
+    backedUp = false;
+  } finally {
+    if (!backedUp)
+      await rm4(work, { recursive: true, force: true });
+  }
+}
+async function deployToolkitDirectory(source, destination, prepare) {
+  if (await toolkitDirectoryMatches(destination, await toolkitFiles(source))) {
+    await prepare?.(destination);
+    return;
+  }
+  return replaceToolkitDirectory(destination, async (staging) => {
+    await cp(source, staging, { recursive: true });
+    await prepare?.(staging);
+  }, dirname10(dirname10(destination)));
+}
+async function toolkitFiles(root, prefix = "") {
+  const files = new Map;
+  const directory2 = join15(root, prefix);
+  if (!(await lstat5(directory2)).isDirectory())
+    throw new Error(`Expected ordinary directory: ${directory2}`);
+  for (const entry of await readdir4(directory2, { withFileTypes: true })) {
+    const path = prefix ? `${prefix}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) {
+      for (const [name, bytes] of await toolkitFiles(root, path))
+        files.set(name, bytes);
+    } else if (entry.isFile()) {
+      files.set(path, await readFile10(join15(root, path)));
+    } else {
+      throw new Error(`Unsupported entry in toolkit directory: ${path}`);
+    }
+  }
+  return files;
+}
+async function toolkitDirectoryMatches(directory2, expected) {
+  try {
+    const current = await toolkitFiles(directory2);
+    return current.size === expected.size && [...expected].every(([path, bytes]) => current.get(path)?.equals(bytes));
+  } catch (error) {
+    if (toolkitMissing(error))
+      return false;
+    throw error;
+  }
+}
+async function updateToolkitFiles(source, destination, manifest, id) {
+  const previous = await toolkitFiles(destination);
+  if (JSON.parse(previous.get(manifest)?.toString() ?? "{}").name !== id) {
+    throw new Error(`The installed directory does not belong to ${id}`);
+  }
+  const next = await toolkitFiles(source);
+  const changed = [];
+  const paths2 = new Set([...previous.keys(), ...next.keys()]);
+  paths2.delete(manifest);
+  paths2.add(manifest);
+  const apply = async (file, data) => {
+    const path = join15(destination, file);
+    if (data) {
+      const privateConfig = [
+        ".mcp.json",
+        "mcp_config.json",
+        "cordis.patch.yml"
+      ].includes(file);
+      await writeToolkitFile(path, data, privateConfig ? 384 : undefined);
+    } else
+      await rm4(path, { force: true });
+  };
+  try {
+    for (const file of paths2) {
+      const data = next.get(file);
+      if (data && previous.get(file)?.equals(data))
+        continue;
+      await apply(file, data);
+      changed.push(file);
+    }
+  } catch (error) {
+    for (const file of changed.reverse())
+      await apply(file, previous.get(file));
+    throw error;
+  }
+}
+
+// src/domain/cthuagent-package.ts
+var portableSchema = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json";
+var portableMcpSchema = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json";
+var description = `${toolkitName} workflows for supported AI tools.`;
+var toolkitMcpBridgeFile = "mcp/gateway-bridge.mjs";
+var hermesObsidianKeyEnv = "CTHU_TOOLKIT_OBSIDIAN_API_KEY";
+function hermesBearerKeyEnv(name) {
+  return name === "obsidian" ? hermesObsidianKeyEnv : `CTHU_TOOLKIT_${name.toUpperCase().replaceAll("-", "_")}_API_KEY`;
+}
+function claudeCodePluginDirectory(plan) {
+  return join16(dirname11(plan.directory), `${plan.pluginId}-code`);
+}
+function localMcpServer(name, binding, args) {
+  return {
+    command: "node",
+    args,
+    env: name === "cthu" ? {
+      CTHU_TOOLKIT_GATEWAY_URL: binding.url,
+      CTHU_TOOLKIT_GATEWAY_TOOLS: JSON.stringify(binding.enabledTools)
+    } : { CTHU_TOOLKIT_ANKI_TOOLS: JSON.stringify(binding.enabledTools) }
+  };
+}
+function embeddedStdioModule(source) {
+  const compressed = gzipSync(source).toString("base64");
+  return [
+    "--input-type=module",
+    "--eval",
+    "import { gunzipSync } from 'node:zlib'; " + "await import('data:text/javascript;base64,' + " + `gunzipSync(Buffer.from('${compressed}', 'base64')).toString('base64'));`
+  ];
+}
+function skillCatalog(plan) {
+  return plan.skills.map(({ name, description: description2 }) => {
+    const metadata = plan.files[`skills/${name}/agents/openai.yaml`];
+    const policy = metadata ? $parse(new TextDecoder().decode(metadata))?.policy : undefined;
+    const { allow_implicit_invocation: modelInvocable = true } = policy ?? {};
+    if (typeof modelInvocable !== "boolean")
+      throw new Error(`Invalid allow_implicit_invocation for ${name}`);
+    return { name, description: description2, modelInvocable };
+  });
+}
+function chatgptSkillsArchive(plan) {
+  if (plan.target !== "chatgpt-web" || Object.keys(plan.files).some((path) => !path.startsWith("skills/")) || Object.keys(plan.stdioBindings).length || plan.hooks.length || Object.entries(plan.mcpBindings).some(([name, binding]) => name !== "cthu" || binding.auth !== "oauth"))
+    throw new Error("Unsupported ChatGPT Web connection");
+  const members = {};
+  for (const [path, data] of Object.entries(plan.files)) {
+    members[`${plan.pluginId}/${path}`] = [
+      data,
+      { mtime: new Date(2000, 0, 1) }
+    ];
+  }
+  return zipSync(members);
+}
+async function buildToolkitPackage(plan, source) {
+  if (plan.target === "chatgpt-web") {
+    await writeToolkitFile(plan.artifact, chatgptSkillsArchive(plan));
+    return Object.keys(plan.files);
+  }
+  const files = { ...plan.files };
+  const manifest = { name: plan.pluginId, version: plan.version, description };
+  const hasIcon = Object.hasOwn(files, toolkitIconPath);
+  const openAiIcon = hasIcon ? { logo: `./${toolkitIconPath}`, composerIcon: `./${toolkitIconPath}` } : {};
+  const add = (path, data) => {
+    files[path] = strToU8(toolkitJson(data));
+  };
+  const mcp = Object.entries(plan.mcpBindings);
+  const localMcp = mcp.filter(([, binding]) => binding.auth === undefined);
+  const oauthMcp = mcp.filter(([, binding]) => binding.auth === "oauth");
+  const bearerMcp = mcp.filter(([, binding]) => binding.auth === "bearer");
+  const bearerHeaders = (apiKey) => {
+    if (!apiKey)
+      throw new Error("Missing MCP bearer credential");
+    return { Authorization: `Bearer ${apiKey}` };
+  };
+  const claudeBearerMcp = bearerMcp.map(([name, binding]) => [
+    name,
+    { type: "http", url: binding.url, headers: bearerHeaders(binding.apiKey) }
+  ]);
+  const stdio = Object.entries(plan.stdioBindings);
+  const readBridge = () => readFile11(join16(source, "mcp/cthu/bridge.mjs"));
+  const hookCommand = (root, { entry, feedback }, serverName) => ({
+    type: "command",
+    command: `node "${root}/${entry}"${feedback === "markdown" ? "" : " card"}${serverName ? ` ${plan.pluginId}_${serverName}` : ""}`,
+    timeout: 5
+  });
+  switch (plan.target) {
+    case "chatgpt-desktop": {
+      const mcpServers = Object.fromEntries([
+        ...mcp.map(([name, binding]) => [
+          name,
+          {
+            url: binding.url,
+            ...binding.auth === "bearer" ? { http_headers: bearerHeaders(binding.apiKey) } : {}
+          }
+        ]),
+        ...stdio.map(([name, { entry, env: env2 }]) => [
+          name,
+          {
+            command: "node",
+            args: [`./${entry}`],
+            env: { CTHU_TOOLKIT_TARGET: plan.target, ...env2 }
+          }
+        ])
+      ]);
+      const hasMcp = Object.keys(mcpServers).length > 0;
+      if (hasMcp)
+        add(".mcp.json", { mcpServers });
+      if (plan.hooks.length)
+        add("hooks/hooks.json", {
+          hooks: {
+            UserPromptSubmit: [
+              {
+                hooks: plan.hooks.map((hook) => ({
+                  ...hookCommand("<PLUGIN_ROOT>", hook),
+                  statusMessage: "Preparing language coaching"
+                }))
+              }
+            ]
+          }
+        });
+      add(".codex-plugin/plugin.json", {
+        ...manifest,
+        ...plan.skills.length ? { skills: "./skills/" } : {},
+        ...hasMcp ? { mcpServers: "./.mcp.json" } : {},
+        interface: {
+          displayName: toolkitName,
+          shortDescription: description,
+          ...openAiIcon
+        }
+      });
+      break;
+    }
+    case "hermes":
+      add("plugin.json", { $schema: portableSchema, ...manifest });
+      if (mcp.length || stdio.length) {
+        if (localMcp.length)
+          files[toolkitMcpBridgeFile] = await readBridge();
+        add("mcp.json", {
+          $schema: portableMcpSchema,
+          mcpServers: Object.fromEntries([
+            ...localMcp.map(([name, binding]) => [
+              name,
+              {
+                type: "stdio",
+                ...localMcpServer(name, binding, [
+                  `\${PLUGIN_ROOT}/${toolkitMcpBridgeFile}`
+                ])
+              }
+            ]),
+            ...oauthMcp.map(([name, binding]) => [
+              name,
+              { type: "streamable-http", url: binding.url }
+            ]),
+            ...bearerMcp.map(([name, binding]) => [
+              name,
+              {
+                type: "streamable-http",
+                url: binding.url,
+                headers: bearerHeaders(`\${${hermesBearerKeyEnv(name)}}`)
+              }
+            ]),
+            ...stdio.map(([name, { entry, env: env2 }]) => [
+              name,
+              {
+                type: "stdio",
+                command: "node",
+                args: [`\${PLUGIN_ROOT}/${entry}`],
+                ...env2 ? { env: env2 } : {}
+              }
+            ])
+          ])
+        });
+      }
+      break;
+    case "antigravity":
+      add("plugin.json", {
+        $schema: "https://antigravity.google/schemas/v1/plugin.json",
+        ...manifest,
+        displayName: toolkitName,
+        ...hasIcon ? { logo: toolkitIconPath } : {}
+      });
+      if (plan.hooks.length)
+        add("hooks.json", Object.fromEntries(plan.hooks.map((hook) => [
+          `${plan.pluginId}-${hook.name}`,
+          {
+            PreInvocation: [
+              hookCommand(".", hook, plan.stdioBindings[hook.feedback]?.serverName)
+            ]
+          }
+        ])));
+      if (mcp.length || stdio.length)
+        add("mcp_config.json", {
+          mcpServers: Object.fromEntries([
+            ...mcp.map(([name, { url, enabledTools, auth, apiKey }]) => [
+              name,
+              {
+                serverUrl: url,
+                ...auth === "bearer" ? { headers: bearerHeaders(apiKey) } : { enabledTools }
+              }
+            ]),
+            ...stdio.map(([, { entry, serverName, tool: tool2, env: env2 }]) => [
+              serverName,
+              {
+                command: "node",
+                args: [`\${PLUGIN_ROOT}/${entry}`],
+                ...env2 ? { env: env2 } : {},
+                ...tool2 ? { tools: { [tool2]: { eager: true } } } : {}
+              }
+            ])
+          ])
+        });
+      break;
+    case "claude-3p":
+      add(".claude-plugin/plugin.json", {
+        ...manifest,
+        displayName: toolkitName,
+        installationPreference: "auto_install"
+      });
+      add("version.json", { version: plan.version });
+      if (plan.hooks.length)
+        add("hooks/hooks.json", {
+          hooks: {
+            UserPromptSubmit: [
+              {
+                hooks: plan.hooks.map((hook) => ({
+                  type: "command",
+                  command: "node",
+                  args: [`\${CLAUDE_PLUGIN_ROOT}/${hook.entry}`],
+                  timeout: 5
+                }))
+              }
+            ]
+          }
+        });
+      if (mcp.length || stdio.length) {
+        if (localMcp.length)
+          files[toolkitMcpBridgeFile] = await readBridge();
+        add(".mcp.json", {
+          mcpServers: Object.fromEntries([
+            ...localMcp.map(([name, binding]) => [
+              name,
+              {
+                type: "stdio",
+                ...localMcpServer(name, binding, [
+                  `\${CLAUDE_PLUGIN_ROOT}/${toolkitMcpBridgeFile}`
+                ])
+              }
+            ]),
+            ...oauthMcp.map(([name, binding]) => [
+              name,
+              { type: "http", url: binding.url, oauth: true }
+            ]),
+            ...claudeBearerMcp,
+            ...stdio.map(([name, { entry, env: env2 }]) => [
+              name,
+              {
+                type: "stdio",
+                command: "node",
+                args: [`\${CLAUDE_PLUGIN_ROOT}/${entry}`],
+                ...env2 ? { env: env2 } : {}
+              }
+            ])
+          ])
+        });
+      }
+      break;
+    case "deepseek-harness": {
+      const panels = stdio.filter(([, { tool: tool2 }]) => tool2);
+      const hasCard = panels.length > 0;
+      const mcpAppsConfig = "dsh-mcp-apps.yml";
+      const hookEntries = plan.hooks.map((hook) => ({
+        ...hook,
+        exportName: `./hooks/${hook.name}`
+      }));
+      if (hasCard)
+        files[mcpAppsConfig] = strToU8($stringify([
+          {
+            id: "mcp-apps",
+            name: "dsh-mcp-apps",
+            config: {
+              servers: Object.fromEntries(panels.map(([, { entry, serverName, appMessages }]) => [
+                serverName,
+                {
+                  transport: "stdio",
+                  command: "node",
+                  args: [
+                    {
+                      __jsExpr: `process.getBuiltinModule('node:url').fileURLToPath(new URL(${JSON.stringify(entry)}, baseUrl))`
+                    }
+                  ],
+                  allowAppToolCalls: "deny",
+                  allowAppMessages: appMessages ?? "deny"
+                }
+              ]))
+            }
+          }
+        ]));
+      add("package.json", {
+        ...manifest,
+        displayName: toolkitName,
+        type: "module",
+        exports: {
+          ".": "./provider.mjs",
+          "./cordis.patch.yml": "./cordis.patch.yml",
+          "./package.json": "./package.json",
+          ...Object.fromEntries(hookEntries.map(({ exportName, entry }) => [
+            exportName,
+            `./${entry}`
+          ]))
+        },
+        ...hasCard ? { dependencies: { "dsh-mcp-apps": "0.3.1" } } : {},
+        ...hasIcon ? { icon: `./${toolkitIconPath}` } : {},
+        files: [
+          "provider.mjs",
+          "catalog.json",
+          "cordis.patch.yml",
+          ...Object.keys(files)
+        ],
+        dsh: { bundle: { patch: "./cordis.patch.yml" } }
+      });
+      add("catalog.json", skillCatalog(plan));
+      const bridge = localMcp.length ? (await readBridge()).toString("utf8") : "";
+      files["cordis.patch.yml"] = strToU8($stringify([
+        {
+          insert: [
+            { id: plan.pluginId, name: plan.pluginId },
+            ...hasCard ? [
+              {
+                id: `${plan.pluginId}-mcp-apps`,
+                name: "@deepseek-ai/cordis-plugin-include",
+                config: {
+                  path: `./node_modules/${plan.pluginId}/${mcpAppsConfig}`
+                }
+              }
+            ] : [],
+            ...hookEntries.map(({ name, exportName, feedback }) => ({
+              id: `${plan.pluginId}-${name}`,
+              name: `${plan.pluginId}${exportName.slice(1)}`,
+              ...feedback === "markdown" ? {} : { config: { card: true } }
+            })),
+            ...localMcp.map(([name, binding]) => ({
+              id: `${plan.pluginId}-mcp-${name}`,
+              name: "@deepseek-ai/dsh-mcp-client",
+              config: {
+                transport: "stdio",
+                serverName: name,
+                ...localMcpServer(name, binding, [
+                  "--input-type=module",
+                  "--eval",
+                  bridge
+                ])
+              }
+            })),
+            ...bearerMcp.map(([name, binding]) => ({
+              id: `${plan.pluginId}-mcp-${name}`,
+              name: "@deepseek-ai/dsh-mcp-client",
+              config: {
+                transport: "streamable-http",
+                serverName: name,
+                url: binding.url,
+                headers: bearerHeaders(binding.apiKey)
+              }
+            })),
+            ...stdio.filter(([, { tool: tool2 }]) => !tool2).map(([name, { entry, env: env2 }]) => ({
+              id: `${plan.pluginId}-mcp-${name}`,
+              name: "@deepseek-ai/dsh-mcp-client",
+              config: {
+                transport: "stdio",
+                serverName: name,
+                command: "node",
+                args: embeddedStdioModule(files[entry]),
+                ...env2 ? { env: env2 } : {}
+              }
+            }))
+          ]
+        }
+      ]));
+      files["provider.mjs"] = await readFile11(join16(source, "deepseek-harness", "provider.mjs"));
+      break;
+    }
+  }
+  const writePackage = async (directory2, packageFiles) => {
+    const members = new Map(Object.entries(packageFiles));
+    if (await toolkitDirectoryMatches(directory2, members))
+      return;
+    await replaceToolkitDirectory(directory2, async (staging) => {
+      for (const [path, data] of members) {
+        const target = join16(staging, path);
+        await mkdir9(dirname11(target), { recursive: true });
+        const containsCredential = bearerMcp.length > 0 && [".mcp.json", "mcp_config.json", "cordis.patch.yml"].includes(path);
+        await writeFile6(target, data, {
+          mode: containsCredential ? 384 : undefined
+        });
+      }
+    });
+  };
+  await writePackage(plan.directory, files);
+  if (plan.target === "claude-3p") {
+    const codeStdio = stdio.filter(([, binding]) => binding.claudeCode !== false);
+    const codeFiles = {
+      ...files,
+      ".claude-plugin/plugin.json": strToU8(toolkitJson({ ...manifest, displayName: toolkitName }))
+    };
+    if (oauthMcp.length || codeStdio.length !== stdio.length) {
+      if (localMcp.length || bearerMcp.length || codeStdio.length)
+        codeFiles[".mcp.json"] = strToU8(toolkitJson({
+          mcpServers: Object.fromEntries([
+            ...localMcp.map(([name, binding]) => [
+              name,
+              {
+                type: "stdio",
+                ...localMcpServer(name, binding, [
+                  `\${CLAUDE_PLUGIN_ROOT}/${toolkitMcpBridgeFile}`
+                ])
+              }
+            ]),
+            ...claudeBearerMcp,
+            ...codeStdio.map(([name, { entry, env: env2 }]) => [
+              name,
+              {
+                type: "stdio",
+                command: "node",
+                args: [`\${CLAUDE_PLUGIN_ROOT}/${entry}`],
+                ...env2 ? { env: env2 } : {}
+              }
+            ])
+          ])
+        }));
+      else
+        delete codeFiles[".mcp.json"];
+    }
+    await writePackage(claudeCodePluginDirectory(plan), codeFiles);
+  }
+  return Object.keys(files);
+}
+
+// src/infra/claude-work-sync.ts
+import { lstat as lstat6, readdir as readdir5 } from "node:fs/promises";
+import { homedir as homedir14 } from "node:os";
+import { join as join17, resolve as resolve10 } from "node:path";
+var workSyncHint = "Open Claude Work, then run chc agent status to recheck synchronization.";
+async function directories(root) {
+  if (!(await lstat6(root)).isDirectory())
+    return [];
+  return (await readdir5(root, { withFileTypes: true })).filter((entry) => entry.isDirectory()).map((entry) => join17(root, entry.name));
+}
+async function claudeWorkSynced(paths2, version2) {
+  if (!paths2.claudeRoot || !isToolkitReleaseVersion(version2))
+    return false;
+  const base = process.platform === "darwin" ? join17(paths2.home, "Library", "Application Support") : process.platform === "win32" && paths2.home === homedir14() && process.env.LOCALAPPDATA || join17(paths2.home, "AppData", "Local");
+  const sessions = join17(base, "Claude-3p", "local-agent-mode-sessions");
+  const deployed = join17(paths2.claudeRoot, toolkitId);
+  try {
+    const manifest = await readToolkitRecord(join17(deployed, ".claude-plugin", "plugin.json"));
+    if (manifest?.name !== toolkitId || manifest.version !== version2)
+      return false;
+    let matched = false;
+    for (const account of await directories(sessions)) {
+      for (const profile of await directories(account)) {
+        const root = join17(profile, "cowork_plugins");
+        const info = await lstat6(root).catch((error) => {
+          if (toolkitMissing(error))
+            return;
+          throw error;
+        });
+        if (!info?.isDirectory())
+          continue;
+        const inventory = await readToolkitRecord(join17(root, "installed_plugins.json"));
+        const entries = toolkitRecord(inventory?.plugins)?.[`${toolkitId}@org-provisioned`];
+        if (!entries)
+          continue;
+        if (!Array.isArray(entries) || entries.length !== 1)
+          return false;
+        const entry = toolkitRecord(entries[0]);
+        const copy = join17(root, "org", "org-provisioned", toolkitId);
+        if (entry?.version !== version2 || entry.disabled === true || entry.enabled === false || typeof entry.installPath !== "string" || resolve10(entry.installPath) !== resolve10(copy))
+          return false;
+        for (const dir of [
+          join17(root, "org"),
+          join17(root, "org", "org-provisioned")
+        ]) {
+          if (!(await lstat6(dir)).isDirectory())
+            return false;
+        }
+        const files = await toolkitFiles(copy);
+        const marker = files.get(".org-plugin-version");
+        if (!marker || JSON.parse(marker.toString()).version !== version2)
+          return false;
+        files.delete(".org-plugin-version");
+        if (!await toolkitDirectoryMatches(deployed, files))
+          return false;
+        matched = true;
+      }
+    }
+    return matched;
+  } catch {
+    return false;
+  }
+}
+
+// src/infra/cthuagent-claude-code.ts
+import { cp as cp2, readFile as readFile12, stat as stat2 } from "node:fs/promises";
+import { join as join18, resolve as resolve11 } from "node:path";
+var marketplaceName = toolkitId;
+var pluginId = `${toolkitId}@${marketplaceName}`;
+function claudeCodeMarketplacePath(paths2) {
+  return join18(paths2.state, `claude-code-marketplace-${marketplaceName}`);
+}
+async function cli(run, args) {
+  const result = await run("claude", args);
+  if (result.code !== 0)
+    throw new Error(`claude ${args.slice(0, 3).join(" ")} exited with ${result.code}: ${(result.stderr || result.stdout).trim().slice(-1000)}`);
+  return result.stdout;
+}
+function rows(stdout3, label) {
+  const value = JSON.parse(stdout3);
+  if (!Array.isArray(value) || value.some((row) => !toolkitRecord(row)))
+    throw new Error(`Claude returned an unexpected ${label} inventory`);
+  return value;
+}
+async function installedPlugin(run) {
+  return rows(await cli(run, ["plugin", "list", "--json"]), "plugin").find((entry) => entry.id === pluginId);
+}
+async function registeredMarketplace(run, path) {
+  const market = rows(await cli(run, ["plugin", "marketplace", "list", "--json"]), "marketplace").find((entry) => entry.name === marketplaceName);
+  if (market && (market.source !== "directory" || typeof market.path !== "string" || resolve11(market.path) !== resolve11(path)))
+    throw new Error(`Claude marketplace ${marketplaceName} already points to another source`);
+  return Boolean(market);
+}
+async function assertOwnedMarketplace(path) {
+  try {
+    await stat2(path);
+  } catch (error) {
+    if (toolkitMissing(error))
+      return;
+    throw error;
+  }
+  try {
+    const manifest = toolkitRecord(JSON.parse(await readFile12(join18(path, ".claude-plugin", "marketplace.json"), "utf8")));
+    const entries = manifest?.plugins;
+    if (manifest?.name !== marketplaceName || toolkitRecord(manifest.owner)?.name !== "CthuTool" || !Array.isArray(entries) || entries.length !== 1 || toolkitRecord(entries[0])?.name !== toolkitId || toolkitRecord(entries[0])?.source !== `./plugins/${toolkitId}`)
+      throw new Error(`Local Claude marketplace is not CthuAgent-owned: ${path}`);
+  } catch (error) {
+    if (toolkitMissing(error))
+      throw new Error(`Local Claude marketplace is not CthuAgent-owned: ${path}`);
+    throw error;
+  }
+}
+async function stageMarketplace(plan, paths2, run) {
+  const path = claudeCodeMarketplacePath(paths2);
+  await assertOwnedMarketplace(path);
+  await replaceToolkitDirectory(path, async (staging) => {
+    await cp2(claudeCodePluginDirectory(plan), join18(staging, "plugins", plan.pluginId), {
+      recursive: true
+    });
+    await writeToolkitFile(join18(staging, ".claude-plugin", "marketplace.json"), toolkitJson({
+      name: marketplaceName,
+      owner: { name: "CthuTool" },
+      plugins: [
+        {
+          source: `./plugins/${plan.pluginId}`,
+          name: plan.pluginId,
+          description: toolkitName
+        }
+      ]
+    }));
+    await cli(run, ["plugin", "validate", staging]);
+  });
+  return path;
+}
+async function installClaudeCodeToolkit(plan, paths2, run) {
+  const marketplace = claudeCodeMarketplacePath(paths2);
+  const artifact = claudeCodePluginDirectory(plan);
+  const destination = `Claude Code user plugin ${pluginId}`;
+  try {
+    const registered = await registeredMarketplace(run, marketplace);
+    const before = await installedPlugin(run);
+    if (before && before.scope !== "user")
+      throw new Error(`${pluginId} is installed at ${before.scope} scope`);
+    await cli(run, ["plugin", "validate", artifact]);
+    await stageMarketplace(plan, paths2, run);
+    if (registered)
+      await cli(run, ["plugin", "marketplace", "update", marketplaceName]);
+    else
+      await cli(run, ["plugin", "marketplace", "add", marketplace]);
+    if (!before)
+      await cli(run, ["plugin", "install", pluginId, "--scope", "user"]);
+    else if (before.version !== plan.version)
+      await cli(run, ["plugin", "update", pluginId]);
+    else if (!!plan.mcpBindings.cthu || Object.values(plan.mcpBindings).some(({ auth }) => auth === "bearer")) {
+      if (typeof before.installPath !== "string")
+        throw new Error("Claude Code did not report its CthuAgent installation path");
+      await updateToolkitFiles(artifact, before.installPath, ".claude-plugin/plugin.json", plan.pluginId);
+    }
+    let after = await installedPlugin(run);
+    if (after?.enabled === false) {
+      await cli(run, ["plugin", "enable", pluginId, "--scope", "user"]);
+      after = await installedPlugin(run);
+    }
+    if (after?.id !== pluginId || after.version !== plan.version || after.enabled !== true || after.scope !== "user" || Array.isArray(after.errors) && after.errors.length > 0)
+      throw new Error(`Claude Code did not report ${pluginId} ${plan.version} as enabled at user scope`);
+    return {
+      status: "installed",
+      version: plan.version,
+      artifact,
+      destination,
+      marketplace
+    };
+  } catch (error) {
+    return {
+      status: "failed",
+      version: plan.version,
+      artifact,
+      destination,
+      marketplace,
+      detail: `${error instanceof Error ? error.message : String(error)}. Check the Claude Code CLI, then retry chc agent distribute --target claude-3p.`
+    };
+  }
+}
+async function inspectClaudeCodeToolkit(_paths, run) {
+  const destination = `Claude Code user plugin ${pluginId}`;
+  try {
+    const entry = await installedPlugin(run);
+    if (!entry)
+      return {
+        status: "pending_install",
+        destination,
+        detail: "Run chc agent distribute --target claude-3p to install the Code plugin."
+      };
+    if (entry.scope !== "user" || entry.enabled !== true)
+      return {
+        status: "pending_install",
+        version: typeof entry.version === "string" ? entry.version : undefined,
+        destination,
+        detail: `Claude Code plugin ${pluginId} is not enabled at user scope. Retry distribution.`
+      };
+    if (Array.isArray(entry.errors) && entry.errors.length > 0)
+      return {
+        status: "failed",
+        version: typeof entry.version === "string" ? entry.version : undefined,
+        destination,
+        detail: `Claude Code reports plugin load errors for ${pluginId}. Retry distribution.`
+      };
+    return {
+      status: "installed",
+      version: typeof entry.version === "string" ? entry.version : undefined,
+      destination
+    };
+  } catch (error) {
+    return {
+      status: "failed",
+      destination,
+      detail: `${error instanceof Error ? error.message : String(error)}. Install or repair the Claude Code CLI, then retry distribution.`
+    };
+  }
+}
+
+// src/infra/cthuagent-installers.ts
+import { access as access2, chmod as chmod2, cp as cp4, mkdir as mkdir12, readFile as readFile18, stat as stat5 } from "node:fs/promises";
+import { homedir as homedir16 } from "node:os";
+import { basename as basename4, dirname as dirname17, isAbsolute as isAbsolute10, join as join25 } from "node:path";
+import { setTimeout as delay3 } from "node:timers/promises";
+import { pathToFileURL as pathToFileURL2 } from "node:url";
+
+// src/domain/codex-plugin-install-manager.ts
+import { readFile as readFile14 } from "node:fs/promises";
+import { basename as basename2, join as join20, resolve as resolve14 } from "node:path";
+
+// src/infra/codex-config-paths.ts
+import { existsSync as existsSync5, readFileSync as readFileSync3 } from "node:fs";
+import { homedir as homedir15 } from "node:os";
+import { dirname as dirname12, isAbsolute as isAbsolute8, join as join19, relative as relative3, resolve as resolve12 } from "node:path";
+function createCodexConfigPaths(options = {}) {
+  const repoRoot = resolve12(options.repoRoot ?? getDefaultRepoRoot());
+  const homeRoot = resolve12(options.homeRoot ?? homedir15());
+  const localCodexRoot = resolve12(options.codexHome ?? join19(homeRoot, ".codex"));
+  return {
+    repoRoot,
+    repoCodexRoot: resolve12(repoRoot, "codex"),
+    homeRoot,
+    localCodexRoot,
+    marketplacePath: resolve12(options.marketplace ?? join19(homeRoot, ".agents", "plugins", "marketplace.json")),
+    pluginsRoot: resolve12(options.pluginsRoot ?? join19(repoRoot, "codex", "plugins")),
+    cacheRoot: resolve12(options.cacheRoot ?? join19(homeRoot, ".codex", "plugins", "cache", "personal"))
+  };
+}
+function assertPathInside(parent, child) {
+  const parentPath = resolve12(parent);
+  const childPath = resolve12(child);
+  const childRelative = relative3(parentPath, childPath);
+  if (childRelative.startsWith("..") || isAbsolute8(childRelative)) {
+    throw new Error(`Refusing to write outside ${parentPath}: ${childPath}`);
+  }
+}
+function getDefaultRepoRoot() {
+  const start = resolve12(process.cwd());
+  let current = start;
+  while (true) {
+    if (isWorkspaceRoot(current)) {
+      return current;
+    }
+    const parent = dirname12(current);
+    if (parent === current) {
+      return start;
+    }
+    current = parent;
+  }
+}
+function isWorkspaceRoot(path) {
+  if (existsSync5(join19(path, "pnpm-workspace.yaml"))) {
+    return true;
+  }
+  try {
+    const pkg = JSON.parse(readFileSync3(join19(path, "package.json"), "utf8"));
+    return pkg.name === "cthutool";
+  } catch {
+    return false;
+  }
+}
+
+// src/domain/codex-plugin-manager.ts
+import { cp as cp3, mkdir as mkdir10, readdir as readdir6, readFile as readFile13, rm as rm5, writeFile as writeFile7 } from "node:fs/promises";
+import { dirname as dirname13, isAbsolute as isAbsolute9, relative as relative4, resolve as resolve13 } from "node:path";
+
+class CodexPluginCacheBusyError extends Error {
+  cachePath;
+  constructor(cachePath, cause) {
+    super(`Codex plugin cache is busy: ${cachePath}. Exit Codex completely, then rerun CthuAgent distribution to finish syncing.`, { cause });
+    this.name = "CodexPluginCacheBusyError";
+    this.cachePath = cachePath;
+  }
+}
+async function discoverCodexPlugins(pluginsRoot) {
+  let entries;
+  try {
+    entries = await readdir6(pluginsRoot, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  const plugins = [];
+  for (const entry of entries) {
+    if (!entry.isDirectory()) {
+      continue;
+    }
+    const root = resolve13(pluginsRoot, entry.name);
+    const manifest = await readPluginManifest(root);
+    if (!manifest?.name) {
+      continue;
+    }
+    plugins.push({
+      name: manifest.name,
+      displayName: manifest.displayName ?? manifest.name,
+      root,
+      marketplacePath: ""
+    });
+  }
+  return plugins.sort((a3, b3) => a3.name.localeCompare(b3.name));
+}
+async function readMarketplace(marketplacePath) {
+  try {
+    const raw = await readFile13(marketplacePath, "utf8");
+    const parsed = JSON.parse(raw);
+    return {
+      name: typeof parsed.name === "string" ? parsed.name : "personal",
+      interface: parsed.interface && typeof parsed.interface === "object" ? parsed.interface : { displayName: "Personal" },
+      plugins: Array.isArray(parsed.plugins) ? parsed.plugins : []
+    };
+  } catch {
+    return {
+      name: "personal",
+      interface: { displayName: "Personal" },
+      plugins: []
+    };
+  }
+}
+async function installCodexPlugins(options) {
+  const plugins = options.plugins.map((plugin) => ({
+    ...plugin,
+    marketplacePath: plugin.marketplacePath || toHomeRelativeMarketplacePath(plugin.root, options.homeRoot)
+  }));
+  const marketplace = await readMarketplace(options.marketplacePath);
+  const results = [];
+  for (const plugin of plugins) {
+    if (!options.selectedNames.includes(plugin.name)) {
+      continue;
+    }
+    const existing = marketplace.plugins.find((p2) => p2.name === plugin.name);
+    const entry = createMarketplaceEntry(plugin);
+    if (existing) {
+      existing.source = entry.source;
+      existing.policy = entry.policy;
+      existing.category = entry.category;
+      results.push({ name: plugin.name, action: "updated" });
+    } else {
+      marketplace.plugins.push(entry);
+      results.push({ name: plugin.name, action: "installed" });
+    }
+  }
+  await mkdir10(dirname13(options.marketplacePath), { recursive: true });
+  await writeFile7(options.marketplacePath, `${JSON.stringify(marketplace, null, 2)}
+`, "utf8");
+  await enableCodexPlugins(options.configPath, results.map((result) => `${result.name}@personal`));
+  return results;
+}
+async function syncCodexPluginCache(options, dependencies = {}) {
+  const version2 = options.bumpPatch ? await bumpPluginPatchVersion(options.plugin.root) : await readPluginVersion(options.plugin.root);
+  const cacheRoot = resolve13(options.cacheRoot);
+  const pluginCacheRoot = resolve13(cacheRoot, options.plugin.name);
+  const versionCacheRoot = resolve13(pluginCacheRoot, version2);
+  assertPathInside2(cacheRoot, pluginCacheRoot);
+  assertPathInside2(pluginCacheRoot, versionCacheRoot);
+  try {
+    await mkdir10(cacheRoot, { recursive: true });
+    if (dependencies.removeExistingCache) {
+      await dependencies.removeExistingCache(pluginCacheRoot);
+    } else {
+      await rm5(pluginCacheRoot, { recursive: true, force: true });
+    }
+    await mkdir10(pluginCacheRoot, { recursive: true });
+    await cp3(options.plugin.root, versionCacheRoot, {
+      recursive: true,
+      force: true
+    });
+    await normalizePluginHookCommands(versionCacheRoot, options.plugin.root);
+    await normalizePluginMcpServers(versionCacheRoot);
+  } catch (error) {
+    if (isBusyFileError(error)) {
+      throw new CodexPluginCacheBusyError(typeof error.path === "string" && error.path.length > 0 ? error.path : pluginCacheRoot, error);
+    }
+    throw error;
+  }
+  return {
+    name: options.plugin.name,
+    version: version2,
+    action: "synced"
+  };
+}
+function isBusyFileError(error) {
+  return !!error && typeof error === "object" && "code" in error && error.code === "EBUSY";
+}
+function createMarketplaceEntry(plugin) {
+  return {
+    name: plugin.name,
+    source: {
+      source: "local",
+      path: plugin.marketplacePath
+    },
+    policy: {
+      installation: "AVAILABLE",
+      authentication: "ON_INSTALL"
+    },
+    category: "Productivity"
+  };
+}
+function toHomeRelativeMarketplacePath(pluginRoot, homeRoot) {
+  const absolutePluginRoot = resolve13(pluginRoot);
+  const absoluteHomeRoot = resolve13(homeRoot);
+  const homeRelative = relative4(absoluteHomeRoot, absolutePluginRoot);
+  if (!homeRelative.startsWith("..") && !isAbsolute9(homeRelative)) {
+    return `./${homeRelative.replaceAll("\\", "/")}`;
+  }
+  return absolutePluginRoot.replaceAll("\\", "/");
+}
+async function bumpPluginPatchVersion(pluginRoot) {
+  const manifestPath = resolve13(pluginRoot, ".codex-plugin", "plugin.json");
+  const manifest = JSON.parse(await readFile13(manifestPath, "utf8"));
+  const nextVersion = incrementPatchVersion(typeof manifest.version === "string" ? manifest.version : "0.0.0");
+  manifest.version = nextVersion;
+  await writeJsonFile(manifestPath, manifest);
+  const packageJsonPath = resolve13(pluginRoot, "package.json");
+  try {
+    const packageJson = JSON.parse(await readFile13(packageJsonPath, "utf8"));
+    packageJson.version = nextVersion;
+    await writeJsonFile(packageJsonPath, packageJson);
+  } catch {}
+  return nextVersion;
+}
+function incrementPatchVersion(version2) {
+  const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version2);
+  if (!match) {
+    throw new Error(`Unsupported plugin version: ${version2}`);
+  }
+  const major = Number(match[1]);
+  const minor = Number(match[2]);
+  const patch = Number(match[3]) + 1;
+  return `${major}.${minor}.${patch}`;
+}
+async function readPluginVersion(pluginRoot) {
+  const raw = await readFile13(resolve13(pluginRoot, ".codex-plugin", "plugin.json"), "utf8");
+  const parsed = JSON.parse(raw);
+  if (typeof parsed.version !== "string" || parsed.version.trim() === "") {
+    throw new Error(`Plugin manifest is missing a version: ${pluginRoot}`);
+  }
+  return parsed.version;
+}
+async function writeJsonFile(path, value) {
+  await writeFile7(path, `${JSON.stringify(value, null, 2)}
+`, "utf8");
+}
+async function enableCodexPlugins(configPath, pluginIds) {
+  if (pluginIds.length === 0) {
+    return;
+  }
+  let raw;
+  try {
+    raw = await readFile13(configPath, "utf8");
+  } catch {
+    raw = "";
+  }
+  let lines = raw.length > 0 ? raw.split(/\r?\n/) : [];
+  if (lines.length > 0 && lines.at(-1) === "") {
+    lines = lines.slice(0, -1);
+  }
+  for (const pluginId2 of pluginIds) {
+    lines = upsertEnabledPluginSection(lines, pluginId2);
+  }
+  const newline = raw.includes(`\r
+`) ? `\r
+` : `
+`;
+  const updated2 = `${lines.join(newline)}${newline}`;
+  if (updated2 === raw)
+    return;
+  await mkdir10(dirname13(configPath), { recursive: true });
+  await writeFile7(configPath, updated2, "utf8");
+}
+function upsertEnabledPluginSection(lines, pluginId2) {
+  const heading = `[plugins."${escapeTomlString(pluginId2)}"]`;
+  const start = lines.findIndex((line) => line.trim() === heading);
+  if (start === -1) {
+    return [
+      ...lines,
+      ...lines.length > 0 ? [""] : [],
+      heading,
+      "enabled = true"
+    ];
+  }
+  let end = lines.length;
+  for (let index = start + 1;index < lines.length; index += 1) {
+    if (/^\s*\[/.test(lines[index] ?? "")) {
+      end = index;
+      break;
+    }
+  }
+  const enabledIndex = lines.findIndex((line, index) => index > start && index < end && /^\s*enabled\s*=/.test(line));
+  const next = [...lines];
+  if (enabledIndex === -1) {
+    next.splice(start + 1, 0, "enabled = true");
+  } else {
+    next[enabledIndex] = "enabled = true";
+  }
+  return next;
+}
+function escapeTomlString(value) {
+  return value.replaceAll("\\", "\\\\").replaceAll('"', "\\\"");
+}
+async function normalizePluginHookCommands(runtimePluginRoot, sourcePluginRoot) {
+  const hooksPath = resolve13(runtimePluginRoot, "hooks", "hooks.json");
+  let raw;
+  try {
+    raw = await readFile13(hooksPath, "utf8");
+  } catch {
+    return;
+  }
+  const normalizedRoot = resolve13(sourcePluginRoot).replaceAll("\\", "/");
+  await writeFile7(hooksPath, raw.replaceAll("<PLUGIN_ROOT>", normalizedRoot), "utf8");
+}
+async function normalizePluginMcpServers(runtimePluginRoot) {
+  const mcpPath = resolve13(runtimePluginRoot, ".mcp.json");
+  let raw;
+  try {
+    raw = await readFile13(mcpPath, "utf8");
+  } catch {
+    return;
+  }
+  const parsed = JSON.parse(raw);
+  if (!parsed.mcpServers || typeof parsed.mcpServers !== "object") {
+    return;
+  }
+  const normalizedRoot = resolve13(runtimePluginRoot).replaceAll("\\", "/");
+  let changed = false;
+  for (const [name, server] of Object.entries(parsed.mcpServers)) {
+    if (!server || typeof server !== "object" || Array.isArray(server)) {
+      continue;
+    }
+    const normalizedServer = server;
+    if (typeof normalizedServer.url === "string")
+      continue;
+    if (typeof normalizedServer.cwd !== "string") {
+      normalizedServer.cwd = normalizedRoot;
+      changed = true;
+    } else if (normalizedServer.cwd.includes("<PLUGIN_ROOT>")) {
+      normalizedServer.cwd = normalizedServer.cwd.replaceAll("<PLUGIN_ROOT>", normalizedRoot);
+      changed = true;
+    }
+    parsed.mcpServers[name] = normalizedServer;
+  }
+  if (changed) {
+    await writeJsonFile(mcpPath, parsed);
+  }
+}
+function assertPathInside2(parent, child) {
+  const parentPath = resolve13(parent);
+  const childPath = resolve13(child);
+  const childRelative = relative4(parentPath, childPath);
+  if (childRelative.startsWith("..") || isAbsolute9(childRelative)) {
+    throw new Error(`Refusing to write outside ${parentPath}: ${childPath}`);
+  }
+}
+async function readPluginManifest(pluginRoot) {
+  try {
+    const raw = await readFile13(resolve13(pluginRoot, ".codex-plugin", "plugin.json"), "utf8");
+    const parsed = JSON.parse(raw);
+    if (typeof parsed.name !== "string" || parsed.name.trim().length === 0) {
+      return;
+    }
+    const displayName = parsed.interface?.displayName;
+    return {
+      name: parsed.name,
+      displayName: typeof displayName === "string" ? displayName : undefined
+    };
+  } catch {
+    return;
+  }
+}
+
+// src/domain/codex-plugin-install-manager.ts
+async function installRepositoryCodexPlugins(paths2) {
+  const plugins = await discoverEnabledRepositoryCodexPlugins(paths2);
+  const selectedNames = plugins.map((plugin) => plugin.name);
+  const installedPlugins = await installCodexPlugins({
+    homeRoot: paths2.homeRoot,
+    configPath: join20(paths2.localCodexRoot, "config.toml"),
+    marketplacePath: paths2.marketplacePath,
+    plugins,
+    selectedNames
+  });
+  const syncedPluginCaches = await Promise.all(plugins.map((plugin) => syncCodexPluginCache({ cacheRoot: paths2.cacheRoot, plugin })));
+  return { installedPlugins, syncedPluginCaches };
+}
+async function discoverEnabledRepositoryCodexPlugins(paths2) {
+  const manifest = await readPluginManifest2(paths2.repoCodexRoot);
+  const discovered = await discoverCodexPlugins(paths2.pluginsRoot);
+  const disabledNames = new Set(manifest.plugins.filter((plugin) => plugin.enabled === false).map((plugin) => plugin.name));
+  const configured = manifest.plugins.filter((plugin) => plugin.enabled && plugin.source === "repo");
+  const configuredNames = new Set(configured.map((plugin) => plugin.name));
+  return Promise.all([
+    ...configured.map(async (entry) => {
+      const root = resolve14(paths2.repoRoot, entry.path);
+      assertPathInside(paths2.repoCodexRoot, root);
+      return {
+        name: entry.name,
+        displayName: await readPluginDisplayName(root),
+        root,
+        marketplacePath: ""
+      };
+    }),
+    ...discovered.filter((plugin) => !configuredNames.has(plugin.name) && !disabledNames.has(plugin.name))
+  ]);
+}
+async function readPluginManifest2(repoCodexRoot) {
+  const path = join20(repoCodexRoot, "plugins.manifest.json");
+  try {
+    const value = JSON.parse(await readFile14(path, "utf8"));
+    if (!isRecord(value) || value.version !== 1 || !Array.isArray(value.plugins)) {
+      throw new Error("expected version 1 and a plugins array");
+    }
+    return {
+      version: 1,
+      plugins: value.plugins.map((entry, index) => validatePluginManifestEntry(entry, index))
+    };
+  } catch (error) {
+    if (isMissingFileError(error)) {
+      return { version: 1, plugins: [] };
+    }
+    throw new Error(`Invalid Codex plugins manifest: ${path}`, {
+      cause: error
+    });
+  }
+}
+function validatePluginManifestEntry(value, index) {
+  if (!isRecord(value) || typeof value.name !== "string" || typeof value.source !== "string" || typeof value.path !== "string" || typeof value.enabled !== "boolean") {
+    throw new Error(`Invalid Codex plugin manifest entry at index ${index}.`);
+  }
+  return {
+    name: value.name,
+    source: value.source,
+    path: value.path,
+    enabled: value.enabled
+  };
+}
+async function readPluginDisplayName(root) {
+  try {
+    const value = JSON.parse(await readFile14(join20(root, ".codex-plugin", "plugin.json"), "utf8"));
+    return typeof value.interface?.displayName === "string" ? value.interface.displayName : basename2(root);
+  } catch {
+    return basename2(root);
+  }
+}
+function isRecord(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function isMissingFileError(error) {
+  return error instanceof Error && "code" in error && error.code === "ENOENT";
+}
+
+// src/infra/claude-work-directory.ts
+import { execFile as execFile3 } from "node:child_process";
+import { chmod, chown, lstat as lstat7, mkdir as mkdir11, readdir as readdir7 } from "node:fs/promises";
+import { basename as basename3, dirname as dirname14, join as join21 } from "node:path";
+import { promisify as promisify3 } from "node:util";
+var execute3 = promisify3(execFile3);
+var macClaudeWorkRoot = "/Library/Application Support/Claude/org-plugins";
+function claudeWorkRoot(platform4 = process.platform) {
+  if (platform4 === "win32")
+    return join21(process.env.ProgramFiles || "C:\\Program Files", "Claude", "org-plugins");
+  if (platform4 === "darwin")
+    return macClaudeWorkRoot;
+  return null;
+}
+function administratorRequired() {
+  return Object.assign(new Error("Administrator access is required for Claude Work."), { code: "EACCES" });
+}
+async function protectMacPath(path, change2, directoryOnly = false, reader) {
+  const info = await lstat7(path);
+  if (!info.isDirectory() && (directoryOnly || !info.isFile()))
+    throw new Error(`Expected an ordinary Claude plugin file or directory: ${path}`);
+  const privateConfig = info.isFile() && basename3(path) === ".mcp.json";
+  if (change2) {
+    await chown(path, 0, 0);
+    await chmod(path, privateConfig ? 384 : info.isDirectory() || info.mode & 73 ? 493 : 420);
+    if (privateConfig) {
+      await execute3("/bin/chmod", ["-N", path]);
+      if (reader)
+        await execute3("/bin/chmod", [
+          "+a",
+          `user:${reader} allow read,readattr,readextattr,readsecurity`,
+          path
+        ]);
+    }
+  } else if (info.uid !== 0 || (info.mode & 18) !== 0 || privateConfig && (info.mode & 63) !== 0) {
+    throw administratorRequired();
+  }
+  return info.isDirectory();
+}
+async function protectMacTree(path, change2, reader) {
+  if (await protectMacPath(path, change2, false, reader)) {
+    for (const entry of await readdir7(path))
+      await protectMacTree(join21(path, entry), change2, reader);
+  }
+}
+async function deployMacClaudeWork(source, destination, readerUid = process.getuid?.()) {
+  const root = macClaudeWorkRoot;
+  if (destination !== join21(root, toolkitId))
+    throw new Error("Unexpected macOS Claude Work destination.");
+  const administrative = process.geteuid?.() === 0;
+  let reader;
+  if (administrative && readerUid !== undefined && readerUid !== 0) {
+    if (!Number.isSafeInteger(readerUid) || readerUid < 0)
+      throw new Error("Invalid desktop user UID.");
+    reader = (await execute3("/usr/bin/id", ["-nu", String(readerUid)])).stdout.trim();
+    if (!/^[a-zA-Z0-9_.-]+$/.test(reader))
+      throw new Error("Could not resolve the desktop user.");
+  }
+  for (const directory2 of [dirname14(root), root]) {
+    try {
+      await protectMacPath(directory2, administrative, true);
+    } catch (error) {
+      if (!toolkitMissing(error))
+        throw error;
+      if (!administrative)
+        throw administratorRequired();
+      await mkdir11(directory2, { mode: 493 });
+      await protectMacPath(directory2, true, true);
+    }
+  }
+  try {
+    await protectMacPath(destination, false, true);
+    if (!administrative)
+      await protectMacTree(destination, false);
+  } catch (error) {
+    if (!toolkitMissing(error) && !(administrative && error.code === "EACCES"))
+      throw error;
+    if (!administrative)
+      throw administratorRequired();
+  }
+  await deployToolkitDirectory(source, destination, administrative ? (staging) => protectMacTree(staging, true, reader) : undefined);
+}
+
+// src/infra/claude-work-elevation.ts
+import { execFile as execFile4 } from "node:child_process";
+import { join as join22, resolve as resolve15 } from "node:path";
+import { promisify as promisify4 } from "node:util";
+var execute4 = promisify4(execFile4);
+var quotePowerShell = (value) => `'${value.replaceAll("'", "''")}'`;
+var encodedCommand = (value) => Buffer.from(value, "utf16le").toString("base64");
+function isClaudeWorkProtectedDestination(destination) {
+  const root = claudeWorkRoot();
+  if (!root)
+    return false;
+  const expected = join22(root, toolkitId);
+  return process.platform === "win32" ? resolve15(destination).toLowerCase() === resolve15(expected).toLowerCase() : resolve15(destination) === expected;
+}
+async function deployWorkDirectory(source, destination) {
+  if (process.platform === "darwin" && isClaudeWorkProtectedDestination(destination))
+    return deployMacClaudeWork(source, destination);
+  return deployToolkitDirectory(source, destination);
+}
+async function deployClaudeWork(plan, allowElevation, reportProgress, operations = {
+  deploy: deployWorkDirectory,
+  elevate: elevateClaudeWorkDeployment,
+  isProtected: isClaudeWorkProtectedDestination
+}) {
+  try {
+    await operations.deploy(plan.directory, plan.destination);
+  } catch (error) {
+    const code = error.code;
+    if (!allowElevation || !["EACCES", "EPERM"].includes(code ?? "") || !operations.isProtected(plan.destination))
+      throw error;
+    reportProgress?.("Claude Work · waiting for administrator approval");
+    await operations.elevate(plan);
+  }
+}
+async function elevateClaudeWorkDeployment(plan) {
+  if (plan.target !== "claude-3p" || !isClaudeWorkProtectedDestination(plan.destination))
+    throw new Error("Administrator deployment requires the standard Claude Work plugin directory.");
+  const helper = join22(getCliRuntimeRoot(), "apps", "cli", "dist", "claude-work-deploy.js");
+  const payload = Buffer.from(JSON.stringify({
+    source: plan.directory,
+    version: plan.version,
+    readerUid: process.platform === "darwin" ? process.getuid?.() : undefined
+  })).toString("base64");
+  if (process.platform === "darwin") {
+    const script2 = [
+      "on run argv",
+      'set deployCommand to "/usr/bin/env -u NODE_OPTIONS -u NODE_PATH " & quoted form of (item 1 of argv) & " " & quoted form of (item 2 of argv) & " " & quoted form of (item 3 of argv)',
+      "do shell script deployCommand with administrator privileges",
+      "end run"
+    ].join(`
+`);
+    try {
+      await execute4("/usr/bin/osascript", [
+        "-e",
+        script2,
+        process.execPath,
+        helper,
+        payload
+      ]);
+    } catch (error) {
+      if (/\(-128\)/.test(String(error.stderr ?? "")))
+        throw new Error("Administrator approval was declined. Retry Claude Work when ready.");
+      throw new Error("Administrator deployment failed. Check the Claude Work organization plugin directory and retry.");
+    }
+    await deployWorkDirectory(plan.directory, plan.destination);
+    return;
+  }
+  const powershell = join22(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+  const script = [
+    "$ErrorActionPreference='Stop'",
+    "Remove-Item Env:NODE_OPTIONS,Env:NODE_PATH -ErrorAction SilentlyContinue",
+    "$programFiles=[Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFiles)",
+    `& ${quotePowerShell(process.execPath)} ${quotePowerShell(helper)} ${quotePowerShell(payload)} $programFiles`,
+    "exit $LASTEXITCODE"
+  ].join("; ");
+  const launcher = [
+    "$ErrorActionPreference='Stop'",
+    `try { $p=Start-Process -FilePath ${quotePowerShell(powershell)} -ArgumentList ${quotePowerShell(`-NoProfile -NonInteractive -EncodedCommand ${encodedCommand(script)}`)} -Verb RunAs -WindowStyle Hidden -Wait -PassThru } catch { $e=$_.Exception; while ($e) { if ($e -is [ComponentModel.Win32Exception] -and $e.NativeErrorCode -eq 1223) { exit 2 }; $e=$e.InnerException }; exit 3 }`,
+    "if ($p.ExitCode -ne 0) { exit 4 }; exit 0"
+  ].join("; ");
+  try {
+    await execute4(powershell, [
+      "-NoProfile",
+      "-NonInteractive",
+      "-EncodedCommand",
+      encodedCommand(launcher)
+    ], { windowsHide: true });
+  } catch (error) {
+    const code = error.code;
+    if (code === 2)
+      throw new Error("Administrator approval was declined. Retry Claude Work when ready.");
+    if (code === 4)
+      throw new Error("Administrator deployment failed. Check the Claude Work organization plugin directory and retry.");
+    throw new Error("Could not start the administrator deployment. Retry Claude Work when ready.");
+  }
+  await deployWorkDirectory(plan.directory, plan.destination);
+}
+
+// src/infra/codex-toolkit-mcp-policy.ts
+import { readFile as readFile15 } from "node:fs/promises";
+
+// ../../node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/error.js
+/*!
+ * Copyright (c) Squirrel Chat et al., All rights reserved.
+ * SPDX-License-Identifier: BSD-3-Clause
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this
+ *    list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ * 3. Neither the name of the copyright holder nor the names of its contributors
+ *    may be used to endorse or promote products derived from this software without
+ *    specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ * CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+function getLineColFromPtr(string2, ptr) {
+  let lines = string2.slice(0, ptr).split(/\r\n|\n|\r/g);
+  return [lines.length, lines.pop().length + 1];
+}
+function makeCodeBlock(string2, line, column) {
+  let lines = string2.split(/\r\n|\n|\r/g);
+  let codeblock = "";
+  let numberLen = (Math.log10(line + 1) | 0) + 1;
+  for (let i4 = line - 1;i4 <= line + 1; i4++) {
+    let l3 = lines[i4 - 1];
+    if (!l3)
+      continue;
+    codeblock += i4.toString().padEnd(numberLen, " ");
+    codeblock += ":  ";
+    codeblock += l3;
+    codeblock += `
+`;
+    if (i4 === line) {
+      codeblock += " ".repeat(numberLen + column + 2);
+      codeblock += `^
+`;
+    }
+  }
+  return codeblock;
+}
+
+class TomlError extends Error {
+  line;
+  column;
+  codeblock;
+  constructor(message, options) {
+    const [line, column] = getLineColFromPtr(options.toml, options.ptr);
+    const codeblock = makeCodeBlock(options.toml, line, column);
+    super(`Invalid TOML document: ${message}
+
+${codeblock}`, options);
+    this.line = line;
+    this.column = column;
+    this.codeblock = codeblock;
+  }
+}
+
+// ../../node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/util.js
+/*!
+ * Copyright (c) Squirrel Chat et al., All rights reserved.
+ * SPDX-License-Identifier: BSD-3-Clause
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this
+ *    list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ * 3. Neither the name of the copyright holder nor the names of its contributors
+ *    may be used to endorse or promote products derived from this software without
+ *    specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ * CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+function isEscaped(str, ptr) {
+  let i4 = 0;
+  while (str[ptr - ++i4] === "\\")
+    ;
+  return --i4 && i4 % 2;
+}
+function indexOfNewline(str, start = 0, end = str.length) {
+  let idx = str.indexOf(`
+`, start);
+  if (str[idx - 1] === "\r")
+    idx--;
+  return idx <= end ? idx : -1;
+}
+function skipComment(str, ptr) {
+  for (let i4 = ptr;i4 < str.length; i4++) {
+    let c5 = str[i4];
+    if (c5 === `
+`)
+      return i4;
+    if (c5 === "\r" && str[i4 + 1] === `
+`)
+      return i4 + 1;
+    if (c5 < " " && c5 !== "\t" || c5 === "") {
+      throw new TomlError("control characters are not allowed in comments", {
+        toml: str,
+        ptr
+      });
+    }
+  }
+  return str.length;
+}
+function skipVoid(str, ptr, banNewLines, banComments) {
+  let c5;
+  while (true) {
+    while ((c5 = str[ptr]) === " " || c5 === "\t" || !banNewLines && (c5 === `
+` || c5 === "\r" && str[ptr + 1] === `
+`))
+      ptr++;
+    if (banComments || c5 !== "#")
+      break;
+    ptr = skipComment(str, ptr);
+  }
+  return ptr;
+}
+function skipUntil(str, ptr, sep5, end, banNewLines = false) {
+  if (!end) {
+    ptr = indexOfNewline(str, ptr);
+    return ptr < 0 ? str.length : ptr;
+  }
+  for (let i4 = ptr;i4 < str.length; i4++) {
+    let c5 = str[i4];
+    if (c5 === "#") {
+      i4 = indexOfNewline(str, i4);
+    } else if (c5 === sep5) {
+      return i4 + 1;
+    } else if (c5 === end || banNewLines && (c5 === `
+` || c5 === "\r" && str[i4 + 1] === `
+`)) {
+      return i4;
+    }
+  }
+  throw new TomlError("cannot find end of structure", {
+    toml: str,
+    ptr
+  });
+}
+function getStringEnd(str, seek) {
+  let first = str[seek];
+  let target = first === str[seek + 1] && str[seek + 1] === str[seek + 2] ? str.slice(seek, seek + 3) : first;
+  seek += target.length - 1;
+  do
+    seek = str.indexOf(target, ++seek);
+  while (seek > -1 && first !== "'" && isEscaped(str, seek));
+  if (seek > -1) {
+    seek += target.length;
+    if (target.length > 1) {
+      if (str[seek] === first)
+        seek++;
+      if (str[seek] === first)
+        seek++;
+    }
+  }
+  return seek;
+}
+
+// ../../node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/date.js
+/*!
+ * Copyright (c) Squirrel Chat et al., All rights reserved.
+ * SPDX-License-Identifier: BSD-3-Clause
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this
+ *    list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ * 3. Neither the name of the copyright holder nor the names of its contributors
+ *    may be used to endorse or promote products derived from this software without
+ *    specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ * CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+var DATE_TIME_RE = /^(\d{4}-\d{2}-\d{2})?[T ]?(?:(\d{2}):\d{2}(?::\d{2}(?:\.\d+)?)?)?(Z|[-+]\d{2}:\d{2})?$/i;
+
+class TomlDate extends Date {
+  #hasDate = false;
+  #hasTime = false;
+  #offset = null;
+  constructor(date) {
+    let hasDate = true;
+    let hasTime = true;
+    let offset = "Z";
+    if (typeof date === "string") {
+      let match = date.match(DATE_TIME_RE);
+      if (match) {
+        if (!match[1]) {
+          hasDate = false;
+          date = `0000-01-01T${date}`;
+        }
+        hasTime = !!match[2];
+        hasTime && date[10] === " " && (date = date.replace(" ", "T"));
+        if (match[2] && +match[2] > 23) {
+          date = "";
+        } else {
+          offset = match[3] || null;
+          date = date.toUpperCase();
+          if (!offset && hasTime)
+            date += "Z";
+        }
+      } else {
+        date = "";
+      }
+    }
+    super(date);
+    if (!isNaN(this.getTime())) {
+      this.#hasDate = hasDate;
+      this.#hasTime = hasTime;
+      this.#offset = offset;
+    }
+  }
+  isDateTime() {
+    return this.#hasDate && this.#hasTime;
+  }
+  isLocal() {
+    return !this.#hasDate || !this.#hasTime || !this.#offset;
+  }
+  isDate() {
+    return this.#hasDate && !this.#hasTime;
+  }
+  isTime() {
+    return this.#hasTime && !this.#hasDate;
+  }
+  isValid() {
+    return this.#hasDate || this.#hasTime;
+  }
+  toISOString() {
+    let iso = super.toISOString();
+    if (this.isDate())
+      return iso.slice(0, 10);
+    if (this.isTime())
+      return iso.slice(11, 23);
+    if (this.#offset === null)
+      return iso.slice(0, -1);
+    if (this.#offset === "Z")
+      return iso;
+    let offset = +this.#offset.slice(1, 3) * 60 + +this.#offset.slice(4, 6);
+    offset = this.#offset[0] === "-" ? offset : -offset;
+    let offsetDate = new Date(this.getTime() - offset * 60000);
+    return offsetDate.toISOString().slice(0, -1) + this.#offset;
+  }
+  static wrapAsOffsetDateTime(jsDate, offset = "Z") {
+    let date = new TomlDate(jsDate);
+    date.#offset = offset;
+    return date;
+  }
+  static wrapAsLocalDateTime(jsDate) {
+    let date = new TomlDate(jsDate);
+    date.#offset = null;
+    return date;
+  }
+  static wrapAsLocalDate(jsDate) {
+    let date = new TomlDate(jsDate);
+    date.#hasTime = false;
+    date.#offset = null;
+    return date;
+  }
+  static wrapAsLocalTime(jsDate) {
+    let date = new TomlDate(jsDate);
+    date.#hasDate = false;
+    date.#offset = null;
+    return date;
+  }
+}
+
+// ../../node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/primitive.js
+/*!
+ * Copyright (c) Squirrel Chat et al., All rights reserved.
+ * SPDX-License-Identifier: BSD-3-Clause
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this
+ *    list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ * 3. Neither the name of the copyright holder nor the names of its contributors
+ *    may be used to endorse or promote products derived from this software without
+ *    specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ * CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+var INT_REGEX = /^((0x[0-9a-fA-F](_?[0-9a-fA-F])*)|(([+-]|0[ob])?\d(_?\d)*))$/;
+var FLOAT_REGEX = /^[+-]?\d(_?\d)*(\.\d(_?\d)*)?([eE][+-]?\d(_?\d)*)?$/;
+var LEADING_ZERO = /^[+-]?0[0-9_]/;
+var ESCAPE_REGEX = /^[0-9a-f]{2,8}$/i;
+var ESC_MAP = {
+  b: "\b",
+  t: "\t",
+  n: `
+`,
+  f: "\f",
+  r: "\r",
+  e: "\x1B",
+  '"': '"',
+  "\\": "\\"
+};
+function parseString(str, ptr = 0, endPtr = str.length) {
+  let isLiteral = str[ptr] === "'";
+  let isMultiline = str[ptr++] === str[ptr] && str[ptr] === str[ptr + 1];
+  if (isMultiline) {
+    endPtr -= 2;
+    if (str[ptr += 2] === "\r")
+      ptr++;
+    if (str[ptr] === `
+`)
+      ptr++;
+  }
+  let tmp = 0;
+  let isEscape;
+  let parsed = "";
+  let sliceStart = ptr;
+  while (ptr < endPtr - 1) {
+    let c5 = str[ptr++];
+    if (c5 === `
+` || c5 === "\r" && str[ptr] === `
+`) {
+      if (!isMultiline) {
+        throw new TomlError("newlines are not allowed in strings", {
+          toml: str,
+          ptr: ptr - 1
+        });
+      }
+    } else if (c5 < " " && c5 !== "\t" || c5 === "") {
+      throw new TomlError("control characters are not allowed in strings", {
+        toml: str,
+        ptr: ptr - 1
+      });
+    }
+    if (isEscape) {
+      isEscape = false;
+      if (c5 === "x" || c5 === "u" || c5 === "U") {
+        let code = str.slice(ptr, ptr += c5 === "x" ? 2 : c5 === "u" ? 4 : 8);
+        if (!ESCAPE_REGEX.test(code)) {
+          throw new TomlError("invalid unicode escape", {
+            toml: str,
+            ptr: tmp
+          });
+        }
+        try {
+          parsed += String.fromCodePoint(parseInt(code, 16));
+        } catch {
+          throw new TomlError("invalid unicode escape", {
+            toml: str,
+            ptr: tmp
+          });
+        }
+      } else if (isMultiline && (c5 === `
+` || c5 === " " || c5 === "\t" || c5 === "\r")) {
+        ptr = skipVoid(str, ptr - 1, true);
+        if (str[ptr] !== `
+` && str[ptr] !== "\r") {
+          throw new TomlError("invalid escape: only line-ending whitespace may be escaped", {
+            toml: str,
+            ptr: tmp
+          });
+        }
+        ptr = skipVoid(str, ptr);
+      } else if (c5 in ESC_MAP) {
+        parsed += ESC_MAP[c5];
+      } else {
+        throw new TomlError("unrecognized escape sequence", {
+          toml: str,
+          ptr: tmp
+        });
+      }
+      sliceStart = ptr;
+    } else if (!isLiteral && c5 === "\\") {
+      tmp = ptr - 1;
+      isEscape = true;
+      parsed += str.slice(sliceStart, tmp);
+    }
+  }
+  return parsed + str.slice(sliceStart, endPtr - 1);
+}
+function parseValue(value, toml, ptr, integersAsBigInt) {
+  if (value === "true")
+    return true;
+  if (value === "false")
+    return false;
+  if (value === "-inf")
+    return -Infinity;
+  if (value === "inf" || value === "+inf")
+    return Infinity;
+  if (value === "nan" || value === "+nan" || value === "-nan")
+    return NaN;
+  if (value === "-0")
+    return integersAsBigInt ? 0n : 0;
+  let isInt = INT_REGEX.test(value);
+  if (isInt || FLOAT_REGEX.test(value)) {
+    if (LEADING_ZERO.test(value)) {
+      throw new TomlError("leading zeroes are not allowed", {
+        toml,
+        ptr
+      });
+    }
+    value = value.replace(/_/g, "");
+    let numeric = +value;
+    if (isNaN(numeric)) {
+      throw new TomlError("invalid number", {
+        toml,
+        ptr
+      });
+    }
+    if (isInt) {
+      if ((isInt = !Number.isSafeInteger(numeric)) && !integersAsBigInt) {
+        throw new TomlError("integer value cannot be represented losslessly", {
+          toml,
+          ptr
+        });
+      }
+      if (isInt || integersAsBigInt === true)
+        numeric = BigInt(value);
+    }
+    return numeric;
+  }
+  const date = new TomlDate(value);
+  if (!date.isValid()) {
+    throw new TomlError("invalid value", {
+      toml,
+      ptr
+    });
+  }
+  return date;
+}
+
+// ../../node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/extract.js
+/*!
+ * Copyright (c) Squirrel Chat et al., All rights reserved.
+ * SPDX-License-Identifier: BSD-3-Clause
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this
+ *    list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ * 3. Neither the name of the copyright holder nor the names of its contributors
+ *    may be used to endorse or promote products derived from this software without
+ *    specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ * CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+function sliceAndTrimEndOf(str, startPtr, endPtr) {
+  let value = str.slice(startPtr, endPtr);
+  let commentIdx = value.indexOf("#");
+  if (commentIdx > -1) {
+    skipComment(str, commentIdx);
+    value = value.slice(0, commentIdx);
+  }
+  return [value.trimEnd(), commentIdx];
+}
+function extractValue(str, ptr, end, depth, integersAsBigInt) {
+  if (depth === 0) {
+    throw new TomlError("document contains excessively nested structures. aborting.", {
+      toml: str,
+      ptr
+    });
+  }
+  let c5 = str[ptr];
+  if (c5 === "[" || c5 === "{") {
+    let [value, endPtr2] = c5 === "[" ? parseArray(str, ptr, depth, integersAsBigInt) : parseInlineTable(str, ptr, depth, integersAsBigInt);
+    if (end) {
+      endPtr2 = skipVoid(str, endPtr2);
+      if (str[endPtr2] === ",")
+        endPtr2++;
+      else if (str[endPtr2] !== end) {
+        throw new TomlError("expected comma or end of structure", {
+          toml: str,
+          ptr: endPtr2
+        });
+      }
+    }
+    return [value, endPtr2];
+  }
+  let endPtr;
+  if (c5 === '"' || c5 === "'") {
+    endPtr = getStringEnd(str, ptr);
+    let parsed = parseString(str, ptr, endPtr);
+    if (end) {
+      endPtr = skipVoid(str, endPtr);
+      if (str[endPtr] && str[endPtr] !== "," && str[endPtr] !== end && str[endPtr] !== `
+` && str[endPtr] !== "\r") {
+        throw new TomlError("unexpected character encountered", {
+          toml: str,
+          ptr: endPtr
+        });
+      }
+      endPtr += +(str[endPtr] === ",");
+    }
+    return [parsed, endPtr];
+  }
+  endPtr = skipUntil(str, ptr, ",", end);
+  let slice = sliceAndTrimEndOf(str, ptr, endPtr - +(str[endPtr - 1] === ","));
+  if (!slice[0]) {
+    throw new TomlError("incomplete key-value declaration: no value specified", {
+      toml: str,
+      ptr
+    });
+  }
+  if (end && slice[1] > -1) {
+    endPtr = skipVoid(str, ptr + slice[1]);
+    endPtr += +(str[endPtr] === ",");
+  }
+  return [
+    parseValue(slice[0], str, ptr, integersAsBigInt),
+    endPtr
+  ];
+}
+
+// ../../node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/struct.js
+/*!
+ * Copyright (c) Squirrel Chat et al., All rights reserved.
+ * SPDX-License-Identifier: BSD-3-Clause
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this
+ *    list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ * 3. Neither the name of the copyright holder nor the names of its contributors
+ *    may be used to endorse or promote products derived from this software without
+ *    specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ * CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+var KEY_PART_RE = /^[a-zA-Z0-9-_]+[ \t]*$/;
+function parseKey(str, ptr, end = "=") {
+  let dot = ptr - 1;
+  let parsed = [];
+  let endPtr = str.indexOf(end, ptr);
+  if (endPtr < 0) {
+    throw new TomlError("incomplete key-value: cannot find end of key", {
+      toml: str,
+      ptr
+    });
+  }
+  do {
+    let c5 = str[ptr = ++dot];
+    if (c5 !== " " && c5 !== "\t") {
+      if (c5 === '"' || c5 === "'") {
+        if (c5 === str[ptr + 1] && c5 === str[ptr + 2]) {
+          throw new TomlError("multiline strings are not allowed in keys", {
+            toml: str,
+            ptr
+          });
+        }
+        let eos = getStringEnd(str, ptr);
+        if (eos < 0) {
+          throw new TomlError("unfinished string encountered", {
+            toml: str,
+            ptr
+          });
+        }
+        dot = str.indexOf(".", eos);
+        let strEnd = str.slice(eos, dot < 0 || dot > endPtr ? endPtr : dot);
+        let newLine = indexOfNewline(strEnd);
+        if (newLine > -1) {
+          throw new TomlError("newlines are not allowed in keys", {
+            toml: str,
+            ptr: ptr + dot + newLine
+          });
+        }
+        if (strEnd.trimStart()) {
+          throw new TomlError("found extra tokens after the string part", {
+            toml: str,
+            ptr: eos
+          });
+        }
+        if (endPtr < eos) {
+          endPtr = str.indexOf(end, eos);
+          if (endPtr < 0) {
+            throw new TomlError("incomplete key-value: cannot find end of key", {
+              toml: str,
+              ptr
+            });
+          }
+        }
+        parsed.push(parseString(str, ptr, eos));
+      } else {
+        dot = str.indexOf(".", ptr);
+        let part = str.slice(ptr, dot < 0 || dot > endPtr ? endPtr : dot);
+        if (!KEY_PART_RE.test(part)) {
+          throw new TomlError("only letter, numbers, dashes and underscores are allowed in keys", {
+            toml: str,
+            ptr
+          });
+        }
+        parsed.push(part.trimEnd());
+      }
+    }
+  } while (dot + 1 && dot < endPtr);
+  return [parsed, skipVoid(str, endPtr + 1, true, true)];
+}
+function parseInlineTable(str, ptr, depth, integersAsBigInt) {
+  let res = {};
+  let seen = new Set;
+  let c5;
+  ptr++;
+  while ((c5 = str[ptr++]) !== "}" && c5) {
+    if (c5 === ",") {
+      throw new TomlError("expected value, found comma", {
+        toml: str,
+        ptr: ptr - 1
+      });
+    } else if (c5 === "#")
+      ptr = skipComment(str, ptr);
+    else if (c5 !== " " && c5 !== "\t" && c5 !== `
+` && c5 !== "\r") {
+      let k2;
+      let t3 = res;
+      let hasOwn = false;
+      let [key, keyEndPtr] = parseKey(str, ptr - 1);
+      for (let i4 = 0;i4 < key.length; i4++) {
+        if (i4)
+          t3 = hasOwn ? t3[k2] : t3[k2] = {};
+        k2 = key[i4];
+        if ((hasOwn = Object.hasOwn(t3, k2)) && (typeof t3[k2] !== "object" || seen.has(t3[k2]))) {
+          throw new TomlError("trying to redefine an already defined value", {
+            toml: str,
+            ptr
+          });
+        }
+        if (!hasOwn && k2 === "__proto__") {
+          Object.defineProperty(t3, k2, { enumerable: true, configurable: true, writable: true });
+        }
+      }
+      if (hasOwn) {
+        throw new TomlError("trying to redefine an already defined value", {
+          toml: str,
+          ptr
+        });
+      }
+      let [value, valueEndPtr] = extractValue(str, keyEndPtr, "}", depth - 1, integersAsBigInt);
+      seen.add(value);
+      t3[k2] = value;
+      ptr = valueEndPtr;
+    }
+  }
+  if (!c5) {
+    throw new TomlError("unfinished table encountered", {
+      toml: str,
+      ptr
+    });
+  }
+  return [res, ptr];
+}
+function parseArray(str, ptr, depth, integersAsBigInt) {
+  let res = [];
+  let c5;
+  ptr++;
+  while ((c5 = str[ptr++]) !== "]" && c5) {
+    if (c5 === ",") {
+      throw new TomlError("expected value, found comma", {
+        toml: str,
+        ptr: ptr - 1
+      });
+    } else if (c5 === "#")
+      ptr = skipComment(str, ptr);
+    else if (c5 !== " " && c5 !== "\t" && c5 !== `
+` && c5 !== "\r") {
+      let e2 = extractValue(str, ptr - 1, "]", depth - 1, integersAsBigInt);
+      res.push(e2[0]);
+      ptr = e2[1];
+    }
+  }
+  if (!c5) {
+    throw new TomlError("unfinished array encountered", {
+      toml: str,
+      ptr
+    });
+  }
+  return [res, ptr];
+}
+
+// ../../node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/parse.js
+/*!
+ * Copyright (c) Squirrel Chat et al., All rights reserved.
+ * SPDX-License-Identifier: BSD-3-Clause
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this
+ *    list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ * 3. Neither the name of the copyright holder nor the names of its contributors
+ *    may be used to endorse or promote products derived from this software without
+ *    specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ * CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+function peekTable(key, table, meta, type) {
+  let t3 = table;
+  let m3 = meta;
+  let k2;
+  let hasOwn = false;
+  let state;
+  for (let i4 = 0;i4 < key.length; i4++) {
+    if (i4) {
+      t3 = hasOwn ? t3[k2] : t3[k2] = {};
+      m3 = (state = m3[k2]).c;
+      if (type === 0 && (state.t === 1 || state.t === 2)) {
+        return null;
+      }
+      if (state.t === 2) {
+        let l3 = t3.length - 1;
+        t3 = t3[l3];
+        m3 = m3[l3].c;
+      }
+    }
+    k2 = key[i4];
+    if ((hasOwn = Object.hasOwn(t3, k2)) && m3[k2]?.t === 0 && m3[k2]?.d) {
+      return null;
+    }
+    if (!hasOwn) {
+      if (k2 === "__proto__") {
+        Object.defineProperty(t3, k2, { enumerable: true, configurable: true, writable: true });
+        Object.defineProperty(m3, k2, { enumerable: true, configurable: true, writable: true });
+      }
+      m3[k2] = {
+        t: i4 < key.length - 1 && type === 2 ? 3 : type,
+        d: false,
+        i: 0,
+        c: {}
+      };
+    }
+  }
+  state = m3[k2];
+  if (state.t !== type && !(type === 1 && state.t === 3)) {
+    return null;
+  }
+  if (type === 2) {
+    if (!state.d) {
+      state.d = true;
+      t3[k2] = [];
+    }
+    t3[k2].push(t3 = {});
+    state.c[state.i++] = state = { t: 1, d: false, i: 0, c: {} };
+  }
+  if (state.d) {
+    return null;
+  }
+  state.d = true;
+  if (type === 1) {
+    t3 = hasOwn ? t3[k2] : t3[k2] = {};
+  } else if (type === 0 && hasOwn) {
+    return null;
+  }
+  return [k2, t3, state.c];
+}
+function parse2(toml, { maxDepth = 1000, integersAsBigInt } = {}) {
+  let res = {};
+  let meta = {};
+  let tbl = res;
+  let m3 = meta;
+  for (let ptr = skipVoid(toml, 0);ptr < toml.length; ) {
+    if (toml[ptr] === "[") {
+      let isTableArray = toml[++ptr] === "[";
+      let k2 = parseKey(toml, ptr += +isTableArray, "]");
+      if (isTableArray) {
+        if (toml[k2[1] - 1] !== "]") {
+          throw new TomlError("expected end of table declaration", {
+            toml,
+            ptr: k2[1] - 1
+          });
+        }
+        k2[1]++;
+      }
+      let p2 = peekTable(k2[0], res, meta, isTableArray ? 2 : 1);
+      if (!p2) {
+        throw new TomlError("trying to redefine an already defined table or value", {
+          toml,
+          ptr
+        });
+      }
+      m3 = p2[2];
+      tbl = p2[1];
+      ptr = k2[1];
+    } else {
+      let k2 = parseKey(toml, ptr);
+      let p2 = peekTable(k2[0], tbl, m3, 0);
+      if (!p2) {
+        throw new TomlError("trying to redefine an already defined table or value", {
+          toml,
+          ptr
+        });
+      }
+      let v2 = extractValue(toml, k2[1], undefined, maxDepth, integersAsBigInt);
+      p2[1][p2[0]] = v2[0];
+      ptr = v2[1];
+    }
+    ptr = skipVoid(toml, ptr, true);
+    if (toml[ptr] && toml[ptr] !== `
+` && toml[ptr] !== "\r") {
+      throw new TomlError("each key-value declaration must be followed by an end-of-line", {
+        toml,
+        ptr
+      });
+    }
+    ptr = skipVoid(toml, ptr);
+  }
+  return res;
+}
+
+// ../../node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/stringify.js
+/*!
+ * Copyright (c) Squirrel Chat et al., All rights reserved.
+ * SPDX-License-Identifier: BSD-3-Clause
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this
+ *    list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ * 3. Neither the name of the copyright holder nor the names of its contributors
+ *    may be used to endorse or promote products derived from this software without
+ *    specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ * CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+// ../../node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/index.js
+/*!
+ * Copyright (c) Squirrel Chat et al., All rights reserved.
+ * SPDX-License-Identifier: BSD-3-Clause
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this
+ *    list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ * 3. Neither the name of the copyright holder nor the names of its contributors
+ *    may be used to endorse or promote products derived from this software without
+ *    specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ * CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+// src/infra/codex-toolkit-mcp-policy.ts
+function serverPolicy(content, pluginId2, server) {
+  const plugins = toolkitRecord(parse2(content).plugins);
+  const plugin = toolkitRecord(plugins?.[pluginId2]);
+  const servers = toolkitRecord(plugin?.mcp_servers);
+  return toolkitRecord(servers?.[server]);
+}
+async function configureCodexToolkitMcpPolicy(configPath, pluginId2, bindings) {
+  if (!Object.keys(bindings).length)
+    return;
+  let original;
+  try {
+    original = await readFile15(configPath, "utf8");
+  } catch (error) {
+    if (!toolkitMissing(error))
+      throw error;
+    original = "";
+  }
+  const eol = original.includes(`\r
+`) ? `\r
+` : `
+`;
+  let next = original;
+  for (const [server, { enabledTools }] of Object.entries(bindings)) {
+    if (!enabledTools.length)
+      continue;
+    const heading = `[plugins.${JSON.stringify(pluginId2)}.mcp_servers.${JSON.stringify(server)}]`;
+    const current = serverPolicy(next, pluginId2, server);
+    const existing = current?.enabled_tools;
+    if (existing !== undefined) {
+      if (!Array.isArray(existing) || existing.some((tool2) => typeof tool2 !== "string" || !enabledTools.includes(tool2))) {
+        throw new Error(`Review enabled_tools under ${heading} before installing ${toolkitName}`);
+      }
+      continue;
+    }
+    const lines = next.split(/\r?\n/);
+    const section = lines.findIndex((line) => {
+      if (!line.trimStart().startsWith("[") || !line.includes(pluginId2))
+        return false;
+      try {
+        const policy = serverPolicy(line, pluginId2, server);
+        return policy !== undefined && Object.keys(policy).length === 0;
+      } catch {
+        return false;
+      }
+    });
+    const setting2 = `enabled_tools = ${JSON.stringify(enabledTools)}`;
+    if (section >= 0) {
+      lines.splice(section + 1, 0, setting2);
+      next = lines.join(eol);
+    } else {
+      const separator = next ? next.endsWith(eol) ? eol : eol + eol : "";
+      next = `${next}${separator}${heading}${eol}${setting2}${eol}`;
+    }
+    try {
+      if (!Array.isArray(serverPolicy(next, pluginId2, server)?.enabled_tools))
+        throw new Error("The scoped policy was not found");
+    } catch (error) {
+      throw new Error(`Cannot apply the CthuAgent tool allowlist under ${heading}`, { cause: error });
+    }
+  }
+  if (next !== original)
+    await writeToolkitFile(configPath, next);
+}
+
+// src/infra/cthuagent-hermes-hooks.ts
+import { readFile as readFile16, realpath as realpath5, stat as stat3 } from "node:fs/promises";
+import { dirname as dirname15, join as join23 } from "node:path";
+var eventPath = ["hooks", "pre_llm_call"];
+function quotePosixArg(value) {
+  return `'${value.replaceAll("'", `'"'"'`)}'`;
+}
+function quoteHookPath(value) {
+  return process.platform === "win32" ? `"${value}"` : quotePosixArg(value);
+}
+async function configureHermesToolkitHooks(plan) {
+  const expectedPath = join23(dirname15(dirname15(plan.destination)), "config.yaml");
+  let configPath = expectedPath;
+  let original = "";
+  let mode = 384;
+  try {
+    configPath = await realpath5(expectedPath);
+    original = await readFile16(configPath, "utf8");
+    mode = (await stat3(configPath)).mode & 511;
+  } catch (error) {
+    if (!toolkitMissing(error))
+      throw error;
+    if (!plan.hooks.length)
+      return;
+  }
+  const document = $parseDocument(original);
+  if (document.errors.length || document.contents && !$isMap(document.contents))
+    throw new Error(`Review the Hermes profile YAML before updating CthuAgent hooks: ${configPath}`);
+  const root = document.get("hooks", true);
+  const entries = document.getIn(eventPath, true);
+  if (root !== undefined && !$isMap(root) || entries !== undefined && !$isSeq(entries))
+    throw new Error(`Review hooks.pre_llm_call in the Hermes profile: ${configPath}`);
+  const hooksDirectory = join23(plan.destination, "hooks");
+  const normalized = hooksDirectory.replaceAll("\\", "/");
+  const previousDirectory = join23(dirname15(plan.destination), "cthu-ai-toolkit", "hooks").replaceAll("\\", "/");
+  const pathPrefix = process.platform === "win32" ? normalized : hooksDirectory;
+  const commandPrefix = `node ${quoteHookPath(`${pathPrefix}/`).slice(0, -1)}`;
+  const endQuote = process.platform === "win32" ? '"' : "'";
+  const legacyPrefix = `node ${quotePosixArg(normalized)}/`;
+  const desired = new Map(plan.hooks.map(({ entry }) => {
+    const relativeEntry = entry.slice("hooks/".length);
+    return [relativeEntry, `${commandPrefix}${relativeEntry}${endQuote}`];
+  }));
+  let changed = false;
+  if ($isSeq(entries)) {
+    for (let index = 0;index < entries.items.length; ) {
+      const item = entries.get(index);
+      const command = $isMap(item) ? item.get("command") : toolkitRecord(item)?.command;
+      const oldPath = `${previousDirectory}/language-coach/hermes.mjs`;
+      const oldCoach = command === `node ${quoteHookPath(oldPath)}` || command === `node ${quotePosixArg(previousDirectory)}/language-coach/hermes.mjs`;
+      const relativeEntry = oldCoach ? "language-coach/hermes.mjs" : typeof command === "string" && command.startsWith(commandPrefix) && command.endsWith(endQuote) ? command.slice(commandPrefix.length, -1) : typeof command === "string" && command.startsWith(legacyPrefix) ? command.slice(legacyPrefix.length) : "";
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*\/hermes\.mjs$/.test(relativeEntry)) {
+        index++;
+        continue;
+      }
+      const replacement = desired.get(relativeEntry);
+      if (replacement && $isMap(item)) {
+        if (command !== replacement) {
+          item.set("command", replacement);
+          changed = true;
+        }
+        desired.delete(relativeEntry);
+        index++;
+      } else {
+        entries.delete(index);
+        changed = true;
+      }
+    }
+  }
+  for (const command of desired.values()) {
+    const entry = { command, timeout: 5 };
+    if (document.hasIn(eventPath))
+      document.addIn(eventPath, entry);
+    else
+      document.setIn(eventPath, [entry]);
+    changed = true;
+  }
+  if (changed) {
+    const next = document.toString({ lineWidth: 0 });
+    await writeToolkitFile(configPath, original.includes(`\r
+`) ? next.replaceAll(`
+`, `\r
+`) : next, mode);
+  }
+}
+
+// src/infra/cthuagent-hermes-mcp.ts
+import { readFile as readFile17, realpath as realpath6, stat as stat4 } from "node:fs/promises";
+import { dirname as dirname16, join as join24 } from "node:path";
+async function configureHermesToolkitCredential(plan) {
+  const credentials = Object.entries(plan.mcpBindings).flatMap(([name, binding]) => binding.auth === "bearer" && binding.apiKey ? [[hermesBearerKeyEnv(name), binding.apiKey]] : []);
+  const assignments = new Map(credentials);
+  const managed = new Set(assignments.keys());
+  for (const server of logseqServers)
+    managed.add(hermesBearerKeyEnv(server.name));
+  managed.add(hermesBearerKeyEnv("obsidian"));
+  managed.add(hermesBearerKeyEnv("obsidian-remote"));
+  const expectedPath = join24(dirname16(dirname16(plan.destination)), ".env");
+  let path = expectedPath;
+  let original = "";
+  try {
+    path = await realpath6(expectedPath);
+    original = await readFile17(path, "utf8");
+  } catch (error) {
+    if (!toolkitMissing(error))
+      throw error;
+  }
+  const eol = original.includes(`\r
+`) ? `\r
+` : `
+`;
+  const lines = original.split(/\r?\n/);
+  const settings2 = [...managed].map((key) => ({
+    key,
+    pattern: new RegExp(`^\\s*(?:export\\s+)?${key}\\s*=`)
+  }));
+  if (settings2.every(({ key, pattern }) => {
+    const matches = lines.filter((line) => pattern.test(line));
+    return assignments.has(key) ? matches.length === 1 && matches[0] === `${key}=${assignments.get(key)}` : matches.length === 0;
+  }))
+    return;
+  const retained = lines.filter((line) => !settings2.some(({ pattern }) => pattern.test(line)));
+  if (retained.at(-1) === "")
+    retained.pop();
+  await writeToolkitFile(path, [
+    ...retained,
+    ...credentials.map(([key, value]) => `${key}=${value}`),
+    ""
+  ].join(eol), 384);
+}
+async function configureHermesToolkitMcp(plan, replaceExisting = new Set) {
+  const servers = Object.entries(plan.mcpBindings).filter(([, binding]) => binding.auth === "oauth");
+  if (!servers.length)
+    return [];
+  const expectedPath = join24(dirname16(dirname16(plan.destination)), "config.yaml");
+  let configPath = expectedPath;
+  let original = "";
+  let mode = 384;
+  try {
+    configPath = await realpath6(expectedPath);
+    original = await readFile17(configPath, "utf8");
+    mode = (await stat4(configPath)).mode & 511;
+  } catch (error) {
+    if (!toolkitMissing(error))
+      throw error;
+  }
+  const document = $parseDocument(original);
+  const root = document.get("mcp_servers", true);
+  if (document.errors.length || document.contents && !$isMap(document.contents) || root !== undefined && !$isMap(root))
+    throw new Error(`Review the Hermes MCP configuration: ${configPath}`);
+  const conflicts = servers.flatMap(([name, binding]) => {
+    const current = document.getIn(["mcp_servers", name], true);
+    if (current === undefined || replaceExisting.has(name))
+      return [];
+    return $isMap(current) && current.get("url") === binding.url && current.get("auth") === "oauth" ? [] : [name];
+  });
+  if (conflicts.length)
+    return conflicts;
+  let changed = false;
+  for (const [name, binding] of servers) {
+    if (document.hasIn(["mcp_servers", name]) && !replaceExisting.has(name))
+      continue;
+    if (!document.has("mcp_servers"))
+      document.set("mcp_servers", document.createNode({}));
+    document.setIn(["mcp_servers", name], {
+      url: binding.url,
+      auth: "oauth"
+    });
+    changed = true;
+  }
+  if (changed) {
+    const next = document.toString({ lineWidth: 0 });
+    await writeToolkitFile(configPath, original.includes(`\r
+`) ? next.replaceAll(`
+`, `\r
+`) : next, mode);
+  }
+  return [];
+}
+
+// src/infra/cthuagent-installers.ts
+function toolkitPathsFor(profile, home = homedir16()) {
+  return {
+    home,
+    state: join25(home, ".cthutool", "cthuagent"),
+    claudeRoot: claudeWorkRoot(),
+    dshProfile: profile
+  };
+}
+function hostRunner(home, environment, timeoutMs) {
+  const system = createDotfilesSystem(home);
+  return async (command, args, cwd) => {
+    if (process.platform === "win32" && (command === "dsh" || command === "claude" || isAbsolute10(command) && command.endsWith(".cmd"))) {
+      const script = "$ErrorActionPreference='Stop'; & " + [command, ...args].map((arg) => `'${arg.replaceAll("'", "''")}'`).join(" ") + "; exit $LASTEXITCODE";
+      return system.run("powershell.exe", [
+        "-NoProfile",
+        "-NonInteractive",
+        "-EncodedCommand",
+        Buffer.from(script, "utf16le").toString("base64")
+      ], { cwd, env: environment, timeoutMs });
+    }
+    const executable = command === "npm" ? command : await system.which(command);
+    if (!executable)
+      throw new Error(`Could not find ${command} on PATH`);
+    return system.run(executable, args, { cwd, env: environment, timeoutMs });
+  };
+}
+async function requireSuccess(run, command, args, cwd) {
+  const result = await run(command, args, cwd);
+  if (result.code !== 0) {
+    throw new Error(`${command} exited with ${result.code}: ${(result.stderr || result.stdout).trim().slice(-1800)}`);
+  }
+  return result.stdout;
+}
+function inventoryEntry(stdout3, id) {
+  const result = JSON.parse(stdout3);
+  const rows2 = Array.isArray(result) ? result : toolkitRecord(result)?.plugins;
+  if (!Array.isArray(rows2))
+    throw new Error("Installer returned an unexpected plugin inventory");
+  return rows2.map(toolkitRecord).find((entry) => entry?.name === id || entry?.id === id);
+}
+function enabledAtVersion(entry, version2) {
+  return entry?.version === version2 && (entry.enabled === true || entry.status === "enabled");
+}
+function needsActivation(entry) {
+  return entry?.enabled === false || entry?.disabled === true || entry?.status === "disabled";
+}
+async function installAntigravity(plan, run) {
+  const check2 = async () => inventoryEntry(await requireSuccess(run, "agy", ["plugin", "list", "--json"]), plan.pluginId);
+  await requireSuccess(run, "agy", [
+    "plugin",
+    "validate",
+    "--strict",
+    plan.directory
+  ]);
+  const before = await check2();
+  if (before?.version !== plan.version) {
+    try {
+      await requireSuccess(run, "agy", ["plugin", "install", plan.directory]);
+    } catch (error) {
+      if (process.platform !== "win32" || !(error instanceof Error) || !/failed to copy plugin:.*rename .*Access is denied/i.test(error.message)) {
+        throw error;
+      }
+      if (before) {
+        await updateToolkitFiles(plan.directory, plan.destination, "plugin.json", plan.pluginId);
+      } else {
+        await replaceToolkitDirectory(plan.destination, (staging) => cp4(plan.directory, staging, { recursive: true }));
+      }
+    }
+  } else if (Object.keys(plan.mcpBindings).length || plan.hooks.length) {
+    await updateToolkitFiles(plan.directory, plan.destination, "plugin.json", plan.pluginId);
+  }
+  if (needsActivation(await check2())) {
+    await requireSuccess(run, "agy", ["plugin", "enable", plan.pluginId]);
+  }
+  if (!enabledAtVersion(await check2(), plan.version)) {
+    throw new Error(`Antigravity did not report ${plan.pluginId} ${plan.version} as enabled`);
+  }
+  return { status: "installed" };
+}
+async function prepareHermesRevision(plan, files, run) {
+  const repo = plan.artifact;
+  const git = (args) => requireSuccess(run, "git", args, repo);
+  await mkdir12(repo, { recursive: true });
+  await git(["init", "--quiet"]);
+  const tracked = (await git(["ls-files", "-z"])).split("\x00").filter(Boolean);
+  const removed = tracked.filter((path) => !files.includes(path));
+  if (removed.some((path) => path !== "mcp.json" && path !== toolkitMcpBridgeFile && path !== "mcp/anki-bridge.mjs" && path !== "mcp/obsidian/bridge.mjs" && path !== "mcp/obsidian/server.mjs" && path !== "mcp/logseq-reading/local.mjs" && path !== "mcp/logseq-tech-learning/local.mjs" && !/^(?:skills|hooks)\/[a-z0-9-]+\/(?:[a-zA-Z0-9][a-zA-Z0-9._-]*\/)*[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(path))) {
+    throw new Error(`Unexpected tracked files in toolkit staging repository: ${repo}`);
+  }
+  if (removed.length)
+    await git(["rm", "-f", "--", ...removed]);
+  for (const path of files) {
+    const target = join25(repo, path);
+    await mkdir12(dirname17(target), { recursive: true });
+    await cp4(join25(plan.directory, path), target);
+  }
+  await git(["add", "--", ...files]);
+  if (await git(["diff", "--cached", "--name-only"])) {
+    await git([
+      "-c",
+      `user.name=${toolkitName}`,
+      "-c",
+      "user.email=toolkit@cthutool.local",
+      "-c",
+      "commit.gpgSign=false",
+      "-c",
+      "core.hooksPath=/dev/null",
+      "commit",
+      "--quiet",
+      "-m",
+      `Release ${plan.version}`
+    ]);
+  }
+  return (await git(["rev-parse", "HEAD"])).trim();
+}
+async function installHermes(plan, files, run) {
+  const revision = await prepareHermesRevision(plan, files, run);
+  await configureHermesToolkitCredential(plan);
+  const check2 = async () => inventoryEntry(await requireSuccess(run, "hermes", [
+    "plugins",
+    "list",
+    "--user",
+    "--json"
+  ]), plan.pluginId);
+  const before = await check2();
+  const installedRevision = typeof before?.source === "string" && before.source.startsWith("git pinned@") ? before.source.slice("git pinned@".length) : undefined;
+  if (before?.version !== plan.version || installedRevision !== undefined && !revision.startsWith(installedRevision)) {
+    await requireSuccess(run, "hermes", [
+      "plugins",
+      "install",
+      pathToFileURL2(plan.artifact).href,
+      "--ref",
+      revision,
+      "--enable",
+      ...before ? ["--force"] : []
+    ]);
+  } else if (before.status !== "enabled") {
+    await requireSuccess(run, "hermes", ["plugins", "enable", plan.pluginId]);
+  }
+  if (!enabledAtVersion(await check2(), plan.version)) {
+    throw new Error(`Hermes did not report ${plan.pluginId} ${plan.version} as enabled`);
+  }
+  await configureHermesToolkitHooks(plan);
+  const mcpConflicts = await configureHermesToolkitMcp(plan);
+  if (mcpConflicts.length)
+    return {
+      status: "pending_install",
+      revision,
+      detail: `Hermes already has a different ${mcpConflicts.join(", ")} MCP server. Keep that entry or replace it manually before retrying CthuAgent distribution.`
+    };
+  const guidance = [
+    ...plan.hooks.length ? [
+      "Review the CthuAgent pre_llm_call hook in Hermes and approve it for this profile before use."
+    ] : [],
+    ...Object.values(plan.mcpBindings).some(({ auth }) => auth === "oauth") ? [
+      "Authorize Notion with hermes mcp login notion, then reload MCP in Hermes."
+    ] : []
+  ];
+  return {
+    status: "installed",
+    revision,
+    ...guidance.length ? { detail: guidance.join(" ") } : {}
+  };
+}
+async function readDshDesktopToolkit(paths2, id) {
+  const root = join25(process.env.DSH_HOME || join25(paths2.home, ".dsh"), "profiles", "desktop");
+  try {
+    const profile = JSON.parse(await readFile18(join25(root, "package.json"), "utf8"));
+    const installed = JSON.parse(await readFile18(join25(root, "node_modules", id, "package.json"), "utf8"));
+    return {
+      version: installed.version,
+      directory: join25(root, "node_modules", id),
+      enabled: Array.isArray(profile.dsh?.profile?.bundles) && profile.dsh.profile.bundles.includes(id)
+    };
+  } catch (error) {
+    if (toolkitMissing(error))
+      return;
+    throw error;
+  }
+}
+async function isDshDesktopToolkitInstalled(paths2, id, version2) {
+  const installed = await readDshDesktopToolkit(paths2, id);
+  return installed?.version === version2 && installed?.enabled === true;
+}
+async function findDshDesktopCli(home) {
+  const roots = process.platform === "win32" ? [
+    join25(process.env.LOCALAPPDATA || join25(home, "AppData", "Local"), "Programs"),
+    process.env.ProgramFiles
+  ] : process.platform === "darwin" ? [join25(home, "Applications"), "/Applications"] : [];
+  const app = process.platform === "win32" ? "DeepSeek Harness/resources" : "DeepSeek Harness.app/Contents/Resources";
+  const launcher = process.platform === "win32" ? "dsh.cmd" : "dsh";
+  for (const root of roots) {
+    if (!root)
+      continue;
+    const path = join25(root, app, "runtime", "cli", "bin", launcher);
+    try {
+      if ((await stat5(path)).isFile())
+        return path;
+    } catch (error) {
+      if (!toolkitMissing(error))
+        throw error;
+    }
+  }
+}
+async function isDshDesktopRunning(run) {
+  if (process.platform === "win32") {
+    const processes = await requireSuccess(run, "tasklist.exe", [
+      "/FI",
+      "IMAGENAME eq DeepSeek Harness.exe",
+      "/FO",
+      "CSV",
+      "/NH"
+    ]);
+    return /^"DeepSeek Harness\.exe",/im.test(processes);
+  }
+  const result = await run("pgrep", [
+    "-f",
+    String.raw`/DeepSeek Harness\.app/Contents/MacOS/DeepSeek Harness( |$)`
+  ]);
+  if (result.code > 1)
+    throw new Error(`Could not check if DeepSeek Harness Desktop is running: ${result.stderr.trim()}`);
+  return result.code === 0;
+}
+async function waitForDshExit(running, wait) {
+  const controller = new AbortController;
+  const { signal } = controller;
+  const deadline = performance.now() + (wait.timeoutMs ?? 120000);
+  wait.onWait(() => controller.abort());
+  while (!signal.aborted && performance.now() < deadline) {
+    try {
+      await delay3(Math.min(wait.intervalMs ?? 1000, deadline - performance.now()), undefined, { signal });
+    } catch (error) {
+      if (signal.aborted)
+        return false;
+      throw error;
+    }
+    if (signal.aborted || performance.now() >= deadline)
+      return false;
+    if (!await running())
+      return !signal.aborted && performance.now() < deadline;
+  }
+  return false;
+}
+async function installDshDesktop(plan, paths2, run, reportProgress, desktopWait) {
+  const { pluginId: pluginId2, version: version2, artifact } = plan;
+  reportProgress?.("Checking Desktop profile");
+  let installed = await readDshDesktopToolkit(paths2, pluginId2);
+  const requiresCredentialRefresh = installed?.version === version2 && (!!plan.mcpBindings.cthu || Object.values(plan.mcpBindings).some(({ auth }) => auth === "bearer")) && !(await readFile18(join25(installed.directory, "cordis.patch.yml")).catch((error) => {
+    if (toolkitMissing(error))
+      return;
+    throw error;
+  }))?.equals(await readFile18(join25(plan.directory, "cordis.patch.yml")));
+  if (installed?.version !== version2 || requiresCredentialRefresh) {
+    const launcher = await findDshDesktopCli(paths2.home);
+    if (!launcher) {
+      return {
+        status: "pending_install",
+        detail: "DeepSeek Harness Desktop CLI was not found. Use Plugins → Add plugin with this tarball, then enable the toolkit."
+      };
+    }
+    if (await isDshDesktopRunning(run) && (!desktopWait || !await waitForDshExit(() => isDshDesktopRunning(run), desktopWait))) {
+      return {
+        status: "pending_install",
+        detail: "Fully quit DeepSeek Harness Desktop from the application menu or system tray, then run chc agent distribute --target deepseek-harness."
+      };
+    }
+    reportProgress?.("Installing plugin and dependencies");
+    await requireSuccess(run, launcher, ["plugin", "--profile", "desktop", "add", `file:./${basename4(artifact)}`], dirname17(artifact));
+    reportProgress?.("Checking installed plugin");
+    installed = await readDshDesktopToolkit(paths2, pluginId2);
+  }
+  if (installed?.version !== version2)
+    throw new Error(`DeepSeek Harness Desktop did not install ${pluginId2} ${version2}`);
+  if ((!!plan.mcpBindings.cthu || Object.values(plan.mcpBindings).some(({ auth }) => auth === "bearer")) && !(await readFile18(join25(installed.directory, "cordis.patch.yml"))).equals(await readFile18(join25(plan.directory, "cordis.patch.yml")))) {
+    throw new Error("DeepSeek Harness Desktop did not refresh the CthuAgent MCP configuration. Retry distribution after fully quitting Desktop.");
+  }
+  if (!installed?.enabled) {
+    return {
+      status: "pending_install",
+      detail: `Open DeepSeek Harness Desktop and enable ${toolkitName} under Plugins.`
+    };
+  }
+  return { status: "installed" };
+}
+async function installDsh(plan, paths2, run, reportProgress, desktopWait) {
+  reportProgress?.("Packing plugin archive");
+  await requireSuccess(run, "npm", ["pack", "--ignore-scripts", "--pack-destination", dirname17(plan.artifact)], plan.directory);
+  await access2(plan.artifact);
+  if (!!plan.mcpBindings.cthu || Object.values(plan.mcpBindings).some(({ auth }) => auth === "bearer"))
+    await chmod2(plan.artifact, 384);
+  if (paths2.dshProfile.toLowerCase() === "desktop")
+    return installDshDesktop(plan, paths2, run, reportProgress, desktopWait);
+  reportProgress?.("Installing plugin and dependencies");
+  await requireSuccess(run, "dsh", [
+    "plugin",
+    "--profile",
+    paths2.dshProfile,
+    "add",
+    plan.artifact
+  ]);
+  reportProgress?.("Checking installed plugin");
+  const composed = $parse(await requireSuccess(run, "dsh", [
+    "--profile",
+    paths2.dshProfile,
+    "--dump-config"
+  ]), { logLevel: "silent" });
+  if (!Array.isArray(composed) || !composed.some((row) => row?.id === plan.pluginId && !row.disabled)) {
+    throw new Error(`DeepSeek Harness did not enable ${plan.pluginId} in ${paths2.dshProfile}`);
+  }
+  return { status: "installed" };
+}
+async function installToolkitTarget(plan, source, paths2, run = hostRunner(paths2.home), reportProgress, allowElevation = false, desktopWait) {
+  if (plan.target === "chatgpt-web")
+    throw new Error(webPublicationHint);
+  reportProgress?.("Building package");
+  const files = await buildToolkitPackage(plan, source);
+  if (plan.target !== "deepseek-harness")
+    reportProgress?.("Installing or updating plugin");
+  switch (plan.target) {
+    case "chatgpt-desktop": {
+      const codexPaths = createCodexConfigPaths({
+        repoRoot: plan.artifact,
+        homeRoot: paths2.home
+      });
+      await configureCodexToolkitMcpPolicy(join25(codexPaths.localCodexRoot, "config.toml"), `${plan.pluginId}@personal`, plan.mcpBindings);
+      const result = await installRepositoryCodexPlugins(codexPaths);
+      if (result.syncedPluginCaches.length !== 1 || result.syncedPluginCaches[0].name !== plan.pluginId) {
+        throw new Error("The ChatGPT Desktop installer did not report exactly one toolkit cache");
+      }
+      return {
+        status: "installed",
+        ...plan.hooks.length ? {
+          detail: "Review and trust the new CthuAgent hook in ChatGPT Desktop before use."
+        } : {}
+      };
+    }
+    case "antigravity":
+      return installAntigravity(plan, run);
+    case "hermes":
+      return installHermes(plan, files, run);
+    case "claude-3p": {
+      let desktop;
+      try {
+        await deployClaudeWork(plan, allowElevation, reportProgress);
+        desktop = {
+          status: "pending_sync",
+          version: plan.version,
+          artifact: plan.artifact,
+          destination: plan.destination,
+          detail: workSyncHint
+        };
+      } catch (error) {
+        const code2 = error.code;
+        desktop = {
+          status: "failed",
+          version: plan.version,
+          artifact: plan.artifact,
+          destination: plan.destination,
+          detail: code2 === "EACCES" || code2 === "EPERM" ? `Administrator access is required to deploy to ${plan.destination}` : error instanceof Error ? error.message : String(error)
+        };
+      }
+      const code = await installClaudeCodeToolkit(plan, paths2, run);
+      if (desktop.status === "pending_sync") {
+        reportProgress?.("Checking Claude Work synchronization");
+        if (await claudeWorkSynced(paths2, plan.version)) {
+          desktop.status = "installed";
+          delete desktop.detail;
+        }
+      }
+      return {
+        status: desktop.status === "failed" || code.status === "failed" ? "failed" : desktop.status,
+        detail: [desktop.detail, code.detail].filter(Boolean).join(" "),
+        surfaces: { desktop, code }
+      };
+    }
+    case "deepseek-harness":
+      return installDsh(plan, paths2, run, reportProgress, desktopWait);
+  }
+}
+
+// src/infra/cthuagent-retention.ts
+import { createHash as createHash5 } from "node:crypto";
+import { lstat as lstat8, readdir as readdir8, rmdir as rmdir2, unlink as unlink3 } from "node:fs/promises";
+import { dirname as dirname18, join as join26 } from "node:path";
+async function snapshot(root, version2, target) {
+  const parent = join26(root, version2);
+  for (const dir of [root, parent]) {
+    if (!(await lstat8(dir)).isDirectory())
+      throw new Error("Invalid artifact directory");
+  }
+  const directory2 = join26(parent, target);
+  const files = await toolkitFiles(directory2);
+  const hash2 = createHash5("sha256");
+  for (const [name, bytes] of [...files].sort(([a3], [b3]) => a3 < b3 ? -1 : 1)) {
+    hash2.update(JSON.stringify([name, bytes.length])).update(bytes);
+  }
+  return { directory: directory2, files, digest: hash2.digest("hex") };
+}
+async function referenced(paths2, target, version2) {
+  if (target === "chatgpt-web") {
+    const receipt = await readToolkitRecord(join26(paths2.state, "chatgpt-publication.json"));
+    return !isToolkitReleaseVersion(receipt?.version) || receipt.version === version2;
+  }
+  if (target === "deepseek-harness") {
+    const profiles = join26(process.env.DSH_HOME || join26(paths2.home, ".dsh"), "profiles");
+    for (const entry of await readdir8(profiles, { withFileTypes: true })) {
+      if (entry.name === "node_modules")
+        continue;
+      if (entry.isSymbolicLink())
+        return true;
+      if (!entry.isDirectory())
+        continue;
+      const data = await readToolkitRecord(join26(profiles, entry.name, "package.json"));
+      if (data && [toolkitId, "cthu-ai-toolkit"].some((id) => JSON.stringify(data).includes(`${id}-${version2}.tgz`)))
+        return true;
+    }
+  }
+  return false;
+}
+async function retainToolkitArtifacts(paths2, target, version2) {
+  if (!isToolkitReleaseVersion(version2))
+    return;
+  const root = join26(paths2.state, "artifacts");
+  const index = join26(paths2.state, "history", `${target}.json`);
+  const current = await snapshot(root, version2, target).catch((error) => {
+    if (toolkitMissing(error))
+      return;
+    throw error;
+  });
+  if (!current?.files.size)
+    return;
+  const history = await readToolkitRecord(index) ?? {};
+  const previous = Object.keys(history).filter((v2) => isToolkitReleaseVersion(v2) && v2 !== version2);
+  const keep = { [version2]: current.digest };
+  for (const [i4, old] of previous.entries()) {
+    keep[old] = history[old];
+    if (i4 === 0)
+      continue;
+    try {
+      if (await referenced(paths2, target, old))
+        continue;
+      const prior = await snapshot(root, old, target);
+      if (prior.digest !== history[old])
+        continue;
+      const dirs = new Set([prior.directory]);
+      for (const name of prior.files.keys()) {
+        const file = join26(prior.directory, name);
+        await unlink3(file);
+        for (let dir = dirname18(file);dir !== prior.directory; dir = dirname18(dir))
+          dirs.add(dir);
+      }
+      for (const dir of [...dirs].sort((a3, b3) => b3.length - a3.length))
+        await rmdir2(dir);
+      delete keep[old];
+      await rmdir2(dirname18(prior.directory)).catch(() => {});
+    } catch {}
+  }
+  await writeToolkitFile(index, toolkitJson(keep));
+}
+
+// src/infra/cthuagent-state.ts
+import { lstat as lstat9, readFile as readFile19, rename as rename7 } from "node:fs/promises";
+import { join as join27, sep as sep5 } from "node:path";
+var legacyRoot = (home) => join27(home, ".cthutool", "ai-toolkit");
+async function entry(path) {
+  try {
+    return await lstat9(path);
+  } catch (error) {
+    if (!toolkitMissing(error))
+      throw error;
+  }
+}
+async function installedState(paths2) {
+  const legacy = legacyRoot(paths2.home);
+  if (paths2.state !== join27(paths2.home, ".cthutool", toolkitId) || await entry(paths2.state) || !(await entry(legacy))?.isDirectory())
+    return paths2;
+  return { ...paths2, state: legacy };
+}
+async function migrateAgentState({ home, state }) {
+  const legacy = legacyRoot(home);
+  if (state !== join27(home, ".cthutool", toolkitId))
+    return;
+  const previous = await entry(legacy);
+  if (!previous)
+    return;
+  if (!previous.isDirectory() || await entry(state))
+    throw new Error(`Cannot move ${legacy} to ${state}. Check both paths before retrying.`);
+  const edits = [];
+  async function plan(path, update) {
+    const file = await entry(path);
+    if (!file)
+      return;
+    if (!file.isFile())
+      throw new Error(`Expected a regular file: ${path}`);
+    const before = await readFile19(path, "utf8");
+    const after = update(before);
+    if (after === before)
+      return;
+    JSON.parse(after.replace(/^\uFEFF/, ""));
+    edits.push({ path, before, after, mode: file.mode & 511 });
+  }
+  const results = join27(legacy, "results");
+  const dir = await entry(results);
+  if (dir && !dir.isDirectory())
+    throw new Error(`Invalid result directory: ${results}`);
+  const prefix = (root) => JSON.stringify(root + sep5).slice(0, -1);
+  for (const target of toolkitTargets) {
+    await plan(join27(results, `${target}.json`), (text2) => text2.replaceAll(prefix(legacy), () => prefix(state)).replaceAll("chc ai-toolkit ", "chc agent "));
+  }
+  const market = `claude-code-marketplace-${toolkitId}`;
+  for (const name of ["settings.json", "plugins/known_marketplaces.json"]) {
+    await plan(join27(home, ".claude", name), (text2) => text2.replaceAll(JSON.stringify(join27(legacy, market)), () => JSON.stringify(join27(state, market))));
+  }
+  await plan(join27(home, ".agents", "plugins", "marketplace.json"), (text2) => text2.replace(/"\.\/\.cthutool\/ai-toolkit\/artifacts\/(\d+\.\d+\.\d+\/chatgpt-desktop\/codex\/plugins\/cthuagent)"/g, '"./.cthutool/cthuagent/artifacts/$1"'));
+  const written = [];
+  try {
+    for (const edit2 of edits) {
+      if (await readFile19(edit2.path, "utf8") !== edit2.before)
+        throw new Error(`File changed during migration: ${edit2.path}`);
+      await writeToolkitFile(edit2.path, edit2.after, edit2.mode);
+      written.push(edit2);
+    }
+    if (await entry(state))
+      throw new Error(`Destination already exists: ${state}`);
+    await rename7(legacy, state);
+  } catch (error) {
+    for (const edit2 of written.reverse())
+      if (await readFile19(edit2.path, "utf8") === edit2.after)
+        await writeToolkitFile(edit2.path, edit2.before, edit2.mode);
+    throw error;
+  }
+}
+
+// src/command/cthuagent-distribute-tui.ts
+var outcomes = {
+  queued: { marker: "○", label: "Queued", tone: "muted" },
+  running: { marker: "◉", label: "Running", tone: "accent" },
+  planned: { marker: "○", label: "Planned", tone: "cyan" },
+  installed: { marker: "●", label: "Installed", tone: "green" },
+  pending_sync: { marker: "◐", label: "Awaiting sync", tone: "yellow" },
+  pending_install: { marker: "◐", label: "Awaiting install", tone: "yellow" },
+  skipped: { marker: "○", label: "Skipped", tone: "muted" },
+  failed: { marker: "!", label: "Failed", tone: "red" }
+};
+var labelFor = (status) => outcomes[status] ?? { marker: "?", label: status, tone: "muted" };
+function resultLines(row, details) {
+  const status = labelFor(row.status);
+  const lines = [
+    {
+      text: `${status.marker} ${status.label} · ${String(row.version ?? "")}`,
+      tone: status.tone
+    }
+  ];
+  const surfaces = toolkitRecord(row.surfaces);
+  if (surfaces) {
+    for (const [name, result] of [
+      ["Work", surfaces.desktop],
+      ["Code", surfaces.code]
+    ]) {
+      const surface = toolkitRecord(result);
+      if (!surface)
+        continue;
+      const outcome = labelFor(String(surface.status));
+      lines.push({ text: "" }, {
+        text: `${name}  ${outcome.marker} ${outcome.label}`,
+        tone: outcome.tone
+      });
+      if (typeof surface.detail === "string")
+        lines.push({ text: surface.detail });
+      if (details) {
+        for (const key of ["artifact", "destination", "marketplace"]) {
+          if (typeof surface[key] === "string")
+            lines.push({ text: `${key}  ${surface[key]}`, tone: "muted" });
+        }
+      }
+    }
+  } else if (typeof row.detail === "string") {
+    lines.push({ text: "" }, { text: row.detail });
+  }
+  if (Array.isArray(row.skills) || Array.isArray(row.bindings) || Array.isArray(row.hooks)) {
+    const groups = [
+      [
+        "Skills",
+        Array.isArray(row.skills) ? row.skills.map((skill) => toolkitRecord(skill)?.name).filter((name) => typeof name === "string") : []
+      ],
+      [
+        "MCP",
+        Array.isArray(row.bindings) ? row.bindings.filter((name) => typeof name === "string") : []
+      ],
+      [
+        "Hooks",
+        Array.isArray(row.hooks) ? row.hooks.filter((name) => typeof name === "string") : []
+      ]
+    ];
+    for (const [label, names] of groups) {
+      if (!names.length)
+        continue;
+      lines.push({ text: "" }, { text: `${label} · ${names.length}`, tone: "accent" });
+      for (const name of names)
+        lines.push({ text: `•  ${name}` });
+    }
+  }
+  if (details || row.status === "pending_install") {
+    if (typeof row.artifact === "string")
+      lines.push({ text: "" }, { text: "Artifact", tone: "muted" }, { text: row.artifact });
+  }
+  if (details && typeof row.destination === "string") {
+    lines.push({ text: "" }, { text: "Destination", tone: "muted" }, { text: row.destination });
+  }
+  if (details && Array.isArray(row.files) && row.files.length) {
+    lines.push({ text: "" }, { text: "Packaged files", tone: "muted" });
+    for (const file of row.files)
+      lines.push({ text: String(file) });
+  }
+  return lines;
+}
+function distributionDashboard(targets, rows2, progress, version2, options) {
+  const { dryRun, details, done } = options;
+  const failed = rows2.filter((row) => row.status === "failed").length;
+  const pending = rows2.filter((row) => row.status.startsWith("pending_")).length;
+  return {
+    title: toolkitName,
+    subtitle: `${dryRun ? "Distribution preview" : "Distribution"}${version2 ? ` · ${version2}` : ""}`,
+    summary: [
+      { text: `${rows2.length}/${targets.length} complete`, tone: "muted" },
+      ...pending ? [{ text: `◐ ${pending} pending`, tone: "yellow" }] : [],
+      ...failed ? [{ text: `! ${failed} failed`, tone: "red" }] : [],
+      ...!done ? [
+        {
+          text: progress.target ? toolkitTargetLabels[progress.target] : progress.message,
+          tone: "accent"
+        }
+      ] : []
+    ],
+    busy: !done,
+    skipWait: done ? undefined : progress.skip,
+    detailsOnly: true,
+    sections: targets.map((target) => {
+      const result = rows2.find((row) => row.target === target);
+      const state = labelFor(result?.status ?? (progress.target === target ? "running" : "queued"));
+      return {
+        id: target,
+        label: toolkitTargetLabels[target],
+        marker: state.marker,
+        tone: state.tone,
+        subtitle: !done && progress.skip && progress.target === target ? "Waiting for exit" : state.label,
+        rows: [
+          {
+            id: target,
+            label: toolkitTargetLabels[target],
+            lines: result ? resultLines(result, details) : [
+              { text: `${state.marker} ${state.label}`, tone: state.tone },
+              { text: "" },
+              {
+                text: progress.target === target || !progress.target ? progress.message : "Waiting for distribution…",
+                tone: "muted"
+              }
+            ]
+          }
+        ]
+      };
+    })
+  };
+}
+
+// src/command/cthuagent-output.ts
+var import_picocolors6 = __toESM(require_picocolors(), 1);
+import { stripVTControlCharacters as stripVTControlCharacters2 } from "node:util";
+
+// src/infra/cthuagent-notion-status.ts
+import { readFile as readFile20 } from "node:fs/promises";
+import { join as join28 } from "node:path";
+async function inspectNotionMcp(release2, target, paths2) {
+  const server = release2.mcp.find((entry2) => entry2.name === "notion");
+  if (!server?.targets.includes(target))
+    return release2.skills.some((skill) => skill.name === "notion" && skill.targets.includes(target)) ? "Agent-managed" : undefined;
+  try {
+    if (target === "hermes") {
+      const home = process.env.HERMES_HOME || join28(paths2.home, ".hermes");
+      const doc = $parseDocument(await readFile20(join28(home, "config.yaml"), "utf8"));
+      if (doc.errors.length || doc.contents && !$isMap(doc.contents))
+        return "Unreadable config";
+      const servers = doc.get("mcp_servers", true);
+      if (servers === undefined)
+        return "Missing";
+      if (!$isMap(servers))
+        return "Unreadable config";
+      const entry2 = servers.get("notion", true);
+      if (entry2 === undefined)
+        return "Missing";
+      if (!$isMap(entry2) || entry2.get("url") !== server.url || entry2.get("auth") !== "oauth")
+        return "Config mismatch";
+      return entry2.get("enabled") === false ? "Disabled" : "Configured (OAuth)";
+    }
+    if (target === "claude-3p") {
+      if (!paths2.claudeRoot)
+        return "Unavailable";
+      const file = await readToolkitRecord(join28(paths2.claudeRoot, toolkitId, ".mcp.json"));
+      if (!file)
+        return "Missing";
+      const servers = toolkitRecord(file.mcpServers);
+      if (!servers)
+        return "Unreadable config";
+      if (!Object.hasOwn(servers, "notion"))
+        return "Missing";
+      const entry2 = toolkitRecord(servers.notion);
+      return entry2?.type === "http" && entry2.url === server.url && entry2.oauth === true ? "Configured (OAuth)" : "Config mismatch";
+    }
+    return "Unavailable";
+  } catch (error) {
+    return toolkitMissing(error) ? "Missing" : "Unreadable config";
+  }
+}
+
+// src/command/cthuagent-output.ts
+var statuses = {
+  planned: ["○ Planned", "cyan"],
+  installed: ["● Installed", "green"],
+  published: ["● Published", "green"],
+  pending_publication: ["◐ Awaiting publication", "yellow"],
+  pending_sync: ["◐ Awaiting sync", "yellow"],
+  pending_install: ["◐ Awaiting install", "yellow"],
+  not_distributed: ["○ Not distributed", "dim"],
+  failed: ["! Failed", "red"]
+};
+async function withToolkitProgress(enabled, label, action, intervalMs = 1e4) {
+  if (!enabled)
+    return action(() => {});
+  processOutput.stderr.write(`→ ${label}
+`);
+  const started = performance.now();
+  let phase = "";
+  const timer = setInterval(() => {
+    const elapsed = Math.floor((performance.now() - started) / 1000);
+    const detail = phase ? ` · ${phase}` : "";
+    processOutput.stderr.write(`  ${label}${detail} · ${elapsed}s elapsed
+`);
+  }, intervalMs);
+  timer.unref();
+  try {
+    return await action((value) => {
+      phase = value;
+    });
+  } finally {
+    clearInterval(timer);
+  }
+}
+function dependencyLabel(deps) {
+  if (!deps)
+    return "";
+  const { requiresSkills, requires, requiresAny, whenAny } = deps;
+  return [
+    requiresSkills.length && `Skills · ${requiresSkills.join(", ")}`,
+    requires.length && `MCP · ${requires.join(" + ")}`,
+    requiresAny.length && `MCP · ${requiresAny.join(" or ")}`,
+    whenAny.length && `When available · ${whenAny.join(" or ")}`
+  ].filter(Boolean).join("   ");
+}
+async function toolkitStatusSource(release2, paths2, planner = planToolkitTarget) {
+  const plans = new Map;
+  const checked = new Map;
+  function configured(id, check2) {
+    let pending = checked.get(id);
+    if (!pending) {
+      pending = check2().then((present) => present ? "configured" : undefined);
+      checked.set(id, pending);
+    }
+    return pending;
+  }
+  for (const target of toolkitTargets) {
+    const notionMcp = await inspectNotionMcp(release2, target, paths2);
+    try {
+      const plan = await planner(release2, target, paths2, (home, settings2) => configured(`obsidian:${settings2.url}`, () => readObsidianCredential(home, settings2, true)), (home, settings2) => configured(`${settings2.service}:${settings2.url}`, () => readBearerCredential(home, settings2, true)));
+      const codeMcp = target === "claude-3p" ? plan.bindings.filter((name) => {
+        const server = release2.mcp.find((entry2) => entry2.name === name);
+        return (name === "cthu" || server?.auth !== "oauth") && server?.claudeCode !== false;
+      }) : undefined;
+      plans.set(target, {
+        notionMcp,
+        codeMcp: codeMcp?.length !== plan.bindings.length ? codeMcp : undefined,
+        skipped: plan.skipped,
+        skills: plan.skills.map(({ name, description: description2, dependencies }) => ({
+          name,
+          description: description2,
+          dependencies
+        })),
+        mcp: plan.bindings.map((name) => target === "chatgpt-web" && name === "cthu" ? `cthu (${toolkitName} · OAuth)` : name),
+        hooks: plan.hooks.map(({ name }) => name)
+      });
+    } catch (error) {
+      plans.set(target, {
+        notionMcp,
+        error: error instanceof Error ? error.message : String(error)
+      });
+    }
+  }
+  return { version: release2.version, plans };
+}
+var plain2 = (value) => value;
+var targetWidth = Math.max(...Object.values(toolkitTargetLabels).map(displayWidth));
+function terminalLayout(options, maxWidth = 104) {
+  const c5 = import_picocolors6.default.createColors(options.color ?? (process.stdout.isTTY === true && import_picocolors6.default.isColorSupported));
+  const width = Math.max(16, Math.min(options.columns || process.stdout.columns || 96, maxWidth));
+  const title2 = (subtitle) => [
+    ...wrapTerminalText(toolkitName, width).map(c5.bold),
+    ...wrapTerminalText(subtitle, width).map(c5.dim),
+    ""
+  ];
+  const detail = (value) => value.split(/\r?\n/).flatMap((line) => wrapTerminalText(terminalText(line), width - 2).map((text2) => `  ${text2}`));
+  return { c: c5, width, title: title2, detail };
+}
+function tableRow(widths, values, styles) {
+  const cells = values.map((value, index) => wrapTerminalText(value, widths[index]));
+  const height = Math.max(...cells.map((cell) => cell.length));
+  return Array.from({ length: height }, (_4, line) => cells.map((cell, index) => {
+    const value = cell[line] ?? "";
+    const padding = index === cells.length - 1 ? "" : " ".repeat(widths[index] - displayWidth(value));
+    return styles[index](value) + padding;
+  }).join("  ").trimEnd());
+}
+function statusLabel(status) {
+  return Object.hasOwn(statuses, status) ? statuses[status] : ["? Unknown", "dim"];
+}
+function packageContents(skills, mcp, hooks) {
+  return [
+    ...skills ? [`${skills} ${skills === 1 ? "skill" : "skills"}`] : [],
+    ...mcp ? [`${mcp} MCP`] : [],
+    ...hooks ? [`${hooks} ${hooks === 1 ? "hook" : "hooks"}`] : []
+  ].join(" · ");
+}
+function wrapComponentNames(names, width) {
+  if (!names.length)
+    return ["—"];
+  const lines = [];
+  let line = "";
+  for (const name of names) {
+    const next = line ? `${line} · ${name}` : name;
+    if (displayWidth(next) <= width) {
+      line = next;
+      continue;
+    }
+    if (line)
+      lines.push(line);
+    const wrapped = wrapTerminalText(name, width);
+    lines.push(...wrapped.slice(0, -1));
+    line = wrapped.at(-1) ?? "";
+  }
+  if (line)
+    lines.push(line);
+  return lines;
+}
+function visibleWidth(value) {
+  return displayWidth(stripVTControlCharacters2(value));
+}
+function cardHeader(name, value, width, nameStyle, valueStyle) {
+  const gap = width - displayWidth(name) - displayWidth(value);
+  if (gap >= 2)
+    return [nameStyle(name) + " ".repeat(gap) + valueStyle(value)];
+  return [
+    ...wrapTerminalText(name, width).map(nameStyle),
+    ...wrapTerminalText(value, width).map(valueStyle)
+  ];
+}
+function renderTerminalCard(card, width, border, height = 0) {
+  const horizontal = (left, right) => border(left + "─".repeat(width - 2) + right);
+  const row = (value) => border("│") + " " + value + " ".repeat(Math.max(0, width - 4 - visibleWidth(value))) + " " + border("│");
+  const lines = [
+    horizontal("╭", "╮"),
+    ...card.header.map(row),
+    horizontal("├", "┤"),
+    ...card.body.map(row)
+  ];
+  if (card.footer?.length)
+    lines.push(horizontal("├", "┤"), ...card.footer.map(row));
+  while (lines.length + 1 < height)
+    lines.push(row(""));
+  lines.push(horizontal("╰", "╯"));
+  return lines;
+}
+function statusSummary(rows2, width, c5) {
+  const counts = new Map;
+  for (const { result } of rows2) {
+    const status = String(result.status);
+    const group = status.startsWith("pending_") ? "pending" : status;
+    counts.set(group, (counts.get(group) ?? 0) + 1);
+  }
+  const labels = [
+    ["installed", "●", "installed", c5.green],
+    ["published", "●", "published", c5.green],
+    ["pending", "◐", "pending", c5.yellow],
+    ["failed", "!", "failed", c5.red],
+    ["not_distributed", "○", "not distributed", c5.dim]
+  ];
+  const sections = [[`${rows2.length} targets`, c5.bold]];
+  for (const [status, icon, label, style] of labels) {
+    const count = counts.get(status);
+    if (count)
+      sections.push([`${icon} ${count} ${label}`, style]);
+  }
+  const lines = [];
+  let line = "";
+  for (const [label, style] of sections) {
+    for (const part of wrapTerminalText(label, width)) {
+      const separator = line ? c5.dim("  ·  ") : "";
+      const next = line + separator + style(part);
+      if (visibleWidth(next) > width) {
+        lines.push(line);
+        line = style(part);
+      } else {
+        line = next;
+      }
+    }
+  }
+  if (line)
+    lines.push(line);
+  return lines;
+}
+function claudeSurfaceFields(result, details, preview) {
+  const surfaces = toolkitRecord(result.surfaces);
+  if (!surfaces)
+    return [];
+  const fields = [];
+  for (const [name, value] of [
+    ["Work", surfaces.desktop],
+    ["Code", surfaces.code]
+  ]) {
+    const surface = toolkitRecord(value);
+    if (!surface)
+      continue;
+    const label = statusLabel(String(surface.status))[0];
+    const version2 = typeof surface.version === "string" ? ` · ${surface.version}` : "";
+    fields.push(`${name}  ${label}${version2}`);
+    if (typeof surface.detail === "string" && (details || surface.status === "failed" || String(surface.status).startsWith("pending_")))
+      fields.push(`  ${surface.detail}`);
+    if (details || preview) {
+      if (typeof surface.artifact === "string")
+        fields.push(`  Artifact  ${surface.artifact}`);
+      if (typeof surface.destination === "string")
+        fields.push(`  Destination  ${surface.destination}`);
+      if (typeof surface.marketplace === "string")
+        fields.push(`  Marketplace  ${surface.marketplace}`);
+    }
+  }
+  return fields;
+}
+function toolkitStatusView(rows2, source, details = false) {
+  const current = "plans" in source ? source : undefined;
+  const agents = rows2.map(({ target, result }) => {
+    const status = String(result.status);
+    const [label, tone] = statusLabel(status);
+    const version2 = typeof result.version === "string" ? terminalText(result.version) : undefined;
+    const plan = current?.plans.get(target);
+    const notionMcp = plan?.notionMcp ? target === "claude-3p" ? `Notion MCP · Work: ${plan.notionMcp} · Code: Agent-managed` : `Notion MCP · ${plan.notionMcp}` : undefined;
+    const planError = plan && "error" in plan ? plan.error : undefined;
+    const contents = plan && "skills" in plan ? plan : undefined;
+    const { skills = [], mcp = [], hooks = [], codeMcp } = contents ?? {};
+    const hasContents = skills.length > 0 || mcp.length > 0 || hooks.length > 0;
+    const pending = status.startsWith("pending_") && (!current || hasContents && result.version === current.version);
+    const fields = [];
+    if (Array.isArray(result.skills)) {
+      const saved2 = result.skills.map((item) => typeof item === "string" ? item : toolkitRecord(item)?.name).filter((name) => typeof name === "string");
+      fields.push(`Recorded skills (${saved2.length})  ${saved2.map(terminalText).join(", ") || "None"}`);
+    } else if (status !== "not_distributed") {
+      fields.push("Recorded skill list unavailable");
+    }
+    for (const [key, group] of [
+      ["bindings", "MCP"],
+      ["hooks", "hooks"]
+    ]) {
+      const names = result[key];
+      if (Array.isArray(names))
+        fields.push(`Recorded ${group}  ${names.filter((name) => typeof name === "string").map(terminalText).join(", ") || "None"}`);
+    }
+    if (target === "claude-3p") {
+      fields.push(...claudeSurfaceFields(result, details, false));
+    } else if ((pending || status === "failed" || details) && typeof result.detail === "string") {
+      fields.unshift(result.detail);
+    }
+    if ((details || pending && status !== "pending_sync") && typeof result.artifact === "string")
+      fields.push(`Artifact  ${result.artifact}`);
+    if (details && typeof result.destination === "string")
+      fields.push(`Destination  ${result.destination}`);
+    return {
+      target,
+      name: toolkitTargetLabels[target],
+      status,
+      label,
+      tone,
+      version: version2,
+      skills,
+      mcp,
+      notionMcp,
+      planError,
+      codeMcp,
+      hooks,
+      hasContents,
+      skipped: contents?.skipped ?? [],
+      fields
+    };
+  });
+  return {
+    agents,
+    releaseVersion: current?.version,
+    error: "error" in source ? source.error : undefined
+  };
+}
+function formatToolkitStatus(rows2, source, options = {}) {
+  const { c: c5, width } = terminalLayout(options, 144);
+  const view = toolkitStatusView(rows2, source, options.details);
+  const banner = {
+    header: cardHeader(toolkitName, view.releaseVersion ? `Source release ${view.releaseVersion}` : "Source release unavailable", width - 4, c5.bold, c5.cyan),
+    body: [
+      ...wrapTerminalText(view.releaseVersion ? "Current plan · Last recorded distribution" : "Last recorded distribution", width - 4).map(c5.dim),
+      ...statusSummary(rows2, width - 4, c5)
+    ]
+  };
+  const lines = renderTerminalCard(banner, width, c5.cyan);
+  const twoColumns = width >= 120;
+  const leftWidth = twoColumns ? Math.floor((width - 2) / 2) : width;
+  const rightWidth = width - 2 - leftWidth;
+  const cards = [];
+  for (const [index, agent] of view.agents.entries()) {
+    const cardWidth = twoColumns && index % 2 === 1 ? rightWidth : leftWidth;
+    const innerWidth = cardWidth - 4;
+    const body = [];
+    const {
+      name,
+      label,
+      tone,
+      version: version2,
+      skills,
+      mcp,
+      codeMcp,
+      hooks,
+      hasContents,
+      fields
+    } = agent;
+    const resultLabel = `${label}${version2 ? ` · ${version2}` : ""}`;
+    const header = cardHeader(name, resultLabel, innerWidth, c5.bold, c5[tone]);
+    if (agent.notionMcp)
+      body.push(...wrapTerminalText(agent.notionMcp, innerWidth).map(c5.cyan));
+    if (view.releaseVersion)
+      body.push(...wrapTerminalText(`Current plan · ${view.releaseVersion}`, innerWidth).map(c5.dim));
+    if (agent.planError) {
+      body.push(...wrapTerminalText(terminalText(agent.planError), innerWidth).map(c5.yellow));
+    } else if (view.releaseVersion && hasContents) {
+      const groups = [
+        ["Skills", skills.map(({ name: name2 }) => name2)],
+        ["MCP", mcp],
+        ["Hooks", hooks]
+      ];
+      if (codeMcp)
+        groups.splice(1, 1, ["MCP (Work)", mcp], ["MCP (Code)", codeMcp]);
+      const labelWidth = Math.max(...groups.map(([label2]) => label2.length));
+      const indent = labelWidth + 2;
+      for (const [group, names] of groups) {
+        if (group === "Skills" && skills.some(({ description: description2 }) => description2)) {
+          const stacked = innerWidth - indent < 16;
+          const nameIndent = stacked ? 2 : indent;
+          const available = innerWidth - nameIndent;
+          if (stacked)
+            body.push(...wrapTerminalText(group, innerWidth).map(c5.cyan));
+          let first = true;
+          for (const { name: name2, description: description2, dependencies } of skills) {
+            for (const line of wrapTerminalText(terminalText(name2), available)) {
+              const prefix = first && !stacked ? `${c5.cyan(group.padEnd(labelWidth))}  ` : " ".repeat(nameIndent);
+              body.push(`${prefix}${c5.bold(line)}`);
+              first = false;
+            }
+            const dependency = dependencyLabel(dependencies);
+            if (dependency)
+              body.push(...wrapTerminalText(terminalText(dependency), available - 2).map((line) => " ".repeat(nameIndent + 2) + c5.cyan(line)));
+            if (description2)
+              body.push(...description2.split(/\r?\n/).flatMap((line) => wrapTerminalText(terminalText(line), available - 2)).map((line) => `${" ".repeat(nameIndent + 2)}${c5.dim(line)}`));
+          }
+          continue;
+        }
+        const nameStyle = names.length ? plain2 : c5.dim;
+        if (innerWidth - indent < 16) {
+          body.push(...wrapTerminalText(group, innerWidth).map(c5.cyan));
+          body.push(...wrapComponentNames(names, innerWidth - 2).map((line) => `  ${nameStyle(line)}`));
+        } else {
+          body.push(...wrapComponentNames(names, innerWidth - indent).map((line, i4) => i4 === 0 ? `${c5.cyan(group.padEnd(labelWidth))}  ${nameStyle(line)}` : `${" ".repeat(indent)}${nameStyle(line)}`));
+        }
+      }
+    } else {
+      body.push(...wrapTerminalText(view.releaseVersion ? "No package" : "Package contents unavailable", innerWidth).map(c5.dim));
+    }
+    if (agent.skipped.length) {
+      body.push(c5.yellow(`Skipped (${agent.skipped.length})`));
+      for (const { name: name2, kind, reason } of agent.skipped) {
+        const detail = `${kind === "skill" ? "Skill" : "MCP"} · ${name2} — ${reason}`;
+        body.push(...wrapTerminalText(terminalText(detail), innerWidth - 2).map((line) => `  ${c5.dim(line)}`));
+      }
+    }
+    const history = fields.length ? ["Last recorded distribution", ...fields] : [];
+    const footer = history.flatMap((field) => field.split(/\r?\n/).flatMap((line) => wrapTerminalText(terminalText(line), innerWidth)));
+    cards.push({ header, body, footer });
+  }
+  for (let index = 0;index < cards.length; index += twoColumns ? 2 : 1) {
+    const left = cards[index];
+    const right = twoColumns ? cards[index + 1] : undefined;
+    lines.push("");
+    if (!right) {
+      lines.push(...renderTerminalCard(left, leftWidth, c5.dim));
+      continue;
+    }
+    const cardHeight = ({ header, body, footer }) => 3 + header.length + body.length + (footer?.length ? footer.length + 1 : 0);
+    const height = Math.max(cardHeight(left), cardHeight(right));
+    const paddedLeft = renderTerminalCard(left, leftWidth, c5.dim, height);
+    const paddedRight = renderTerminalCard(right, rightWidth, c5.dim, height);
+    lines.push(...paddedLeft.map((line, row) => `${line}  ${paddedRight[row]}`));
+  }
+  if (view.error !== undefined) {
+    lines.push("", ...renderTerminalCard({
+      header: wrapTerminalText("CthuAgent source", width - 4).map(c5.bold),
+      body: view.error.split(/\r?\n/).flatMap((line) => wrapTerminalText(terminalText(line), width - 4))
+    }, width, c5.yellow));
+  }
+  return lines.join(`
+`);
+}
+function formatToolkitDistribution(rows2, version2, options = {}) {
+  const { c: c5, width, title: title2, detail } = terminalLayout(options);
+  const lines = title2(`${options.dryRun ? "Preview" : "Distribution"} · ${version2}`);
+  const tableWidth = Math.min(width, 72);
+  const widths = [targetWidth, 23, tableWidth - targetWidth - 27];
+  const headings = ["Target", "Result", "Contents"];
+  const wide = widths[2] >= displayWidth(headings[2]);
+  const active = rows2.filter(({ status }) => status !== "skipped");
+  const skipped = rows2.filter(({ status }) => status === "skipped");
+  const actions = [];
+  if (wide && active.length) {
+    lines.push(...tableRow(widths, headings, headings.map(() => c5.bold)), c5.dim("─".repeat(tableWidth)));
+  }
+  for (const row of active) {
+    const name = toolkitTargetLabels[row.target];
+    const [label, tone] = statusLabel(row.status);
+    const skills = Array.isArray(row.skills) ? row.skills : [];
+    const mcp = Array.isArray(row.bindings) ? row.bindings : [];
+    const hooks = Array.isArray(row.hooks) ? row.hooks : [];
+    const contents = packageContents(skills.length, mcp.length, hooks.length) || "—";
+    if (wide) {
+      lines.push(...tableRow(widths, [name, label, contents], [c5.bold, c5[tone], plain2]));
+    } else {
+      lines.push(...wrapTerminalText(name, width).map(c5.bold));
+      lines.push(...detail(label).map(c5[tone]), ...detail(contents));
+    }
+    const pending = row.status.startsWith("pending_");
+    const fields = [];
+    if (row.target !== "claude-3p" && (pending || row.status === "installed") && typeof row.detail === "string")
+      fields.push(row.detail);
+    if (row.target === "claude-3p")
+      fields.push(...claudeSurfaceFields(row, Boolean(options.details), Boolean(options.dryRun)));
+    if (row.status === "planned" || options.details) {
+      if (skills.length)
+        fields.push(`Skills  ${skills.map(({ name: name2 }) => name2).join(", ")}`);
+      if (mcp.length)
+        fields.push(`MCP  ${mcp.join(", ")}`);
+      if (hooks.length)
+        fields.push(`Hooks  ${hooks.join(", ")}`);
+    }
+    const needsArtifact = row.status === "pending_install";
+    if (row.target !== "claude-3p" && (options.details || needsArtifact) && typeof row.artifact === "string")
+      fields.push(`Artifact  ${row.artifact}`);
+    if (row.target !== "claude-3p" && options.details && typeof row.destination === "string")
+      fields.push(`Destination  ${row.destination}`);
+    if (options.details && Array.isArray(row.files) && row.files.length)
+      fields.push(`Files  ${row.files.join(", ")}`);
+    if (fields.length)
+      actions.push("", ...wrapTerminalText(name, width).map(c5.bold), ...fields.flatMap(detail));
+  }
+  if (skipped.length) {
+    if (active.length)
+      lines.push("");
+    lines.push(...wrapTerminalText(`Skipped (${skipped.length}) · No package selected`, width).map(c5.dim), ...detail(skipped.map(({ target }) => toolkitTargetLabels[target]).join(" · ")));
+  }
+  return [...lines, ...actions].join(`
+`);
+}
+function formatDistributionFailures(rows2, options = {}) {
+  const { c: c5, width, detail } = terminalLayout({
+    ...options,
+    color: options.color ?? (process.stderr.isTTY === true && import_picocolors6.default.isColorSupported)
+  });
+  return rows2.filter(({ status }) => status === "failed").flatMap(({ target, detail: reason }) => [
+    ...wrapTerminalText(toolkitTargetLabels[target], width).map(c5.red),
+    ...detail(typeof reason === "string" ? reason : "Distribution failed.")
+  ]).join(`
+`);
+}
+
+// src/command/cthuagent-tui.ts
+var pages = ["skills", "mcp", "hooks", "status"];
+function mountToolkitStatus(ui, renderer, view) {
+  const palette = tuiPalette(ui);
+  let agentIndex = 0;
+  let page = "skills";
+  let layout;
+  let scroll;
+  const text2 = (content, options = {}) => new ui.TextRenderable(renderer, {
+    content,
+    fg: palette.text,
+    selectable: false,
+    height: 1,
+    flexShrink: 0,
+    truncate: true,
+    ...options
+  });
+  const selectAgent = (index) => {
+    const next = (index + view.agents.length) % view.agents.length;
+    if (next === agentIndex)
+      return;
+    agentIndex = next;
+    render();
+  };
+  const selectPage = (next) => {
+    if (next === page)
+      return;
+    page = next;
+    render();
+  };
+  function render() {
+    const agent = view.agents[agentIndex];
+    if (!agent)
+      return;
+    layout?.destroyRecursively();
+    scroll = undefined;
+    const compact = renderer.width < 76;
+    const narrowHeight = renderer.height < 24;
+    const sidebarWidth = compact ? 23 : renderer.width < 100 ? 25 : renderer.width < 120 ? 28 : 30;
+    const gutter = renderer.width < 100 ? 1 : 2;
+    const contentWidth = Math.max(10, renderer.width - sidebarWidth - 4 - gutter * 2 - 2);
+    layout = new ui.BoxRenderable(renderer, {
+      width: "100%",
+      height: "100%",
+      flexDirection: "column",
+      backgroundColor: palette.background,
+      paddingX: 1
+    });
+    renderer.root.add(layout);
+    if (renderer.width < 54 || renderer.height < 13) {
+      layout.add(text2(toolkitName, { attributes: ui.TextAttributes.BOLD }));
+      for (const row of wrapTerminalText("Enlarge the terminal to continue. Esc Exit", Math.max(1, renderer.width - 2))) {
+        layout.add(text2(row, { fg: palette.muted }));
+      }
+      renderer.requestRender();
+      return;
+    }
+    const header = new ui.BoxRenderable(renderer, {
+      flexDirection: "column",
+      flexShrink: 0,
+      paddingTop: renderer.height >= 30 ? 1 : 0,
+      marginBottom: narrowHeight ? 0 : 1
+    });
+    layout.add(header);
+    const headline = new ui.BoxRenderable(renderer, {
+      height: 1,
+      flexDirection: "row",
+      justifyContent: "space-between",
+      flexShrink: 0
+    });
+    header.add(headline);
+    headline.add(text2(toolkitName, {
+      attributes: ui.TextAttributes.BOLD
+    }));
+    headline.add(text2(view.releaseVersion ? `Source release ${view.releaseVersion}` : "Source unavailable", { fg: palette.muted, textAlign: "right" }));
+    if (renderer.height >= 20) {
+      const items = [
+        { label: `${view.agents.length} agents`, fg: palette.muted }
+      ];
+      const groups = [
+        ["installed", "●", "installed", palette.green],
+        ["published", "●", "published", palette.green],
+        ["pending_", "◐", "pending", palette.yellow],
+        ["failed", "!", "failed", palette.red],
+        ["not_distributed", "○", "not distributed", palette.muted]
+      ];
+      for (const [status, icon, label, fg] of groups) {
+        const count = view.agents.filter(({ status: value }) => value.startsWith(status)).length;
+        if (count)
+          items.push({ label: `${icon} ${count} ${label}`, fg });
+      }
+      let rows2 = 1;
+      let used = 0;
+      for (const { label } of items) {
+        const width = displayWidth(label);
+        if (used && used + 2 + width > renderer.width - 2) {
+          rows2++;
+          used = 0;
+        }
+        used += (used ? 2 : 0) + width;
+      }
+      const summary = new ui.BoxRenderable(renderer, {
+        height: rows2,
+        flexDirection: "row",
+        flexWrap: "wrap",
+        columnGap: 2,
+        flexShrink: 0
+      });
+      for (const item of items)
+        summary.add(text2(item.label, { fg: item.fg }));
+      header.add(summary);
+    }
+    const main = new ui.BoxRenderable(renderer, {
+      flexDirection: "row",
+      flexGrow: 1,
+      flexBasis: 0,
+      minHeight: 0,
+      border: true,
+      borderStyle: "rounded",
+      borderColor: palette.border,
+      backgroundColor: palette.background
+    });
+    layout.add(main);
+    const sidebar = new ui.BoxRenderable(renderer, {
+      width: sidebarWidth,
+      flexShrink: 0,
+      flexDirection: "column",
+      backgroundColor: palette.background,
+      border: ["right"],
+      borderColor: palette.border,
+      paddingTop: narrowHeight ? 0 : 1
+    });
+    main.add(sidebar);
+    sidebar.add(text2("Agents", {
+      fg: palette.muted,
+      attributes: ui.TextAttributes.BOLD,
+      marginLeft: 2,
+      marginBottom: narrowHeight ? 0 : 1
+    }));
+    const agentList = new ui.ScrollBoxRenderable(renderer, {
+      flexGrow: 1,
+      flexBasis: 0,
+      minHeight: 0,
+      scrollX: false,
+      scrollY: true,
+      contentOptions: {
+        rowGap: renderer.height >= 30 ? 1 : 0
+      },
+      scrollbarOptions: {
+        showArrows: false,
+        trackOptions: {
+          backgroundColor: palette.background,
+          foregroundColor: palette.border
+        }
+      }
+    });
+    sidebar.add(agentList);
+    const roomy = renderer.height >= 22 && !compact;
+    for (const [index, entry2] of view.agents.entries()) {
+      const selected = index === agentIndex;
+      const button = new ui.BoxRenderable(renderer, {
+        width: "100%",
+        height: roomy ? 2 : 1,
+        flexShrink: 0,
+        flexDirection: "column",
+        onMouseDown(event) {
+          if (event.button === 0)
+            selectAgent(index);
+        }
+      });
+      const labelRow = new ui.BoxRenderable(renderer, {
+        height: 1,
+        flexDirection: "row",
+        flexShrink: 0
+      });
+      labelRow.add(text2(selected ? "▎" : " ", { width: 2, fg: palette.accent }));
+      labelRow.add(text2(entry2.label.split(" ")[0], { width: 2, fg: palette[entry2.tone] }));
+      const navName = compact && entry2.target === "claude-3p" ? "Claude Desktop" : entry2.name;
+      labelRow.add(text2(navName, {
+        fg: selected ? palette.accent : palette.text,
+        attributes: selected ? ui.TextAttributes.BOLD : 0,
+        flexGrow: 1,
+        flexBasis: 0,
+        minWidth: 0
+      }));
+      button.add(labelRow);
+      if (roomy) {
+        const status = entry2.label.slice(2);
+        const versioned = `${status}${entry2.version ? ` · ${entry2.version}` : ""}`;
+        button.add(text2(displayWidth(versioned) <= sidebarWidth - 5 ? versioned : status, {
+          fg: palette.muted,
+          marginLeft: 4
+        }));
+      }
+      agentList.add(button);
+      if (selected)
+        agentList.scrollChildIntoView(button);
+    }
+    const content = new ui.BoxRenderable(renderer, {
+      flexGrow: 1,
+      flexBasis: 0,
+      minWidth: 0,
+      flexDirection: "column",
+      backgroundColor: palette.background,
+      paddingX: gutter,
+      paddingTop: narrowHeight ? 0 : 1
+    });
+    main.add(content);
+    const resultLabel = `${agent.label}${agent.version ? ` · ${agent.version}` : ""}`;
+    const inlineResult = displayWidth(agent.name) + displayWidth(resultLabel) + 3 <= contentWidth;
+    const agentHeader = new ui.BoxRenderable(renderer, {
+      height: inlineResult ? 1 : 2,
+      flexDirection: inlineResult ? "row" : "column",
+      justifyContent: "space-between",
+      flexShrink: 0
+    });
+    agentHeader.add(text2(agent.name, { attributes: ui.TextAttributes.BOLD }));
+    agentHeader.add(text2(resultLabel, { fg: palette[agent.tone] }));
+    content.add(agentHeader);
+    const tabs = new ui.BoxRenderable(renderer, {
+      height: 2,
+      flexDirection: "row",
+      flexShrink: 0,
+      marginTop: narrowHeight ? 0 : 1
+    });
+    const tabLabels = {
+      skills: compact ? "Skills" : `Skills ${agent.skills.length}`,
+      mcp: compact ? "MCP" : `MCP ${agent.mcp.length}`,
+      hooks: compact ? "Hooks" : `Hooks ${agent.hooks.length}`,
+      status: "Status"
+    };
+    for (const key of pages) {
+      const selected = key === page;
+      const button = new ui.BoxRenderable(renderer, {
+        flexGrow: 1,
+        flexBasis: 0,
+        minWidth: 0,
+        height: 2,
+        border: ["bottom"],
+        borderColor: selected ? palette.accent : palette.border,
+        borderStyle: "single",
+        borderBottomStyle: selected ? "heavy" : "single",
+        onMouseDown(event) {
+          if (event.button === 0)
+            selectPage(key);
+        }
+      });
+      button.add(text2(tabLabels[key], {
+        fg: selected ? palette.accent : palette.muted,
+        textAlign: "center",
+        attributes: selected ? ui.TextAttributes.BOLD : 0
+      }));
+      tabs.add(button);
+    }
+    content.add(tabs);
+    scroll = new ui.ScrollBoxRenderable(renderer, {
+      flexGrow: 1,
+      flexBasis: 0,
+      minHeight: 0,
+      scrollX: false,
+      scrollY: true,
+      marginTop: 1,
+      scrollbarOptions: {
+        showArrows: false,
+        trackOptions: {
+          backgroundColor: palette.background,
+          foregroundColor: palette.border
+        }
+      }
+    });
+    content.add(scroll);
+    const line = (value, fg = palette.text) => {
+      const lines = value.split(/\r?\n/).flatMap((part) => wrapTerminalText(terminalText(part), contentWidth));
+      scroll?.add(text2(lines.join(`
+`), {
+        fg,
+        height: lines.length,
+        truncate: false,
+        wrapMode: "none"
+      }));
+    };
+    const list = (items) => {
+      if (!items.length)
+        line("No items", palette.muted);
+      for (const { name, description: description2, dependencies } of items) {
+        const width = contentWidth - 3;
+        const lines = wrapTerminalText(terminalText(name), width);
+        const dependency = dependencyLabel(dependencies);
+        const dependencyLines = dependency ? wrapTerminalText(terminalText(dependency), width) : [];
+        const descriptionLines = description2 ? description2.split(/\r?\n/).flatMap((part) => wrapTerminalText(terminalText(part), width)) : [];
+        const row = new ui.BoxRenderable(renderer, {
+          width: "100%",
+          height: lines.length + descriptionLines.length + dependencyLines.length,
+          marginBottom: descriptionLines.length ? 1 : 0,
+          flexShrink: 0,
+          flexDirection: "row"
+        });
+        row.add(text2("•", { width: 3, fg: palette.muted }));
+        const item = new ui.BoxRenderable(renderer, {
+          flexDirection: "column",
+          flexGrow: 1,
+          flexBasis: 0,
+          minWidth: 0
+        });
+        item.add(text2(lines.join(`
+`), {
+          height: lines.length,
+          truncate: false,
+          wrapMode: "none",
+          attributes: descriptionLines.length ? ui.TextAttributes.BOLD : 0
+        }));
+        if (dependencyLines.length)
+          item.add(text2(dependencyLines.join(`
+`), {
+            fg: palette.accent,
+            height: dependencyLines.length,
+            truncate: false,
+            wrapMode: "none"
+          }));
+        if (descriptionLines.length)
+          item.add(text2(descriptionLines.join(`
+`), {
+            fg: palette.muted,
+            height: descriptionLines.length,
+            truncate: false,
+            wrapMode: "none"
+          }));
+        row.add(item);
+        scroll?.add(row);
+      }
+    };
+    if ((page === "mcp" || page === "status") && agent.notionMcp) {
+      line(agent.notionMcp, palette.accent);
+      line("");
+    }
+    if (page === "status") {
+      line("Last recorded distribution", palette.muted);
+      if (agent.fields.length) {
+        line("");
+        for (const detail of agent.fields)
+          line(detail);
+      }
+      if (view.error) {
+        line("");
+        line(view.error, palette.yellow);
+      }
+      if (!agent.fields.length && !view.error)
+        line("No additional details.", palette.muted);
+    } else if (agent.planError) {
+      line("Current plan unavailable", palette.muted);
+      line(agent.planError, palette.yellow);
+    } else if (!view.releaseVersion) {
+      line("Package contents unavailable", palette.muted);
+      if (view.error)
+        line(view.error, palette.yellow);
+    } else {
+      const skipped = agent.skipped.filter(({ kind }) => page === "skills" ? kind === "skill" : page === "mcp" && kind === "mcp");
+      line(`Current plan · ${view.releaseVersion}${skipped.length ? ` · ${skipped.length} skipped` : ""}`, palette.muted);
+      if (page === "mcp" && agent.codeMcp) {
+        line(`Work · ${agent.mcp.length}`, palette.accent);
+        list(agent.mcp.map((name) => ({ name })));
+        line("");
+        line(`Code · ${agent.codeMcp.length}`, palette.accent);
+        list(agent.codeMcp.map((name) => ({ name })));
+      } else if (page === "skills") {
+        list(agent.skills);
+      } else {
+        list(agent[page].map((name) => ({ name })));
+      }
+      if (skipped.length) {
+        line("");
+        line(`Skipped (${skipped.length})`, palette.yellow);
+        list(skipped.map(({ name, reason }) => ({ name, description: reason })));
+      }
+    }
+    const footer = new ui.BoxRenderable(renderer, {
+      height: 1,
+      marginTop: narrowHeight ? 0 : 1,
+      flexShrink: 0,
+      flexDirection: "row",
+      justifyContent: "space-between"
+    });
+    footer.add(text2(compact ? "↑↓ Agent   ←→ Tabs   PgUp/PgDn Scroll" : "Mouse select/scroll   ↑↓ Agent   ←→ Tabs   PgUp/PgDn Scroll", { fg: palette.muted }));
+    footer.add(text2("Esc Exit", {
+      fg: palette.accent,
+      attributes: ui.TextAttributes.BOLD
+    }));
+    layout.add(footer);
+    renderer.requestRender();
+  }
+  const onKey = (key) => {
+    if (key.name === "escape" || key.ctrl && key.name === "c") {
+      key.preventDefault();
+      renderer.destroy();
+    } else if (key.name === "up" || key.name === "down") {
+      key.preventDefault();
+      selectAgent(agentIndex + (key.name === "up" ? -1 : 1));
+    } else if (["left", "right", "tab"].includes(key.name)) {
+      key.preventDefault();
+      const direction = key.name === "left" || key.shift ? -1 : 1;
+      selectPage(pages[(pages.indexOf(page) + direction + pages.length) % pages.length]);
+    } else if (key.name === "pageup" || key.name === "pagedown") {
+      key.preventDefault();
+      scroll?.scrollBy(key.name === "pageup" ? -1 : 1, "viewport");
+    }
+  };
+  renderer.keyInput.on("keypress", onKey);
+  renderer.on("resize", render);
+  render();
+  return () => {
+    renderer.keyInput.off("keypress", onKey);
+    renderer.off("resize", render);
+  };
+}
+async function showToolkitStatusTui(ui, view) {
+  const renderer = await createTuiRenderer(ui);
+  let unmount;
+  try {
+    unmount = mountToolkitStatus(ui, renderer, view);
+    await renderer.closed;
+  } finally {
+    unmount?.();
+    renderer.destroy();
+    await renderer.closed;
+  }
+}
+
+// src/command/cthuagent.command.ts
+function publicPlan({
+  files: _files,
+  directory: _directory,
+  mcpBindings: _mcpBindings,
+  stdioBindings: _stdioBindings,
+  hooks,
+  ...plan
+}) {
+  return { ...plan, hooks: hooks.map(({ name }) => name) };
+}
+function message(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+function redactMcpDetails(detail, plan) {
+  return Object.values(plan?.mcpBindings ?? {}).reduce((description2, { url, apiKey }) => {
+    const redacted = description2.replaceAll(url, "[configured MCP URL]");
+    return apiKey ? redacted.replaceAll(apiKey, "[configured MCP API key]") : redacted;
+  }, detail);
+}
+function resultPath(state, target) {
+  return join29(state, "results", `${target}.json`);
+}
+async function statusFor(target, paths2, inspectCode) {
+  let saved2 = await readToolkitRecord(resultPath(paths2.state, target));
+  const legacy = legacyToolkitTargets[target];
+  if (!saved2 && legacy)
+    saved2 = await readToolkitRecord(resultPath(paths2.state, legacy));
+  if (!saved2)
+    return { target, status: "not_distributed" };
+  const previous = { ...saved2, target };
+  if (target === "chatgpt-web" && previous.status === "pending_publication") {
+    const receipt = await readToolkitRecord(join29(paths2.state, "chatgpt-publication.json"));
+    if (receipt?.version === previous.version && receipt?.archiveSha256 === previous.archiveSha256 && receipt?.accountPluginId === webToolkitPluginId && isToolkitReleaseVersion(receipt.appVersion) && typeof receipt.releaseId === "string") {
+      return {
+        ...previous,
+        status: "published",
+        detail: receipt.url,
+        appVersion: receipt.appVersion,
+        accountPluginId: receipt.accountPluginId,
+        releaseId: receipt.releaseId
+      };
+    }
+  }
+  if (target === "claude-3p") {
+    const previousSurfaces = toolkitRecord(previous.surfaces);
+    let desktop = toolkitRecord(previousSurfaces?.desktop) ?? {
+      status: previous.status,
+      version: previous.version,
+      detail: previous.detail,
+      artifact: previous.artifact,
+      destination: previous.destination
+    };
+    if (desktop.status === "pending_sync" || desktop.status === "installed") {
+      const synced = await claudeWorkSynced(paths2, desktop.version);
+      desktop = {
+        ...desktop,
+        status: synced ? "installed" : "pending_sync",
+        detail: synced ? undefined : workSyncHint
+      };
+    }
+    const code = await inspectCode(paths2);
+    if (code.status === "installed" && code.version !== previous.version) {
+      code.status = "pending_install";
+      code.detail = `Claude Code has ${code.version}; run chc agent distribute --target claude-3p for ${previous.version}.`;
+    }
+    const status = desktop.status === "failed" || code.status === "failed" ? "failed" : code.status !== "installed" ? "pending_install" : desktop.status;
+    return {
+      ...previous,
+      status,
+      detail: [desktop.detail, code.detail].filter(Boolean).join(" "),
+      surfaces: { desktop, code }
+    };
+  }
+  if (target === "deepseek-harness" && previous.status === "pending_install" && typeof previous.pluginId === "string" && typeof previous.version === "string" && await isDshDesktopToolkitInstalled(paths2, previous.pluginId, previous.version)) {
+    return { ...previous, status: "installed", detail: undefined };
+  }
+  return previous;
+}
+function outputJson(subcommand, rows2, source) {
+  const failed = rows2.some((row) => row.status === "failed");
+  writeJsonValue(processOutput, {
+    ok: !failed,
+    command: `agent ${subcommand}`,
+    result: rows2,
+    ...source ? {
+      currentPlan: "plans" in source ? {
+        version: source.version,
+        targets: Object.fromEntries(source.plans)
+      } : source
+    } : {}
+  });
+  if (failed)
+    process.exitCode = 1;
+}
+function createAgentCommand(deps = {
+  source: () => join29(getCliRuntimeRoot(), "cthuagent"),
+  paths: toolkitPathsFor,
+  install: installToolkitTarget
+}) {
+  const distribute = defineCommand({
+    meta: {
+      name: "distribute",
+      description: `Build and install ${toolkitName} for local agents.`
+    },
+    args: {
+      ...cliContractArgs,
+      target: {
+        type: "string",
+        default: "all",
+        description: `all local agents or one of ${localToolkitTargets.join(", ")}`
+      },
+      "dry-run": {
+        type: "boolean",
+        description: "Preview without writing artifacts or installing plugins"
+      },
+      details: {
+        type: "boolean",
+        description: "Include package contents and artifact and destination paths"
+      },
+      "dsh-profile": {
+        type: "string",
+        default: "desktop",
+        description: "DeepSeek Harness profile"
+      }
+    },
+    run: ({ args }) => runObservedCliCommand(args, { command: "agent", subcommand: "distribute" }, async (scope) => {
+      let dashboard;
+      try {
+        const targets = selectToolkitTargets(args.target);
+        const profile = args["dsh-profile"];
+        if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(profile))
+          throw new Error("Invalid DeepSeek Harness profile name");
+        const paths2 = deps.paths(profile);
+        const dryRun = args["dry-run"];
+        const interactive = scope.context.interactive && process.stdout.isTTY === true && !scope.context.json && !scope.context.quiet;
+        const rows2 = [];
+        let progress = {
+          message: `Reading ${toolkitName} release`
+        };
+        let version2;
+        const dashboardView = (done = false) => distributionDashboard(targets, rows2, progress, version2, {
+          dryRun,
+          details: args.details,
+          done
+        });
+        dashboard = await openDashboard(scope.context, dashboardView());
+        const reportProgress = (message2, target) => {
+          progress = { message: message2, target };
+          dashboard?.update(dashboardView(), target);
+        };
+        const showProgress = !dashboard && !dryRun && !scope.context.json && !scope.context.quiet;
+        const release2 = await withToolkitProgress(showProgress, `Reading ${toolkitName} release`, () => readToolkitRelease(deps.source()));
+        version2 = release2.version;
+        if (!dryRun)
+          await migrateAgentState(paths2);
+        for (const target of targets) {
+          reportProgress("Planning package", target);
+          let plan;
+          let report;
+          try {
+            const selectedPlan = await planToolkitTarget(release2, target, paths2);
+            plan = selectedPlan;
+            if (!plan.skills.length && !plan.bindings.length && !plan.hooks.length) {
+              rows2.push({
+                target,
+                version: release2.version,
+                pluginId: plan.pluginId,
+                skills: [],
+                skipped: plan.skipped,
+                bindings: [],
+                hooks: [],
+                status: "skipped",
+                detail: "No skills, MCP servers, or hooks select this target."
+              });
+              dashboard?.update(dashboardView(), target);
+              continue;
+            }
+            report = {
+              ...publicPlan(plan),
+              ...dryRun ? {
+                status: "planned",
+                files: Object.keys(plan.files),
+                ...target === "claude-3p" ? {
+                  surfaces: {
+                    desktop: {
+                      status: "planned",
+                      version: plan.version,
+                      artifact: plan.artifact,
+                      destination: plan.destination
+                    },
+                    code: {
+                      status: "planned",
+                      version: plan.version,
+                      artifact: claudeCodePluginDirectory(plan),
+                      destination: `Claude Code user plugin ${plan.pluginId}@${plan.pluginId}`,
+                      marketplace: claudeCodeMarketplacePath(paths2)
+                    }
+                  }
+                } : {}
+              } : await withToolkitProgress(showProgress, `Distributing to ${toolkitTargetLabels[target]}`, (reportPhase) => deps.install(selectedPlan, release2.root, paths2, undefined, (phase) => {
+                reportPhase(phase);
+                reportProgress(phase, target);
+              }, interactive, interactive && target === "deepseek-harness" ? {
+                onWait(skip) {
+                  const message2 = "Quit DeepSeek Harness Desktop from the app menu or system tray. Waiting up to 2 minutes to resume installation automatically.";
+                  progress = { target, message: message2, skip };
+                  if (dashboard) {
+                    if (!dashboard.update(dashboardView(), target))
+                      skip();
+                  } else
+                    processOutput.stderr.write(`→ ${message2}
+`);
+                }
+              } : undefined))
+            };
+            if ("detail" in report && report.detail)
+              report.detail = redactMcpDetails(report.detail, plan);
+            if ("surfaces" in report && report.surfaces) {
+              for (const surface of Object.values(report.surfaces)) {
+                if (surface.detail)
+                  surface.detail = redactMcpDetails(surface.detail, plan);
+              }
+            }
+          } catch (error) {
+            const detail = redactMcpDetails(message(error), plan);
+            const result = {
+              ...plan ? publicPlan(plan) : { target, version: release2.version },
+              status: "failed",
+              detail
+            };
+            if (!dryRun)
+              await writeToolkitFile(resultPath(paths2.state, target), toolkitJson(result));
+            rows2.push(result);
+            dashboard?.update(dashboardView(), target);
+            continue;
+          }
+          if (!dryRun) {
+            await writeToolkitFile(resultPath(paths2.state, target), toolkitJson(report));
+            if (report.status === "installed" || report.status === "pending_sync")
+              await retainToolkitArtifacts(paths2, target, report.version).catch(() => {
+                if (!scope.context.quiet && !scope.context.json && !dashboard)
+                  processOutput.stderr.write(`Skipped artifact cleanup for ${target}.
+`);
+              });
+          }
+          rows2.push(report);
+          dashboard?.update(dashboardView(), target);
+        }
+        if (scope.context.json) {
+          outputJson("distribute", rows2);
+          return;
+        }
+        const dashboardComplete = dashboard?.update(dashboardView(true));
+        if (dashboard && dashboardComplete) {
+          await dashboard.wait();
+        } else if (!scope.context.quiet)
+          writeHumanStatus(scope.context, processOutput, formatToolkitDistribution(rows2, release2.version, {
+            dryRun,
+            details: args.details
+          }));
+        if (rows2.some(({ status: status2 }) => status2 === "failed")) {
+          if (!dashboardComplete)
+            processOutput.stderr.write(`
+${formatDistributionFailures(rows2)}
+`);
+          process.exitCode = 1;
+        }
+      } catch (error) {
+        if (dashboard && !dashboard.renderer.isDestroyed)
+          await dashboard.close();
+        const failure = createCliError("invalid_option", message(error));
+        scope.fail(failure);
+        writeCommandError(scope.context, processOutput, failure);
+        process.exitCode = failure.exitCode;
+      } finally {
+        if (dashboard && !dashboard.renderer.isDestroyed)
+          await dashboard.close();
+      }
+    })
+  });
+  const status = defineCommand({
+    meta: {
+      name: "status",
+      description: "Show the latest distribution result for each AI tool."
+    },
+    args: {
+      ...cliContractArgs,
+      details: {
+        type: "boolean",
+        description: "Include artifact and destination paths from saved results"
+      }
+    },
+    run: ({ args }) => runObservedCliCommand(args, { command: "agent", subcommand: "status" }, async (scope) => {
+      const paths2 = await installedState(deps.paths("desktop"));
+      const rows2 = await Promise.all(toolkitTargets.map(async (target) => {
+        try {
+          return await statusFor(target, paths2, deps.inspectCode ?? ((current) => inspectClaudeCodeToolkit(current, hostRunner(current.home))));
+        } catch (error) {
+          return { target, status: "failed", detail: message(error) };
+        }
+      }));
+      const failed = rows2.filter((row) => row.status === "failed");
+      if (failed.length)
+        process.exitCode = 1;
+      if (scope.context.quiet && !scope.context.json) {
+        for (const row of failed)
+          processOutput.stderr.write(`${row.target}: ${row.detail}
+`);
+        return;
+      }
+      const source = await Promise.resolve().then(() => readToolkitRelease(deps.source())).then((release2) => toolkitStatusSource(release2, paths2), (error) => ({ error: message(error) }));
+      if (scope.context.json) {
+        outputJson("status", rows2, source);
+        return;
+      }
+      const statusRows = toolkitTargets.map((target, index) => ({
+        target,
+        result: rows2[index]
+      }));
+      if (canUseTui(scope.context)) {
+        try {
+          const ui = await loadOpenTui();
+          await showToolkitStatusTui(ui, toolkitStatusView(statusRows, source, args.details));
+          return;
+        } catch (error) {
+          processOutput.stderr.write(`Interactive view unavailable: ${message(error)}
+`);
+        }
+      }
+      writeHumanStatus(scope.context, processOutput, formatToolkitStatus(statusRows, source, { details: args.details }));
+    })
+  });
+  return defineCommand({
+    meta: {
+      name: "agent",
+      description: `Distribute ${toolkitName} to AI tools.`
+    },
+    subCommands: { distribute, status }
+  });
+}
+
 // src/domain/doctor.ts
-import { join as join33 } from "node:path";
+import { join as join34 } from "node:path";
 
 // src/domain/doctor-tools.ts
-import { readFile as readFile20, realpath as realpath7 } from "node:fs/promises";
-import { join as join29 } from "node:path";
+import { readFile as readFile21, realpath as realpath7 } from "node:fs/promises";
+import { join as join30 } from "node:path";
 function toolDetail(check2) {
   return [
     check2.verified ? `Verified read: ${check2.verified}` : undefined,
@@ -23655,9 +23729,9 @@ async function probeLocalGraph(server, root) {
 async function runStdio(root, name, system, uri) {
   if (!/^[a-z0-9-]+$/.test(name))
     throw new Error("Invalid server name");
-  const directory2 = join29(root, "mcp", name);
-  const entry = join29(directory2, "server.mjs");
-  if (await realpath7(entry) !== join29(await realpath7(root), "mcp", name, "server.mjs"))
+  const directory2 = join30(root, "mcp", name);
+  const entry2 = join30(directory2, "server.mjs");
+  if (await realpath7(entry2) !== join30(await realpath7(root), "mcp", name, "server.mjs"))
     throw new Error("Invalid stdio server path");
   const input = [
     {
@@ -23674,7 +23748,7 @@ async function runStdio(root, name, system, uri) {
     ...uri ? [{ id: 3, method: "resources/read", params: { uri } }] : []
   ].map((message2) => JSON.stringify({ jsonrpc: "2.0", ...message2 })).join(`
 `);
-  const result = await system.run(process.execPath, [entry], {
+  const result = await system.run(process.execPath, [entry2], {
     input: `${input}
 `,
     timeoutMs: 5000
@@ -23697,8 +23771,8 @@ async function localAnkiTools(root, system) {
   return tools;
 }
 async function probePanel(root, name, system) {
-  const directory2 = join29(root, "mcp", name);
-  const server = $parse(await readFile20(join29(directory2, "mcp.yaml"), "utf8"));
+  const directory2 = join30(root, "mcp", name);
+  const server = $parse(await readFile21(join30(directory2, "mcp.yaml"), "utf8"));
   if (server.transport !== "stdio" || server.entry !== "server.mjs" || typeof server.tool !== "string" || !/^[a-zA-Z0-9_-]+$/.test(server.tool) || !server.resources?.length)
     throw new Error("Invalid panel declaration");
   const uri = `ui://${server.tool.replace(/_present$/, "").replaceAll("_", "-")}/${server.resources[0]}`;
@@ -23891,7 +23965,7 @@ async function probeRemoteTools(url, request = fetch, enabledTools, kind) {
           return {
             tools: [...names],
             verified: "tools/list",
-            evidence: "Gateway inventory matches the Toolkit allowlist. No tools invoked."
+            evidence: "Gateway inventory matches the CthuAgent allowlist. No tools invoked."
           };
         }
         return await verifyRead("anki", [...names], (name, args) => rpc("tools/call", { name, arguments: args }));
@@ -23914,9 +23988,8 @@ async function probeRemoteTools(url, request = fetch, enabledTools, kind) {
 }
 
 // src/domain/doctor-toolkit.ts
-import { access as access3, readFile as readFile21 } from "node:fs/promises";
-import { dirname as dirname19, join as join30, resolve as resolve16 } from "node:path";
-var desktopId = `${toolkitId}-chatgpt-desktop`;
+import { access as access3, readFile as readFile22 } from "node:fs/promises";
+import { dirname as dirname19, join as join31, resolve as resolve16 } from "node:path";
 async function exists(path) {
   try {
     await access3(path);
@@ -23933,6 +24006,7 @@ function compareVersions(a3, b3) {
   return parts[0] - other[0] || parts[1] - other[1] || parts[2] - other[2];
 }
 async function diagnoseToolkit(release2, system, paths2 = toolkitPathsFor("desktop", system.home), onCheck) {
+  paths2 = await installedState(paths2);
   const run = hostRunner(paths2.home, {
     ...process.env,
     GIT_TERMINAL_PROMPT: "0",
@@ -23940,15 +24014,15 @@ async function diagnoseToolkit(release2, system, paths2 = toolkitPathsFor("deskt
   }, 25000);
   const make = (target, status, message2, surface, detail, action) => ({
     id: `toolkit.${target}${surface ? `.${surface}` : ""}`,
-    group: "AI Toolkit",
+    group: "CthuAgent",
     name: `${target === "claude-3p" ? "Claude Desktop" : toolkitTargetLabels[target]}${surface === "work" ? " (Work)" : surface === "code" ? " (Code)" : ""}`,
     status,
     message: message2,
     ...detail ? { detail } : {},
     ...action ? { action } : {}
   });
-  const distribute = (target) => target === "chatgpt-web" ? webPublicationHint : `chc ai-toolkit distribute --target ${target}`;
-  const missing2 = (target, surface) => make(target, "warning", "Toolkit not installed", surface, undefined, distribute(target));
+  const distribute = (target) => target === "chatgpt-web" ? webPublicationHint : `chc agent distribute --target ${target}`;
+  const missing2 = (target, surface) => make(target, "warning", "CthuAgent not installed", surface, undefined, distribute(target));
   const unavailable2 = (target, message2, surface) => make(target, "skipped", message2, surface);
   const version2 = (target, installed, enabled, surface, evidence = "Installed version and activation verified by local inventory.") => {
     if (!isToolkitReleaseVersion(installed))
@@ -23966,28 +24040,28 @@ Source: ${release2.version} · Installed: ${installed} · Host tool execution un
   async function inspectDesktop() {
     const codex = createCodexConfigPaths({ homeRoot: paths2.home });
     const market = await readToolkitRecord(codex.marketplacePath);
-    const entry = Array.isArray(market?.plugins) ? market.plugins.map(toolkitRecord).find((item) => item?.name === desktopId) : undefined;
-    const configFile = join30(codex.localCodexRoot, "config.toml");
-    const config = await exists(configFile) ? parse2(await readFile21(configFile, "utf8")) : undefined;
-    const enabled = toolkitRecord(toolkitRecord(config?.plugins)?.[`${desktopId}@personal`])?.enabled === true;
-    if (!entry) {
+    const entry2 = Array.isArray(market?.plugins) ? market.plugins.map(toolkitRecord).find((item) => item?.name === toolkitId) : undefined;
+    const configFile = join31(codex.localCodexRoot, "config.toml");
+    const config = await exists(configFile) ? parse2(await readFile22(configFile, "utf8")) : undefined;
+    const enabled = toolkitRecord(toolkitRecord(config?.plugins)?.[`${toolkitId}@personal`])?.enabled === true;
+    if (!entry2) {
       return config ? missing2("chatgpt-desktop") : unavailable2("chatgpt-desktop", "Local profile not detected");
     }
-    const source = toolkitRecord(entry.source);
-    const manifest = typeof source?.path === "string" ? await readToolkitRecord(join30(resolve16(paths2.home, source.path), ".codex-plugin", "plugin.json")) : undefined;
-    const installed = manifest?.name === desktopId ? manifest.version : undefined;
+    const source = toolkitRecord(entry2.source);
+    const manifest = typeof source?.path === "string" ? await readToolkitRecord(join31(resolve16(paths2.home, source.path), ".codex-plugin", "plugin.json")) : undefined;
+    const installed = manifest?.name === toolkitId ? manifest.version : undefined;
     if (!isToolkitReleaseVersion(installed))
       return make("chatgpt-desktop", "warning", "Marketplace source unavailable", undefined, undefined, distribute("chatgpt-desktop"));
-    const cached = await readToolkitRecord(join30(codex.cacheRoot, desktopId, installed, ".codex-plugin", "plugin.json"));
-    if (cached?.name !== desktopId || cached.version !== installed)
+    const cached = await readToolkitRecord(join31(codex.cacheRoot, toolkitId, installed, ".codex-plugin", "plugin.json"));
+    if (cached?.name !== toolkitId || cached.version !== installed)
       return make("chatgpt-desktop", "warning", `${installed} · Plugin cache missing`, undefined, undefined, distribute("chatgpt-desktop"));
     return version2("chatgpt-desktop", installed, enabled);
   }
   async function inspectWeb() {
-    const published = await readToolkitRecord(join30(paths2.state, "chatgpt-publication.json"));
+    const published = await readToolkitRecord(join31(paths2.state, "chatgpt-publication.json"));
     if (isToolkitReleaseVersion(published?.version) && published?.accountPluginId === webToolkitPluginId && isToolkitReleaseVersion(published.appVersion) && typeof published?.releaseId === "string")
       return version2("chatgpt-web", published.version, true, undefined, "Local publication receipt; account state is not checked");
-    const result = await readToolkitRecord(join30(paths2.state, "results", "chatgpt-web.json")) ?? await readToolkitRecord(join30(paths2.state, "results", "chatgpt.json"));
+    const result = await readToolkitRecord(join31(paths2.state, "results", "chatgpt-web.json")) ?? await readToolkitRecord(join31(paths2.state, "results", "chatgpt.json"));
     return result?.status === "pending_publication" ? make("chatgpt-web", "warning", "Awaiting publication", undefined, undefined, webPublicationHint) : make("chatgpt-web", "warning", "No publication receipt", undefined, undefined, webPublicationHint);
   }
   async function inspectCli(target, command, args) {
@@ -23996,14 +24070,14 @@ Source: ${release2.version} · Installed: ${installed} · Host tool execution un
     const result = await run(command, args);
     if (result.code !== 0)
       return make(target, "warning", "Host inventory unavailable", undefined, undefined, `${command} ${args.join(" ")}`);
-    const entry = inventoryEntry(result.stdout, toolkitId);
-    return entry ? version2(target, entry.version, entry.enabled === true || entry.status === "enabled") : missing2(target);
+    const entry2 = inventoryEntry(result.stdout, toolkitId);
+    return entry2 ? version2(target, entry2.version, entry2.enabled === true || entry2.status === "enabled") : missing2(target);
   }
   async function inspectWork() {
     const root = paths2.claudeRoot;
     if (!root)
       return unavailable2("claude-3p", "Work installation not supported on this platform", "work");
-    const manifest = await readToolkitRecord(join30(root, toolkitId, ".claude-plugin", "plugin.json"));
+    const manifest = await readToolkitRecord(join31(root, toolkitId, ".claude-plugin", "plugin.json"));
     if (!manifest) {
       return await exists(dirname19(root)) ? missing2("claude-3p", "work") : unavailable2("claude-3p", "Host not detected", "work");
     }
@@ -24026,7 +24100,7 @@ Source: ${release2.version} · Installed: ${installed} · Host tool execution un
     const installed = await readDshDesktopToolkit(paths2, toolkitId);
     if (installed)
       return version2("deepseek-harness", installed.version, installed.enabled);
-    const profile = join30(process.env.DSH_HOME || join30(paths2.home, ".dsh"), "profiles", "desktop", "package.json");
+    const profile = join31(process.env.DSH_HOME || join31(paths2.home, ".dsh"), "profiles", "desktop", "package.json");
     return await exists(profile) ? missing2("deepseek-harness") : unavailable2("deepseek-harness", "Desktop profile not detected");
   }
   async function check2(target, inspect, surface) {
@@ -24060,13 +24134,13 @@ Source: ${release2.version} · Installed: ${installed} · Host tool execution un
 // src/domain/dotfiles/configuration.ts
 import { randomUUID as randomUUID7 } from "node:crypto";
 import {
-  lstat as lstat10,
+  lstat as lstat11,
   mkdir as mkdir14,
   open as open3,
-  readFile as readFile22,
+  readFile as readFile23,
   readlink,
   realpath as realpath8,
-  rename as rename8,
+  rename as rename9,
   rm as rm7
 } from "node:fs/promises";
 import { hostname as hostname2 } from "node:os";
@@ -24074,10 +24148,10 @@ import {
   basename as basename5,
   dirname as dirname21,
   isAbsolute as isAbsolute11,
-  join as join32,
+  join as join33,
   relative as relative6,
   resolve as resolve18,
-  sep as sep6
+  sep as sep7
 } from "node:path";
 // ../../node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/patch/parse.js
 function parsePatch(uniDiff) {
@@ -24743,8 +24817,8 @@ function structuredPatch(oldFileName, newFileName, oldStr, newStr, oldHeader, ne
     }
     diff.push({ value: "", lines: [] });
     function contextLines(lines) {
-      return lines.map(function(entry) {
-        return " " + entry;
+      return lines.map(function(entry2) {
+        return " " + entry2;
       });
     }
     const hunks = [];
@@ -24928,17 +25002,17 @@ function splitLines(text2) {
 }
 // src/infra/dotfiles/private-store.ts
 import { randomUUID as randomUUID6 } from "node:crypto";
-import { chmod as chmod3, lstat as lstat9, mkdir as mkdir13, open as open2, rename as rename7, rm as rm6 } from "node:fs/promises";
-import { dirname as dirname20, join as join31, relative as relative5, resolve as resolve17, sep as sep5 } from "node:path";
+import { chmod as chmod3, lstat as lstat10, mkdir as mkdir13, open as open2, rename as rename8, rm as rm6 } from "node:fs/promises";
+import { dirname as dirname20, join as join32, relative as relative5, resolve as resolve17, sep as sep6 } from "node:path";
 async function assertNoLinks(path, root) {
   const rel = relative5(resolve17(root), resolve17(path));
-  if (rel.startsWith(`..${sep5}`) || rel === "..")
+  if (rel.startsWith(`..${sep6}`) || rel === "..")
     throw new Error("Private storage must remain under the user home");
   let current = resolve17(root);
-  for (const part of ["", ...rel.split(sep5).filter(Boolean)]) {
-    current = join31(current, part);
+  for (const part of ["", ...rel.split(sep6).filter(Boolean)]) {
+    current = join32(current, part);
     try {
-      if ((await lstat9(current)).isSymbolicLink())
+      if ((await lstat10(current)).isSymbolicLink())
         throw new Error(`Refusing linked private storage: ${current}`);
     } catch (e2) {
       if (e2.code !== "ENOENT")
@@ -24978,12 +25052,12 @@ async function privateDirectory(path, system) {
   let current = path;
   while (current !== system.home && relative5(system.home, current) !== "..") {
     await protect(current, system, true);
-    if (current === join31(system.home, ".cthutool"))
+    if (current === join32(system.home, ".cthutool"))
       break;
     current = dirname20(current);
   }
 }
-async function privateWrite(path, value, system, replace = rename7) {
+async function privateWrite(path, value, system, replace = rename8) {
   await privateDirectory(dirname20(path), system);
   await assertNoLinks(path, system.home);
   const temp = `${path}.tmp-${randomUUID6()}`;
@@ -25785,11 +25859,11 @@ function parseTree(text2, errors2 = [], options = ParseOptions.DEFAULT) {
       onValue({ type: getNodeType(value), offset, length, parent: currentParent, value });
       ensurePropertyComplete(offset + length);
     },
-    onSeparator: (sep6, offset, length) => {
+    onSeparator: (sep7, offset, length) => {
       if (currentParent.type === "property") {
-        if (sep6 === ":") {
+        if (sep7 === ":") {
           currentParent.colonOffset = offset;
-        } else if (sep6 === ",") {
+        } else if (sep7 === ",") {
           ensurePropertyComplete(offset);
         }
       }
@@ -26393,7 +26467,7 @@ function projectPreferences(raw, template) {
         const key = identities.find((k2) => typeof item?.[k2] === "string");
         if (!key)
           throw new Error("Missing preference identity.");
-        const indices = local2.flatMap((entry, i4) => entry?.[key] === item[key] ? [i4] : []);
+        const indices = local2.flatMap((entry2, i4) => entry2?.[key] === item[key] ? [i4] : []);
         if (indices.length > 1)
           throw new Error(`Ambiguous ${key} in preferences. Review duplicates.`);
         const index = indices[0] ?? next++;
@@ -26487,11 +26561,11 @@ async function managedTargets(system, source, host) {
     "--nul-path-separator"
   ])).split("\x00").filter(Boolean);
 }
-var stateRoot = (s2, source) => join32(s2.home, ".cthutool/state/dotfiles", digest(source).slice(0, 24));
+var stateRoot = (s2, source) => join33(s2.home, ".cthutool/state/dotfiles", digest(source).slice(0, 24));
 function validateTarget(path, s2) {
   const target = resolve18(path.replace(/^~(?=\/|\\|$)/, s2.home));
   const rel = relative6(s2.home, target);
-  if (!rel || rel === ".." || rel.startsWith(`..${sep6}`) || isAbsolute11(rel))
+  if (!rel || rel === ".." || rel.startsWith(`..${sep7}`) || isAbsolute11(rel))
     throw new Error("Select explicit files under home; do not import the home directory");
   const normalized = rel.replaceAll("\\", "/").toLowerCase();
   if (normalized.startsWith(".ssh/") || /(^|\/)(\.cthutool|\.aws|\.gnupg|\.kube|\.git|\.gitconfig|\.netrc|\.npmrc|\.env(?:\..*)?|credentials?|secrets?|id_[^/]+)(\/|$)/.test(normalized) || /\.(pem|key|p12|pfx)$/.test(normalized))
@@ -26500,12 +26574,12 @@ function validateTarget(path, s2) {
 }
 async function fileState(path) {
   try {
-    const info = await lstat10(path);
+    const info = await lstat11(path);
     if (info.isSymbolicLink())
       return { text: await readlink(path), mode: info.mode, link: true };
     if (!info.isFile())
       throw new Error(`Only explicit regular files or links can be reviewed: ${path}`);
-    return { text: await readFile22(path, "utf8"), mode: info.mode, link: false };
+    return { text: await readFile23(path, "utf8"), mode: info.mode, link: false };
   } catch (e2) {
     if (e2.code === "ENOENT")
       return { text: undefined, mode: 0, link: false };
@@ -26516,12 +26590,12 @@ async function backupTarget(target, source, s2) {
   const state = await fileState(target);
   if (state.text === undefined)
     return;
-  const path = join32(stateRoot(s2, source), "backups", `${Date.now()}-${digest(target).slice(0, 16)}.json`);
+  const path = join33(stateRoot(s2, source), "backups", `${Date.now()}-${digest(target).slice(0, 16)}.json`);
   await privateWrite(path, JSON.stringify({ target, ...state }), s2);
   return path;
 }
 async function requireCheckout(s2, source) {
-  const root = join32(source, "dotfiles/home");
+  const root = join33(source, "dotfiles/home");
   await assertNoLinks(root, source);
   const gitRoot = (await checkedRun(s2, "git", ["rev-parse", "--show-toplevel"], {
     cwd: source
@@ -26548,7 +26622,7 @@ async function replaceReviewedFile(target, content, mode, verify) {
       await file.close();
     }
     await verify();
-    await rename8(temporary, target);
+    await rename9(temporary, target);
   } finally {
     await rm7(temporary, { force: true });
   }
@@ -26600,7 +26674,7 @@ async function adoptFiles(s2, source, host, paths2, interactive) {
   };
 }
 async function templateProfile(s2, source, machine = hostname2()) {
-  const { hosts } = $parse(await readFile22(join32(source, "dotfiles/home/.chezmoidata/hosts.yaml"), "utf8"));
+  const { hosts } = $parse(await readFile23(join33(source, "dotfiles/home/.chezmoidata/hosts.yaml"), "utf8"));
   const compatible = Object.entries(hosts).filter(([, h3]) => h3.os === s2.os && h3.purpose.includes("wsl") === s2.wsl);
   const exact = compatible.filter(([id, h3]) => [id, ...h3.aliases ?? []].some((n3) => n3.toLowerCase() === machine.toLowerCase()));
   const candidates = exact.length ? exact : compatible;
@@ -26655,7 +26729,7 @@ function preference(s2, target) {
 }
 async function inspectPreferences(s2, source, target, asset) {
   const repositoryPath = `dotfiles/preferences/${asset}`;
-  const path = join32(source, repositoryPath);
+  const path = join33(source, repositoryPath);
   await assertNoLinks(path, source);
   await assertNoLinks(target, s2.home);
   const original = await fileState(path);
@@ -26762,10 +26836,10 @@ async function editMerge(s2, source, host, row) {
   const rendered = preview.view?.rendered ?? await chezmoi(s2, source, host, ["cat", "--", row.target]);
   if (rendered.includes("\x00") || rendered.includes("�"))
     throw new Error("The repository template must render UTF-8 text.");
-  const base = join32(stateRoot(s2, source), "merge", randomUUID7());
+  const base = join33(stateRoot(s2, source), "merge", randomUUID7());
   const name = basename5(row.target);
-  const left = join32(base, "Repository", name);
-  const right = join32(base, "Local draft", name);
+  const left = join33(base, "Repository", name);
+  const right = join33(base, "Local draft", name);
   const draft = row.draft?.content ?? local;
   await privateDirectory(base, s2);
   try {
@@ -26894,7 +26968,7 @@ async function fileChanges(s2, source, host, interactive = false, tools) {
   for (const { tool: tool2, name, asset } of preferences(s2.os)) {
     if (!await enabled(tool2))
       continue;
-    const target = join32(s2.home, name);
+    const target = join33(s2.home, name);
     let p2;
     try {
       p2 = await inspectPreferences(s2, source, target, asset);
@@ -26931,8 +27005,8 @@ async function fileChanges(s2, source, host, interactive = false, tools) {
 async function checkRepositoryWrite(s2, source, host, row, content, draft) {
   await requireCheckout(s2, source);
   await requireManualGit(s2, source, host);
-  const staging = draft ? join32(stateRoot(s2, source), "review", randomUUID7()) : undefined;
-  const target = staging ? join32(staging, relative6(s2.home, row.target)) : row.target;
+  const staging = draft ? join33(stateRoot(s2, source), "review", randomUUID7()) : undefined;
+  const target = staging ? join33(staging, relative6(s2.home, row.target)) : row.target;
   try {
     if (staging)
       await privateWrite(target, content, s2);
@@ -26960,8 +27034,8 @@ async function writeReviewedCopies(s2, source, host, row, local, content, destin
   if (destination !== "local") {
     if (!row.repositoryPath || local.original?.text === undefined)
       throw new Error("Missing repository file.");
-    const path = join32(source, row.repositoryPath);
-    const root = join32(source, shared ? "dotfiles/preferences" : "dotfiles/home");
+    const path = join33(source, row.repositoryPath);
+    const root = join33(source, shared ? "dotfiles/preferences" : "dotfiles/home");
     await assertNoLinks(path, root);
     if (shared)
       await requireCheckout(s2, source);
@@ -27329,7 +27403,7 @@ var doctorGroups = [
   "CHC",
   "Configuration",
   "Connections",
-  "AI Toolkit",
+  "CthuAgent",
   "Dotfiles"
 ];
 function summarizeDoctor(checks2) {
@@ -27349,29 +27423,29 @@ function finding(group, id, name, status, message2, action, detail) {
     ...detail ? { detail } : {}
   };
 }
-function configFinding(entry) {
-  const { key, configure } = entry;
+function configFinding(entry2) {
+  const { key, configure } = entry2;
   const group = "Configuration";
   const name = configLabels[key];
-  if (entry.source === "Unavailable")
-    return finding(group, key, name, "error", "Could not read setting", configure, key.endsWith(".apiKey") || key === notionTokenKey ? "Credential state unavailable." : entry.issue);
-  if (entry.source === "Unset")
+  if (entry2.source === "Unavailable")
+    return finding(group, key, name, "error", "Could not read setting", configure, key.endsWith(".apiKey") || key === notionTokenKey ? "Credential state unavailable." : entry2.issue);
+  if (entry2.source === "Unset")
     return finding(group, key, name, key === obsidianVaultKey || key.endsWith(".apiKey") ? "skipped" : "warning", "Not configured", configure);
-  if (typeof entry.value === "boolean")
-    return finding(group, key, name, entry.value ? "ok" : "skipped", entry.value ? "Enabled" : "Disabled in shell profile", entry.value ? undefined : configure, "Checked the managed shell profile block. Restart the shell to load changes.");
-  const message2 = entry.source === "Default" ? "Default" : key === "dotfiles.device" ? String(entry.value) : key.endsWith(".apiKey") ? "Saved" : "Configured";
-  return finding(group, key, name, "ok", message2, undefined, `Source: ${entry.source} · Configuration only.`);
+  if (typeof entry2.value === "boolean")
+    return finding(group, key, name, entry2.value ? "ok" : "skipped", entry2.value ? "Enabled" : "Disabled in shell profile", entry2.value ? undefined : configure, "Checked the managed shell profile block. Restart the shell to load changes.");
+  const message2 = entry2.source === "Default" ? "Default" : key === "dotfiles.device" ? String(entry2.value) : key.endsWith(".apiKey") ? "Saved" : "Configured";
+  return finding(group, key, name, "ok", message2, undefined, `Source: ${entry2.source} · Configuration only.`);
 }
 function doctorConfiguration(entries) {
   const checks2 = [];
-  const obsidianRequirement = hasObsidianAccess(entries) ? "Direct Obsidian access configured. Toolkit remote access uses cthu." : "Optional direct connection. Toolkit uses the cthu gateway.";
+  const obsidianRequirement = hasObsidianAccess(entries) ? "Direct Obsidian access configured. CthuAgent remote access uses cthu." : "Optional direct connection. CthuAgent uses the cthu gateway.";
   for (const { label: category, entries: settings2 } of groupConfigEntries(entries)) {
-    for (const entry of settings2) {
-      const check2 = configFinding(entry);
-      if (obsidianCredentialKeys.has(entry.key))
+    for (const entry2 of settings2) {
+      const check2 = configFinding(entry2);
+      if (obsidianCredentialKeys.has(entry2.key))
         check2.detail = [check2.detail, obsidianRequirement].filter(Boolean).join(`
 `);
-      checks2.push({ ...check2, category, key: entry.key });
+      checks2.push({ ...check2, category, key: entry2.key });
     }
   }
   return checks2;
@@ -27471,7 +27545,7 @@ async function diagnoseAnki(root, enabledTools, entries, offline, system) {
     if (localResult2 === undefined)
       return skippedConnection(id, label, offline);
     if (!bridge)
-      return finding("Connections", id, label, "warning", "Local MCP bridge unavailable", "Check the Toolkit anki-local stdio server.");
+      return finding("Connections", id, label, "warning", "Local MCP bridge unavailable", "Check the CthuAgent anki-local stdio server.");
     if (localResult2 === "connected")
       return readFinding(id, label, {
         tools: bridge,
@@ -27515,8 +27589,8 @@ async function diagnoseBearerEndpoint(entries, offline, endpoint) {
   }
 }
 function diagnoseVault(entries) {
-  const entry = entries.get(obsidianVaultKey);
-  return finding("Connections", "obsidian", "Obsidian Local", entry?.source === "Unavailable" ? "warning" : entry?.value ? "ok" : "skipped", entry?.issue ?? (entry?.value ? "Local Markdown Vault readable" : "No local Vault selected"), entry?.value ? undefined : configHints[obsidianVaultKey]);
+  const entry2 = entries.get(obsidianVaultKey);
+  return finding("Connections", "obsidian", "Obsidian Local", entry2?.source === "Unavailable" ? "warning" : entry2?.value ? "ok" : "skipped", entry2?.issue ?? (entry2?.value ? "Local Markdown Vault readable" : "No local Vault selected"), entry2?.value ? undefined : configHints[obsidianVaultKey]);
 }
 function diagnoseObsidian(entries, offline, system) {
   return diagnoseBearerEndpoint(entries, offline, {
@@ -27598,7 +27672,7 @@ async function diagnosePanel(root, id, name, system) {
   try {
     return readFinding(id, name, await probePanel(root, id, system), "Check the bundled MCP server and UI resource.", "Local stdio");
   } catch {
-    return finding("Connections", id, name, "warning", "Bundled MCP cannot load its UI", "chc ai-toolkit status --details", "Check stdio initialization, tools/list and resources/read.");
+    return finding("Connections", id, name, "warning", "Bundled MCP cannot load its UI", "chc agent status --details", "Check stdio initialization, tools/list and resources/read.");
   }
 }
 async function diagnoseNotion(entries, offline, system) {
@@ -27686,7 +27760,7 @@ async function runDoctor({
     message: "Checking…"
   });
   const notify = () => onProgress?.({ items: [...items.values()] });
-  const toolkitRoot = join33(getCliRuntimeRoot(), "ai-toolkit");
+  const toolkitRoot = join34(getCliRuntimeRoot(), "cthuagent");
   const toolkitRelease = await readToolkitRelease(toolkitRoot).catch(() => {
     return;
   });
@@ -27705,7 +27779,7 @@ async function runDoctor({
   pending("CHC", "chc.update", "Update");
   const system = diagnosticSystem(machine);
   const settings2 = await readChcConfig(configKeys);
-  const entries = new Map(settings2.map((entry) => [entry.key, entry]));
+  const entries = new Map(settings2.map((entry2) => [entry2.key, entry2]));
   for (const [id, name] of [
     ["anki.local", "Local Anki"],
     portal ? ["cthu", "Cthu MCP Gateway"] : ["anki.remote", "Remote Anki"],
@@ -27717,13 +27791,13 @@ async function runDoctor({
     pending("Connections", id, name);
   for (const { id, name } of panelsToCheck)
     pending("Connections", id, name);
-  pending("AI Toolkit", "toolkit.release", "Source release");
+  pending("CthuAgent", "toolkit.release", "Source release");
   for (const target of toolkitTargets) {
     if (target === "claude-3p") {
-      pending("AI Toolkit", `toolkit.${target}.work`, "Claude Desktop (Work)");
-      pending("AI Toolkit", `toolkit.${target}.code`, "Claude Desktop (Code)");
+      pending("CthuAgent", `toolkit.${target}.work`, "Claude Desktop (Work)");
+      pending("CthuAgent", `toolkit.${target}.code`, "Claude Desktop (Code)");
     } else
-      pending("AI Toolkit", `toolkit.${target}`, toolkitTargetLabels[target]);
+      pending("CthuAgent", `toolkit.${target}`, toolkitTargetLabels[target]);
   }
   for (const [id, name] of [
     ["dotfiles.profile", "Git templates"],
@@ -27800,7 +27874,7 @@ async function runDoctor({
         const release2 = toolkitRelease;
         if (!release2)
           throw new Error("Release unavailable");
-        const source = finding("AI Toolkit", "toolkit.release", "Source release", "ok", release2.version, undefined, `${release2.skills.length} skills · ${release2.mcp.length} MCP definitions · ${release2.hooks.length} hooks
+        const source = finding("CthuAgent", "toolkit.release", "Source release", "ok", release2.version, undefined, `${release2.skills.length} skills · ${release2.mcp.length} MCP definitions · ${release2.hooks.length} hooks
 MCP: ${release2.mcp.map((server) => server.name).join(", ")}
 Skills: ${release2.skills.map((skill) => skill.name).join(", ")}`);
         publish([source]);
@@ -27810,10 +27884,10 @@ Skills: ${release2.skills.map((skill) => skill.name).join(", ")}`);
         ];
       } catch {
         for (const [key, item] of items)
-          if (item.group === "AI Toolkit" && item.status === "pending")
+          if (item.group === "CthuAgent" && item.status === "pending")
             items.delete(key);
         return [
-          finding("AI Toolkit", "toolkit.release", "Source release", "error", "Release could not be read", "chc ai-toolkit status --details")
+          finding("CthuAgent", "toolkit.release", "Source release", "error", "Release could not be read", "chc agent status --details")
         ];
       }
     })()),
@@ -28007,7 +28081,7 @@ function doctorDashboard(checks2, offline = false, progress) {
 var doctorCommand = defineCommand({
   meta: {
     name: "doctor",
-    description: "Check CHC configuration, connections, updates and installed Toolkit plugins."
+    description: "Check CHC configuration, connections, updates and installed CthuAgent plugins."
   },
   args: {
     ...cliContractArgs,
@@ -28064,15 +28138,15 @@ var doctorCommand = defineCommand({
 });
 
 // src/domain/dotfiles/workflow.ts
-import { readFile as readFile23 } from "node:fs/promises";
-import { join as join35 } from "node:path";
+import { readFile as readFile24 } from "node:fs/promises";
+import { join as join36 } from "node:path";
 
 // src/infra/dotfiles/tooling.ts
 import { mkdir as mkdir15, mkdtemp as mkdtemp3, rm as rm8, writeFile as writeFile8 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { delimiter as delimiter2, join as join34 } from "node:path";
+import { delimiter as delimiter2, join as join35 } from "node:path";
 async function ensureDotfilesTools(system, report = () => {}, required2 = ["chezmoi", "mise"]) {
-  const bin = join34(system.home, ".local/bin");
+  const bin = join35(system.home, ".local/bin");
   await mkdir15(bin, { recursive: true });
   process.env.PATH = `${bin}${delimiter2}${process.env.PATH ?? ""}`;
   const tools = [];
@@ -28098,12 +28172,12 @@ async function ensureDotfilesTools(system, report = () => {}, required2 = ["chez
       } else if (installer === "Homebrew")
         await checkedRun(system, "brew", ["install", tool2]);
       else {
-        const temp = await mkdtemp3(join34(tmpdir(), "chc-tooling-"));
+        const temp = await mkdtemp3(join35(tmpdir(), "chc-tooling-"));
         try {
           const response = await system.fetch(tool2 === "chezmoi" ? "https://get.chezmoi.io" : "https://mise.run", { signal: AbortSignal.timeout(60000) });
           if (!response.ok)
             throw new Error(`Cannot download official ${tool2} installer`);
-          const script = join34(temp, "install.sh");
+          const script = join35(temp, "install.sh");
           await writeFile8(script, new Uint8Array(await response.arrayBuffer()), {
             mode: 384
           });
@@ -28111,7 +28185,7 @@ async function ensureDotfilesTools(system, report = () => {}, required2 = ["chez
             env: {
               ...process.env,
               HOME: system.home,
-              MISE_INSTALL_PATH: join34(bin, "mise")
+              MISE_INSTALL_PATH: join35(bin, "mise")
             }
           });
         } finally {
@@ -28165,7 +28239,7 @@ async function installedExtensions(s2) {
   return new Set(output.toLowerCase().split(/\r?\n/).map((v2) => v2.trim()));
 }
 async function extensionChanges(s2, source, ready) {
-  const ids = JSON.parse(await readFile23(join35(source, "dotfiles/preferences/vscode/extensions.json"), "utf8"));
+  const ids = JSON.parse(await readFile24(join36(source, "dotfiles/preferences/vscode/extensions.json"), "utf8"));
   if (!Array.isArray(ids) || ids.some((v2) => typeof v2 !== "string"))
     throw new Error("Invalid VS Code extension list");
   const installed = ready ? await installedExtensions(s2).catch(() => {
@@ -29036,8 +29110,8 @@ import { homedir as homedir18 } from "node:os";
 
 // src/domain/obsidian-enhancer.ts
 import { randomUUID as randomUUID8 } from "node:crypto";
-import { mkdir as mkdir16, readFile as readFile24, rename as rename9, rm as rm9, stat as stat6, writeFile as writeFile9 } from "node:fs/promises";
-import { join as join36 } from "node:path";
+import { mkdir as mkdir16, readFile as readFile25, rename as rename10, rm as rm9, stat as stat6, writeFile as writeFile9 } from "node:fs/promises";
+import { join as join37 } from "node:path";
 var pluginId2 = "obsidian-enhancer";
 var assets = [
   ["main.bundle.cjs", "main.js"],
@@ -29046,7 +29120,7 @@ var assets = [
   ["versions.json", "versions.json"]
 ];
 async function optionalFile(path) {
-  return readFile24(path).catch((error) => {
+  return readFile25(path).catch((error) => {
     if (error.code !== "ENOENT")
       throw error;
     return;
@@ -29056,12 +29130,12 @@ async function inspectObsidianEnhancer(home) {
   const vault = await readObsidianVault(home);
   if (!vault)
     return { configured: false };
-  if (!(await stat6(join36(vault, ".obsidian")).catch(() => {
+  if (!(await stat6(join37(vault, ".obsidian")).catch(() => {
     return;
   }))?.isDirectory())
     throw new Error("The configured Vault does not contain a .obsidian directory.");
-  const directory2 = join36(vault, ".obsidian", "plugins", pluginId2);
-  const manifest = await optionalFile(join36(directory2, "manifest.json"));
+  const directory2 = join37(vault, ".obsidian", "plugins", pluginId2);
+  const manifest = await optionalFile(join37(directory2, "manifest.json"));
   const installed = manifest ? JSON.parse(manifest.toString("utf8")) : undefined;
   if (installed && installed.id !== pluginId2)
     throw new Error(`Unexpected plugin manifest in ${directory2}.`);
@@ -29069,7 +29143,7 @@ async function inspectObsidianEnhancer(home) {
     configured: true,
     vault,
     directory: directory2,
-    installed: Boolean(installed && await optionalFile(join36(directory2, "main.js"))),
+    installed: Boolean(installed && await optionalFile(join37(directory2, "main.js"))),
     version: typeof installed?.version === "string" ? installed.version : undefined
   };
 }
@@ -29077,18 +29151,18 @@ async function installObsidianEnhancer(home, repoRoot) {
   const state = await inspectObsidianEnhancer(home);
   if (!state.configured)
     throw new Error("Configure the Vault first with chc config set obsidian.vaultPath <path>.");
-  const source = join36(repoRoot, "packages", "obsidian-enhancer");
-  const files = await Promise.all(assets.map(async ([from, to]) => [to, await readFile24(join36(source, from))]));
+  const source = join37(repoRoot, "packages", "obsidian-enhancer");
+  const files = await Promise.all(assets.map(async ([from, to]) => [to, await readFile25(join37(source, from))]));
   const manifest = JSON.parse(files.find(([name]) => name === "manifest.json")[1].toString("utf8"));
   if (manifest.id !== pluginId2 || typeof manifest.version !== "string")
     throw new Error("The bundled Obsidian Enhancer manifest is invalid.");
   await mkdir16(state.directory, { recursive: true });
   for (const [name, content] of files) {
-    const path = join36(state.directory, name);
+    const path = join37(state.directory, name);
     const temporary = `${path}.${randomUUID8()}.tmp`;
     try {
       await writeFile9(temporary, content, { flag: "wx" });
-      await rename9(temporary, path);
+      await rename10(temporary, path);
     } finally {
       await rm9(temporary, { force: true });
     }
@@ -29623,10 +29697,10 @@ var resolvePackage = (catalog, id) => {
 };
 
 // src/flow/run-bundled-script.ts
-import { join as join37 } from "node:path";
+import { join as join38 } from "node:path";
 import { pathToFileURL as pathToFileURL3 } from "node:url";
 function runBundledScript(pkg, args, context) {
-  const entryPath = join37(pkg.rootPath, pkg.entryRelative);
+  const entryPath = join38(pkg.rootPath, pkg.entryRelative);
   const href = pathToFileURL3(entryPath).href;
   const startedAt = Date.now();
   const diagnostics = context.diagnostics?.child({ scriptId: pkg.id });
@@ -29707,21 +29781,21 @@ var import_picocolors8 = __toESM(require_picocolors(), 1);
 
 // src/infra/bundled-scripts-root.ts
 import { existsSync as existsSync6 } from "node:fs";
-import { dirname as dirname22, join as join38 } from "node:path";
+import { dirname as dirname22, join as join39 } from "node:path";
 import { fileURLToPath as fileURLToPath3 } from "node:url";
 function getBundledScriptsRoot() {
   const moduleDir = dirname22(fileURLToPath3(import.meta.url));
   const candidates = [
-    join38(moduleDir, "scripts"),
-    join38(moduleDir, "../scripts"),
-    join38(moduleDir, "../src/scripts")
+    join39(moduleDir, "scripts"),
+    join39(moduleDir, "../scripts"),
+    join39(moduleDir, "../src/scripts")
   ];
   return candidates.find((candidate) => existsSync6(candidate)) ?? candidates[0];
 }
 
 // src/infra/discover-scripts.ts
-import { readdir as readdir9, readFile as readFile25, stat as stat7 } from "node:fs/promises";
-import { join as join39 } from "node:path";
+import { readdir as readdir9, readFile as readFile26, stat as stat7 } from "node:fs/promises";
+import { join as join40 } from "node:path";
 
 // src/domain/script-id.ts
 var KEBAB_CASE_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -29860,16 +29934,16 @@ var _LruCache = class {
   get(key) {
     if (!this.store)
       return;
-    const entry = this.store.get(key);
-    if (!entry)
+    const entry2 = this.store.get(key);
+    if (!entry2)
       return;
-    if (this.hasMaxAge && Date.now() - entry[1] > this.maxAge) {
+    if (this.hasMaxAge && Date.now() - entry2[1] > this.maxAge) {
       this.store.delete(key);
       return;
     }
     this.store.delete(key);
-    this.store.set(key, entry);
-    return entry[0];
+    this.store.set(key, entry2);
+    return entry2[0];
   }
   set(key, value$1) {
     this.store ??= /* @__PURE__ */ new Map;
@@ -30135,18 +30209,18 @@ async function scanScriptsRoot(scriptsRoot) {
   }
   const names3 = entries.filter((e2) => e2.isDirectory()).map((e2) => e2.name).sort((a3, b3) => a3.localeCompare(b3));
   for (const name of names3) {
-    const dirPath = join39(scriptsRoot, name);
+    const dirPath = join40(scriptsRoot, name);
     const dirIdResult = validateScriptId(name);
     if (dirIdResult.isErr()) {
       pushWarning(warnings, dirPath, `skip non-kebab-case script folder: ${dirIdResult.error.message}`);
       continue;
     }
-    const manifestPath = join39(dirPath, MANIFEST_FILE);
+    const manifestPath = join40(dirPath, MANIFEST_FILE);
     let entryRelative;
     let entryStat;
     for (const candidate of ENTRY_FILES) {
       try {
-        const candidateStat = await stat7(join39(dirPath, candidate));
+        const candidateStat = await stat7(join40(dirPath, candidate));
         if (candidateStat.isFile()) {
           entryRelative = candidate;
           entryStat = candidateStat;
@@ -30167,7 +30241,7 @@ async function scanScriptsRoot(scriptsRoot) {
     }
     let rawJson;
     try {
-      rawJson = await readFile25(manifestPath, "utf8");
+      rawJson = await readFile26(manifestPath, "utf8");
     } catch (e2) {
       const msg = e2 instanceof Error ? e2.message : String(e2);
       pushWarning(warnings, manifestPath, `cannot read manifest: ${msg}`);
@@ -30604,8 +30678,8 @@ var rootCommandRegistrations = [
     bareBehavior: "help"
   },
   {
-    name: "ai-toolkit",
-    command: createAiToolkitCommand(),
+    name: "agent",
+    command: createAgentCommand(),
     visibility: "public",
     bareBehavior: "help"
   },

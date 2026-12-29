@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Provide a consolidated diagnostic view of CHC, its configured integrations, and the installed AI Toolkit.
+Provide a consolidated diagnostic view of CHC, its configured integrations, and the installed CthuAgent.
 
 ## Requirements
 

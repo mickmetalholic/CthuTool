@@ -64,23 +64,17 @@ describe('command discovery registry', () => {
       .map((registration) => registration.name)
       .sort();
 
-    expect(bareHelpNames).toEqual([
-      'ai-toolkit',
-      'dotfiles',
-      'logseq',
-      'obsidian',
-      'scripts',
-    ]);
+    expect(bareHelpNames).toEqual(['agent', 'logseq', 'obsidian', 'scripts']);
   });
 
-  test('AI Toolkit exposes distribution and status in completion', async () => {
+  test('CthuAgent exposes distribution and status in completion', async () => {
     await expect(
-      getCompletionCandidates({ rootCommand, words: ['ai-toolkit', ''] }),
+      getCompletionCandidates({ rootCommand, words: ['agent', ''] }),
     ).resolves.toEqual(['distribute', 'status']);
     await expect(
       getCompletionCandidates({
         rootCommand,
-        words: ['ai-toolkit', 'distribute', '--d'],
+        words: ['agent', 'distribute', '--d'],
       }),
     ).resolves.toEqual(['--details', '--dry-run', '--dsh-profile']);
   });

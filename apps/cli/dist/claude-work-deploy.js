@@ -6965,7 +6965,7 @@ var require_public_api = __commonJS((exports) => {
 import { lstat as lstat7, readFile as readFile6 } from "node:fs/promises";
 import { basename as basename2, dirname as dirname5, isAbsolute as isAbsolute6, join as join9 } from "node:path";
 
-// src/domain/ai-toolkit.ts
+// src/domain/cthuagent.ts
 import { lstat as lstat4, readdir as readdir3, readFile as readFile4, realpath as realpath3, stat } from "node:fs/promises";
 import { isAbsolute as isAbsolute5, join as join6, relative, resolve as resolve4, sep } from "node:path";
 
@@ -7014,54 +7014,6 @@ var $parseDocument = publicApi.parseDocument;
 var $stringify = publicApi.stringify;
 var $visit = visit.visit;
 var $visitAsync = visit.visitAsync;
-
-// src/domain/ai-toolkit-dependencies.ts
-function resolveToolkitSkills(target, selected, declared, bound) {
-  const skills = new Map(selected.map((skill) => [skill.name, skill]));
-  const visiting = new Set;
-  const resolved = new Map;
-  function visit2(name) {
-    if (resolved.has(name))
-      return resolved.get(name);
-    const skill = skills.get(name);
-    if (!skill || visiting.has(name)) {
-      const path = [...visiting, name].join(" → ");
-      throw new Error(`${target} ${skill ? "skill dependency cycle" : "missing skill dependency"}: ${path}`);
-    }
-    visiting.add(name);
-    let reason;
-    for (const dependency of skill.requiresSkills) {
-      const skipped2 = visit2(dependency);
-      if (skipped2)
-        reason ??= `${dependency} → ${skipped2}`;
-    }
-    for (const binding of skill.whenAny) {
-      if (!declared.has(binding))
-        throw new Error(`${target} has no declared ${binding} conditional MCP for ${name}`);
-    }
-    if (skill.whenAny.length && !skill.whenAny.some((binding) => bound.has(binding)))
-      reason ??= `No configured MCP · ${skill.whenAny.join(" or ")}`;
-    if (!reason) {
-      for (const binding of skill.requires) {
-        if (!bound.has(binding))
-          throw new Error(`${target} has no ${binding} binding for ${name}`);
-      }
-      if (skill.requiresAny.length && !skill.requiresAny.some((binding) => bound.has(binding)))
-        throw new Error(`${target} has none of ${skill.requiresAny.join(", ")} required for ${name}`);
-    }
-    visiting.delete(name);
-    resolved.set(name, reason);
-    return reason;
-  }
-  const skipped = [];
-  const active = selected.filter(({ name }) => {
-    const reason = visit2(name);
-    if (reason)
-      skipped.push({ kind: "skill", name, reason });
-    return !reason;
-  });
-  return { active, skipped };
-}
 
 // src/domain/bearer-mcp.mjs
 import { spawnSync } from "node:child_process";
@@ -7346,7 +7298,7 @@ import { lstat as lstat2 } from "node:fs/promises";
 import { homedir as homedir2 } from "node:os";
 import { isAbsolute as isAbsolute2, join as join3, resolve } from "node:path";
 
-// ../../ai-toolkit/logseq/local.mjs
+// ../../cthuagent/logseq/local.mjs
 import { createHash as createHash2, randomUUID as randomUUID2 } from "node:crypto";
 import {
   lstat,
@@ -8365,11 +8317,59 @@ async function updateConfig(home, update) {
   }
 }
 
-// src/domain/ai-toolkit.ts
-var toolkitId = "cthu-ai-toolkit";
-var toolkitName = "Cthu AI Toolkit";
-var webToolkitPluginId = "plugin_asdk_app_6b315925aa3c8191b33a51d044c2ac15";
-var webToolkitName = "dev-6b315925aa3c8191b33a51d044c2ac15";
+// src/domain/cthuagent-dependencies.ts
+function resolveToolkitSkills(target, selected, declared, bound) {
+  const skills = new Map(selected.map((skill) => [skill.name, skill]));
+  const visiting = new Set;
+  const resolved = new Map;
+  function visit2(name) {
+    if (resolved.has(name))
+      return resolved.get(name);
+    const skill = skills.get(name);
+    if (!skill || visiting.has(name)) {
+      const path = [...visiting, name].join(" → ");
+      throw new Error(`${target} ${skill ? "skill dependency cycle" : "missing skill dependency"}: ${path}`);
+    }
+    visiting.add(name);
+    let reason;
+    for (const dependency of skill.requiresSkills) {
+      const skipped2 = visit2(dependency);
+      if (skipped2)
+        reason ??= `${dependency} → ${skipped2}`;
+    }
+    for (const binding of skill.whenAny) {
+      if (!declared.has(binding))
+        throw new Error(`${target} has no declared ${binding} conditional MCP for ${name}`);
+    }
+    if (skill.whenAny.length && !skill.whenAny.some((binding) => bound.has(binding)))
+      reason ??= `No configured MCP · ${skill.whenAny.join(" or ")}`;
+    if (!reason) {
+      for (const binding of skill.requires) {
+        if (!bound.has(binding))
+          throw new Error(`${target} has no ${binding} binding for ${name}`);
+      }
+      if (skill.requiresAny.length && !skill.requiresAny.some((binding) => bound.has(binding)))
+        throw new Error(`${target} has none of ${skill.requiresAny.join(", ")} required for ${name}`);
+    }
+    visiting.delete(name);
+    resolved.set(name, reason);
+    return reason;
+  }
+  const skipped = [];
+  const active = selected.filter(({ name }) => {
+    const reason = visit2(name);
+    if (reason)
+      skipped.push({ kind: "skill", name, reason });
+    return !reason;
+  });
+  return { active, skipped };
+}
+
+// src/domain/cthuagent.ts
+var toolkitId = "cthuagent";
+var toolkitName = "CthuAgent";
+var webToolkitPluginId = "plugin_asdk_app_6b33dc9e6a3881918522f6ef730488da";
+var webToolkitName = "dev-6b33dc9e6a3881918522f6ef730488da";
 var toolkitIconPath = "assets/icon.png";
 var toolkitTargets = [
   "chatgpt-desktop",
@@ -8468,7 +8468,7 @@ function isToolkitReleaseVersion(value) {
   return typeof value === "string" && releaseVersion.test(value);
 }
 function chatgptToolkitArchivePath(state, version, target = "chatgpt-web") {
-  return resolve4(state, "artifacts", version, target, `${toolkitId}-${target}-skills-${version}.zip`);
+  return resolve4(state, "artifacts", version, target, `cthu-ai-toolkit-${target}-skills-${version}.zip`);
 }
 async function readToolkitRelease(root) {
   const manifest = requiredRecord($parse(await readFile4(join6(root, "toolkit.yaml"), "utf8")), "toolkit.yaml");
@@ -9049,11 +9049,7 @@ Before starting a lesson, read and follow [section 2 in full](references/learnin
       throw new Error(`${target} icon ${release.icon}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
     }
   }
-  const pluginIds = {
-    "chatgpt-desktop": `${toolkitId}-chatgpt-desktop`,
-    "chatgpt-web": webToolkitName
-  };
-  const pluginId = target === "chatgpt-desktop" || target === "chatgpt-web" ? pluginIds[target] : toolkitId;
+  const pluginId = target === "chatgpt-web" ? webToolkitName : toolkitId;
   if (target === "claude-3p" && skills.length && !paths2.claudeRoot)
     throw new Error("The Claude 3P deployment target requires Windows or macOS");
   const parent = resolve4(paths2.state, "artifacts", release.version, target);
@@ -9091,7 +9087,13 @@ Before starting a lesson, read and follow [section 2 in full](references/learnin
   };
 }
 
-// src/infra/ai-toolkit-files.ts
+// src/infra/claude-work-directory.ts
+import { execFile } from "node:child_process";
+import { chmod, chown, lstat as lstat6, mkdir as mkdir5, readdir as readdir5 } from "node:fs/promises";
+import { basename, dirname as dirname4, join as join8 } from "node:path";
+import { promisify } from "node:util";
+
+// src/infra/cthuagent-files.ts
 import { randomUUID as randomUUID4 } from "node:crypto";
 import {
   cp,
@@ -9147,7 +9149,7 @@ async function renameToolkitDirectory(source, destination) {
 }
 async function replaceToolkitDirectory(target, populate, stagingParent = dirname3(target)) {
   await mkdir4(dirname3(target), { recursive: true });
-  const work = await mkdtemp(join7(stagingParent, ".cthu-ai-toolkit-"));
+  const work = await mkdtemp(join7(stagingParent, ".cthuagent-"));
   const next = join7(work, "next");
   const previous = join7(work, "previous");
   let backedUp = false;
@@ -9252,10 +9254,6 @@ async function updateToolkitFiles(source, destination, manifest, id) {
 }
 
 // src/infra/claude-work-directory.ts
-import { execFile } from "node:child_process";
-import { chmod, chown, lstat as lstat6, mkdir as mkdir5, readdir as readdir5 } from "node:fs/promises";
-import { basename, dirname as dirname4, join as join8 } from "node:path";
-import { promisify } from "node:util";
 var execute = promisify(execFile);
 var macClaudeWorkRoot = "/Library/Application Support/Claude/org-plugins";
 function claudeWorkRoot(platform = process.platform) {
@@ -9342,10 +9340,10 @@ async function deploy() {
   const request = JSON.parse(Buffer.from(encoded, "base64").toString("utf8"));
   const { source, version } = request;
   if (typeof source !== "string" || !isAbsolute6(source) || !isToolkitReleaseVersion(version) || basename2(source) !== toolkitId || basename2(dirname5(source)) !== "claude-3p" || basename2(dirname5(dirname5(source))) !== version || basename2(dirname5(dirname5(dirname5(source)))) !== "artifacts")
-    throw new Error("Invalid staged Toolkit directory.");
+    throw new Error("Invalid staged CthuAgent directory.");
   const manifest = JSON.parse(await readFile6(join9(source, ".claude-plugin", "plugin.json"), "utf8"));
   if (manifest.name !== toolkitId || manifest.version !== version)
-    throw new Error("Unexpected Toolkit manifest.");
+    throw new Error("Unexpected CthuAgent manifest.");
   if (process.platform === "darwin") {
     if (process.geteuid?.() !== 0)
       throw new Error("Administrator access is required.");

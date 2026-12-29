@@ -1,10 +1,10 @@
 import { execFile } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
-import { type ToolkitPlan, toolkitId } from '../domain/ai-toolkit';
+import { type ToolkitPlan, toolkitId } from '../domain/cthuagent';
 import { getCliRuntimeRoot } from '../domain/self-update-manager';
-import { deployToolkitDirectory } from './ai-toolkit-files';
 import { claudeWorkRoot, deployMacClaudeWork } from './claude-work-directory';
+import { deployToolkitDirectory } from './cthuagent-files';
 
 const execute = promisify(execFile);
 const quotePowerShell = (value: string) => `'${value.replaceAll("'", "''")}'`;

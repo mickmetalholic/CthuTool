@@ -11,7 +11,7 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { callLocal, graphTools } from '../../../../ai-toolkit/logseq/local.mjs';
+import { callLocal, graphTools } from '../../../../cthuagent/logseq/local.mjs';
 import { configDashboard, configEditor } from '../../src/command/config-tui';
 import {
   chcConfigPath,

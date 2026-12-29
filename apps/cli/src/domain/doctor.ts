@@ -9,11 +9,6 @@ import {
   createDotfilesSystem,
   type DotfilesSystem,
 } from '../infra/dotfiles/system';
-import {
-  readToolkitRelease,
-  toolkitTargetLabels,
-  toolkitTargets,
-} from './ai-toolkit';
 import { readBearerCredential } from './bearer-mcp.mjs';
 import {
   type ConfigEntry,
@@ -37,6 +32,11 @@ import {
   obsidianVaultKey,
   readConfig,
 } from './chc-config-store';
+import {
+  readToolkitRelease,
+  toolkitTargetLabels,
+  toolkitTargets,
+} from './cthuagent';
 import { probeGateway, probeLocalAnki, probeRemoteAnki } from './doctor-mcp';
 import { diagnoseToolkit } from './doctor-toolkit';
 import {
@@ -74,7 +74,7 @@ export type DoctorGroup =
   | 'CHC'
   | 'Configuration'
   | 'Connections'
-  | 'AI Toolkit'
+  | 'CthuAgent'
   | 'Dotfiles';
 
 type ConfigMetadata = { category?: string; key?: ConfigKey };
@@ -95,7 +95,7 @@ export const doctorGroups: DoctorGroup[] = [
   'CHC',
   'Configuration',
   'Connections',
-  'AI Toolkit',
+  'CthuAgent',
   'Dotfiles',
 ];
 
@@ -184,8 +184,8 @@ function configFinding(entry: ConfigEntry) {
 export function doctorConfiguration(entries: readonly ConfigEntry[]) {
   const checks: DoctorCheck[] = [];
   const obsidianRequirement = hasObsidianAccess(entries)
-    ? 'Direct Obsidian access configured. Toolkit remote access uses cthu.'
-    : 'Optional direct connection. Toolkit uses the cthu gateway.';
+    ? 'Direct Obsidian access configured. CthuAgent remote access uses cthu.'
+    : 'Optional direct connection. CthuAgent uses the cthu gateway.';
   for (const { label: category, entries: settings } of groupConfigEntries(
     entries,
   )) {
@@ -441,7 +441,7 @@ async function diagnoseAnki(
         label,
         'warning',
         'Local MCP bridge unavailable',
-        'Check the Toolkit anki-local stdio server.',
+        'Check the CthuAgent anki-local stdio server.',
       );
     if (localResult === 'connected')
       return readFinding(
@@ -743,7 +743,7 @@ async function diagnosePanel(
       name,
       'warning',
       'Bundled MCP cannot load its UI',
-      'chc ai-toolkit status --details',
+      'chc agent status --details',
       'Check stdio initialization, tools/list and resources/read.',
     );
   }
@@ -975,7 +975,7 @@ export async function runDoctor(
       message: 'Checking…',
     });
   const notify = () => onProgress?.({ items: [...items.values()] });
-  const toolkitRoot = join(getCliRuntimeRoot(), 'ai-toolkit');
+  const toolkitRoot = join(getCliRuntimeRoot(), 'cthuagent');
   const toolkitRelease = await readToolkitRelease(toolkitRoot).catch(
     () => undefined,
   );
@@ -1019,13 +1019,13 @@ export async function runDoctor(
   ])
     pending('Connections', id, name);
   for (const { id, name } of panelsToCheck) pending('Connections', id, name);
-  pending('AI Toolkit', 'toolkit.release', 'Source release');
+  pending('CthuAgent', 'toolkit.release', 'Source release');
   for (const target of toolkitTargets) {
     if (target === 'claude-3p') {
-      pending('AI Toolkit', `toolkit.${target}.work`, 'Claude Desktop (Work)');
-      pending('AI Toolkit', `toolkit.${target}.code`, 'Claude Desktop (Code)');
+      pending('CthuAgent', `toolkit.${target}.work`, 'Claude Desktop (Work)');
+      pending('CthuAgent', `toolkit.${target}.code`, 'Claude Desktop (Code)');
     } else
-      pending('AI Toolkit', `toolkit.${target}`, toolkitTargetLabels[target]);
+      pending('CthuAgent', `toolkit.${target}`, toolkitTargetLabels[target]);
   }
   for (const [id, name] of [
     ['dotfiles.profile', 'Git templates'],
@@ -1166,7 +1166,7 @@ export async function runDoctor(
             const release = toolkitRelease;
             if (!release) throw new Error('Release unavailable');
             const source = finding(
-              'AI Toolkit',
+              'CthuAgent',
               'toolkit.release',
               'Source release',
               'ok',
@@ -1183,16 +1183,16 @@ export async function runDoctor(
             ];
           } catch {
             for (const [key, item] of items)
-              if (item.group === 'AI Toolkit' && item.status === 'pending')
+              if (item.group === 'CthuAgent' && item.status === 'pending')
                 items.delete(key);
             return [
               finding(
-                'AI Toolkit',
+                'CthuAgent',
                 'toolkit.release',
                 'Source release',
                 'error',
                 'Release could not be read',
-                'chc ai-toolkit status --details',
+                'chc agent status --details',
               ),
             ];
           }

@@ -11,11 +11,11 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { runImport } from '../../../../ai-toolkit/skills/nas-library/scripts/import-nas.mjs';
+import { runImport } from '../../../../cthuagent/skills/nas-library/scripts/import-nas.mjs';
 import {
   createNasPathResolver,
   parseMacMounts,
-} from '../../../../ai-toolkit/skills/nas-library/scripts/nas-import-paths.mjs';
+} from '../../../../cthuagent/skills/nas-library/scripts/nas-import-paths.mjs';
 
 test('macOS NAS import resolves canonical paths from SMB mount identities', () => {
   const mounts = parseMacMounts(

@@ -1,4 +1,4 @@
-# AI Toolkit Japanese Card Skill Specification
+# CthuAgent Japanese Card Skill Specification
 
 ## Purpose
 

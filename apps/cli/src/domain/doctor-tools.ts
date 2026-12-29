@@ -1,7 +1,7 @@
 import { readFile, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parse } from 'yaml';
-import { callLocal, graphTools } from '../../../../ai-toolkit/logseq/local.mjs';
+import { callLocal, graphTools } from '../../../../cthuagent/logseq/local.mjs';
 import type { DotfilesSystem } from '../infra/dotfiles/system';
 
 import { checkBearerMcp } from './bearer-mcp.mjs';

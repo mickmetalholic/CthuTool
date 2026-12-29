@@ -24,7 +24,7 @@ The repository SHALL document and enforce separate ownership for OpenSpec workfl
 #### Scenario: The business plugin remains isolated
 
 - **WHEN** the AI tooling setup or documentation is changed
-- **THEN** `ai-toolkit/` remains outside the project-level skill standardization scope
+- **THEN** `cthuagent/` remains outside the project-level skill standardization scope
 - **AND** its existing plugin installation and OpenCode synchronization behavior is unchanged
 
 ### Requirement: OpenSpec skills are available to the five project agents
@@ -141,5 +141,5 @@ The repository SHALL document read-only checks that confirm OpenSpec health, che
 #### Scenario: Business plugin scope is checked
 
 - **WHEN** verification reports changed or generated AI files
-- **THEN** it confirms that `ai-toolkit/` was not modified by OpenSpec regeneration
+- **THEN** it confirms that `cthuagent/` was not modified by OpenSpec regeneration
 - **AND** any difference in that plugin remains an explicit, separately scoped change

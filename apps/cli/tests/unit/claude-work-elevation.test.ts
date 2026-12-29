@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { type ToolkitPlan, toolkitId } from '../../src/domain/ai-toolkit';
+import { type ToolkitPlan, toolkitId } from '../../src/domain/cthuagent';
 import { claudeWorkRoot } from '../../src/infra/claude-work-directory';
 import { deployClaudeWork } from '../../src/infra/claude-work-elevation';
 

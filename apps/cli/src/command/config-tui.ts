@@ -531,7 +531,7 @@ function setting(
       ...(!obsidianConfigured && obsidianCredentialKeys.has(entry.key)
         ? [
             {
-              text: 'Optional direct connection · Toolkit uses cthu.',
+              text: 'Optional direct connection · CthuAgent uses cthu.',
               tone: 'muted' as const,
             },
           ]

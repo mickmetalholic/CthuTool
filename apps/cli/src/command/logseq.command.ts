@@ -1,9 +1,6 @@
 import { homedir } from 'node:os';
 import { defineCommand } from 'citty';
-import {
-  callLocal,
-  serveLogseq,
-} from '../../../../ai-toolkit/logseq/local.mjs';
+import { callLocal, serveLogseq } from '../../../../cthuagent/logseq/local.mjs';
 import {
   chcConfigPath,
   readConfig,

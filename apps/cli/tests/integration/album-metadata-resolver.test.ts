@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../../../..');
-const skillRoot = join(repoRoot, 'ai-toolkit', 'skills', 'notion-manage');
+const skillRoot = join(repoRoot, 'cthuagent', 'skills', 'notion-manage');
 const resolverPath = join(skillRoot, 'scripts', 'resolve-album.mjs');
 const fixtureRoot = join(
   repoRoot,
@@ -523,9 +523,9 @@ describe('Notion album metadata resolver', () => {
     ).toEqual({ Name: 'Paranoid', 'Release Type': 'Album' });
   });
 
-  test('runs from an installed Toolkit path with skill-local references intact', async () => {
+  test('runs from an installed CthuAgent path with skill-local references intact', async () => {
     const installRoot = await mkdtemp(join(tmpdir(), 'cthu-album-plugin-'));
-    await cp(join(repoRoot, 'ai-toolkit'), installRoot, {
+    await cp(join(repoRoot, 'cthuagent'), installRoot, {
       recursive: true,
     });
     const installedSkill = join(installRoot, 'skills', 'notion-manage');

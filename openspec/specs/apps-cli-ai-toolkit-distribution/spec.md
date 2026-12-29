@@ -1,14 +1,14 @@
-# Cthu AI Toolkit Distribution Specification
+# CthuAgent Distribution Specification
 
 ## Purpose
 
-Distribute Cthu AI Toolkit as a versioned plugin across supported AI tools. Each skill and MCP server declares its target packages. The Toolkit manifest records the release version. Existing plugins keep independent installations.
+Distribute CthuAgent as a versioned plugin across supported AI tools. Each skill and MCP server declares its target packages. The Toolkit manifest records the release version. Existing plugins keep independent installations.
 
 ## Requirements
 
 ### Requirement: Manifest controls toolkit contents
 
-The toolkit SHALL derive the contents of the `chatgpt-desktop`, `chatgpt-web`, `antigravity`, `hermes`, `claude-3p`, and `deepseek-harness` packages from per-skill, per-MCP, and per-hook declarations. A declaration beside `SKILL.md` SHALL specify explicit target keys and MAY list packaged resources, required logical tool bindings, and alternative bindings (`requiresAny`, at least one must be included). A standalone MCP server SHALL have its own definition and explicit target declaration under `ai-toolkit/mcp/<id>/`. A hook SHALL select targets in `ai-toolkit/hooks/<id>/distribution.yaml` and MAY select a companion MCP by ID for each target. A companion MCP SHALL have its own definition and derive its package placement from the selecting hook. For each selected package, the planner SHALL include the selected standalone servers and the selected hook's companion servers in the host's native format. It SHALL check that required skill bindings, hook adapters, companion servers, and resources are available for their targets. `toolkit.yaml` SHALL declare the Toolkit version.
+The toolkit SHALL derive the contents of the `chatgpt-desktop`, `chatgpt-web`, `antigravity`, `hermes`, `claude-3p`, and `deepseek-harness` packages from per-skill, per-MCP, and per-hook declarations. A declaration beside `SKILL.md` SHALL specify explicit target keys and MAY list packaged resources, required logical tool bindings, and alternative bindings (`requiresAny`, at least one must be included). A standalone MCP server SHALL have its own definition and explicit target declaration under `cthuagent/mcp/<id>/`. A hook SHALL select targets in `cthuagent/hooks/<id>/distribution.yaml` and MAY select a companion MCP by ID for each target. A companion MCP SHALL have its own definition and derive its package placement from the selecting hook. For each selected package, the planner SHALL include the selected standalone servers and the selected hook's companion servers in the host's native format. It SHALL check that required skill bindings, hook adapters, companion servers, and resources are available for their targets. `toolkit.yaml` SHALL declare the Toolkit version.
 
 #### Scenario: Resolve skill prerequisites per target
 
@@ -25,8 +25,8 @@ The toolkit SHALL derive the contents of the `chatgpt-desktop`, `chatgpt-web`, `
 
 #### Scenario: A checkout or npm installation resolves the Toolkit source
 
-- **WHEN** `chc ai-toolkit` plans a distribution from a repository checkout or installed npm package
-- **THEN** the command reads the Toolkit manifest and component declarations from `ai-toolkit/` under the CthuTool package root
+- **WHEN** `chc agent` plans a distribution from a repository checkout or installed npm package
+- **THEN** the command reads the Toolkit manifest and component declarations from `cthuagent/` under the CthuTool package root
 - **AND** the packaged CLI includes the source files required to plan and build the six target packages
 
 #### Scenario: Each target gets its declared content
@@ -49,7 +49,7 @@ The toolkit SHALL derive the contents of the `chatgpt-desktop`, `chatgpt-web`, `
 - **WHEN** Toolkit contents select either ChatGPT target
 - **THEN** ChatGPT Desktop uses its own local plugin, and ChatGPT Web uses its own private account plugin
 - **AND** each target has a separate package plan, distribution result, and status row
-- **AND** both plugin manifests use the display name `Cthu AI Toolkit`
+- **AND** both plugin manifests use the display name `CthuAgent`
 
 #### Scenario: Supported plugin packages include the shared icon
 
@@ -117,7 +117,7 @@ The toolkit SHALL derive the contents of the `chatgpt-desktop`, `chatgpt-web`, `
 
 ### Requirement: Distribution supports preview and targeted retries
 
-The CLI SHALL expose `chc ai-toolkit distribute` with optional `--target <name|all>` and `--dry-run`, and expose `chc ai-toolkit status` through the shared command registration and output contract. An omitted target and `--target all` SHALL select only the five local targets. `chc ai-toolkit status` and `chc doctor` SHALL continue to report all six targets, including local publication evidence for ChatGPT Web.
+The CLI SHALL expose `chc agent distribute` with optional `--target <name|all>` and `--dry-run`, and expose `chc agent status` through the shared command registration and output contract. An omitted target and `--target all` SHALL select only the five local targets. `chc agent status` and `chc doctor` SHALL continue to report all six targets, including local publication evidence for ChatGPT Web.
 
 #### Scenario: Web publication is independent of local distribution
 
@@ -127,7 +127,7 @@ The CLI SHALL expose `chc ai-toolkit distribute` with optional `--target <name|a
 
 #### Scenario: Preview describes an installation plan
 
-- **WHEN** a user runs `chc ai-toolkit distribute --dry-run`
+- **WHEN** a user runs `chc agent distribute --dry-run`
 - **THEN** the CLI reports the release version and selected contents including hooks, groups targets with no package, and shows artifact and destination paths with `--details` or `--json`
 - **AND** the preview leaves files, installed plugins, and accounts unchanged
 
@@ -139,7 +139,7 @@ The CLI SHALL expose `chc ai-toolkit distribute` with optional `--target <name|a
 
 #### Scenario: Distribution opens a live dashboard
 
-- **WHEN** a user runs `chc ai-toolkit distribute` in a supported interactive terminal
+- **WHEN** a user runs `chc agent distribute` in a supported interactive terminal
 - **THEN** an OpenTUI dashboard reports live progress, per-target outcomes, and pending actions including separate Claude Work and Code results
 - **AND** users can select targets by mouse or keyboard and scroll the details, and Escape exits after the operation completes
 - **AND** dry-run displays the same planned contents without installing, and redirected output, `--no-interactive`, or an unavailable TUI use static output
@@ -167,7 +167,7 @@ The CLI SHALL expose `chc ai-toolkit distribute` with optional `--target <name|a
 
 #### Scenario: Status shows current package content beside saved results
 
-- **WHEN** a user runs `chc ai-toolkit status` in human-readable mode
+- **WHEN** a user runs `chc agent status` in human-readable mode
 - **THEN** the CLI SHALL distinguish the last recorded distribution and its saved component names from the current package plan, resolving conditional skill and server selection with the distribution planner
 - **AND** missing historical inventories and blocked target plans SHALL be labeled separately without exposing credentials
 - **AND** noninteractive human-readable output summarizes recorded results and presents width-adaptive terminal cards for the targets
@@ -179,7 +179,7 @@ The CLI SHALL expose `chc ai-toolkit distribute` with optional `--target <name|a
 
 #### Scenario: Status opens an interactive Toolkit dashboard
 
-- **WHEN** a user runs `chc ai-toolkit status` in a supported interactive terminal
+- **WHEN** a user runs `chc agent status` in a supported interactive terminal
 - **THEN** the CLI opens an OpenTUI dashboard with selectable Agent navigation and Skills, MCP, Hooks, and Status tabs
 - **AND** mouse clicks select Agents and tabs, the mouse wheel scrolls content, and Escape restores the terminal and returns to the shell
 - **AND** each selected component name appears on its own list row, and Claude Work and Code show their respective MCP selections
@@ -221,7 +221,7 @@ The toolkit SHALL use the target's supported plugin format and installation or p
 #### Scenario: ChatGPT Web publication preserves account identity
 
 - **WHEN** the authorized Plugin Creator publishes the ChatGPT Web package
-- **THEN** it updates only the existing private Cthu AI Toolkit app using its current release ID
+- **THEN** it updates only the existing private CthuAgent app using its current release ID
 - **AND** it preserves the app binding and presentation and never recreates a standalone plugin
 - **AND** it verifies uploaded files and records both the Toolkit release and the independent app version
 

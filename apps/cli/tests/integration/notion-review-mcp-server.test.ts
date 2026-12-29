@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { type Browser, chromium, type Page } from 'playwright';
 
 const plugin = new URL(
-  '../../../../ai-toolkit/mcp/notion-review/',
+  '../../../../cthuagent/mcp/notion-review/',
   import.meta.url,
 );
 const serverPath = fileURLToPath(new URL('server.mjs', plugin));
@@ -54,7 +54,7 @@ function loadServer() {
   return import(pathToFileURL(serverPath).href);
 }
 
-describe('Toolkit notion review MCP server', () => {
+describe('CthuAgent notion review MCP server', () => {
   test('stdio exposes a read-only renderer and the packaged MCP Apps resource', async () => {
     const child = Bun.spawn(['node', serverPath], {
       stdin: 'pipe',

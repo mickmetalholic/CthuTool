@@ -1,14 +1,14 @@
 import { lstat, readFile } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join } from 'node:path';
-import { isToolkitReleaseVersion, toolkitId } from './domain/ai-toolkit';
-import {
-  deployToolkitDirectory,
-  toolkitMissing,
-} from './infra/ai-toolkit-files';
+import { isToolkitReleaseVersion, toolkitId } from './domain/cthuagent';
 import {
   deployMacClaudeWork,
   macClaudeWorkRoot,
 } from './infra/claude-work-directory';
+import {
+  deployToolkitDirectory,
+  toolkitMissing,
+} from './infra/cthuagent-files';
 
 // This entry point is launched elevated only for the Claude Work directory copy.
 async function deploy() {
@@ -32,12 +32,12 @@ async function deploy() {
     basename(dirname(dirname(source))) !== version ||
     basename(dirname(dirname(dirname(source)))) !== 'artifacts'
   )
-    throw new Error('Invalid staged Toolkit directory.');
+    throw new Error('Invalid staged CthuAgent directory.');
   const manifest = JSON.parse(
     await readFile(join(source, '.claude-plugin', 'plugin.json'), 'utf8'),
   );
   if (manifest.name !== toolkitId || manifest.version !== version)
-    throw new Error('Unexpected Toolkit manifest.');
+    throw new Error('Unexpected CthuAgent manifest.');
   if (process.platform === 'darwin') {
     if (process.geteuid?.() !== 0)
       throw new Error('Administrator access is required.');

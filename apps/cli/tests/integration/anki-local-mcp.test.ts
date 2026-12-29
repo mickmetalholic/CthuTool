@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { createLocalAnki } from '../../../../ai-toolkit/mcp/anki-local/server.mjs';
+import { createLocalAnki } from '../../../../cthuagent/mcp/anki-local/server.mjs';
 
 test('local Anki uses the configured loopback URL without an API key', async () => {
   const run = createLocalAnki({

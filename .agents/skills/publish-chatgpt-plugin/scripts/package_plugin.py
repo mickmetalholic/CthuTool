@@ -12,13 +12,16 @@ from pathlib import Path
 
 STAGER = Path(__file__).resolve().with_name("stage.ts")
 ROOT = Path(__file__).resolve().parents[4]
-STATE = Path.home() / ".cthutool" / "ai-toolkit"
+STATE = Path.home() / ".cthutool" / "cthuagent"
 RECEIPT = STATE / "chatgpt-publication.json"
-NAME = "dev-6b315925aa3c8191b33a51d044c2ac15"
+NAME = "dev-6b33dc9e6a3881918522f6ef730488da"
 TARGET = "chatgpt-web"
-PLUGIN_ID = "plugin_asdk_app_6b315925aa3c8191b33a51d044c2ac15"
-APP_ID = "asdk_app_6b315925aa3c8191b33a51d044c2ac15"
-RETIRED_ID = "plugins_6b12e997df588191ab1468700ac5949b"
+PLUGIN_ID = "plugin_asdk_app_6b33dc9e6a3881918522f6ef730488da"
+APP_ID = "asdk_app_6b33dc9e6a3881918522f6ef730488da"
+PREVIOUS_PLUGIN_IDS = (
+    "plugins_6b12e997df588191ab1468700ac5949b",
+    "plugin_asdk_app_6b315925aa3c8191b33a51d044c2ac15",
+)
 MANIFESTS = {"plugin.json", ".codex-plugin/plugin.json"}
 
 
@@ -39,12 +42,14 @@ def number(version):
     parts = version.split(".")
     require(
         len(parts) == 3 and all(p.isascii() and p.isdigit() for p in parts),
-        "Expected a numeric Toolkit version",
+        "Expected a numeric CthuAgent version",
     )
     return tuple(map(int, parts))
 
 
 def build(plan=None):
+    require(not (STATE.parent / "ai-toolkit").exists(),
+            "Run chc agent distribute first to migrate the existing publication receipt.")
     # Invoke this checkout's shared planner directly. Local installers never run.
     command = ["bun", str(STAGER), str(STATE.parents[1])]
     if plan is not None:
@@ -74,7 +79,7 @@ def remote(snapshot):
         and plugin["scope"] == "USER"
         and plugin["discoverability"] == "PRIVATE"
         and plugin["current_release_id"],
-        "Expected the existing private Cthu AI Toolkit app",
+        "Expected the existing private CthuAgent app",
     )
     require(snapshot.get("next_offset") is None, "Complete the remote file inventory first")
     paths = {item["path"] for item in snapshot["files"]}
@@ -91,7 +96,7 @@ def remote(snapshot):
         require(
             manifest["name"] == NAME
             and manifest["version"] == plugin["version"]
-            and config["interface"]["displayName"] == "Cthu AI Toolkit"
+            and config["interface"]["displayName"] == "CthuAgent"
             and config.get("apps") == "./.app.json"
             and not config.get("mcpServers")
             and not config.get("requires_local_executor"),
@@ -106,8 +111,8 @@ def prepare(snapshot):
     plugin, existing, manifests = remote(snapshot)
     prior = load(RECEIPT) if RECEIPT.exists() else None
     receipt = prior
-    if prior and prior["accountPluginId"] == RETIRED_ID:
-        # The standalone plugin has no authority over files in this app.
+    if prior and prior["accountPluginId"] in PREVIOUS_PLUGIN_IDS:
+        # Receipts for earlier plugins cannot authorize removals from this app.
         receipt = None
     if receipt:
         require(receipt["accountPluginId"] == PLUGIN_ID, "Wrong publication target")
@@ -133,7 +138,7 @@ def prepare(snapshot):
             build(plan)
             save_receipt({**receipt, "version": version}, prior)
             return {"status": "unchanged", "version": version, "appVersion": plugin["version"]}
-        require(version != receipt["version"], "Web skills changed. Bump the Toolkit version first.")
+        require(version != receipt["version"], "Web skills changed. Bump the CthuAgent version first.")
     major, minor, patch = number(plugin["version"])
     app_version = f"{major}.{minor}.{patch + 1}"
     row = build(plan)

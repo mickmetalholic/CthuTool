@@ -1,4 +1,4 @@
-# Cthu AI Toolkit Language Coach Specification
+# CthuAgent Language Coach Specification
 
 ## Purpose
 

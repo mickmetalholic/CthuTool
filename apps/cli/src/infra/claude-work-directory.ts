@@ -2,8 +2,8 @@ import { execFile } from 'node:child_process';
 import { chmod, chown, lstat, mkdir, readdir } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { promisify } from 'node:util';
-import { toolkitId } from '../domain/ai-toolkit';
-import { deployToolkitDirectory, toolkitMissing } from './ai-toolkit-files';
+import { toolkitId } from '../domain/cthuagent';
+import { deployToolkitDirectory, toolkitMissing } from './cthuagent-files';
 
 const execute = promisify(execFile);
 export const macClaudeWorkRoot =

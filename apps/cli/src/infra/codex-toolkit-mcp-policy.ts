@@ -1,7 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { parse } from 'smol-toml';
-import { type ToolkitMcpBinding, toolkitRecord } from '../domain/ai-toolkit';
-import { toolkitMissing, writeToolkitFile } from './ai-toolkit-files';
+import {
+  type ToolkitMcpBinding,
+  toolkitName,
+  toolkitRecord,
+} from '../domain/cthuagent';
+import { toolkitMissing, writeToolkitFile } from './cthuagent-files';
 
 function serverPolicy(content: string, pluginId: string, server: string) {
   const plugins = toolkitRecord(parse(content).plugins);
@@ -39,7 +43,7 @@ export async function configureCodexToolkitMcpPolicy(
         )
       ) {
         throw new Error(
-          `Review enabled_tools under ${heading} before installing Cthu AI Toolkit`,
+          `Review enabled_tools under ${heading} before installing ${toolkitName}`,
         );
       }
       continue;
@@ -69,7 +73,7 @@ export async function configureCodexToolkitMcpPolicy(
         throw new Error('The scoped policy was not found');
     } catch (error) {
       throw new Error(
-        `Cannot apply the Toolkit tool allowlist under ${heading}`,
+        `Cannot apply the CthuAgent tool allowlist under ${heading}`,
         { cause: error },
       );
     }

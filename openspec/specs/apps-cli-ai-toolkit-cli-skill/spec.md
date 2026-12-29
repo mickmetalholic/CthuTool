@@ -7,7 +7,7 @@ Help agents install, recover, and operate the CthuTool CLI from user goals using
 ## Requirements
 
 ### Requirement: Discoverable portable CLI skill
-The AI Toolkit SHALL bundle the automatically discoverable `cthutool-cli` skill and its installation and workflow references for every supported shell-capable target. Its instructions SHALL work outside a CthuTool checkout without hard-coded host paths or an additional MCP server. Targets without local shell access SHALL not receive the skill.
+The CthuAgent SHALL bundle the automatically discoverable `cthutool-cli` skill and its installation and workflow references for every supported shell-capable target. Its instructions SHALL work outside a CthuTool checkout without hard-coded host paths or an additional MCP server. Targets without local shell access SHALL not receive the skill.
 
 #### Scenario: Installed plugin is used from another directory
 - **WHEN** the agent receives a CthuTool CLI operation request outside the source checkout on a supported target
@@ -20,7 +20,7 @@ The AI Toolkit SHALL bundle the automatically discoverable `cthutool-cli` skill 
 - **AND** the agent resumes the original operation after the CLI is available
 
 ### Requirement: Goal-directed supported operations
-The skill SHALL route CLI requests across config (including Obsidian MCP), doctor, Dotfiles, Obsidian Enhancer, AI Toolkit, source, scripts, and completion operations using live help as authority. It SHALL preserve explicit source, host, input, and output targets.
+The skill SHALL route CLI requests across config (including Obsidian MCP), doctor, Dotfiles, Obsidian Enhancer, CthuAgent, source, scripts, and completion operations using live help as authority. It SHALL preserve explicit source, host, input, and output targets.
 
 #### Scenario: Obsidian Enhancer installation
 - **WHEN** the user asks to install or inspect Obsidian Enhancer
@@ -28,8 +28,8 @@ The skill SHALL route CLI requests across config (including Obsidian MCP), docto
 
 #### Scenario: Toolkit distribution is requested
 
-- **WHEN** the user asks to preview or distribute the AI Toolkit
-- **THEN** the skill selects `chc ai-toolkit distribute`, uses `--dry-run --details` for preview, and verifies the saved result with `chc ai-toolkit status`
+- **WHEN** the user asks to preview or distribute the CthuAgent
+- **THEN** the skill selects `chc agent distribute`, uses `--dry-run --details` for preview, and verifies the saved result with `chc agent status`
 
 #### Scenario: Dotfiles Notion plan is requested
 

@@ -10,13 +10,13 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { audit } from '../../../../ai-toolkit/skills/nas-library/scripts/audit-nas.mjs';
+import { audit } from '../../../../cthuagent/skills/nas-library/scripts/audit-nas.mjs';
 import {
   createNasPathResolver,
   validateRelative,
-} from '../../../../ai-toolkit/skills/nas-library/scripts/nas-import-paths.mjs';
-import { planImport } from '../../../../ai-toolkit/skills/nas-library/scripts/plan-nas.mjs';
-import { search } from '../../../../ai-toolkit/skills/nas-library/scripts/search-nas.mjs';
+} from '../../../../cthuagent/skills/nas-library/scripts/nas-import-paths.mjs';
+import { planImport } from '../../../../cthuagent/skills/nas-library/scripts/plan-nas.mjs';
+import { search } from '../../../../cthuagent/skills/nas-library/scripts/search-nas.mjs';
 
 const prefix = '/volume1/Media/';
 const auth = {

@@ -447,9 +447,10 @@ describe('global bin', () => {
       if (args.length === 0) {
         expect(out).toContain('COMMANDS');
         expect(plain).not.toContain('\n  codex ');
-        expect(plain).not.toContain('\n  agent ');
+        expect(plain).toContain('\n  agent ');
+        expect(plain).not.toContain('\n  ai-toolkit ');
         expect(plain).toContain(
-          '\n  scripts     Discover, list, and run bundled scripts under apps/cli/src/scripts/<id>/.',
+          '\n  scripts   Discover, list, and run bundled scripts under apps/cli/src/scripts/<id>/.',
         );
         expect(plain).not.toContain('\n  self-update');
         expect(plain).toContain('\n  update');

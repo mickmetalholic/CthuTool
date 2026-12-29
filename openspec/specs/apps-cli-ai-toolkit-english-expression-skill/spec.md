@@ -1,4 +1,4 @@
-# AI Toolkit English Expression Skill Specification
+# CthuAgent English Expression Skill Specification
 
 ## Purpose
 

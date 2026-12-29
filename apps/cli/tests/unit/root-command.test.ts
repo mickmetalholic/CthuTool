@@ -15,6 +15,8 @@ describe('root command', () => {
   test('omits retired agent command groups', async () => {
     const subCommands = await rootCommand.subCommands;
 
+    expect(Object.keys(subCommands ?? {})).toContain('agent');
+    expect(Object.keys(subCommands ?? {})).not.toContain('ai-toolkit');
     expect(Object.keys(subCommands ?? {})).not.toContain('codex');
     expect(Object.keys(subCommands ?? {})).not.toContain('opencode');
   });

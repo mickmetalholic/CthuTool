@@ -13,7 +13,7 @@ const interactiveTui =
     (args[0] === 'dotfiles' && (!args[1] || args[1].startsWith('-'))) ||
     (args[0] === 'config' &&
       (!args[1] || args[1].startsWith('-') || args[1] === 'menu')) ||
-    (args[0] === 'ai-toolkit' && ['status', 'distribute'].includes(args[1]))) &&
+    (args[0] === 'cthuagent' && ['status', 'distribute'].includes(args[1]))) &&
   process.stdin.isTTY &&
   process.stdout.isTTY &&
   process.env.TERM !== 'dumb' &&

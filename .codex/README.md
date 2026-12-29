@@ -27,7 +27,7 @@ Do not hand-edit generated `openspec-*` skills. Do not recreate a parallel OpenS
 | Path | Role |
 | --- | --- |
 | `../docs/ai-tooling.md` | Full AI tooling ownership and invocation reference |
-| `../ai-toolkit` | Cthu AI Toolkit distribution source |
+| `../cthuagent` | CthuAgent distribution source |
 
 ## Explicit Git workflows
 

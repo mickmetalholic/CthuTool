@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Register and synchronize the ChatGPT Desktop edition of Cthu AI Toolkit in the personal Codex marketplace.
+Register and synchronize the ChatGPT Desktop edition of CthuAgent in the personal Codex marketplace.
 
 ## Requirements
 
 ### Requirement: Toolkit owns Desktop plugin installation
 
-The CLI SHALL use `chc ai-toolkit distribute --target chatgpt-desktop` to stage the Toolkit package, register and enable it in the personal marketplace, and synchronize the selected version in the Codex plugin cache.
+The CLI SHALL use `chc agent distribute --target chatgpt-desktop` to stage the Toolkit package, register and enable it in the personal marketplace, and synchronize the selected version in the Codex plugin cache.
 
 #### Scenario: Plugin assets are synchronized
 

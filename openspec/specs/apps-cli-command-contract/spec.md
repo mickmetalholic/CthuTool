@@ -90,7 +90,7 @@ The CLI SHALL render native help for a top-level command when the user invokes t
 - **THEN** the CLI prints root help and exits successfully
 
 #### Scenario: Command group omitted
-- **WHEN** the user runs a command group such as `chc scripts` or `chc ai-toolkit` without a subcommand or required argument
+- **WHEN** the user runs a command group such as `chc scripts` or `chc agent` without a subcommand or required argument
 - **THEN** the CLI prints that command's native help and exits successfully
 
 #### Scenario: Complete command still runs

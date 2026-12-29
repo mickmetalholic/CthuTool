@@ -10,7 +10,7 @@ computers. CthuOps owns the homelab deployment.
 Web shell -> Backend health endpoint
 Backend -> metrics, structured logs, optional OTLP traces
 CthuTool GitHub Actions -> GHCR -> CthuOps digest pin -> Argo CD
-Client computer -> chc -> Cthu AI Toolkit plugins for supported AI hosts
+Client computer -> chc -> CthuAgent plugins for supported AI hosts
 ```
 
 ## Main Boundaries

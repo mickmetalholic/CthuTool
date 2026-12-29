@@ -9,10 +9,6 @@ import { configDashboard } from '../../src/command/config-tui';
 import { formatDoctor } from '../../src/command/doctor-output';
 import { doctorDashboard } from '../../src/command/doctor-tui';
 import {
-  readToolkitRelease,
-  webToolkitPluginId,
-} from '../../src/domain/ai-toolkit';
-import {
   type ConfigEntry,
   type ConfigKey,
   completionKeys,
@@ -21,6 +17,10 @@ import {
   notionTokenKey,
 } from '../../src/domain/chc-config';
 import { chcConfigPath } from '../../src/domain/chc-config-store';
+import {
+  readToolkitRelease,
+  webToolkitPluginId,
+} from '../../src/domain/cthuagent';
 import {
   assessEndpoints,
   type DoctorCheck,
@@ -280,11 +280,11 @@ test('doctor output groups checks and preserves readable narrow terminal output'
     },
     {
       id: 'toolkit.claude-3p.code',
-      group: 'AI Toolkit',
+      group: 'CthuAgent',
       name: 'Claude Desktop (Code)',
       status: 'error',
       message: 'Version could not be verified',
-      action: 'chc ai-toolkit distribute --target claude-3p',
+      action: 'chc agent distribute --target claude-3p',
       detail: 'A detailed diagnostic explanation',
     },
   ];
@@ -330,9 +330,9 @@ test('doctor reads actual local plugin manifests and distinguishes installed, ou
   };
   try {
     const release = await readToolkitRelease(
-      join(import.meta.dir, '../../../../ai-toolkit'),
+      join(import.meta.dir, '../../../../cthuagent'),
     );
-    const desktopId = 'cthu-ai-toolkit-chatgpt-desktop';
+    const desktopId = 'cthuagent';
     await put(join(home, '.agents', 'plugins', 'marketplace.json'), {
       plugins: [{ name: desktopId, source: { path: 'artifact' } }],
     });
@@ -356,7 +356,7 @@ test('doctor reads actual local plugin manifests and distinguishes installed, ou
     );
     await writeFile(
       join(home, '.codex', 'config.toml'),
-      '[plugins."cthu-ai-toolkit-chatgpt-desktop@personal"]\nenabled = true\n',
+      '[plugins."cthuagent@personal"]\nenabled = true\n',
     );
     await put(join(paths.state, 'chatgpt-publication.json'), {
       version: release.version,
@@ -365,16 +365,11 @@ test('doctor reads actual local plugin manifests and distinguishes installed, ou
       releaseId: 'fixture-release',
     });
     await put(
-      join(
-        paths.claudeRoot,
-        'cthu-ai-toolkit',
-        '.claude-plugin',
-        'plugin.json',
-      ),
-      { name: 'cthu-ai-toolkit', version: release.version },
+      join(paths.claudeRoot, 'cthuagent', '.claude-plugin', 'plugin.json'),
+      { name: 'cthuagent', version: release.version },
     );
     await put(join(home, '.dsh', 'profiles', 'desktop', 'package.json'), {
-      dsh: { profile: { bundles: ['cthu-ai-toolkit'] } },
+      dsh: { profile: { bundles: ['cthuagent'] } },
     });
     await put(
       join(
@@ -383,7 +378,7 @@ test('doctor reads actual local plugin manifests and distinguishes installed, ou
         'profiles',
         'desktop',
         'node_modules',
-        'cthu-ai-toolkit',
+        'cthuagent',
         'package.json',
       ),
       { version: release.version },
@@ -429,16 +424,16 @@ test('doctor reads actual local plugin manifests and distinguishes installed, ou
         : 'AppData/Local',
       'Claude-3p/local-agent-mode-sessions/account/profile/cowork_plugins',
     );
-    const copy = join(work, 'org/org-provisioned/cthu-ai-toolkit');
+    const copy = join(work, 'org/org-provisioned/cthuagent');
     const version = release.version;
     await put(join(work, 'installed_plugins.json'), {
       plugins: {
-        'cthu-ai-toolkit@org-provisioned': [{ version, installPath: copy }],
+        'cthuagent@org-provisioned': [{ version, installPath: copy }],
       },
     });
     await put(join(copy, '.org-plugin-version'), { version });
     await put(join(copy, '.claude-plugin/plugin.json'), {
-      name: 'cthu-ai-toolkit',
+      name: 'cthuagent',
       version,
     });
     const verified = await diagnoseToolkit(
@@ -635,7 +630,7 @@ test('local Logseq invokes its list tool without disclosing filenames, and fails
 });
 
 test('bundled MCPs expose their declared tools and load panel resources via stdio', async () => {
-  const root = join(import.meta.dir, '../../../../ai-toolkit');
+  const root = join(import.meta.dir, '../../../../cthuagent');
   const system = createDotfilesSystem();
   const release = await readToolkitRelease(root);
   const names = new Set(

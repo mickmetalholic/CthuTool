@@ -18,7 +18,7 @@ let home: string;
 let root: string;
 const server = resolve(
   import.meta.dir,
-  '../../../../ai-toolkit/mcp/obsidian/server.mjs',
+  '../../../../cthuagent/mcp/obsidian/server.mjs',
 );
 beforeEach(async () => {
   home = await realpath(await mkdtemp(join(tmpdir(), 'cthu-ob-')));

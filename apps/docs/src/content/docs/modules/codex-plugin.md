@@ -1,22 +1,22 @@
 ---
-title: Cthu AI Toolkit
+title: CthuAgent
 description: Toolkit distribution, Anki, English feedback, and Notion workflows.
 ---
 
-Run `chc ai-toolkit distribute` to distribute the selected Toolkit workflows.
+Run `chc agent distribute` to distribute the selected Toolkit workflows.
 
-Run `chc ai-toolkit status` to see each skill's dependencies and which components
+Run `chc agent status` to see each skill's dependencies and which components
 would be skipped. All six targets use the cthu gateway. Desktop targets also prefer local tools. The two card skills share the same Anki workflow.
 
 ## Anki connections
 
 Toolkit prefers the active local Anki collection when AnkiConnect exposes its v1 API at `http://127.0.0.1:8765/api/v1`. Close Anki to use the configured remote MCP. Use the same AnkiWeb collection on both paths. AnkiConnect v1 reports when synchronization finishes or requires a decision in Anki. The Toolkit waits for completion before collection work and synchronizes immediately after each write.
 
-ChatGPT Web uses one private Cthu AI Toolkit app for skills and OAuth access to `https://mcp.shadowsnexus.com/mcp`. `chc ai-toolkit distribute` manages five local agents. `$publish-chatgpt-plugin` stages and publishes Web skills independently. `chc ai-toolkit status` and `chc doctor` cover all six targets. Notion uses the account's separate official connection. Desktop targets reach the same gateway if their initial local check is unavailable.
+ChatGPT Web uses one private CthuAgent app for skills and OAuth access to `https://mcp.shadowsnexus.com/mcp`. `chc agent distribute` manages five local agents. `$publish-chatgpt-plugin` stages and publishes Web skills independently. `chc agent status` and `chc doctor` cover all six targets. Notion uses the account's separate official connection. Desktop targets reach the same gateway if their initial local check is unavailable.
 
 ## Japanese Sentence Cards
 
-Use the AI Toolkit's `$anki-create-japanese-card` for Japanese grammar sentence cards. It defaults to deck `0.Japanese::Japanese Sentences` and model `Japanese Sentence` for a grammar target.
+Use CthuAgent's `$anki-create-japanese-card` for Japanese grammar sentence cards. It defaults to deck `0.Japanese::Japanese Sentences` and model `Japanese Sentence` for a grammar target.
 
 It accepts either a marked grammar point:
 
@@ -35,7 +35,7 @@ When `tags:` is provided, or when a standalone line looks like a tag hierarchy, 
 
 ## Japanese Vocabulary Cards
 
-Use the same AI Toolkit `$anki-create-japanese-card` skill for vocabulary targets. It defaults to deck `0.Japanese::Japanese Vocabulary` and model `Japanese Vocabulary`.
+Use the same CthuAgent `$anki-create-japanese-card` skill for vocabulary targets. It defaults to deck `0.Japanese::Japanese Vocabulary` and model `Japanese Vocabulary`.
 
 It accepts a vocabulary target marked with double brackets:
 
@@ -53,7 +53,7 @@ The skill removes markup, preserves kana annotations, stores dictionary-form voc
 
 ## English Expression Cards
 
-Use the AI Toolkit's `$anki-create-english-card` for English expression cards. The skill defaults to deck `0.English` and model `English Expression`.
+Use CthuAgent's `$anki-create-english-card` for English expression cards. The skill defaults to deck `0.English` and model `English Expression`.
 
 It accepts a marked expression:
 
@@ -88,7 +88,7 @@ provide independent work CRUD. Music enrichment can use the optional skill-local
 resolver. Implicit invocation remains disabled; the separate library entry points
 have been removed. Shared CRUD, naming, data-protection, and verification rules live
 in the entry point; `references/templates.md` owns template/icon operations and
-`references/metadata/covers.md` owns cover handling. The shared `metadata` skill owns public catalog order, identity checks, browser fallback and artwork selection. Library references retain field-specific rules, schema hints and relation permissions. Source: `ai-toolkit/skills/notion-manage/SKILL.md`.
+`references/metadata/covers.md` owns cover handling. The shared `metadata` skill owns public catalog order, identity checks, browser fallback and artwork selection. Library references retain field-specific rules, schema hints and relation permissions. Source: `cthuagent/skills/notion-manage/SKILL.md`.
 
 Creation and requested name changes use verified original-language titles in their
 original script. Books instead use the selected edition's published title: Chinese
@@ -234,7 +234,7 @@ application fails. Each new entry follows the shared cover workflow below. Repre
 is labeled for work-level entries. Deletion uses supported reversible Notion
 trash/archive only; incomplete queries and unverified writes are reported.
 
-Skill source: `ai-toolkit/skills/notion-manage/references/comics.md`.
+Skill source: `cthuagent/skills/notion-manage/references/comics.md`.
 
 ## Notion Music Release Library
 
@@ -429,8 +429,8 @@ permission limits and unrelated cross-library memberships remain intact.
 
 ## Authoritative Sources
 
-- Plugin README: `ai-toolkit/README.md`
-- Book Library skill: `ai-toolkit/skills/notion-manage/references/books.md`
+- Plugin README: `cthuagent/README.md`
+- Book Library skill: `cthuagent/skills/notion-manage/references/books.md`
 - Requirements: `openspec/specs/apps-cli-ai-toolkit-anki/spec.md`, `openspec/specs/apps-cli-ai-toolkit-language-coach/spec.md`, `openspec/specs/apps-cli-ai-toolkit-english-expression-skill/spec.md`, `openspec/specs/apps-cli-ai-toolkit-japanese-card-skill/spec.md`, `openspec/specs/apps-cli-ai-toolkit-notion-channel-skill/spec.md`, `openspec/specs/apps-cli-ai-toolkit-notion-album-skill/spec.md`, `openspec/specs/apps-cli-ai-toolkit-notion-movie-library-skill/spec.md`
 
 ## Notion cover workflow

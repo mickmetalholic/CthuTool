@@ -25,7 +25,7 @@ and reference reading paths.
   reference details.
 - `../apps/backend/README.md` documents backend package startup and simple
   health checks.
-- `../ai-toolkit/README.md` documents Cthu AI Toolkit distribution.
+- `../cthuagent/README.md` documents CthuAgent distribution.
 - `../openspec/specs/` contains the current capability requirements.
 
 ## Reading Routes

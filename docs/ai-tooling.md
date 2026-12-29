@@ -73,7 +73,7 @@ npx skills add nextlevelbuilder/ui-ux-pro-max-skill --skill ui-ux-pro-max -a cod
 
 ## Toolkit distribution
 
-Use `chc ai-toolkit distribute` for the five local Cthu AI Toolkit targets. See [distribution and Web publication](../apps/cli/README.md#cthu-ai-toolkit).
+Use `chc agent distribute` for the five local CthuAgent targets. See [distribution and Web publication](../apps/cli/README.md#cthuagent).
 
 Use `$publish-chatgpt-plugin` to update the existing private ChatGPT Web
 app from this checkout. Keep its app-owned connection and presentation.

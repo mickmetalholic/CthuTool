@@ -145,7 +145,7 @@ describe('shell completion command', () => {
     });
 
     expect(lines((await runCli(['__complete', ''])).out)).toEqual([
-      'ai-toolkit',
+      'agent',
       'config',
       'doctor',
       'dotfiles',
@@ -168,7 +168,13 @@ describe('shell completion command', () => {
       'install',
       'status',
     ]);
-    for (const name of ['opencode', 'codex', 'agent', 'source', 'completion']) {
+    for (const name of [
+      'opencode',
+      'codex',
+      'ai-toolkit',
+      'source',
+      'completion',
+    ]) {
       expect(lines((await runCli(['__complete', name, ''])).out)).toEqual([]);
     }
     for (const alias of [
@@ -211,26 +217,15 @@ describe('shell completion command', () => {
       ),
     ).toEqual(['false', 'true']);
     expect(
-      lines(
-        (await runCli(['__complete', 'ai-toolkit', 'distribute', '--'])).out,
-      ),
+      lines((await runCli(['__complete', 'agent', 'distribute', '--'])).out),
     ).toContain('--json');
     expect(
-      lines(
-        (await runCli(['__complete', 'ai-toolkit', 'distribute', '--'])).out,
-      ),
+      lines((await runCli(['__complete', 'agent', 'distribute', '--'])).out),
     ).toContain('--target');
     expect(
       lines(
-        (
-          await runCli([
-            '__complete',
-            'ai-toolkit',
-            'distribute',
-            '--json',
-            '--',
-          ])
-        ).out,
+        (await runCli(['__complete', 'agent', 'distribute', '--json', '--']))
+          .out,
       ),
     ).not.toContain('--json');
     const scriptList = await runCli(['scripts', 'list', '--json']);

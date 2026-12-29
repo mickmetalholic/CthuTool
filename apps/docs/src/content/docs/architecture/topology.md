@@ -4,7 +4,7 @@ description: Topology for the homelab Backend, Web shell, and client tools.
 ---
 
 ```text
-Client machine -> chc CLI -> installed Cthu AI Toolkit plugins
+Client machine -> chc CLI -> installed CthuAgent plugins
 Web shell -> Backend health endpoint
 Backend -> external metrics, logs, and optional traces
 GitHub Actions -> GHCR -> CthuOps + Argo CD -> Backend rollout

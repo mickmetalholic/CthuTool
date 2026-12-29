@@ -3,11 +3,11 @@ import { spawnSync } from 'node:child_process';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { distributionDashboard } from '../../src/command/ai-toolkit-distribute-tui';
 import { configDashboard } from '../../src/command/config-tui';
+import { distributionDashboard } from '../../src/command/cthuagent-distribute-tui';
 import { doctorDashboard } from '../../src/command/doctor-tui';
 import { diffPreview } from '../../src/command/file-diff';
-import { localToolkitTargets } from '../../src/domain/ai-toolkit';
+import { localToolkitTargets } from '../../src/domain/cthuagent';
 
 test('doctor, config and distribution dashboards support mouse selection and Escape', async () => {
   const root = await mkdtemp(join(tmpdir(), 'cthu-dashboard-test-'));

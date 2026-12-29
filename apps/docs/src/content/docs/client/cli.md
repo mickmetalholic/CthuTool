@@ -140,7 +140,7 @@ chc update
 chc update --ref v0.1.0
 ```
 
-Use `chc --version` or `chc --version --json` for the lightweight CLI version-only check. CHC and Cthu AI Toolkit have independent release versions. `chc config get chc.source` includes the CLI version and detects the source checkout used by the running global command. Its human output groups source identity and installation health with TTY-aware color and a plain-text fallback. It reports `mode: local` for a linked development checkout and `mode: remote` for the default managed checkout, together with that checkout's Git and bundle state. Local status also shows the checked-out commit's absolute committer time and bounded subject; JSON exposes them in `result.installationStatus`. Use `chc status --install-dir <path>` for explicit checkout diagnostics.
+Use `chc --version` or `chc --version --json` for the lightweight CLI version-only check. CHC and CthuAgent have independent release versions. `chc config get chc.source` includes the CLI version and detects the source checkout used by the running global command. Its human output groups source identity and installation health with TTY-aware color and a plain-text fallback. It reports `mode: local` for a linked development checkout and `mode: remote` for the default managed checkout, together with that checkout's Git and bundle state. Local status also shows the checked-out commit's absolute committer time and bounded subject; JSON exposes them in `result.installationStatus`. Use `chc status --install-dir <path>` for explicit checkout diagnostics.
 
 For the running managed or local source, `chc update --check` and `chc update` use that checkout's existing origin and preserve its symbolic branch, exact tag, or detached commit unless an override is supplied. Checks do not change checkout files or the global command. A safe update validates the target bundle before checkout, applies the exact planned commit, and shows current-to-target progress. Managed mode skips global reinstallation when already current.
 
@@ -163,7 +163,7 @@ chc scripts list
 chc scripts run convert-to-cbz --input ./samples
 ```
 
-`chc config` opens an interactive configuration dashboard. `chc doctor` displays a diagnostic dashboard and `chc ai-toolkit distribute` shows live installation progress for each target. Select categories or targets with the mouse or keyboard, scroll to inspect details, and press Esc to exit when the operation is complete. On Windows, interactive distribution requests administrator approval when Claude Work needs it to install into the protected organization plugin directory.
+`chc config` opens an interactive configuration dashboard. `chc doctor` displays a diagnostic dashboard and `chc agent distribute` shows live installation progress for each target. Select categories or targets with the mouse or keyboard, scroll to inspect details, and press Esc to exit when the operation is complete. On Windows, interactive distribution requests administrator approval when Claude Work needs it to install into the protected organization plugin directory.
 
 Other command groups display their available operations. `chc scripts` also includes an `AVAILABLE SCRIPTS` catalog. The compatibility forms `chc scripts <id>` and `chc scripts --script <id>` remain supported; `chc scripts run <id>` is the canonical execution form. See [CLI Commands](/reference/cli/) for completion lifecycle and script examples.
 

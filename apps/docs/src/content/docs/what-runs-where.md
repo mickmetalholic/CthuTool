@@ -8,7 +8,7 @@ description: Runtime placement for CthuTool services, the external deployment pl
 | Homelab Kubernetes | Backend | Health, readiness, metrics, and client events |
 | Web host | Web shell | Displays Backend health |
 | Client computer | `chc` | Settings, source management, Dotfiles, scripts, and Toolkit distribution |
-| Supported AI hosts | Cthu AI Toolkit | Skills and MCP connections |
+| Supported AI hosts | CthuAgent | Skills and MCP connections |
 | Obsidian | Obsidian Enhancer | Vault workflows |
 
 See [Deployment](/deployment/), [CLI Tool](/client/cli/), and [Modules](/modules/).

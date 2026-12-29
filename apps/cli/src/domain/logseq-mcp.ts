@@ -1,7 +1,7 @@
 import { lstat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { isAbsolute, join, resolve } from 'node:path';
-import { validateGraph } from '../../../../ai-toolkit/logseq/local.mjs';
+import { validateGraph } from '../../../../cthuagent/logseq/local.mjs';
 import { checkBearerMcp } from './bearer-mcp.mjs';
 
 export const logseqServers = [

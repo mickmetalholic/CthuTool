@@ -255,7 +255,7 @@ describe('codex plugin manager', () => {
       name: 'CodexPluginCacheBusyError',
       cachePath: lockedPath,
       message: expect.stringContaining(
-        'Exit Codex completely, then rerun Toolkit distribution',
+        'Exit Codex completely, then rerun CthuAgent distribution',
       ),
     });
 

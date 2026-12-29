@@ -1,8 +1,8 @@
-# Cthu AI Toolkit Anki Specification
+# CthuAgent Anki Specification
 
 ## Purpose
 
-Connect users of Cthu AI Toolkit to Anki and keep collection operations coordinated with AnkiWeb synchronization.
+Connect users of CthuAgent to Anki and keep collection operations coordinated with AnkiWeb synchronization.
 
 ## Requirements
 

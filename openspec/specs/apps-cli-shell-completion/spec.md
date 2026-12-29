@@ -57,7 +57,7 @@ Completion SHALL derive public static command, nested operation, and flag candid
 
 #### Scenario: Root command candidates
 - **WHEN** a shell adapter requests completion for the root command position
-- **THEN** candidates include `ai-toolkit`, `config`, `doctor`, `dotfiles`, `scripts`, and `update`
+- **THEN** candidates include `agent`, `config`, `doctor`, `dotfiles`, `scripts`, and `update`
 
 #### Scenario: Configuration command candidates
 - **WHEN** a shell adapter requests completion after `chc config`
@@ -74,11 +74,11 @@ Completion SHALL derive public static command, nested operation, and flag candid
 - **THEN** candidates include `--json`, `--no-interactive`, and `--quiet`
 
 #### Scenario: Toolkit flag candidates
-- **WHEN** a shell adapter requests flag completion for `chc ai-toolkit distribute --`
+- **WHEN** a shell adapter requests flag completion for `chc agent distribute --`
 - **THEN** candidates include `--target` and `--dry-run`
 
 #### Scenario: Already used flags are not repeated
-- **WHEN** a shell adapter requests flag completion after `chc ai-toolkit distribute --json --`
+- **WHEN** a shell adapter requests flag completion after `chc agent distribute --json --`
 - **THEN** `--json` is not returned again
 
 ### Requirement: Bundled script id candidates

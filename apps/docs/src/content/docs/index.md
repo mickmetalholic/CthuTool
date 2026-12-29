@@ -10,7 +10,7 @@ description: Start here for CthuTool homelab deployment, client installation, mo
       <h1 id="cthu-home-title">CthuTool Docs</h1>
       <p class="cthu-lede">
         Ship a personal automation stack from one clear map. These docs cover
-        homelab services, the CLI, and Cthu AI Toolkit.
+        homelab services, the CLI, and CthuAgent.
       </p>
       <div class="cthu-actions" aria-label="Primary documentation links">
         <a class="cthu-button cthu-button-primary" href="/quick-start/">Get started</a>
@@ -49,7 +49,7 @@ chc --help</code></pre>
     <a class="cthu-card" href="/client/">
       <span class="cthu-card-kicker">03</span>
       <strong>Client Installation</strong>
-      <span>Install <code>chc</code> and set up Cthu AI Toolkit on user machines.</span>
+      <span>Install <code>chc</code> and set up CthuAgent on user machines.</span>
     </a>
   </section>
 

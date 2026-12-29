@@ -6,16 +6,16 @@ import {
   type ToolkitPaths,
   toolkitId,
   toolkitRecord,
-} from '../domain/ai-toolkit';
+} from '../domain/cthuagent';
 import {
   readToolkitRecord,
   toolkitDirectoryMatches,
   toolkitFiles,
   toolkitMissing,
-} from './ai-toolkit-files';
+} from './cthuagent-files';
 
 export const workSyncHint =
-  'Open Claude Work, then run chc ai-toolkit status to recheck synchronization.';
+  'Open Claude Work, then run chc agent status to recheck synchronization.';
 
 // Claude 3P stores the Work inventory under two opaque profile directories.
 // Read only the inventory and the known org plugin, never session contents or

@@ -238,7 +238,7 @@ async function probeRemoteTools(
             tools: [...names],
             verified: 'tools/list',
             evidence:
-              'Gateway inventory matches the Toolkit allowlist. No tools invoked.',
+              'Gateway inventory matches the CthuAgent allowlist. No tools invoked.',
           };
         }
         return await verifyRead('anki', [...names], (name, args) =>

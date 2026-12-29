@@ -15,6 +15,6 @@ The repository has several documentation layers:
 | Package-local development commands | nearest package `README.md` |
 | Current requirements | `openspec/specs/` |
 | Proposed or in-flight changes | `openspec/changes/` |
-| AI Toolkit distribution | `ai-toolkit/README.md` |
+| CthuAgent distribution | `cthuagent/README.md` |
 
 Use this docs site for user and operator reading paths. Use the source files above when changing package behavior, requirements, or project-owned Codex assets.
