@@ -1,6 +1,6 @@
 ---
 name: logseq
-description: Search and maintain Logseq pages, blocks and journals in the Reading and Tech Learning graphs. Use for Logseq requests, reading notes, or technical study notes when the intended destination is Logseq.
+description: Search and maintain Logseq pages, blocks and journals in Reading and Tech Learning. Use for Logseq notes and queries about technical study items by status or subject, including 在学 and 待学.
 ---
 
 # Logseq
@@ -42,6 +42,10 @@ prefixes can vary. Use its read-only search and page or block lookup capabilitie
 to resolve the actual title and block UUID. Read the parent and relevant siblings
 before editing. Distinguish a missing page from an unavailable graph or incomplete
 search. Cite the graph, page title and block link or UUID when available.
+
+For lists, counts and filters of Tech Learning study items, follow the shared
+[study queries](references/study-queries.md) guide. Group topics dynamically
+and answer read-only without starting the learning coach.
 
 For writes, follow the user's requested scope. Check for an existing matching
 block, preserve nesting, properties and references, and prefer targeted changes.

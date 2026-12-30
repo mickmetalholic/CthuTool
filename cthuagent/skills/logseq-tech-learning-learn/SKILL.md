@@ -39,7 +39,7 @@ Before studying, registering or rebuilding, search relevant topic pages and jour
 
 ### Recommend a starting point
 
-1. **Select candidates.** Recheck headers and outlines. Respect the requested direction, existing knowledge and exclusions. Honor a named topic and add prerequisites only for real blockers. Otherwise prefer relevant `#NOW` pages, then paused pages with `TODO` or `DONE`, then untouched `#LATER` pages. For a fresh topic skip active and paused pages. Exclude completed, untracked and conflicting pages.
+1. **Select candidates.** Recheck headers and outlines. Apply the subject and status filters from Query study items before ranking. If nothing matches, report that without broadening the search. Respect existing knowledge and exclusions. Honor a named topic and add prerequisites only for real blockers. Otherwise prefer relevant `#NOW` pages, then paused pages with `TODO` or `DONE`, then untouched `#LATER` pages. For a fresh topic skip active and paused pages. Exclude completed, untracked and conflicting pages.
 2. **Identify dependencies.** Work backward from the next block or entry point. Inspect candidate titles, content and link context in both directions. Accept a prerequisite only if you can identify which block on A teaches a capability needed by B. Associations, examples, comparisons, link counts and reciprocal links alone are insufficient. Skip skills already mastered. A prerequisite can be part of a page.
 3. **Find a feasible step.** Follow genuine blockers to an unmastered foundation that can be taught now. Explain small gaps in place. For cycles, isolate the smallest common foundation. Without a target, use the user's latest explicit direction and favor accessible foundations supporting more future topics. Break ties with narrow, testable steps. State assumptions where evidence is missing.
 4. **Recommend one page and its first pending block.** If all blocks passed, flag assessment or confirmation. Explain the connection to future work in one sentence. Add a short path if helpful. Separate prerequisites from optional extensions. For a partial page, specify a stopping point and the block to return to. Proceed in page order and distinguish partial mastery from completion. If no candidates exist, explain and ask for direction.
@@ -47,11 +47,8 @@ Before studying, registering or rebuilding, search relevant topic pages and jour
 
 ### Query study items
 
-Read current Markdown pages under `pages/` via MCP. Resolve actual Logseq filenames, inspect the header `status::` and relevant content and ignore block properties. Report repeated or conflicting header statuses separately for verification. Exclude ordinary notes without valid study status. Never write during a query.
-
-- **List or filter.** Intersect status and topic filters. Match keywords against page names, aliases, outline nodes including inline links and legacy goals. List every match or report zero.
+- **List or filter.** Follow the shared [study queries](../logseq/references/study-queries.md) guide for dynamic grouping, subject and status filters, exclusions and counts. Keep queries read-only.
 - **One item.** Prefer exact page names, then aliases and keywords. Separate the topic itself from mentions. For a unique match show status, outline summary, entry point, next block or assessment or completion, and location. Ask the user to choose among multiple candidates. For an unregistered knowledge page ask whether to register it. For a missing page offer a new `#LATER` item. Register only after acceptance.
-- **Output.** Give total and counts by status, then a table with Status, Item, Scope and Location. Sort by `#NOW`, `#LATER`, `#DONE` and then name. Summarize scope from the outline or legacy goals. Mark missing scope as unrecorded. Show `#DONE` as complete without inferring progress from cleared markers.
 
 ## 2. Naming, outlines and registration
 

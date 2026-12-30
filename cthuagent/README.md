@@ -122,7 +122,12 @@ A detected OneDrive graph or configured directory uses a standalone local
 server. Select `remote` on a graph to skip local access. Run `chc logseq status`
 and redistribute after changing paths.
 
-Use `$logseq-tech-learning-learn` to start the technical learning workflow.
+Use `$logseq` to list Tech Learning items by status or subject. For example,
+“在学和待学的有哪些？” groups the results by status and subject.
+“前端有哪些待学的，排除构建工具？” filters across subjects before counting
+each page once. Categories are inferred for the query and never saved.
+Use `$logseq-tech-learning-learn` to start the technical learning workflow
+or request a recommendation within a subject.
 Only `logseq-tech-learning` is eligible for study records.
 The local technical server offers `list_learning_topics` to
 inspect page properties and Outline progress without updating the graph.

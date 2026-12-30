@@ -260,6 +260,23 @@ describe('CthuAgent', () => {
     ).toBe(false);
     expect(checks).toBe(2);
   });
+  test('both Logseq skills resolve the same study query guide on every target', async () => {
+    const release = await readToolkitRelease(source);
+    const guide = 'references/study-queries.md';
+    for (const target of toolkitTargets) {
+      const { files } = await planTarget(release, target, paths);
+      const base = 'skills/logseq';
+      const coach = 'skills/logseq-tech-learning-learn';
+      expect(strFromU8(files[`${base}/SKILL.md`])).toContain(`](${guide})`);
+      expect(strFromU8(files[`${coach}/SKILL.md`])).toContain(
+        `](../logseq/${guide})`,
+      );
+      expect(strFromU8(files[`${base}/${guide}`])).toContain(
+        'list_learning_topics',
+      );
+    }
+  });
+
   test('rotates only unchanged target artifacts and preserves the last published ZIP', async () => {
     const dir = (v: string, target: string) =>
       join(paths.state, 'artifacts', v, target);

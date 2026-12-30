@@ -8,3 +8,4 @@ targets:
 requires: [cthu]
 resources:
   - agents/openai.yaml
+  - references/study-queries.md
