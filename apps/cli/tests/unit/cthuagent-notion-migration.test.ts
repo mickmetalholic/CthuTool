@@ -96,6 +96,38 @@ test('one explicit Notion entry point routes to distinct library databases', asy
   }
 });
 
+test('missing relations stay pending until the user explicitly answers the list', async () => {
+  const helper = join(
+    source,
+    'skills/notion-manage/scripts/check-operation.mjs',
+  );
+  const { checkOperation: check } = await import(pathToFileURL(helper).href);
+  const list = { kind: 'selection', count: 19 };
+  for (const input of [
+    {},
+    { accepted: true },
+    { submitted: false, choice: 'none' },
+    { accepted: true, choice: 'all' },
+    { status: 'Watching', saved: true },
+  ]) {
+    expect(check({ ...list, ...input })).toEqual({
+      action: 'block',
+      reason: 'pending',
+    });
+  }
+  const answer = (choice: unknown) =>
+    check({ ...list, submitted: true, choice });
+  for (const choice of [undefined, 'Watching', [], [0], [1, 20], [1.5], ['1']])
+    expect(answer(choice)).toEqual({ action: 'block', reason: 'clarify' });
+  expect(answer('none')).toEqual({ action: 'skip' });
+  expect(answer('all')).toEqual({ action: 'select', choice: 'all' });
+  expect(answer([1, 19, 1])).toEqual({ action: 'select', choice: [1, 19] });
+  expect(check({ ...list, count: 0, submitted: true, choice: 'all' })).toEqual({
+    action: 'block',
+    reason: 'candidates',
+  });
+});
+
 test('Notion preflight rejects incomplete or stale writes and preserves unrelated members', async () => {
   const helper = join(
     source,

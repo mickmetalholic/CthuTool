@@ -7,14 +7,6 @@ creating anything. For a requested write, link a unique verified existing
 match directly. Ambiguous matches require disambiguation. Never turn an
 unresolved match, partial read or quota error into a new page.
 
-Group verified missing candidates across the batch by data source plus
-stable identity. Show one numbered list with target library, role, source
-record and distinguishing evidence. Offer add all, selected numbers or
-names, and skip. If the UI already accepts free text, show only add all
-and skip as buttons. Default to skip. Silence never selects a candidate.
-Honor explicit prior choices without asking again. Do not expand the batch
-to all people, releases, episodes, ingredients or supported platforms.
-
 Eligible targets include credited people, organizations, book series,
 game developers and series, classical works, publications, podcast shows,
 food ingredients, aircraft types and airports. Only offer indexed libraries
@@ -22,11 +14,39 @@ needed for the requested link. Access, devices, unlisted libraries and
 automatic creation of parent notes or containers are excluded. Keep
 personal facts private. Do not infer missing links from a rollup.
 
+## Wait for an explicit choice in every library
+
+1. Deduplicate verified missing candidates across the batch by data source
+   and stable identity. Respect explicit instructions already covering these
+   candidates. Ask only about undecided candidates, including optional links.
+   Do not expand the scope to unrelated records.
+2. Ask one question with a numbered list of names, target libraries, roles,
+   source records and distinguishing evidence. Keep the numbering stable.
+   Offer `全部添加` and `都不添加` and accept names or multiple numbers in
+   free text. Use the built-in text field if available. Preselect `都不添加`
+   only if the UI requires a default.
+3. Keep the question pending until the user explicitly answers it. Tool
+   acknowledgement (`accepted: true`), a preselected button, silence, timeout,
+   or an unrelated instruction such as changing viewing status never counts
+   as a choice. Clarify ambiguous names, invalid numbers or conflicting replies.
+4. Finish independent work while waiting. If the choice UI is unavailable or
+   still unanswered when that work is done, **repeat the same numbered list
+   and choices in the chat message itself and pause for the user's reply**.
+   Include any saved page link. Do not send a completion report, assume a
+   skip, or repeatedly open prompts. Resume the same batch on reply.
+5. Before acting on a choice or reporting completion, check the current list
+   with the local helper when available. For example, a pending list uses
+   `{"kind":"selection","count":19,"submitted":false}`. Only an explicit
+   user answer for this list permits `submitted:true` with `choice` set to
+   `"all"`, `"none"` or selected one-based numbers (e.g. `[1,4]`). Map unique
+   names to their numbers. A block keeps the question open. Apply the same
+   checks on hosts without scripts.
+
 Treat each selection as a separate direct request. Read the target guide,
 run [duplicate checks](duplicates.md) again and apply [its template](templates.md).
 Create prerequisites first and verify each ID before linking. Resolve
 dependencies once, with cycle detection. Do not recursively create
-unselected pages. If skipped or blocked, leave optional links untouched
+unselected pages. If explicitly declined or blocked, leave optional links untouched
 and hold records requiring that parent. Complete independent items.
 Record successful page IDs and pending links for recovery. Never recreate
 a successful page or undo another user's edits after a partial failure.

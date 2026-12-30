@@ -59,8 +59,11 @@ recordings, game developers separate from general organizations, and aircraft
 models and airports separate from personal encounters. Store an idea in Ideas
 when the user wants to capture it, and a study note in Knowledge Vault.
 
-For missing links use the [shared selection workflow](references/common/relations.md).
-A lookup never authorizes a new record. Preserve existing records when linking.
+**All libraries:** For any write with eligible missing related records, follow
+the [shared selection workflow](references/common/relations.md) and wait for an
+explicit user choice before reporting completion, even for optional links.
+If an asynchronous question goes unanswered, repeat the numbered choices in
+chat and pause for the reply. A lookup never authorizes a new record.
 
 When resolving a relation to People & Organizations (formerly People Vault), also
 read [people-organizations.md](references/libraries/people-organizations.md). Authorized entity
@@ -114,6 +117,10 @@ On hosts without script execution, follow the same rules in the references.
   [relation safeguards](references/common/relations.md), including on creation.
 - **Remove:** Run the [dependency check](references/common/removal.md)
   before using the base skill's reversible removal workflow.
+
+Before closing a batch, check every pending relation selection (`kind: "selection"`
+when using the helper). A saved main page does not resolve a pending question.
+Resume from its verified ID when the user answers.
 
 ## Shared care points
 

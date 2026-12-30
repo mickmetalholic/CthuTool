@@ -63,6 +63,14 @@ The skill SHALL share duplicate, relation, removal, option and template policies
 - **THEN** group candidates for explicit selection, reuse confirmed pages and create only explicitly selected or requested targets before linking
 - **AND** an ambiguous identity, incomplete membership or stale snapshot SHALL block an affected whole-set write
 
+#### Scenario: Missing related records awaiting a decision
+- **WHEN** any library has eligible missing related records without an explicit user decision
+- **THEN** the skill SHALL group them in one numbered question offering all, none, or selected names or numbers
+- **AND** it MAY complete independent work but SHALL keep the task pending until the user explicitly answers, including for optional relations
+- **AND** tool acknowledgement, preselection, timeout, silence or unrelated instructions SHALL NOT resolve the question
+- **AND** if the choice interface is unavailable or remains unanswered after independent work, the skill SHALL show the same numbered question in chat and pause for a reply
+- **AND** on reply it SHALL resume from verified saved pages without duplicating them and clarify ambiguous selections before acting
+
 #### Scenario: Dependent record removal
 - **WHEN** an intended removal affects other records
 - **THEN** preview affected libraries, links and counts and obtain confirmation covering the current impact

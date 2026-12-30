@@ -69,18 +69,12 @@ or deletion of related works. Unlinking a person from a work is not deleting the
 ## New people while adding movies or dramas
 
 For movie/drama creation, resolve and deduplicate credited people first. Link verified
-existing matches directly, preserving their records. Present only missing people in
-one selection request, showing each name, Director/Cast/Writer role as applicable,
-and enough work/season context to distinguish identities. Deduplicate a person with
-multiple roles or seasons into one candidate. Do not preselect everyone or treat
-silence as selection. Clarify ambiguous existing matches rather than creating duplicates.
+existing matches directly, preserving their records. Clarify ambiguous matches.
+Use the [shared selection workflow](../common/relations.md) for missing people.
+List each person once with their Director/Cast/Writer roles and work or season
+context. Keep the task open until the user explicitly answers, even after the
+movie or drama itself is saved.
 
-List the missing candidates with numbers in one question. Offer two clickable
-choices, `全部添加` and `都不添加`, and use the tool's built-in free-text input for
-selected names or multiple numbers. Do not add a third `Other` option when the tool
-already supplies that input. If the UI requires a preselected option, use `都不添加`;
-only a submitted answer counts. Without a choice-capable tool, accept the same
-answers in text. Resolve ambiguous names or conflicting answers before creation.
 Create and link only the selected missing people, using the live Person template
 and verifying its icon and any type property present in the live schema. Apply only verified roles supported by live
 fields/options; never invent a Writer tag. Unselected people remain uncreated and

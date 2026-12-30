@@ -20,6 +20,17 @@ export function checkOperation(input) {
         return block('coverage');
       return { action: 'create' };
     }
+    case 'selection': {
+      const { count, submitted, choice } = input;
+      if (!Number.isSafeInteger(count) || count < 1) return block('candidates');
+      if (submitted !== true) return block('pending');
+      if (choice === 'none') return { action: 'skip' };
+      if (choice === 'all') return { action: 'select', choice };
+      if (!Array.isArray(choice) || !choice.length ||
+          choice.some(n => !Number.isSafeInteger(n) || n < 1 || n > count))
+        return block('clarify');
+      return { action: 'select', choice: [...new Set(choice)] };
+    }
     case 'membership': {
       if (input.complete !== true) return block('coverage');
       const before = uniqueIds(input.before);
