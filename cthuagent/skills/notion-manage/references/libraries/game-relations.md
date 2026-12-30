@@ -3,6 +3,13 @@
 Schema hints checked 2026-10-09. Fetch the relevant live source before resolving
 relations; this reference does not authorize creating or editing related records.
 Reuse existing matches and preserve unrelated relation memberships.
+For missing developers or series use [selection](../common/relations.md).
+Keep Access and Device existing-only.
+
+For an explicit independent management request, follow the selected
+[series](game-series.md), [developer](game-developers.md) or
+[emulator](game-emulators.md) reference. Keep an ordinary game request
+limited to the existing-record rules above.
 
 | Data source | ID | Relevant fields |
 | --- | --- | --- |

@@ -8,8 +8,8 @@ Data source: `collection://94d3d31a-68e8-4966-bd0c-4bddf8e19ee0`.
 - `Name`: title. `URL`: source resource URL, exposed as `userDefined:URL` in the
   current connector; it is not the system `url` identifying the Notion page.
 - `Category`: multi-select. Reuse existing options.
-- `Type(Manual)`: select. Supported creation types: Course, Paper, Resource, Article, Guide, Note.
-  Create only these types; live schema discovery does not expand this list.
+- `Type(Manual)` is a select for ordinary Course, Paper, Resource, Article,
+  Guide and Note records. The two relation-driven cases below take precedence.
 - `Status`: Backlog, Ready, Learning, Ongoing, Archived. Use live options.
 - Relations to existing records:
   - `Source Platform` → App Vault, `collection://e9c868d0-3310-4a06-bfc7-3035131f285a`.
@@ -21,6 +21,42 @@ Data source: `collection://94d3d31a-68e8-4966-bd0c-4bddf8e19ee0`.
 - `Type`, `Needs Review`, and `Next Review` are read-only formulas.
   `Remembered`, `Partially Recalled`, and `Forgotten` are review buttons.
   Use the dedicated `notion-review-notes` skill for the recall workflow.
+
+## Relation-driven types
+
+Local check for these two cases:
+`{"kind":"knowledge","manual":null,"show":true,"publication":false}`.
+Use verified parent presence. Only use null for a verified empty manual type.
+
+Inspect the live `Type` formula. It checks Podcast Show first, Publication
+second and falls back to Type(Manual). The ordinary Articles and Resources
+views filter the manual field, so filling it would cause double listing.
+
+| Requested entry | Required association | Expected Type | Gray icon |
+| --- | --- | --- | --- |
+| Magazine article | `Publication` → [Magazine Library](magazines.md) | Magazine Article | news |
+| Podcast episode | `Podcast Show` → [Podcast Library](podcasts.md) | Podcast | radio |
+
+On creation, use exactly one verified parent relation and leave
+`Type(Manual)` unset. Keep the individual article or episode URL. Never
+use an issue as a publication or a show URL as an episode URL. Deduplicate
+by canonical item URL plus parent, title and issue or episode context.
+Do not create an unlinked fallback entry when parent resolution fails.
+
+Use a matching dedicated template only if it preserves the empty manual
+type and the intended relation. When the live list contains only ordinary
+templates, explicitly create without a template and apply the verified
+icon above. Report the exception. Never apply Article or Resource defaults.
+Refetch the manual field, parent relation, derived Type and icon. Keep a
+pending formula result unverified until it settles. Do not retry creation.
+
+On edits, preserve unrelated fields and icons. If the other parent field
+or a manual type is populated, flag the conflict before reclassification.
+Do not clear a manual type, unlink a parent or change a type as a side
+effect. For explicit conversions show the changes and verify the resulting
+classification, including what will happen when removing the last parent.
+
+## Ordinary templates
 
 Templates share the name New page: distinguish them by Type(Manual) defaults.
 Observed gray icons: Course/movie-clapboard-play, Paper/document, Resource/package,
@@ -66,8 +102,9 @@ Template hints verified on 2026-12-20; refetch Type(Manual) defaults before sele
   access; never claim to have read inaccessible articles, videos, or transcripts.
 - Resolve requested Source Platform, Publication, Podcast Show, Parent, or
   Sub-items links to verified existing pages. Preserve unrelated members and
-  clarify missing or ambiguous records. Do not create/edit related pages or
-  force the Type formula by changing unrelated relationships.
+  clarify ambiguous records. Offer missing shows, publications or platforms
+  via [selection](../common/relations.md). Keep hierarchy targets existing-only.
+  Do not change unrelated links to force the Type formula.
   When changing knowledge hierarchy, verify the intended parent and child
   memberships and avoid self-links or cycles.
 

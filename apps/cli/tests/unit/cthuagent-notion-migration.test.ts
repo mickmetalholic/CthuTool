@@ -18,6 +18,36 @@ import {
 } from '../../src/domain/cthuagent-package';
 
 const source = join(import.meta.dir, '../../../../cthuagent');
+const libraryFiles = [
+  'books',
+  'channels',
+  'comics',
+  'music-releases',
+  'movies',
+  'dramas',
+  'games',
+  'knowledge',
+  'documentaries',
+  'animation',
+  'apps',
+  'belongings',
+  'people-organizations',
+  'book-series',
+  'magazines',
+  'magazine-issues',
+  'podcasts',
+  'classical-works',
+  'game-series',
+  'game-developers',
+  'food',
+  'consumables',
+  'variety-shows',
+  'game-emulators',
+  'ideas',
+  'aircraft-types',
+  'airports',
+  'aircraft-encounters',
+].map((name) => `references/libraries/${name}.md`);
 const notionSkills = [
   'metadata',
   'notion',
@@ -35,6 +65,107 @@ let home: string | undefined;
 
 afterEach(async () => {
   if (home) await rm(home, { recursive: true, force: true });
+});
+
+test('one explicit Notion entry point routes to distinct library databases', async () => {
+  const root = join(source, 'skills/notion-manage');
+  const read = (path: string) => readFile(join(root, path), 'utf8');
+  const index = await read('SKILL.md');
+  const links = [
+    ...index.matchAll(
+      /^\| [^|]+ \| \[[^\]]+\]\((references\/libraries\/[\w-]+\.md)\) \|/gm,
+    ),
+  ].map((match) => match[1]);
+  expect(links.sort()).toEqual([...libraryFiles].sort());
+  const manifest = parseYaml(await read('distribution.yaml'));
+  expect(manifest.requiresSkills).toEqual(['notion', 'metadata']);
+  expect(
+    parseYaml(await read('agents/openai.yaml')).policy
+      .allow_implicit_invocation,
+  ).toBe(false);
+  const databaseIds = new Set<string>();
+  for (const path of libraryFiles) {
+    expect(manifest.resources).toContain(path);
+    const ref = await read(path);
+    const id = ref.match(
+      /Database: `https:\/\/app\.notion\.com\/p\/([0-9a-f]{32})`/,
+    )?.[1];
+    if (!id) throw new Error(`Missing database in ${path}`);
+    expect(databaseIds.has(id), path).toBe(false);
+    databaseIds.add(id);
+  }
+});
+
+test('Notion preflight rejects incomplete or stale writes and preserves unrelated members', async () => {
+  const helper = join(
+    source,
+    'skills/notion-manage/scripts/check-operation.mjs',
+  );
+  const { checkOperation: check } = await import(pathToFileURL(helper).href);
+  const create = {
+    kind: 'create',
+    matches: [],
+    ambiguous: false,
+    complete: true,
+    source: 'views',
+  };
+  expect(check(create).action).toBe('create');
+  expect(check({ ...create, source: 'search' }).action).toBe('block');
+  expect(check({ ...create, complete: false }).reason).toBe('coverage');
+  expect(check({ ...create, matches: ['a', 'a'] })).toEqual({
+    action: 'reuse',
+    id: 'a',
+  });
+  expect(check({ ...create, matches: ['a', 'b'] }).reason).toBe('identity');
+  const before = Array.from({ length: 30 }, (_, i) => String(i));
+  const add = {
+    kind: 'membership',
+    mode: 'add',
+    before,
+    current: before,
+    requested: ['30'],
+    complete: true,
+  };
+  expect(check(add).values).toEqual([...before, '30']);
+  expect(check({ ...add, complete: false }).reason).toBe('coverage');
+  expect(check({ ...add, current: before.slice(0, 25) }).reason).toBe('stale');
+  expect(check({ ...add, mode: 'replace' }).reason).toBe('intent');
+  expect(check({ ...add, mode: 'remove', requested: ['0'] }).values).toEqual(
+    before.slice(1),
+  );
+  expect(check({ ...add, requested: ['0'] }).action).toBe('unchanged');
+  const remove = { kind: 'remove', complete: true, dependents: ['a', 'a'] };
+  expect(check(remove).reason).toBe('dependencies');
+  expect(check({ ...remove, confirmed: true })).toEqual({
+    action: 'trash',
+    affected: 1,
+  });
+  expect(check({ ...remove, confirmed: true, complete: false }).action).toBe(
+    'block',
+  );
+  const episode = {
+    kind: 'knowledge',
+    manual: null,
+    show: true,
+    publication: false,
+  };
+  expect(check(episode)).toMatchObject({ type: 'Podcast', icon: 'radio' });
+  expect(check({ ...episode, show: false, publication: true })).toMatchObject({
+    type: 'Magazine Article',
+    icon: 'news',
+  });
+  for (const conflict of [
+    { publication: true },
+    { show: false },
+    { manual: 'Article' },
+    { manual: 'Resource' },
+  ])
+    expect(check({ ...episode, ...conflict }).action).toBe('block');
+  const invalid = Bun.spawnSync(['node', helper], {
+    stdin: Buffer.from('invalid'),
+  });
+  expect(invalid.exitCode).toBe(1);
+  expect(JSON.parse(invalid.stdout.toString()).action).toBe('block');
 });
 
 test('Notion skills and review panel follow host capabilities', async () => {
@@ -62,6 +193,11 @@ test('Notion skills and review panel follow host capabilities', async () => {
       'artwork',
     ].map((name) => `skills/metadata/references/${name}.md`);
     workflow.push(
+      `${root}/SKILL.md`,
+      ...['duplicates', 'relations', 'removal', 'options', 'templates'].map(
+        (name) => `${root}/references/common/${name}.md`,
+      ),
+      ...libraryFiles.map((path) => `${root}/${path}`),
       `${root}/references/metadata/covers.md`,
       'skills/metadata/SKILL.md',
     );
@@ -102,6 +238,7 @@ test('Notion skills and review panel follow host capabilities', async () => {
         : undefined;
     for (const path of [
       ...workflow,
+      `${root}/scripts/check-operation.mjs`,
       `${root}/scripts/resolve-album.mjs`,
       `${root}/agents/openai.yaml`,
     ]) {

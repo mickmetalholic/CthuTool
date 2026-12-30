@@ -27,7 +27,7 @@ not permission to change the schema:
 | Property | Observed type | Meaning / handling |
 | --- | --- | --- |
 | `Name` | title | User's name for a particular item or container |
-| `Brand` | select | Existing brand option only; do not create a new option |
+| `Brand` | select | Reuse live options. Handle explicit additions via [options](../common/options.md) |
 | `Model` | text | Model, specification, or identifying user notes |
 | `Price` | number, yuan display | User's recorded price, not public MSRP/current value |
 | `Date` | date | Recorded date; preserve precision and user intent |
@@ -71,7 +71,7 @@ properties, introduce a quantity field, or edit options/views/schema.
 
 ## Create, update, and protect personal fields
 
-- Use the shared [template workflow](templates.md) on creation and updates.
+- Use the shared [template workflow](../common/templates.md) on creation and updates.
   Check live templates and apply a matching one when available. Existing
   records have heterogeneous per-item icons and sometimes blank bodies; no
   universal template or icon was established by the 2026-10-28 read-only

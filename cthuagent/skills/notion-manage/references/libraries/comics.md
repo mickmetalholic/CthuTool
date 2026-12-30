@@ -29,12 +29,12 @@ Observed shared icon: gray `book` (not `book-closed`). Do not assume a personal 
   renaming, or merging entries. Same titles and translated names are candidates,
   not duplicate proof. Clarify scope when it materially affects the operation.
 - Preserve multiple creators, including verified original-story and art credits.
-  Reuse existing People & Organizations records; create a missing related record only when
-  needed for the requested change and its identity is clear. Do not invent role
+  Reuse existing people. Offer missing creators through [selection](../common/relations.md).
+  Book Access is existing-only. Do not invent role
   fields or overwrite shared records' other library relations.
 - Publication completion is not personal reading completion. Finishing one
   volume does not mark the whole work `Read` without corresponding user intent.
   Keep `Research & Archive` distinct from `Read`.
-- Follow [cover handling](metadata/covers.md), matching the work and identified edition.
+- Follow [cover handling](../metadata/covers.md), matching the work and identified edition.
 
 Default new comics to `Want to Read` unless requested otherwise. Preserve related people and access channels on removal.

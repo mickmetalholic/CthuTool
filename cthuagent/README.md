@@ -163,6 +163,21 @@ Notion connection already available in their host. The skills check for that
 connection at use time and do not read `NOTION_TOKEN`. The separate Dotfiles
 Notion CLI remains a token-based workflow.
 
+Use [`$notion-manage`](skills/notion-manage/SKILL.md) explicitly to manage
+28 libraries. The index includes people and organizations, book series,
+magazines and issues, podcasts, classical works, game series, developers
+and emulators, food, consumables, variety shows, ideas, aircraft types,
+airports and personal aircraft encounters. A lookup for an existing relation
+does not authorize creating the related record. Articles and podcast episodes
+remain in Knowledge Vault. Ideas and flight logs stay private.
+
+The [common guides](skills/notion-manage/references/common/) define coverage,
+relation changes, options, deletion impact and templates. SQL and rows can
+share a quota. Use verified paginated views when needed. Incomplete coverage
+blocks creation and whole-set writes. The local preflight helper checks only
+facts supplied by the agent and has no Notion connection. Hosts without
+JavaScript use the same documented decisions.
+
 `nas-library` and explicit `$notion-manage` requests use the [metadata skill](skills/metadata/SKILL.md) and its [per-field lookup sequence](skills/metadata/references/workflow.md).
 Read each library's primary sources in order. Try the same source in the
 host browser when retrieval is incomplete, then consult supplemental sources

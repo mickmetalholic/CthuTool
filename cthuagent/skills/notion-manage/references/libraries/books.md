@@ -27,13 +27,14 @@ actual titles; do not replace them with a shared original-language work title.
 
 Observed shared icon: gray `book-closed`. Keep `Research & Archive` distinct from `Read`; do not assume a personal score scale.
 
-- Follow [cover handling](metadata/covers.md), matching the work and identified edition.
+- Follow [cover handling](../metadata/covers.md), matching the work and identified edition.
 
 - Different titles, translations, or editions can describe the same work;
   identical titles can describe different works. Do not automatically merge
   editions or invent a permanent work-versus-edition policy for the user.
-- Reuse matching authors, series, and access channels. Create a missing related
-  entry only when needed for the requested change and its identity is clear.
+- Reuse matching authors, series, and access channels. Consult [Book Series](book-series.md)
+  for a requested series association. Offer verified missing authors and series
+  through [selection](../common/relations.md). Book Access is existing-only.
   People & Organizations is shared with other libraries; preserve unrelated information.
 
 Default new books to `Want to Read` unless requested otherwise. Delete only requested book records, not related people, series, or access channels.

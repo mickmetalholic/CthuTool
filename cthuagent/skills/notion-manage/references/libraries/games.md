@@ -40,8 +40,8 @@ targets, and default template. The last observed template is blank with a gray
 - `Owned On` expresses the user's ownership, not every supported platform. Set it
   only as requested. Fetch the live targets for Owned On, Developer, and Series,
   resolve verified existing pages, and preserve other members unless their removal
-  was requested. Clarify missing/ambiguous targets rather than create or edit related
-  pages. Do not force Playable On or Emulators through indirect related-page edits.
+  was requested. Offer missing developers and series through
+  [selection](../common/relations.md). Access and devices are existing-only. Do not force Playable On or Emulators through indirect related-page edits.
 - Personal status, score, price, playtime, and dates come only from the user. Never
   copy public ratings, store prices, or completion-time estimates into these fields.
   Playtime uses hours; distinguish setting a total from adding time. Purchase Price

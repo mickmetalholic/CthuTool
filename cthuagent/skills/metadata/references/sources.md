@@ -12,6 +12,47 @@ then Google Books. For English editions try Open Library, the publisher, then
 Google Books. Search by ISBN and verify the specific edition, including language,
 publisher and translator.
 
+## Book series and periodicals
+
+For a book series, check the publisher's series catalog, then its volume
+listings. Supplement from a national library catalog or a matching Goodreads
+series. Check translated editions separately. For a magazine, start with the
+publisher's masthead and official archive. Use the issue index or cover
+for numbering, including special issues. Supplement from the ISSN register
+for serial identity and a national library catalog for holdings and numbering.
+An article URL identifies neither the entire publication nor a particular
+print edition without corroboration.
+
+## Podcasts
+
+Start with the publisher's show page and its public RSS feed. Supplement
+with Apple Podcasts or the named network's directory. Distinguish shows
+from individual episodes, trailers, translated feeds and unrelated reissues.
+Keep private feeds and subscription tokens out of lookups.
+
+## Classical works
+
+Check the composer's thematic catalogue or authoritative publisher edition,
+then the IMSLP work page. Supplement with MusicBrainz Work and national
+library authority records. Verify composer, catalogue prefix and number,
+movement and arrangement. Only the actual matching IMSLP work page can
+supply the IMSLP field. Recording dates and release credits are separate.
+
+## Aviation
+
+For aircraft types, use manufacturer specifications and the relevant civil
+aviation authority's type certificate data sheet for the exact variant.
+Check the ICAO aircraft type designator directory for codes. Supplement
+historical dates with the manufacturer's archive and launch operator's
+announcements. Record source configuration and units in the evidence.
+
+For airports, use the airport operator and national aeronautical information
+publication for location and operating identity. Verify IATA assignments
+in the IATA code directory and ICAO identifiers in the current national AIP
+or ICAO location indicators. Supplement historical identities using official
+rename or closure notices. Preserve conflicting or uncertain codes as gaps.
+Never query public sources for personal encounters or itineraries.
+
 ## Comics
 
 Primary: use Goodreads for English-language editions, even when a mainland Chinese edition

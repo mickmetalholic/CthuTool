@@ -82,12 +82,13 @@ personal story or source, or ask it to add the exercise to the Notion story bank
 ## Unified Notion management
 
 Invoke `$notion-manage` explicitly and describe the library and operation. One entry
-point covers all twelve libraries. Its index loads only the relevant library
-reference; Classical Work guidance is conditional on Works matching and does not
-provide independent work CRUD. Music enrichment can use the optional skill-local
-resolver. Implicit invocation remains disabled; the separate library entry points
-have been removed. Shared CRUD, naming, data-protection, and verification rules live
-in the entry point; `references/templates.md` owns template/icon operations and
+point covers 28 libraries. Load only the relevant guides in `references/libraries/`.
+The shared guides in `references/common/` cover duplicate checks, membership,
+deletion impact, option changes and templates. Incomplete coverage blocks
+creation and full-list replacement. Confirm dependent removals after reviewing
+the impact. Explicitly selected missing entities use their own library workflows.
+The optional offline preflight script handles normalized inputs without Notion
+credentials. Music enrichment can use the separate album resolver.
 `references/metadata/covers.md` owns cover handling. The shared `metadata` skill owns public catalog order, identity checks, browser fallback and artwork selection. Library references retain field-specific rules, schema hints and relation permissions. Source: `cthuagent/skills/notion-manage/SKILL.md`.
 
 Creation and requested name changes use verified original-language titles in their
@@ -128,7 +129,7 @@ user rather than public product metadata.
 
 Invoke `$notion-manage` explicitly to find, add, update, move, or reversibly
 remove physical belongings in the [Belongings Inventory](https://app.notion.com/p/7f6dfec720e54f2095ff10bc971a4e35)
-database. The skill uses `references/belongings.md`, checks the live schema and
+database. The skill uses `references/libraries/belongings.md`, checks the live schema and
 current records, and preserves separate items that happen to share a name or model.
 It does not infer ownership, purchase price, acquisition date, or location from
 shopping pages.
@@ -234,7 +235,7 @@ application fails. Each new entry follows the shared cover workflow below. Repre
 is labeled for work-level entries. Deletion uses supported reversible Notion
 trash/archive only; incomplete queries and unverified writes are reported.
 
-Skill source: `cthuagent/skills/notion-manage/references/comics.md`.
+Skill source: `cthuagent/skills/notion-manage/references/libraries/comics.md`.
 
 ## Notion Music Release Library
 
@@ -328,7 +329,7 @@ Game identity distinguishes base games, DLC, remakes, remasters, ports, and edit
 IGDB links and release dates must match the selected scope. Developer and Series
 link verified existing records. Owned On reflects only user-specified ownership;
 adding another owned platform does not automatically create a duplicate game.
-Game relation schema hints live in `references/game-relations.md`; `Playable On`
+Game relation schema hints live in `references/libraries/game-relations.md`. `Playable On`
 derives owned access channels’ devices, not all supported platforms.
 
 Score, Playtime (h), Purchase Price, Last Played At, Finished At, and Status stay
@@ -352,9 +353,10 @@ from the Notion page URL; Type(Manual) is writable and Type is a formula. Catego
 Source, and status use existing options. Resource identity preserves lesson,
 version, release, and edition distinctions; personal notes can have no source URL.
 
-Templates are selected by their type defaults, not their identical names. Creation
-uses the matching template and checks its icon; missing templates or repair support
-are reported without guessing.
+For ordinary entries select templates by their type defaults and verify icons.
+Magazine articles use Publication and the news icon. Podcast episodes use
+Podcast Show and the radio icon. Leave the manual type empty for both.
+Skip ordinary templates for these two cases and verify the computed Type.
 
 Ordinary metadata collection preserves body content. Explicit note edits or summaries
 stay within the requested scope and cite sources without inventing personal insights.
@@ -416,21 +418,20 @@ favicon/apple-touch-icon. Unavailable icons are reported without a generic fallb
 
 ## Shared People & Organizations
 
-The unified skill reads `references/people-organizations.md` when a requested library
+The unified skill reads `references/libraries/people-organizations.md` when a requested library
 operation needs entity matching or creation. This is the former People Vault, shared
 by books, comics, film/TV, animation, music, and Classical Work relations.
 
-Authorized creation must apply a live template: individuals, including musicians,
-use the gray user template; bands use the gray electric-guitar template. Both are
-named New page, so selection uses verified IDs/icons. Other organizations need an
-applicable convention rather than being treated as bands. Template and icon results
+Individuals, including musicians, use the gray user template. Bands use
+electric-guitar and organizations use the Organization template with the
+friends icon. Verify the live IDs and icons. Template and icon results
 are verified; missing/failed application is disclosed. Existing related-record
 permission limits and unrelated cross-library memberships remain intact.
 
 ## Authoritative Sources
 
 - Plugin README: `cthuagent/README.md`
-- Book Library skill: `cthuagent/skills/notion-manage/references/books.md`
+- Book Library skill: `cthuagent/skills/notion-manage/references/libraries/books.md`
 - Requirements: `openspec/specs/apps-cli-ai-toolkit-anki/spec.md`, `openspec/specs/apps-cli-ai-toolkit-language-coach/spec.md`, `openspec/specs/apps-cli-ai-toolkit-english-expression-skill/spec.md`, `openspec/specs/apps-cli-ai-toolkit-japanese-card-skill/spec.md`, `openspec/specs/apps-cli-ai-toolkit-notion-channel-skill/spec.md`, `openspec/specs/apps-cli-ai-toolkit-notion-album-skill/spec.md`, `openspec/specs/apps-cli-ai-toolkit-notion-movie-library-skill/spec.md`
 
 ## Notion cover workflow

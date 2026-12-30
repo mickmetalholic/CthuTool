@@ -39,4 +39,4 @@ Do not change schema, options, formulas, or views as a side effect.
 - Covers prefer matching TMDB artwork, then IMDb, using verified direct image URLs.
   For seasonal records, use the matching season poster rather than another season
   or an episode still. If neither source is usable, use the matching Douban image
-  with the manual handoff in [cover handling](metadata/covers.md).
+  with the manual handoff in [cover handling](../metadata/covers.md).

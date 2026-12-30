@@ -1,6 +1,6 @@
 ---
 name: metadata
-description: Shared read-only public metadata lookup for nas-library and explicitly invoked notion-manage workflows. Verify work identity, multilingual titles, editions, credits and artwork when those workflows need them.
+description: Shared read-only public metadata lookup for nas-library and explicitly invoked notion-manage workflows. Verify catalog identities, editions, credits, artwork, public aircraft types and airports.
 ---
 
 # Public metadata
@@ -8,7 +8,9 @@ description: Shared read-only public metadata lookup for nas-library and explici
 Use only within the requesting workflow. Do not start a library operation,
 access private collections or change records. A literal filename search or a
 personal document requires no public lookup. Never send private filenames,
-paths, notes, holdings, page URLs or credentials to catalog services.
+paths, notes, ideas, travel logs, holdings, private page URLs or credentials
+to catalog services. For public entities and technical records, verify the
+exact entity or variant and return only applicable fields.
 
 1. Identify the public work using [identity checks](references/identity.md).
    Preserve separate candidates for ambiguous names, years and releases.

@@ -18,7 +18,11 @@ Authorized entity creation MUST use a verified live template, with bands using t
 
 #### Scenario: Individual musician
 - **WHEN** an authorized operation creates an individual musician
-- **THEN** it uses the user template and appropriate Entity Type rather than selecting electric-guitar from a Musician tag
+- **THEN** it uses the user template and sets Entity Type only if the live schema supports it
+
+#### Scenario: Organization
+- **WHEN** the user selects an organization or institution
+- **THEN** the skill verifies and applies the Organization template with its friends icon
 
 #### Scenario: Band
 - **WHEN** an authorized operation creates a band

@@ -61,6 +61,10 @@ or assume that changing the tool prefix is sufficient.
   from SQL, use supported page/property reads.
 - Disclose incomplete coverage, truncated or inaccessible content, and
   unverified values. Return Notion links for the records involved.
+- If SQL and rows share an exhausted allowance, switch to saved views.
+  Inspect active filters, paginate and verify coverage before concluding
+  absence. A single filtered view can hide existing matches. Fetch missing
+  properties separately. Search may establish a positive match only.
 
 ## Write and verify
 
@@ -72,6 +76,10 @@ or assume that changing the tool prefix is sufficient.
   multi-select members. Use targeted content updates where supported, and
   read the complete body before any wholesale replacement. Apply only the
   requested changes to writable fields.
+- Before sending a whole relation or multi-select array, read all current
+  members, check for truncation and recheck the original set just before
+  writing. Stop on incomplete reads or concurrent changes. Verify the
+  full resulting set and any maintained inverse links afterward.
 - Follow [the template workflow](references/templates.md) whenever the invoking
   workflow calls for a database template. Use the live template and tool
   capabilities, including asynchronous creation and verification.

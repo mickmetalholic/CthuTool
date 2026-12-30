@@ -57,8 +57,8 @@ page/rollup reads when needed rather than querying nonexistent columns.
   or streaming-service metadata for these authorities.
 - For non-classical releases, resolve artist credits against existing People & Organizations pages: MusicBrainz Artist
   URL first, then a unique exact normalized name without a conflicting identifier.
-  Fetch the relation schema and candidate pages; clarify missing or ambiguous artists
-  before the affected write. Do not create artists or fill their identifiers here.
+  Clarify ambiguous identities. Offer missing credited people or works through
+  [selection](../common/relations.md). Never fill identifiers on existing artists here.
 - Apply the same identity checks to `Conductors` and `Performers`,
   using verified role-specific credits; do not copy the entire `Artist` list into
   those fields. Link `Works` only to verified existing Classical Work pages,
@@ -69,7 +69,7 @@ page/rollup reads when needed rather than querying nonexistent columns.
   distinct releases. Clarify ambiguous matches and do not create or edit related
   pages as a side effect.
   Never write `Composers` or `Work Type` directly or change a work to force a rollup.
-- Follow [cover handling](metadata/covers.md), matching the selected release; cover sourcing
+- Follow [cover handling](../metadata/covers.md), matching the selected release; cover sourcing
   does not change MusicBrainz/Discogs metadata authority.
 
 For requested `Works` matching, read [Classical Work](classical-works.md).

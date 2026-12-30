@@ -65,7 +65,7 @@ The skill SHALL choose templates by verified type defaults and maintain correspo
 
 #### Scenario: Template selection or failure
 - **WHEN** a record is created or updated
-- **THEN** creation SHALL use a matching live template, while updates preserve existing content and check the intended type's icon convention
+- **THEN** ordinary creation SHALL use a matching live template, while updates preserve existing content and check the intended type's icon convention
 - **AND** pending application SHALL receive bounded verification and failed application or missing icons SHALL receive manual verified-icon repair where supported
 - **AND** absent or ambiguous type templates SHALL be reported rather than replaced with an unrelated type's template or guessed icon
 
@@ -83,7 +83,13 @@ The skill SHALL distinguish learning-status archival from reversible page remova
 - **AND** it SHALL return page links and incomplete verification details and inspect current state before retrying uncertain operations
 
 ### Requirement: Supported creation types
-New knowledge records SHALL use only Course, Paper, Resource, Article, Guide, or Note. Live schema discovery MUST NOT expand this supported creation list.
+Manual knowledge types SHALL use only Course, Paper, Resource, Article, Guide, or Note. Live schema discovery MUST NOT expand this list.
+
+#### Scenario: Relation-driven knowledge
+- **WHEN** creating a magazine article or podcast episode
+- **THEN** use exactly one verified Publication or Podcast Show relation respectively and keep Type(Manual) empty
+- **AND** use the news or radio icon respectively and verify the formula result
+- **AND** if only ordinary templates exist, skip them explicitly to avoid setting a conflicting manual type
 
 #### Scenario: Additional live option
 - **WHEN** the live schema exposes another type option

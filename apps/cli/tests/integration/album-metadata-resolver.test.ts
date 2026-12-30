@@ -540,7 +540,7 @@ describe('Notion album metadata resolver', () => {
     );
     expect(
       await readFile(
-        join(installedSkill, 'references', 'music-resolver.md'),
+        join(installedSkill, 'references', 'libraries', 'music-resolver.md'),
         'utf8',
       ),
     ).toContain('MusicBrainz Release Group');

@@ -41,8 +41,8 @@ Adding an entry does not imply `Has Document`.
 - Resolve Director/Writer/Cast to verified existing People & Organizations pages using stable
   identifiers where available and matching credits otherwise. Cast means performers,
   not characters; preserve original versus dubbed voice-language distinctions and
-  clarify ambiguity. Preserve multiple/unrelated credits, and clarify missing or
-  ambiguous people before affected relation writes. Do not create or edit people here.
-- Follow [cover handling](metadata/covers.md) for the selected work/season.
+  clarify ambiguity. Preserve existing credits. Offer missing people through
+  [selection](../common/relations.md). Never edit existing people incidentally.
+- Follow [cover handling](../metadata/covers.md) for the selected work/season.
 
 Keep Research & Archive status distinct from actual removal; clarify ambiguous archive requests.

@@ -15,7 +15,7 @@ The Toolkit SHALL distribute the `notion` skill and its template guidance to all
 - **AND** each workflow SHALL use the host's authorized Notion connection and its supported capabilities
 
 ### Requirement: Single manual entry point
-The Toolkit SHALL expose only `notion-manage` for these twelve library management workflows, with implicit invocation disabled, replacing the separate `notion-manage-*` entries.
+The Toolkit SHALL expose only `notion-manage` for the 28 library management workflows, with implicit invocation disabled. All six packages SHALL include the indexed references.
 
 #### Scenario: Explicit invocation
 - **WHEN** the user invokes `$notion-manage` with a clear library request
@@ -31,6 +31,47 @@ The skill SHALL keep an index and common rules in its entry point and load only 
 #### Scenario: Ordinary book query
 - **WHEN** a user asks for books
 - **THEN** only the book reference is needed, with no music resolver or unrelated library references loaded
+
+### Requirement: Independent catalogs and personal records
+The skill SHALL support direct requests for People & Organizations, Book Series, Magazine Library, Magazine Issue, Podcast Library, Classical Work, Video Game Series, Video Game Developer, Video Gaming Emulator, Variety Shows, Food, Consumables, Ideas, Aircraft Types, Airports and Aircraft Encounters. It SHALL apply the shared CRUD rules to the requested records without granting new side effects to earlier workflows.
+
+#### Scenario: Choosing the right publication
+- **WHEN** the user requests a magazine article or individual podcast episode
+- **THEN** the skill SHALL use Knowledge Vault and its supported types, resolving the publication or show through existing relations
+- **AND** a magazine issue SHALL use Magazine Issue with a verified magazine relation
+
+#### Scenario: Capturing private information
+- **WHEN** a user records an idea or aircraft encounter
+- **THEN** private content SHALL stay out of public metadata lookups
+- **AND** the skill SHALL preserve personal flight status and avoid writing rollups
+
+#### Scenario: Template selection by library
+- **WHEN** a Food entry is created
+- **THEN** the skill SHALL distinguish the category templates by live defaults, IDs and icons
+- **AND** Book Series, Video Gaming Emulator, Aircraft Types and Organization entries SHALL use their verified dedicated templates
+
+### Requirement: Safe cross-library operations
+The skill SHALL share duplicate, relation, removal, option and template policies across library guides. Local preflight checks SHALL remain read-only and portable hosts SHALL follow equivalent instructions.
+
+#### Scenario: Query allowance unavailable
+- **WHEN** SQL and rows share an exhausted allowance
+- **THEN** check effective view filters, paginate and deduplicate by page ID
+- **AND** a partial result or empty search alone SHALL NOT authorize creation
+
+#### Scenario: Missing or incomplete relation
+- **WHEN** a verified target is missing from a managed library
+- **THEN** group candidates for explicit selection, reuse confirmed pages and create only explicitly selected or requested targets before linking
+- **AND** an ambiguous identity, incomplete membership or stale snapshot SHALL block an affected whole-set write
+
+#### Scenario: Dependent record removal
+- **WHEN** an intended removal affects other records
+- **THEN** preview affected libraries, links and counts and obtain confirmation covering the current impact
+- **AND** incomplete dependency checks SHALL block the affected removal
+
+#### Scenario: New option
+- **WHEN** a requested value cannot be mapped to a live option
+- **THEN** ordinary record writes SHALL leave the option list intact
+- **AND** only a separate authorized addition to a designated extensible field may extend the complete verified list
 
 ### Requirement: Preserve existing behavior and portable helper
 The unified skill SHALL preserve library identity, personal-field, relation, template/icon, and image-output requirements. The optional music resolver SHALL remain usable from the installed skill directory without a repository-specific path.
@@ -78,7 +119,9 @@ For new media entries and requested cover completion or replacement, the skill S
 - **AND** it SHALL report the cover as still pending
 
 ### Requirement: Original names for entry titles
-When creating entries or setting their names, the skill SHALL use verified original-language names in their original script rather than translated or localized titles. Books SHALL instead use the selected edition's published title, including the Chinese title for a Chinese translation and the English title for an English edition. Translated names and aliases SHALL remain usable for search and identity matching. Official or self-used names SHALL apply to channels, apps, people, and organizations, subject to the person-specific script conventions below; personal notes and physical belongings SHALL retain user-supplied labels. This rule SHALL NOT authorize renaming records during unrelated updates or merging distinct editions or seasons.
+When creating or renaming public catalog entries, the skill SHALL use verified original-language names in their original script. Books SHALL use the selected edition's published title, including the Chinese title for a Chinese translation and the English title for an English edition. Translated names and aliases SHALL remain usable for search and identity matching. Official or self-used names SHALL apply to channels, apps, people and organizations, subject to the person-specific script conventions below.
+
+Personal notes, belongings, food, consumables, ideas and aircraft encounters SHALL retain user-supplied labels. This rule SHALL NOT authorize renaming records during unrelated updates or merging distinct editions or seasons.
 
 #### Scenario: Translated title supplied
 - **WHEN** a user supplies a translated title to create a non-book work entry
