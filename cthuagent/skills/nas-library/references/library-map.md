@@ -10,7 +10,7 @@ Use the read-only inventory from 2026-10-31 as a routing guide. Verify live loca
 | 00.Housing | Leases, dated rental records and public housing |
 | 00.Learning | Obsidian backups, Inbox |
 | 00.Project | Project and operations courses |
-| 00.Sports | Access only Basketball and Riding |
+| 00.Sports | Access only [Basketball](basketball.md) and Riding. For basketball check NBA, Training and Inbox separately. |
 | 00.Travel | Trips by destination and date, Lonely Planet, some vehicle files at the root |
 | 00.Utility | Archive, Bookmarks Backups, Personal Documents, Software |
 | 00.Working | CQCCSTP exams, Frontend Developer applications and resumes, Archive |
@@ -20,9 +20,9 @@ Use the read-only inventory from 2026-10-31 as a routing guide. Verify live loca
 | Share | Layout and caveats |
 | --- | --- |
 | 01.Audio Books | Audio Book Library by author, Inbox for unsorted collections |
-| 01.Books | Calibre-managed Book Library, Inbox, Archive |
-| 01.Comics | Comic and Manga each have Library, Inbox and Archive. Pending review, archive or deletion names grant no permission. |
-| 01.Magazines | Calibre-managed Magazine Library, Inbox, Archive |
+| 01.Books | [Calibre](calibre.md) manages Book Library. Inbox and Archive are separate. |
+| 01.Comics | [Comic Library, Manga Library and Manhua Library](comics.md). Use general rules elsewhere, including Inbox and Archive. Pending review, archive or deletion names grant no permission. |
+| 01.Magazines | [Calibre](calibre.md) manages Magazine Library. Inbox and Archive are separate. |
 | 02.Listening | Music contains Albums, Classical Albums, Live, Music Library and Music Videos. Also check Podcast and Inbox. |
 
 ## Video
@@ -48,6 +48,8 @@ Apply the same conventions to future TV Shows, Animation, Anime, Documentaries a
 - Search and report the main library, Inbox and source backups separately. Verify each area exists and never create folders for a search.
 
 ## Games
+
+Use the [platform and collection guide](games.md) for naming, release matching, multi-disc sets and companion files.
 
 | Share | Layout |
 | --- | --- |

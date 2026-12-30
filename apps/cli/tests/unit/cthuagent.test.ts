@@ -495,7 +495,11 @@ describe('CthuAgent', () => {
     const resources = [
       'SKILL.md',
       'agents/openai.yaml',
+      'references/basketball.md',
+      'references/calibre.md',
+      'references/comics.md',
       'references/emby.md',
+      'references/games.md',
       'references/import.md',
       'references/library-map.md',
       'references/notion-lookup.md',

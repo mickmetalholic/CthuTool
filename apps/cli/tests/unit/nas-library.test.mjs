@@ -185,13 +185,23 @@ test('search and canonical SMB paths share exclusions and protect Calibre writes
   expect(() => validateRelative('Media\\#recycle')).toThrow();
   expect(validateRelative('00.Sports/Riding/a')).toBe('00.Sports/Riding/a');
   for (const library of [
-    'Book Library',
-    'Magazine Library',
-    'Video Game Book Library',
+    '01.Books/Book Library',
+    '01.Magazines/Magazine Library',
+    '04.Others/Books/Video Game Book Library',
   ]) {
-    const file = `//KAELTHAS/Books/${library}/a`;
+    const file = `//KAELTHAS/${library}/Author/Title (1)/sample.pdf`;
     expect(resolve(file, 'source').share).toBeTruthy();
     expect(() => resolve(file, 'destination')).toThrow('Calibre');
+  }
+  for (const folder of [
+    '01.Books/Inbox',
+    '01.Magazines/Archive',
+    '01.Comics/Comic Library',
+    '01.Comics/Manga Library',
+    '01.Comics/Manhua Library',
+  ]) {
+    const file = `//KAELTHAS/${folder}/sample.pdf`;
+    expect(resolve(file, 'destination').share).toBeTruthy();
   }
   const mac = createNasPathResolver('darwin', [
     { share: 'Media', path: '/Volumes/Media', type: 'smbfs' },

@@ -1,6 +1,6 @@
 ---
 name: nas-library
-description: Find and read files, books, media or courses on the KAELTHAS NAS, check episodes, editions and subtitles, compare holdings with Notion on request, and plan where to store files. Follow Emby conventions for video and existing patterns for other files. Show the exact plan and wait for approval before any write.
+description: Find, audit and organize files, games, comics, media and courses on the KAELTHAS NAS. Manage Calibre books and magazines, check versions and duplicates, plan imports and renames, and compare holdings with Notion on request. Use basketball conventions for NBA games and training videos and Emby conventions for film and TV libraries. Show the exact plan and wait for approval before any write.
 ---
 
 # NAS Library
@@ -13,6 +13,16 @@ Use this skill automatically for relevant requests or explicitly via `$nas-libra
 - Search relative to a share, e.g. `05.Language/English`. Resolve live paths with `unc file ls-root`. Under `00.Sports` allow only explicit scopes within `Basketball` and `Riding`. Before reading or copying, inspect the path and its ancestors. Reject links, reparse points and other hosts. NAS access controls remain necessary.
 - Consult the [library map](references/library-map.md) for likely locations. Verify them before each search or write. Old counts, paths and directories may have changed.
 - Exclude recycle bins, snapshots and internal application directories in NAS search settings by default. Pass every additional known exclusion to the server via repeated `--exclude` flags, using full share-relative paths even for nested system directories. If the server returns an excluded item, leave it unread and report the indexing issue. Never search an entire volume.
+
+## Choose the library guide
+
+Before search, audit or planning, select by the actual library and task. Use the general workflow and nearby examples for anything outside these scopes. Never impose a new layout just because a file has a familiar extension.
+
+- [Basketball](references/basketball.md) covers `00.Sports/Basketball`, including NBA games, training, `NBA/Documentaries` and `NBA/Shows`.
+- [Calibre](references/calibre.md) covers catalog searches, imports, formats and metadata in `01.Books/Book Library` and `01.Magazines/Magazine Library`. Use application operations for managed records.
+- [Comics](references/comics.md) covers only `Comic Library`, `Manga Library` and `Manhua Library` under `01.Comics`. Use the general workflow for Inbox and Archive.
+- [Games](references/games.md) covers the `04.*` shares. Identify the platform, collection and release before choosing a destination.
+- [Emby](references/emby.md) covers dedicated film, TV, animation, anime and documentary shares.
 
 ## First use
 
@@ -61,14 +71,14 @@ For media completeness, confirm the exact work directory and follow the [read-on
 Apply this workflow to copies, moves within the NAS, renames, replacements, content edits and application imports.
 
 1. Inventory sources, comparable files and destinations read-only. Inspect real naming examples and explain the precedent in the plan. Avoid classification by extension alone, invented topic levels and clutter from download packages.
-2. For TV Shows, Animation, Anime, Documentaries and Movies, read [Emby rules](references/emby.md) first. Propose exact compliant paths and filenames. Distinguish series from standalone documentaries and animation. Follow local conventions elsewhere.
-3. Follow the [import guide](references/import.md) to prepare a local per-file plan and preflight. Include source → destination, actions, renames, attachments, subtitles, counts, bytes, collisions, retained or skipped files and unresolved identities or numbering. For a large batch, attach the full plan and summarize it. Avoid vague wildcards.
+2. For dedicated TV Shows, Animation, Anime, Documentaries and Movies shares, read [Emby rules](references/emby.md) first. Propose exact compliant paths and filenames. Distinguish series from standalone documentaries and animation. Follow local conventions elsewhere.
+3. Follow the [import guide](references/import.md) to prepare a local per-file plan and preflight. Include source → destination, actions, renames, attachments, subtitles, counts, bytes, collisions, retained or skipped files and unresolved identities or numbering. For Calibre operations use the record plan and verification in the Calibre guide instead of the file copy helpers. For a large batch, attach the full plan and summarize it. Avoid vague wildcards.
 4. Show the plan and wait for explicit confirmation even when the destination seems obvious. An initial request or silence cannot approve a specific plan. Approval covers only the plan shown or the indicated subset. Do not ask again for unchanged approved scope.
 5. Recheck snapshots, collisions and exclusions. Execute only the approved list. Update the affected plan and renew approval for material changes to files, sources, destinations, conflicts, identities or episode mappings. Never expand the batch automatically.
 6. Copy and retain originals by default. On both platforms `scripts/import-nas.mjs` runs preflight only unless given `--execute` and the approved version's `--confirmed-plan-sha256`. On macOS mount `smb://KAELTHAS/<share>` in Finder first. The helper verifies the actual mount, copies without overwriting and validates results. Classification, naming and user approval remain your responsibility.
 7. Verify bytes and SHA-256 per file. Report exact successful, skipped and failed paths. Stop the batch on failure, preserve completed results and report possible temporary files. Avoid automatic cleanup or repeated retries.
 
-Never automatically overwrite or delete. A folder marked for deletion grants no permission. Matching names and sizes alone cannot prove duplication. Compare SHA-256 when needed. Explicitly plan moves, renames, edits and application imports and use suitable tools after approval. The copy helper performs none of these implicitly.
+Never automatically overwrite or delete. A folder marked for deletion grants no permission. Confirm exact duplicates by matching byte counts and SHA-256. Report overlapping content, previews and alternate editions separately. Identify the retained copy before proposing any cleanup. Explicitly plan moves, renames, edits and application imports and use suitable tools after approval. The copy helper performs none of these implicitly.
 
 ## Managed libraries and special materials
 
