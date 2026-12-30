@@ -13,9 +13,11 @@ invocation requirements.
 ## Select the connection
 
 Use the host's connected Notion tools. Identify tools by capability because
-host prefixes and supported operations can vary. Hermes and Claude Desktop Work
-receive the official Notion OAuth MCP with the Toolkit. Claude Code, ChatGPT
-Desktop, Antigravity, and DeepSeek Harness use an existing host connection.
+host prefixes and supported operations can vary. Hermes, Claude Desktop Work
+and DeepSeek Harness receive the official Notion OAuth MCP. In DeepSeek
+Harness, load the on-demand Notion tools first. If unavailable, ask the user
+to connect the official Notion plugin in **Plugins → Notion**. Claude Code,
+ChatGPT Desktop and Antigravity use an existing host connection.
 
 In ChatGPT Web use the official Notion connection available in the conversation.
 If it is missing, direct the user to **Settings → Plugins → Notion** to authorize

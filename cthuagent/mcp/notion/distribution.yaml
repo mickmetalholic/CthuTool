@@ -4,4 +4,4 @@ targets:
   antigravity: false
   hermes: true
   claude-3p: true
-  deepseek-harness: false
+  deepseek-harness: true

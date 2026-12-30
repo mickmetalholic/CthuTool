@@ -307,6 +307,16 @@ test('Notion skills and review panel follow host capabilities', async () => {
       const config = parseYaml(
         await readFile(join(plan.directory, 'dsh-mcp-apps.yml'), 'utf8'),
       );
+      const pkg = JSON.parse(
+        await readFile(join(plan.directory, 'package.json'), 'utf8'),
+      );
+      expect(config).toHaveLength(1);
+      expect(config[0].name).toBe('@nechao/dsh-mcp-apps');
+      expect(pkg.dependencies[config[0].name]).toBe('0.4.3');
+      expect(pkg.dependencies['dsh-mcp-apps']).toBeUndefined();
+      for (const name of ['notion-review', 'language-feedback']) {
+        expect(config[0].config.servers[name].allowAppToolCalls).toBe('deny');
+      }
       expect(config[0].config.servers['notion-review'].allowAppMessages).toBe(
         'approve',
       );

@@ -317,21 +317,28 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
       }
       break;
     case 'deepseek-harness': {
+      for (const file of ['host.mjs', 'client.js']) {
+        const path = `account-balance/${file}`;
+        files[path] = await readFile(join(source, 'deepseek-harness', path));
+      }
       const panels = stdio.filter(([, { tool }]) => tool);
       const hasCard = panels.length > 0;
       const mcpAppsConfig = 'dsh-mcp-apps.yml';
+      // The unscoped renderer targets DSH 0.2. DSH 0.4 disables an entire
+      // include if any child fails its runtime compatibility check.
+      const renderer = '@nechao/dsh-mcp-apps';
       const hookEntries = plan.hooks.map((hook) => ({
         ...hook,
         exportName: `./hooks/${hook.name}`,
       }));
-      // Resolve the upstream renderer from the installed CthuAgent dependency.
+      // Resolve the renderer from the installed CthuAgent dependency.
       // DSH discovers the client bundle through its own loader entry.
       if (hasCard)
         files[mcpAppsConfig] = strToU8(
           yaml([
             {
               id: 'mcp-apps',
-              name: 'dsh-mcp-apps',
+              name: renderer,
               config: {
                 servers: Object.fromEntries(
                   panels.map(([, { entry, serverName, appMessages }]) => [
@@ -360,6 +367,8 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
         type: 'module',
         exports: {
           '.': './provider.mjs',
+          './client': './account-balance/client.js',
+          './account-balance': './account-balance/host.mjs',
           './cordis.patch.yml': './cordis.patch.yml',
           './package.json': './package.json',
           ...Object.fromEntries(
@@ -369,7 +378,7 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
             ]),
           ),
         },
-        ...(hasCard ? { dependencies: { 'dsh-mcp-apps': '0.3.1' } } : {}),
+        ...(hasCard ? { dependencies: { [renderer]: '0.4.3' } } : {}),
         ...(hasIcon ? { icon: `./${toolkitIconPath}` } : {}),
         files: [
           'provider.mjs',
@@ -377,7 +386,17 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
           'cordis.patch.yml',
           ...Object.keys(files),
         ],
-        dsh: { bundle: { patch: './cordis.patch.yml' } },
+        dsh: {
+          bundle: { patch: './cordis.patch.yml' },
+          client: {
+            platform: 'web',
+            immediately: true,
+            inject: [
+              '@deepseek-ai/dsh-client-ui-conversation',
+              '@deepseek-ai/dsh-client-locale',
+            ],
+          },
+        },
       });
       add('catalog.json', skillCatalog(plan));
       const bridge = localMcp.length
@@ -388,6 +407,10 @@ export async function buildToolkitPackage(plan: ToolkitPlan, source: string) {
           {
             insert: [
               { id: plan.pluginId, name: plan.pluginId },
+              {
+                id: `${plan.pluginId}-account-balance`,
+                name: `${plan.pluginId}/account-balance`,
+              },
               ...(hasCard
                 ? [
                     {

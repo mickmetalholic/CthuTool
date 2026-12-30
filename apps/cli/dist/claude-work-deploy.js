@@ -8188,8 +8188,8 @@ async function readToolkitRelease(root) {
           throw new Error("Unsupported MCP URL source");
         if (mcp2.auth !== "oauth")
           throw new Error("Hosted MCP URLs require OAuth");
-        if (!gateway && targets.some((target) => target !== "hermes" && target !== "claude-3p"))
-          throw new Error("Hosted OAuth MCP supports Hermes and Claude 3P");
+        if (!gateway && targets.some((target) => target !== "hermes" && target !== "claude-3p" && !(target === "deepseek-harness" && name === "notion" && mcp2.url === "https://mcp.notion.com/mcp")))
+          throw new Error("Hosted OAuth MCP supports Hermes and Claude 3P, plus official Notion on DeepSeek Harness");
         const enabledTools = strings(mcp2.enabledTools ?? [], "enabledTools");
         if (gateway !== Boolean(enabledTools.length) || new Set(enabledTools).size !== enabledTools.length || enabledTools.some((tool2) => !/^[a-zA-Z0-9_-]+$/.test(tool2)))
           throw new Error("enabledTools must match the MCP URL source");

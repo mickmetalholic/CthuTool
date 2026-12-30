@@ -418,7 +418,7 @@ configuration. The Skills tab lists direct skill and MCP dependencies. The
 Skills and MCP tabs show skipped components and their reasons separately.
 Missing or cyclic skill dependencies block the affected target. A blocked plan is
 reported separately for its target. The MCP and Status tabs inspect the local
-Notion OAuth configuration in Hermes and Claude Work. `Configured (OAuth)`
+Notion OAuth configuration in Hermes, Claude Work and DeepSeek Harness. `Configured (OAuth)`
 means the local binding matches the CthuAgent declaration. Sign-in and workspace
 access are verified in the agent. `Agent-managed` means the host supplies its
 own Notion connection, including Claude Code. JSON keeps saved results in
@@ -479,7 +479,10 @@ and publications remain in place.
   `chc agent distribute --target deepseek-harness`.
   Reopen Desktop to load the result. Enable
   the toolkit in **Plugins** if you previously disabled it. If the bundled
-  CLI is unavailable, you can import the staged tarball from **Plugins**.
+  CLI is unavailable, import the staged tarball from **Plugins** and install
+  the official `@deepseek-ai/dsh-notion` separately. Normal distribution
+  installs that companion when missing and respects an existing disabled state.
+  Connect the workspace once in **Plugins → Notion**. DSH owns the OAuth grant.
   For a CLI-managed profile, pass `--dsh-profile <name>` to use its native
   installer.
 - **ChatGPT Web** has a separate release workflow. Use the repository's
@@ -548,13 +551,12 @@ and start a fresh session. [Hermes shell-hook consent](https://hermes-agent.nous
 
 For DeepSeek Harness Desktop, run
 `chc agent distribute --target deepseek-harness`, quit when prompted, then reopen it and
-start a fresh session. The CthuAgent package brings its generic MCP Apps
-renderer and retains the existing Anki binding. If the previous
-`@dsh-local/coach-card` is installed, disable it in the profile for the
-acceptance session so that only one coach runs. Verify that a request to correct English produces
-one card and a normal answer. An ordinary English task should stay quiet. Keep the old package and its saved feedback in
-`$DSH_HOME/english-coach/sessions.json` until acceptance is complete.
-Re-enable it and restore the previous CthuAgent release for rollback.
+start a fresh session. Check that the composer shows one balance indicator
+and an explicit English correction request produces one card. Ordinary English
+tasks should stay quiet. CthuAgent includes its MCP Apps renderer and the
+balance component. Retire the legacy standalone balance, coach, Notion token,
+CthuTool and personal repository-market bundles when migrating an old profile.
+Keep any saved feedback outside the plugin directories.
 
 To pause coaching, disable the CthuAgent hook
 through the host controls or remove its `pre_llm_call` entry in Hermes.

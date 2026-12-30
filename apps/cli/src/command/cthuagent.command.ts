@@ -181,6 +181,7 @@ async function statusFor(
       paths,
       previous.pluginId,
       previous.version,
+      Array.isArray(previous.bindings) && previous.bindings.includes('notion'),
     ))
   ) {
     return { ...previous, status: 'installed', detail: undefined };

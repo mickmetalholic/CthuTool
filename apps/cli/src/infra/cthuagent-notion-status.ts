@@ -8,6 +8,7 @@ import {
   toolkitId,
   toolkitRecord,
 } from '../domain/cthuagent';
+import { dshNotionStatus } from './cthuagent-dsh';
 import { readToolkitRecord, toolkitMissing } from './cthuagent-files';
 
 // Inspect only the local binding. OAuth tokens and sessions belong to the host.
@@ -24,6 +25,7 @@ export async function inspectNotionMcp(
       ? 'Agent-managed'
       : undefined;
   try {
+    if (target === 'deepseek-harness') return await dshNotionStatus(paths);
     if (target === 'hermes') {
       const home = process.env.HERMES_HOME || join(paths.home, '.hermes');
       const doc = parseDocument(

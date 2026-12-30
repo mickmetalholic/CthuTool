@@ -427,10 +427,19 @@ export async function readToolkitRelease(
           if (
             !gateway &&
             targets.some(
-              (target) => target !== 'hermes' && target !== 'claude-3p',
+              (target) =>
+                target !== 'hermes' &&
+                target !== 'claude-3p' &&
+                !(
+                  target === 'deepseek-harness' &&
+                  name === 'notion' &&
+                  mcp.url === 'https://mcp.notion.com/mcp'
+                ),
             )
           )
-            throw new Error('Hosted OAuth MCP supports Hermes and Claude 3P');
+            throw new Error(
+              'Hosted OAuth MCP supports Hermes and Claude 3P, plus official Notion on DeepSeek Harness',
+            );
           const enabledTools = strings(mcp.enabledTools ?? [], 'enabledTools');
           if (
             gateway !== Boolean(enabledTools.length) ||

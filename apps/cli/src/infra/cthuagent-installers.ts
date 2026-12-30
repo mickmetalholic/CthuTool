@@ -25,6 +25,7 @@ import {
   type ClaudeCodeOutcome,
   installClaudeCodeToolkit,
 } from './cthuagent-claude-code';
+import { dshNotionSpec, dshNotionStatus, readDshBundle } from './cthuagent-dsh';
 import {
   replaceToolkitDirectory,
   toolkitMissing,
@@ -354,38 +355,21 @@ async function installHermes(
 }
 
 export async function readDshDesktopToolkit(paths: ToolkitPaths, id: string) {
-  const root = join(
-    process.env.DSH_HOME || join(paths.home, '.dsh'),
-    'profiles',
-    'desktop',
-  );
-  try {
-    const profile = JSON.parse(
-      await readFile(join(root, 'package.json'), 'utf8'),
-    );
-    const installed = JSON.parse(
-      await readFile(join(root, 'node_modules', id, 'package.json'), 'utf8'),
-    );
-    return {
-      version: installed.version,
-      directory: join(root, 'node_modules', id),
-      enabled:
-        Array.isArray(profile.dsh?.profile?.bundles) &&
-        profile.dsh.profile.bundles.includes(id),
-    };
-  } catch (error) {
-    if (toolkitMissing(error)) return undefined;
-    throw error;
-  }
+  return readDshBundle(paths, id, 'desktop');
 }
 
 export async function isDshDesktopToolkitInstalled(
   paths: ToolkitPaths,
   id: string,
   version: string,
+  requireNotion = false,
 ) {
   const installed = await readDshDesktopToolkit(paths, id);
-  return installed?.version === version && installed?.enabled === true;
+  return (
+    installed?.version === version &&
+    installed.enabled &&
+    (!requireNotion || (await dshNotionStatus(paths)) === 'Configured (OAuth)')
+  );
 }
 
 async function findDshDesktopCli(home: string) {
@@ -486,7 +470,10 @@ async function installDshDesktop(
         },
       )
     )?.equals(await readFile(join(plan.directory, 'cordis.patch.yml')));
-  if (installed?.version !== version || requiresGatewayRefresh) {
+  const installAgent = installed?.version !== version || requiresGatewayRefresh;
+  const installNotion =
+    !!plan.mcpBindings.notion && (await dshNotionStatus(paths)) === 'Missing';
+  if (installAgent || installNotion) {
     const launcher = await findDshDesktopCli(paths.home);
     if (!launcher) {
       return {
@@ -510,7 +497,14 @@ async function installDshDesktop(
     await requireSuccess(
       run,
       launcher,
-      ['plugin', '--profile', 'desktop', 'add', `file:./${basename(artifact)}`],
+      [
+        'plugin',
+        '--profile',
+        'desktop',
+        'add',
+        ...(installAgent ? [`file:./${basename(artifact)}`] : []),
+        ...(installNotion ? [dshNotionSpec] : []),
+      ],
       dirname(artifact),
     );
     reportProgress?.('Checking installed plugin');
@@ -536,7 +530,30 @@ async function installDshDesktop(
       detail: `Open DeepSeek Harness Desktop and enable ${toolkitName} under Plugins.`,
     };
   }
-  return { status: 'installed' };
+  return dshInstallResult(plan, paths);
+}
+
+async function dshInstallResult(
+  plan: ToolkitPlan,
+  paths: ToolkitPaths,
+): Promise<ToolkitOutcome> {
+  if (!plan.mcpBindings.notion) return { status: 'installed' };
+  const status = await dshNotionStatus(paths);
+  if (status === 'Missing')
+    throw new Error(
+      'DeepSeek Harness did not install the official Notion plugin.',
+    );
+  if (status === 'Disabled')
+    return {
+      status: 'pending_install',
+      detail:
+        'Enable the official Notion plugin in DeepSeek Harness → Plugins.',
+    };
+  return {
+    status: 'installed',
+    detail:
+      'Notion OAuth is managed by DeepSeek Harness. If needed, connect your workspace in Plugins → Notion.',
+  };
 }
 
 async function installDsh(
@@ -564,6 +581,9 @@ async function installDsh(
     paths.dshProfile,
     'add',
     plan.artifact,
+    ...(plan.mcpBindings.notion && (await dshNotionStatus(paths)) === 'Missing'
+      ? [dshNotionSpec]
+      : []),
   ]);
   reportProgress?.('Checking installed plugin');
   const composed = parse(
@@ -582,7 +602,7 @@ async function installDsh(
       `DeepSeek Harness did not enable ${plan.pluginId} in ${paths.dshProfile}`,
     );
   }
-  return { status: 'installed' };
+  return dshInstallResult(plan, paths);
 }
 
 export async function installToolkitTarget(

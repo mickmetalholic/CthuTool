@@ -157,11 +157,19 @@ sessions, including those opened inside Claude Desktop.
 The shared `notion` skill and its business workflows (`notion-manage`,
 `notion-review-notes`, and `english-story-retelling`) are packaged for all six
 targets. The base skill selects the connection, checks available tools, and
-provides live schema, template, and read/write verification guidance. Hermes and Claude
-Work receive the official Notion OAuth MCP. Claude Code and other targets use a
+provides live schema, template, and read/write verification guidance. Hermes, Claude
+Work and DeepSeek Harness receive the official Notion OAuth MCP. DeepSeek Harness
+uses the official `@deepseek-ai/dsh-notion` companion installed by CHC. Connect
+it in **Plugins → Notion**. Claude Code and other targets use a
 Notion connection already available in their host. The skills check for that
 connection at use time and do not read `NOTION_TOKEN`. The separate Dotfiles
 Notion CLI remains a token-based workflow.
+
+The DSH package includes the account balance indicator from
+`deepseek-harness/account-balance/`. Its Host reads the signed-in account
+through DSH and returns only wallet amounts, timestamps and a usage link.
+The composer refreshes every 30 seconds while visible. No separate balance
+bundle, API key or MCP tool is required.
 
 Use [`$notion-manage`](skills/notion-manage/SKILL.md) explicitly to manage
 28 libraries. The index includes people and organizations, book series,
@@ -193,7 +201,10 @@ which may expose only read operations. See [Notion app setup in ChatGPT](https:/
 `notion-review` is a standalone presentation MCP. It is packaged for ChatGPT
 Desktop, Antigravity App, Claude Work, and DeepSeek Harness, with a text fallback
 for hosts that do not render MCP Apps or accept `ui/message`. DSH asks for
-approval before the panel may submit a message. Select `--dsh-profile web` to
+approval before the panel may submit a message. The DSH 0.4 package includes
+`@nechao/dsh-mcp-apps` 0.4.3 for both panels. Do not add a second MCP Apps
+bundle to the same profile because both would register the same routes.
+Select `--dsh-profile web` to
 distribute it to the DSH Web profile. Hermes uses the numbered text
 flow; Claude Code omits the panel server. ChatGPT Web receives the review skill without the local panel because its
 plugin package cannot start a local stdio server; a hosted HTTPS MCP would be a

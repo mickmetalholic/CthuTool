@@ -54,6 +54,11 @@ import {
 } from '../../src/domain/cthuagent-package';
 import { logseqServers } from '../../src/domain/logseq-mcp';
 import { claudeWorkSynced } from '../../src/infra/claude-work-sync';
+import {
+  dshNotion,
+  dshNotionSpec,
+  dshNotionStatus,
+} from '../../src/infra/cthuagent-dsh';
 import { configureHermesToolkitMcp } from '../../src/infra/cthuagent-hermes-mcp';
 import {
   installToolkitTarget,
@@ -1433,7 +1438,9 @@ describe('CthuAgent', () => {
       const hasCoach = hasCard || target === 'hermes' || target === 'claude-3p';
       expect(plan.bindings).toEqual([
         ...(hasAnki ? ['cthu'] : []),
-        ...(['hermes', 'claude-3p'].includes(target) ? ['notion'] : []),
+        ...(['hermes', 'claude-3p', 'deepseek-harness'].includes(target)
+          ? ['notion']
+          : []),
         ...(hasCard ? ['language-feedback'] : []),
       ]);
       expect(plan.hooks.map(({ name }) => name)).toEqual(
@@ -1585,6 +1592,82 @@ describe('CthuAgent', () => {
       planToolkitTarget(await readToolkitRelease(fixture), 'hermes', paths),
     ).rejects.toThrow('hermes.mjs');
     await expect(access(paths.state)).rejects.toThrow();
+  });
+
+  test('DeepSeek packages one native balance client and keeps Notion OAuth in the official bundle', async () => {
+    const plan = await planTarget(
+      await readToolkitRelease(source),
+      'deepseek-harness',
+      paths,
+    );
+    await buildToolkitPackage(plan, source);
+    expect(plan.mcpBindings.notion).toMatchObject({
+      auth: 'oauth',
+      url: 'https://mcp.notion.com/mcp',
+    });
+    const pkg = JSON.parse(
+      await readFile(join(plan.directory, 'package.json'), 'utf8'),
+    );
+    const patch = await readFile(
+      join(plan.directory, 'cordis.patch.yml'),
+      'utf8',
+    );
+    expect(patch).toContain('cthuagent/account-balance');
+    expect(patch).not.toContain('@dsh-local/');
+    expect(patch).not.toContain('serverName: notion\n');
+    expect(pkg.dsh.client.platform).toBe('web');
+    const client = await readFile(
+      join(plan.directory, pkg.exports['./client']),
+      'utf8',
+    );
+    expect(client).toContain("id: 'cthuagent'");
+    expect(client).toContain('conversation.composer.dock');
+    const host = await import(
+      pathToFileURL(join(plan.directory, pkg.exports['./account-balance'])).href
+    );
+    let reads = 0;
+    let logout!: () => void;
+    let route!: { path: string; fetch: (req: Request) => Promise<Response> };
+    host.apply({
+      on(name: string, callback: () => void) {
+        if (name === 'deepseek-account/signed-out') logout = callback;
+      },
+      effect(setup: () => void) {
+        setup();
+      },
+      connection: {
+        fetch: {
+          register(value: typeof route) {
+            route = value;
+          },
+        },
+      },
+      deepseekAccount: {
+        getState: async () => ({
+          links: { usageUrl: 'https://platform.deepseek.com/usage' },
+        }),
+        getBalance: async () => {
+          reads++;
+          return {
+            status: 'ready',
+            value: [{ currency: 'CNY', balance: '10', token: 'private' }],
+            bonusWallets: [],
+          };
+        },
+      },
+    });
+    expect(client).toContain(route.path);
+    const snapshot = async () =>
+      (await route.fetch(new Request(`https://localhost${route.path}`))).json();
+    const [response] = await Promise.all([snapshot(), snapshot()]);
+    expect(response).toMatchObject({
+      value: { wallets: [{ currency: 'CNY', balance: '10' }] },
+    });
+    expect(JSON.stringify(response)).not.toContain('private');
+    expect(reads).toBe(1);
+    logout();
+    await snapshot();
+    expect(reads).toBe(2);
   });
 
   test('DeepSeek provider respects all packaged skill invocation policies and preserves manual access', async () => {
@@ -2725,13 +2808,18 @@ describe('CthuAgent', () => {
           expect(command).toBe(launcher);
           expect(cwd).toBe(dirname(requested.artifact));
           adds.push(args);
+          if (args.includes(dshNotionSpec))
+            await json(
+              join(profile, 'node_modules', dshNotion, 'package.json'),
+              { name: dshNotion, version: '0.4.0-rc.2' },
+            );
           await json(installed, { version: requested.version });
           await cp(
             join(requested.directory, 'cordis.patch.yml'),
             join(dirname(installed), 'cordis.patch.yml'),
           );
           await json(manifest, {
-            dsh: { profile: { bundles: [current.pluginId] } },
+            dsh: { profile: { bundles: [current.pluginId, dshNotion] } },
           });
         }
         return { code: 0, stdout, stderr: '' };
@@ -2771,19 +2859,20 @@ describe('CthuAgent', () => {
               },
             },
           ),
-        ).toEqual({
+        ).toMatchObject({
           status: 'installed',
         });
         expect(waited).toBe(true);
+        expect(await dshNotionStatus(paths)).toBe('Configured (OAuth)');
         requested = current;
         expect(
           await installToolkitTarget(current, fixture, paths, run),
-        ).toEqual({
+        ).toMatchObject({
           status: 'installed',
         });
         expect(
           await installToolkitTarget(current, fixture, paths, run),
-        ).toEqual({
+        ).toMatchObject({
           status: 'installed',
         });
         current.mcpBindings.cthu.enabledTools = ['anki_get_api_version'];
@@ -2798,6 +2887,13 @@ describe('CthuAgent', () => {
         expect(
           await readFile(join(dirname(installed), 'cordis.patch.yml'), 'utf8'),
         ).not.toContain('obsidian_vault_list');
+        await json(manifest, {
+          dsh: { profile: { bundles: [current.pluginId] } },
+        });
+        expect(await dshNotionStatus(paths)).toBe('Disabled');
+        expect(
+          (await installToolkitTarget(current, fixture, paths, run)).status,
+        ).toBe('pending_install');
         await json(manifest, { dsh: { profile: { bundles: [] } } });
         const disabled = await installToolkitTarget(
           current,
@@ -2808,12 +2904,13 @@ describe('CthuAgent', () => {
         expect(disabled.status).toBe('pending_install');
         expect(disabled.detail).toContain('enable CthuAgent');
         expect(adds).toEqual(
-          [older, current, current].map(({ artifact }) => [
+          [older, current, current].map(({ artifact }, i) => [
             'plugin',
             '--profile',
             'desktop',
             'add',
             `file:./${basename(artifact)}`,
+            ...(i === 0 ? [dshNotionSpec] : []),
           ]),
         );
       } finally {
