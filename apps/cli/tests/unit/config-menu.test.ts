@@ -60,7 +60,7 @@ test('source changes refresh the same configuration session and subsequent opera
   ]);
   expect(
     (
-      await session.apply('unset', 'mcp.anki.remote.url', async () => {
+      await session.apply('unset', 'mcp.anki.local.url', async () => {
         throw new Error('Reset does not prompt');
       })
     ).result.updated,
@@ -82,12 +82,6 @@ test('configuration dashboard preserves required-setting notices and read-only t
       value: null,
       source: 'Unset',
       readOnly: true,
-      configure: '',
-    },
-    {
-      key: 'mcp.obsidian.remote.apiKey',
-      value: 'Configured',
-      source: 'Saved',
       configure: '',
     },
   ];
@@ -114,32 +108,18 @@ test('configuration dashboard preserves required-setting notices and read-only t
   ).toEqual(['dotfiles.device']);
 });
 
-test('Obsidian accepts a local Vault or remote key and remains optional', () => {
-  const local: ConfigEntry = {
+test('Obsidian offers only the local Vault setting', () => {
+  const entry: ConfigEntry = {
     key: 'obsidian.vaultPath',
     source: 'Unset',
     value: null,
     configure: '',
   };
-  const remote: ConfigEntry = {
-    key: 'mcp.obsidian.remote.apiKey',
-    source: 'Unset',
-    value: null,
-    configure: '',
-  };
-  for (const entries of [
-    [local, remote],
-    [{ ...local, source: 'Saved' as const, value: 'Configured' }, remote],
-    [local, { ...remote, source: 'Saved' as const, value: 'Configured' }],
-  ]) {
-    const view = configDashboard(entries);
-    expect(
-      view.summary?.some((line) => line.text.includes('required missing')),
-    ).toBe(false);
-    expect(
-      view.sections.find((section) => section.id === 'Obsidian')?.marker,
-    ).toBeUndefined();
-  }
+  const group = configDashboard([entry]).sections.find(
+    (s) => s.id === 'Obsidian',
+  );
+  expect(group?.rows.map((row) => row.id)).toEqual(['obsidian.vaultPath']);
+  expect(group?.marker).not.toBe('!');
 });
 test('Esc cancels selection, text, and credential prompts', async () => {
   for (const kind of ['select', 'text', 'password']) {

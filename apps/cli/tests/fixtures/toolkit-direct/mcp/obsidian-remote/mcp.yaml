@@ -1,4 +1,0 @@
-transport: streamable-http
-urlConfigKey: mcp.obsidian.remote.url
-auth: bearer
-apiKeyConfigKey: mcp.obsidian.remote.apiKey

@@ -17,7 +17,6 @@ import {
   chcConfigPath,
   readConfig,
   updateLogseqPath,
-  updateLogseqUrl,
 } from '../../src/domain/chc-config-store';
 import {
   localGraph,
@@ -148,7 +147,6 @@ test('explicit setting survives URL edits and never falls back to another graph 
   const config = () => readConfig(chcConfigPath(home));
   await updateLogseqPath(home, tech, 'remote');
   await updateLogseqPath(home, reading, root);
-  await updateLogseqUrl(home, reading, 'https://example.org');
   expect(
     await localGraph(tech, await config(), home, 'darwin'),
   ).toBeUndefined();
@@ -162,7 +160,6 @@ test('explicit setting survives URL edits and never falls back to another graph 
   expect(await config()).toMatchObject({
     mcp: {
       logseq: {
-        reading: { url: 'https://example.org/mcp' },
         techLearning: { localPath: 'remote' },
       },
     },

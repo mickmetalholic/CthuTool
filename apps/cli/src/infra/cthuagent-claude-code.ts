@@ -165,12 +165,9 @@ export async function installClaudeCodeToolkit(
       await cli(run, ['plugin', 'install', pluginId, '--scope', 'user']);
     else if (before.version !== plan.version)
       await cli(run, ['plugin', 'update', pluginId]);
-    else if (
-      !!plan.mcpBindings.cthu ||
-      Object.values(plan.mcpBindings).some(({ auth }) => auth === 'bearer')
-    ) {
+    else if (plan.mcpBindings.cthu) {
       // Directory marketplaces keep a versioned copy. Refresh the owned cache
-      // when credentials change while the CthuAgent release stays the same.
+      // when the gateway configuration changes while the CthuAgent release stays the same.
       if (typeof before.installPath !== 'string')
         throw new Error(
           'Claude Code did not report its CthuAgent installation path',

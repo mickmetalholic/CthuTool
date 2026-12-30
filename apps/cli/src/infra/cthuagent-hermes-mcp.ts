@@ -6,15 +6,8 @@ import { hermesBearerKeyEnv } from '../domain/cthuagent-package';
 import { logseqServers } from '../domain/logseq-mcp';
 import { toolkitMissing, writeToolkitFile } from './cthuagent-files';
 
-export async function configureHermesToolkitCredential(plan: ToolkitPlan) {
-  const credentials = Object.entries(plan.mcpBindings).flatMap(
-    ([name, binding]) =>
-      binding.auth === 'bearer' && binding.apiKey
-        ? [[hermesBearerKeyEnv(name), binding.apiKey] as const]
-        : [],
-  );
-  const assignments = new Map(credentials);
-  const managed = new Set(assignments.keys());
+export async function removeLegacyHermesCredentials(plan: ToolkitPlan) {
+  const managed = new Set<string>();
   for (const server of logseqServers)
     managed.add(hermesBearerKeyEnv(server.name));
   // Remove stale CthuAgent keys even when the new package omits both endpoints.
@@ -36,29 +29,12 @@ export async function configureHermesToolkitCredential(plan: ToolkitPlan) {
     key,
     pattern: new RegExp(`^\\s*(?:export\\s+)?${key}\\s*=`),
   }));
-  if (
-    settings.every(({ key, pattern }) => {
-      const matches = lines.filter((line) => pattern.test(line));
-      return assignments.has(key)
-        ? matches.length === 1 &&
-            matches[0] === `${key}=${assignments.get(key)}`
-        : matches.length === 0;
-    })
-  )
-    return;
   const retained = lines.filter(
     (line) => !settings.some(({ pattern }) => pattern.test(line)),
   );
+  if (retained.length === lines.length) return;
   if (retained.at(-1) === '') retained.pop();
-  await writeToolkitFile(
-    path,
-    [
-      ...retained,
-      ...credentials.map(([key, value]) => `${key}=${value}`),
-      '',
-    ].join(eol),
-    0o600,
-  );
+  await writeToolkitFile(path, [...retained, ''].join(eol), 0o600);
 }
 
 export async function configureHermesToolkitMcp(

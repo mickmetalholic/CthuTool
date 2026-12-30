@@ -128,7 +128,7 @@ describe('command discovery registry', () => {
     await expect(
       getCompletionCandidates({
         rootCommand,
-        words: ['config', 'set', 'mcp.anki.remote.url', ''],
+        words: ['config', 'set', 'mcp.anki.local.url', ''],
       }),
     ).resolves.toEqual([]);
   });

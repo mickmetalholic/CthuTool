@@ -93,12 +93,8 @@ function message(error: unknown) {
 
 function redactMcpDetails(detail: string, plan?: ToolkitPlan) {
   return Object.values(plan?.mcpBindings ?? {}).reduce(
-    (description, { url, apiKey }) => {
-      const redacted = description.replaceAll(url, '[configured MCP URL]');
-      return apiKey
-        ? redacted.replaceAll(apiKey, '[configured MCP API key]')
-        : redacted;
-    },
+    (description, { url }) =>
+      description.replaceAll(url, '[configured MCP URL]'),
     detail,
   );
 }

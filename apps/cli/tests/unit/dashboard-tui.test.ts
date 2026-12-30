@@ -34,11 +34,11 @@ test('doctor, config and distribution dashboards support mouse selection and Esc
     const views = [
       doctorDashboard([
         {
-          id: 'mcp.logseq.reading.apiKey',
-          key: 'mcp.logseq.reading.apiKey',
+          id: 'mcp.logseq.reading.localPath',
+          key: 'mcp.logseq.reading.localPath',
           category: 'Logseq',
           group: 'Configuration',
-          name: 'Reading API key',
+          name: 'Reading local path',
           status: 'warning',
           message: 'Not configured',
         },
@@ -82,16 +82,16 @@ test('doctor, config and distribution dashboards support mouse selection and Esc
           configure: 'Set NOTION_TOKEN in your environment',
         },
         {
-          key: 'mcp.anki.remote.url',
-          value: 'https://example.invalid/mcp',
-          source: 'Default',
-          configure: 'chc config set mcp.anki.remote.url',
-        },
-        {
           key: 'mcp.anki.local.url',
           value: 'http://127.0.0.1:8765/api/v1',
           source: 'Default',
           configure: 'chc config set mcp.anki.local.url',
+        },
+        {
+          key: 'obsidian.vaultPath',
+          value: 'C:/Notes',
+          source: 'Default',
+          configure: 'chc config set obsidian.vaultPath',
         },
         {
           key: 'mcp.logseq.reading.localPath',
@@ -172,23 +172,21 @@ test('doctor, config and distribution dashboards support mouse selection and Esc
         await setup.mockInput.pressArrow(direction);
         await setup.renderOnce();
       };
-      let action, value, choose = false, longCurrent = false, secretMode = false;
+      let action, value, choose = false, longCurrent = false;
       const mounted = mountDashboard(ui, setup.renderer, doctor, async (a, row) => {
         action = [a.id, row.id];
         if(['toggle','review','previous','next','edit','target'].includes(a.id))return;
-        value = await promptConfigValue(ui, setup.renderer, secretMode
-          ? { title: 'Obsidian API key', secret: true }
-          : choose
+value=await promptConfigValue(ui,setup.renderer,choose
           ? { title: 'Edit completion', description: 'From: previous checkout\\nTo: new checkout', current: 'true', choices: [{value:'true', label:'Enabled with a long source description and branch name that wraps to another line · end-of-choice'}, {value:'false', label:'Disabled'}] }
-          : {title: 'Edit remote URL', current: longCurrent ? 'https://example.invalid/' + 'segment/'.repeat(9) + 'tail-of-configuration-value' : 'https://example.invalid/mcp', usePlaceholder: true});
+          : {title: 'Edit local URL', current: longCurrent ? 'https://example.invalid/' + 'segment/'.repeat(9) + 'tail-of-configuration-value' : 'http://127.0.0.1:8765/api/v1', usePlaceholder: true});
       });
       try {
         await setup.renderOnce();
         check('↑↓ Groups');
         await arrow('down');
         check('Logseq');
-        check('Reading API key');
-        check('mcp.logseq.reading.apiKey');
+        check('Reading local path');
+        check('mcp.logseq.reading.localPath');
         check('Unset');
         await arrow('down');
         check('Anki connection');
@@ -229,21 +227,18 @@ test('doctor, config and distribution dashboards support mouse selection and Esc
         assert.ok(!frame().includes('[ Edit ]'));
         await arrow('left');
         await arrow('down');
-        check('Direct Anki URL (legacy)'); check('Default');
+        check('Local Anki URL'); check('Default');
         checkSourceColor('Default', 8);
-        assert.ok(!frame().includes('mcp.anki.remote.url'));
+        assert.ok(!frame().includes('mcp.anki.local.url'));
         assert.ok(!frame().includes('[ Edit ]'));
         await setup.mockInput.pressEnter();
         await setup.renderOnce();
         check('↑↓ Items');
-        check('mcp.anki.remote.url'); check('[ Edit ]');
-        await arrow('down');
-        check('http://127.0.0.1:8765/api/v1');
-        await arrow('up');
-        check('https://example.invalid/mcp');
+        check('mcp.anki.local.url'); check('[ Edit ]');
+await arrow('down'); check('mcp.anki.local.url'); await arrow('up'); check('http://127.0.0.1:8765/api/v1');
         await arrow('left');
         check('↑↓ Groups');
-        assert.ok(!frame().includes('mcp.anki.remote.url') && !frame().includes('[ Edit ]'));
+        assert.ok(!frame().includes('mcp.anki.local.url') && !frame().includes('[ Edit ]'));
         await arrow('down');
         await arrow('up');
         await setup.mockInput.pressTab();
@@ -257,13 +252,12 @@ test('doctor, config and distribution dashboards support mouse selection and Esc
         checkSourceColor('OneDrive', 8);
         checkWrapped('C:/OneDrive/应用/logseq/reading');
         await arrow('up');
-        check('Direct Anki URL (legacy)');
+        check('Local Anki URL');
         await arrow('right');
         check('↑↓ Items');
         setup.renderer.resize(80, 24);
         await setup.renderOnce();
-        check('Direct Anki URL (legacy)'); check('https://example.invalid/mcp'); check('Esc Exit');
-        check('http://127.0.0.1:8765/api/v1');
+        check('Local Anki URL'); check('http://127.0.0.1:8765/api/v1'); check('Esc Exit');
         checkBackground();
         setup.renderer.resize(64, 16);
         await setup.renderOnce();
@@ -273,9 +267,9 @@ test('doctor, config and distribution dashboards support mouse selection and Esc
         await setup.renderOnce();
         await setup.mockInput.pressEnter();
         await new Promise(resolve => setTimeout(resolve, 10));
-        assert.deepEqual(action, ['set', 'mcp.anki.remote.url']);
+        assert.deepEqual(action, ['set', 'mcp.anki.local.url']);
         await setup.renderOnce();
-        check('Edit remote URL'); check('https://example.invalid/mcp');
+        check('Edit local URL'); check('http://127.0.0.1:8765/api/v1');
         checkBackground();
         await setup.mockInput.pressEscape();
         await new Promise(resolve => setTimeout(resolve, 120));
@@ -305,18 +299,6 @@ test('doctor, config and distribution dashboards support mouse selection and Esc
         await click('[ Save ]');
         await new Promise(resolve => setTimeout(resolve, 10));
         assert.equal(value, 'false');
-        secretMode = true;
-        await setup.renderOnce();
-        await click('[ Edit ]');
-        await setup.mockInput.typeText('fixture-a+');
-        await setup.mockInput.pasteBracketedText('b_C9');
-        await setup.mockInput.pressBackspace();
-        await setup.renderOnce();
-        check('••••');
-        assert.ok(!frame().includes('fixture-a') && !frame().includes('b_C9'));
-        await setup.mockInput.pressEnter();
-        await new Promise(resolve => setTimeout(resolve, 10));
-        assert.equal(value, 'fixture-a+b_C');
         mounted.update(progress, 'claude-3p');
         await setup.renderOnce();
         await click('◉ Claude Desktop');

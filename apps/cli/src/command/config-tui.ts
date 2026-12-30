@@ -3,10 +3,8 @@ import type {
   CliRenderer,
   InputRenderable,
   KeyEvent,
-  PasteEvent,
   ScrollBoxRenderable,
   TextOptions,
-  TextRenderable,
 } from '@opentui/core';
 import {
   type ConfigEntry,
@@ -15,16 +13,9 @@ import {
   completionKeys,
   configLabels,
   groupConfigEntries,
-  hasObsidianAccess,
   notionTokenKey,
-  obsidianCredentialKeys,
 } from '../domain/chc-config';
-import {
-  ankiLocalUrlKey,
-  ankiUrlKey,
-  obsidianRemoteUrlKey,
-  obsidianVaultKey,
-} from '../domain/chc-config-store';
+import { ankiLocalUrlKey, obsidianVaultKey } from '../domain/chc-config-store';
 import { logseqServers } from '../domain/logseq-mcp';
 import {
   displayWidth,
@@ -45,14 +36,8 @@ import {
 const required = new Set<ConfigKey>(['dotfiles.device', notionTokenKey]);
 const resettable = new Set<ConfigKey>([
   'dotfiles.device',
-  ...logseqServers.flatMap((server) => [
-    server.localKey,
-    server.urlKey,
-    server.apiKey,
-  ]),
+  ...logseqServers.map((server) => server.localKey),
   ankiLocalUrlKey,
-  ankiUrlKey,
-  obsidianRemoteUrlKey,
   obsidianVaultKey,
 ]);
 const sourceTones: Record<ConfigEntry['source'], DashboardTone> = {
@@ -67,8 +52,6 @@ const sourceTones: Record<ConfigEntry['source'], DashboardTone> = {
 export type ConfigEditor = {
   title: string;
   description?: string;
-  secret?: boolean;
-  secretLimit?: number;
   current?: string;
   usePlaceholder?: boolean;
   choices?: { value: string; label: string }[];
@@ -174,9 +157,6 @@ export function promptConfigValue(
     let list: ScrollBoxRenderable | undefined;
     let description: ScrollBoxRenderable | undefined;
     let descriptionHeight = 0;
-    let masked: TextRenderable | undefined;
-    let secret = '';
-    let caret = 0;
     let selected = Math.max(
       0,
       editor.choices?.findIndex((choice) => choice.value === editor.current) ??
@@ -187,10 +167,8 @@ export function promptConfigValue(
       if (complete) return;
       complete = true;
       renderer.keyInput.off('keypress', onKey);
-      renderer.keyInput.off('paste', onPaste);
       renderer.off('resize', onResize);
       input?.blur();
-      secret = '';
       overlay.destroyRecursively();
       renderer.requestRender();
       resolve(value);
@@ -198,9 +176,7 @@ export function promptConfigValue(
     const submit = () => {
       const value = editor.choices
         ? editor.choices[selected]?.value
-        : editor.secret
-          ? secret.trim()
-          : input?.value.trim() || editor.current;
+        : input?.value.trim() || editor.current;
       if (value !== undefined && value !== '') finish(value);
     };
     const renderDescription = () => {
@@ -296,8 +272,7 @@ export function promptConfigValue(
     const renderCurrent = () => {
       list?.destroyRecursively();
       list = undefined;
-      const current =
-        !editor.secret && editor.current && terminalText(editor.current);
+      const current = editor.current && terminalText(editor.current);
       if (!current || displayWidth(current) <= panelWidth() - 4) return;
       const lines = wrapTerminalText(
         `Current: ${current}`,
@@ -321,29 +296,6 @@ export function promptConfigValue(
       panel.add(list, 1);
       renderer.requestRender();
     };
-    const updateMask = () => {
-      if (!masked) return;
-      const width = Math.max(2, panelWidth() - 4);
-      const start = Math.max(0, caret - width + 2);
-      const left = '•'.repeat(caret - start);
-      const right = '•'.repeat(
-        Math.min(secret.length - caret, Math.max(0, width - left.length - 2)),
-      );
-      masked.content = secret
-        ? `${start ? '…' : ''}${left}▏${right}`
-        : 'Enter API key';
-      masked.fg = secret ? palette.text : palette.muted;
-      renderer.requestRender();
-    };
-    const insertSecret = (value: string) => {
-      // Keep an overlong input invalid instead of silently truncating a key
-      // into a different, potentially valid credential.
-      const limit = editor.secretLimit ?? 1024;
-      const inserted = value.slice(0, Math.max(0, limit + 1 - secret.length));
-      secret = secret.slice(0, caret) + inserted + secret.slice(caret);
-      caret += inserted.length;
-      updateMask();
-    };
     renderDescription();
     if (editor.choices) {
       renderChoices();
@@ -357,23 +309,18 @@ export function promptConfigValue(
         borderStyle: 'rounded',
         borderColor: palette.accent,
       });
-      if (editor.secret) {
-        masked = text('Enter API key', { fg: palette.muted, width: '100%' });
-        field.add(masked);
-      } else {
-        input = new ui.InputRenderable(renderer, {
-          width: '100%',
-          value: editor.usePlaceholder ? '' : (editor.current ?? ''),
-          placeholder: editor.usePlaceholder ? editor.current : undefined,
-          placeholderColor: palette.muted,
-          backgroundColor: palette.background,
-          focusedBackgroundColor: palette.background,
-          textColor: palette.text,
-          focusedTextColor: palette.text,
-        });
-        input.on(ui.InputRenderableEvents.ENTER, submit);
-        field.add(input);
-      }
+      input = new ui.InputRenderable(renderer, {
+        width: '100%',
+        value: editor.usePlaceholder ? '' : (editor.current ?? ''),
+        placeholder: editor.usePlaceholder ? editor.current : undefined,
+        placeholderColor: palette.muted,
+        backgroundColor: palette.background,
+        focusedBackgroundColor: palette.background,
+        textColor: palette.text,
+        focusedTextColor: palette.text,
+      });
+      input.on(ui.InputRenderableEvents.ENTER, submit);
+      field.add(input);
       panel.add(field);
       renderCurrent();
     }
@@ -416,49 +363,6 @@ export function promptConfigValue(
           key.name === 'pageup' ? -1 : 1,
           'viewport',
         );
-      } else if (editor.secret) {
-        key.preventDefault();
-        switch (key.name) {
-          case 'enter':
-          case 'return':
-            submit();
-            return;
-          case 'backspace':
-            if (caret > 0) {
-              secret = secret.slice(0, caret - 1) + secret.slice(caret);
-              caret--;
-            }
-            break;
-          case 'delete':
-            secret = secret.slice(0, caret) + secret.slice(caret + 1);
-            break;
-          case 'left':
-            caret = Math.max(0, caret - 1);
-            break;
-          case 'right':
-            caret = Math.min(secret.length, caret + 1);
-            break;
-          case 'home':
-            caret = 0;
-            break;
-          case 'end':
-            caret = secret.length;
-            break;
-          default:
-            if (key.ctrl && key.name === 'u') {
-              secret = '';
-              caret = 0;
-            } else if (
-              !key.ctrl &&
-              !key.meta &&
-              !key.super &&
-              /^[\x20-\x7e]+$/.test(key.sequence)
-            ) {
-              insertSecret(key.sequence);
-              return;
-            }
-        }
-        updateMask();
       } else if (editor.choices?.length) {
         if (key.name === 'up' || key.name === 'down') {
           key.preventDefault();
@@ -472,30 +376,20 @@ export function promptConfigValue(
         }
       }
     };
-    const onPaste = (event: PasteEvent) => {
-      if (!editor.secret) return;
-      event.preventDefault();
-      insertSecret(new TextDecoder().decode(event.bytes).trim());
-    };
     const onResize = () => {
       renderDescription();
       if (editor.choices) renderChoices();
-      else if (editor.secret) updateMask();
       else renderCurrent();
     };
     renderer.root.add(overlay);
     renderer.keyInput.on('keypress', onKey);
-    if (editor.secret) renderer.keyInput.on('paste', onPaste);
     renderer.on('resize', onResize);
     input?.focus();
     renderer.requestRender();
   });
 }
 
-function setting(
-  entry: ConfigEntry,
-  obsidianConfigured: boolean,
-): DashboardRow {
+function setting(entry: ConfigEntry): DashboardRow {
   const missing = required.has(entry.key) && entry.source === 'Unset';
   const unavailable = entry.source === 'Unavailable';
   const value =
@@ -528,14 +422,6 @@ function setting(
         ? [{ text: `Location · ${entry.location}`, tone: 'muted' as const }]
         : []),
       ...(entry.issue ? [{ text: entry.issue, tone: 'yellow' as const }] : []),
-      ...(!obsidianConfigured && obsidianCredentialKeys.has(entry.key)
-        ? [
-            {
-              text: 'Optional direct connection · CthuAgent uses cthu.',
-              tone: 'muted' as const,
-            },
-          ]
-        : []),
       ...(entry.sourceInventory
         ? [
             { text: '' },
@@ -562,7 +448,6 @@ function setting(
 export function configDashboard(
   entries: readonly ConfigEntry[],
 ): DashboardView {
-  const obsidianConfigured = hasObsidianAccess(entries);
   const missing = entries.filter(
     (entry) => required.has(entry.key) && entry.source === 'Unset',
   ).length;
@@ -582,7 +467,7 @@ export function configDashboard(
         : []),
     ],
     sections: groupConfigEntries(entries).map(({ label, entries }) => {
-      const rows = entries.map((entry) => setting(entry, obsidianConfigured));
+      const rows = entries.map((entry) => setting(entry));
       return {
         id: label,
         label,

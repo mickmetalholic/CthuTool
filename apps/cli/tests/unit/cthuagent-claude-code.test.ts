@@ -2,9 +2,8 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { updateAnkiUrl } from '../../src/domain/chc-config-store';
 import {
-  planToolkitTarget as planTarget,
+  planToolkitTarget,
   readToolkitRelease,
   type ToolkitPaths,
 } from '../../src/domain/cthuagent';
@@ -18,13 +17,6 @@ import {
   installClaudeCodeToolkit,
 } from '../../src/infra/cthuagent-claude-code';
 import type { Run } from '../../src/infra/cthuagent-installers';
-
-const planToolkitTarget: typeof planTarget = (
-  release,
-  target,
-  paths,
-  readKey = async () => 'fixture-obsidian-key',
-) => planTarget(release, target, paths, readKey);
 
 const source = join(import.meta.dir, '../../../../cthuagent');
 let home: string;
@@ -41,7 +33,6 @@ beforeEach(async () => {
     claudeRoot: join(home, 'Claude', 'org-plugins'),
     dshProfile: 'desktop',
   };
-  await updateAnkiUrl(home, 'https://anki.example.invalid/mcp');
 });
 
 afterEach(async () => {

@@ -5,12 +5,9 @@ import { join, posix } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { unzipSync } from 'fflate';
 import { parse as parseYaml } from 'yaml';
+import { updateAnkiLocalUrl } from '../../src/domain/chc-config-store';
 import {
-  updateAnkiLocalUrl,
-  updateAnkiUrl,
-} from '../../src/domain/chc-config-store';
-import {
-  planToolkitTarget as planTarget,
+  planToolkitTarget,
   readToolkitRelease,
   type ToolkitPaths,
   toolkitTargets,
@@ -19,13 +16,6 @@ import {
   buildToolkitPackage,
   claudeCodePluginDirectory,
 } from '../../src/domain/cthuagent-package';
-
-const planToolkitTarget: typeof planTarget = (
-  release,
-  target,
-  paths,
-  readKey = async () => 'fixture-obsidian-key',
-) => planTarget(release, target, paths, readKey);
 
 const source = join(import.meta.dir, '../../../../cthuagent');
 const notionSkills = [
@@ -49,7 +39,6 @@ afterEach(async () => {
 
 test('Notion skills and review panel follow host capabilities', async () => {
   home = await mkdtemp(join(tmpdir(), 'cthu-notion-toolkit-'));
-  await updateAnkiUrl(home, 'https://anki.example.invalid/mcp');
   const paths: ToolkitPaths = {
     home,
     state: join(home, 'state'),
@@ -193,7 +182,6 @@ test('Notion skills and review panel follow host capabilities', async () => {
 
 test('the five Anki hosts package both the local and remote connection', async () => {
   home = await mkdtemp(join(tmpdir(), 'cthu-local-anki-toolkit-'));
-  await updateAnkiUrl(home, 'https://anki.example.invalid/mcp');
   await updateAnkiLocalUrl(home, 'http://127.0.0.1:8766/');
   const paths: ToolkitPaths = {
     home,
@@ -264,7 +252,6 @@ test('the five Anki hosts package both the local and remote connection', async (
       });
     }
   }
-  await updateAnkiUrl(home);
   for (const target of toolkitTargets) {
     const plan = await planToolkitTarget(release, target, paths);
     if (target !== 'chatgpt-web') {

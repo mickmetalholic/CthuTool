@@ -329,14 +329,14 @@ to configure them. It reads the active CLI source, shell profiles, Dotfiles bind
 chc config
 chc config list
 chc config list mcp
-chc config get mcp.anki.remote.url
+chc config get mcp.anki.local.url
 chc config list --json
 ```
 
 Open `chc config` in an interactive terminal to browse settings by category,
 inspect effective values and their sources, and edit writable settings. Click
 Edit or press Enter to change the selected item. All configuration editors,
-including masked credentials, Notion device selection and CHC source switching,
+including Notion device selection and CHC source switching,
 operate within the dashboard using the same validation as direct commands.
 Esc cancels an editor or exits the dashboard. A source switch updates the global
 CLI and refreshes the same dashboard using the selected checkout, even when
@@ -354,11 +354,10 @@ value in a terminal to choose a supported option or enter a value. Text prompts 
 chc config set dotfiles.device <notion-page-id>
 chc config unset dotfiles.device
 chc config set mcp.anki.local.url <url>
-chc config set mcp.anki.remote.url <url>
 chc config set obsidian.vaultPath <path>
 ```
 
-Dotfiles follows the active `chc.source`. Run `chc config set dotfiles.device` to choose another compatible device. Legacy direct URLs and credentials are independent of the CthuAgent gateway.
+Dotfiles follows the active `chc.source`. Run `chc config set dotfiles.device` to choose another compatible device. CthuAgent uses the shared gateway for remote access. CHC only manages local Anki, Vault and graph settings.
 Use `chc config get chc.source` and `chc config set chc.source <selector>` to manage the CLI source.
 
 ## CthuAgent

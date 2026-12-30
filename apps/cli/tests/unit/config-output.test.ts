@@ -20,18 +20,18 @@ const entries: ConfigEntry[] = [
     configure: 'chc config set dotfiles.device <id>',
   },
   {
-    key: 'mcp.obsidian.remote.url',
-    value: 'https://ob.test/mcp/',
+    key: 'mcp.logseq.reading.localPath',
+    value: 'C:\\Notes\\Reading',
     source: 'Saved',
-    configure: 'chc config set mcp.obsidian.remote.url <url>',
+    configure: 'chc config set mcp.logseq.reading.localPath <url>',
   },
   {
-    key: 'mcp.anki.remote.url',
+    key: 'mcp.anki.local.url',
     value: null,
     source: 'Unavailable',
     issue: 'Could not read this setting',
     location: 'C:\\Users\\Example\\.cthutool\\config.json',
-    configure: 'chc config set mcp.anki.remote.url <url>',
+    configure: 'chc config set mcp.anki.local.url <url>',
   },
 ];
 
@@ -40,7 +40,7 @@ test('config table groups settings and preserves long Unicode values across rows
   const table = formatConfigTable(entries, { columns: 92, color: false });
   expect(table).toContain('4 settings  ·  1 unset  ·  1 unavailable');
   expect(table).toContain('Effective value');
-  expect(table).toContain('https://ob.test/mcp/');
+  expect(table).toContain('C:\\Notes\\Reading');
   expect(table).toContain('! Unavailable');
   expect(table).toBe(stripVTControlCharacters(table));
 
@@ -60,7 +60,7 @@ test('config table stacks values in narrow terminals and keeps details readable'
   const plain = stripVTControlCharacters(compact);
   expect(compact).not.toBe(plain);
   expect(plain).toContain('Source  ● Saved');
-  expect(plain).toContain('https://ob.test/mcp/');
+  expect(plain).toContain('C:\\Notes\\Reading');
   expect(plain.split('\n').every((line) => displayWidth(line) <= 42)).toBe(
     true,
   );
@@ -73,7 +73,7 @@ test('config table stacks values in narrow terminals and keeps details readable'
   expect(detail).toContain(
     'Source file\n  C:\\Users\\Example\\.cthutool\\config.json',
   );
-  expect(detail).toContain('chc config set mcp.anki.remote.url <url>');
+  expect(detail).toContain('chc config set mcp.anki.local.url <url>');
 });
 
 test('default values use gray in the wide and compact configuration tables', () => {

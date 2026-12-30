@@ -97,14 +97,27 @@ and Antigravity connect to the gateway over HTTPS. Hermes, Claude Work and Code,
 and DeepSeek Harness use the Node stdio adapter, which starts the pinned
 `mcp-remote` OAuth client through npm on an HTTP 401 during initialization.
 Sign in through the client when prompted. Backend keys belong on the gateway.
-Legacy direct endpoint settings do not select or authenticate this release.
+CHC ignores retired backend addresses and keys. It leaves old user data untouched.
+
+[CthuOps](https://github.com/mickmetalholic/CthuOps/tree/main/apps/mcp-gateway)
+owns the gateway Deployment, private backend Service routes and Tunnel
+adapter. Both network paths use the same 38 business tools. When changing
+`mcp/cthu/mcp.yaml`, verify the exact tool names against the gateway's
+`tools.txt` and the Cloudflare Portal policy. Keep the four Portal server
+IDs stable. They provide tool prefixes and are not client endpoints.
+Run `pnpm check:mcp` from a checkout beside CthuOps to compare both lists.
+Use `pnpm check:mcp --ops <CthuOps-checkout> --portal -` to also verify the
+current Cloudflare Portal JSON from stdin. A path in place of `-` reads a
+file. Supply one Portal object or the API response wrapping it in `result`.
+The check compares enabled tools by server ID, requires new tools to be
+disabled by default and fails on missing, extra or duplicate names. Without
+`--portal` only the two repositories are compared. No policies are changed.
 
 Use `chc doctor` to check gateway discovery. A login challenge confirms only
 reachability. The expected list contains 19 Anki tools, 9 Obsidian tools and
 5 tools per Logseq graph. Use the exact server IDs including hyphens as
 prefixes. Never retry a write through another connection.
 
-The LAN service is documented in [gateway/README.md](gateway/README.md).
 A detected OneDrive graph or configured directory uses a standalone local
 server. Select `remote` on a graph to skip local access. Run `chc logseq status`
 and redistribute after changing paths.

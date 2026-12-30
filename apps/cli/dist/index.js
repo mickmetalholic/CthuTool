@@ -11010,33 +11010,6 @@ ${e2}` : `${s2}${styleText("inverse", r3)}${e2}`;
     });
   }
 }
-class o3 extends V2 {
-  _mask = "•";
-  get cursor() {
-    return this._cursor;
-  }
-  get masked() {
-    return this.userInput.replaceAll(/./g, this._mask);
-  }
-  get userInputWithCursor() {
-    if (this.state === "submit" || this.state === "cancel")
-      return this.masked;
-    const t3 = this.userInput;
-    if (this.cursor >= t3.length)
-      return `${this.masked}${styleText(["inverse", "hidden"], "_")}`;
-    const s2 = this.masked, r3 = s2.slice(0, this.cursor), e2 = s2.slice(this.cursor);
-    return `${r3}${styleText("inverse", e2[0])}${e2.slice(1)}`;
-  }
-  clear() {
-    this._clearUserInput();
-  }
-  constructor({ mask: t3, ...s2 }) {
-    super(s2), this._mask = t3 ?? "•", this.on("userInput", (r3) => {
-      this._setValue(r3);
-    });
-  }
-}
-
 class a2 extends V2 {
   options;
   cursor = 0;
@@ -11207,42 +11180,6 @@ var intro = (o4 = "", t3) => {
   i2.write(`${e2}${o4}
 `);
 };
-var password = (r4) => new o3({
-  validate: r4.validate,
-  mask: r4.mask ?? S_PASSWORD_MASK,
-  signal: r4.signal,
-  input: r4.input,
-  output: r4.output,
-  render() {
-    const e2 = r4.withGuide ?? settings.withGuide, o4 = `${e2 ? `${styleText2("gray", S_BAR)}
-` : ""}${symbol(this.state)}  ${r4.message}
-`, c4 = this.userInputWithCursor, i2 = this.masked;
-    switch (this.state) {
-      case "error": {
-        const s2 = e2 ? `${styleText2("yellow", S_BAR)}  ` : "", n3 = e2 ? `${styleText2("yellow", S_BAR_END)}  ` : "", l3 = i2 ?? "";
-        return r4.clearOnError && this.clear(), `${o4.trim()}
-${s2}${l3}
-${n3}${styleText2("yellow", this.error)}
-`;
-      }
-      case "submit": {
-        const s2 = e2 ? `${styleText2("gray", S_BAR)}  ` : "", n3 = i2 ? styleText2("dim", i2) : "";
-        return `${o4}${s2}${n3}`;
-      }
-      case "cancel": {
-        const s2 = e2 ? `${styleText2("gray", S_BAR)}  ` : "", n3 = i2 ? styleText2(["strikethrough", "dim"], i2) : "";
-        return `${o4}${s2}${n3}${i2 && e2 ? `
-${styleText2("gray", S_BAR)}` : ""}`;
-      }
-      default: {
-        const s2 = e2 ? `${styleText2("cyan", S_BAR)}  ` : "", n3 = e2 ? styleText2("cyan", S_BAR_END) : "";
-        return `${o4}${s2}${c4}
-${n3}
-`;
-      }
-    }
-  }
-}).prompt();
 var W2 = (l3) => styleText2("magenta", l3);
 var spinner = ({
   indicator: l3 = "dots",
@@ -11430,309 +11367,44 @@ ${r4}
   }
 }).prompt();
 
-// src/domain/bearer-mcp.mjs
-import { spawnSync } from "node:child_process";
-import { createHash, randomUUID } from "node:crypto";
-import { mkdir as mkdir2, readFile as readFile2, rename, rm, writeFile as writeFile2 } from "node:fs/promises";
-import { request as httpRequest } from "node:http";
-import { request as httpsRequest } from "node:https";
-import { dirname as dirname3, join as join2 } from "node:path";
-import { createInterface as createInterface2 } from "node:readline";
-var protocol = "2025-06-18";
-var protocols = new Set(["2024-11-05", "2025-03-26", protocol, "2025-11-25"]);
-function validateBearerKey(value) {
-  if (typeof value !== "string" || !/^[A-Za-z0-9._~+/=-]{1,4096}$/.test(value))
-    throw new Error("Enter a valid MCP bearer token.");
-  return value;
-}
-function credentialId(url, service) {
-  if (!/^[a-z][a-z0-9-]*$/.test(service))
-    throw new Error("Invalid credential service.");
-  return `cthutool-${service}-${createHash("sha256").update(url).digest("hex")}`;
-}
-function credentialCommand(command, args, input) {
-  return spawnSync(command, args, {
-    input,
-    encoding: "utf8",
-    windowsHide: true,
-    timeout: 30000,
-    maxBuffer: 16384
-  });
-}
-function dpapi(input, protect) {
-  const command = join2(process.env.SystemRoot ?? "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
-  const scope = "[System.Security.Cryptography.DataProtectionScope]::CurrentUser";
-  const api = "[System.Security.Cryptography.ProtectedData]";
-  const script = protect ? `$bytes = [Text.Encoding]::UTF8.GetBytes([Console]::In.ReadToEnd()); [Console]::Write([Convert]::ToBase64String(${api}::Protect($bytes, $null, ${scope})))` : `$bytes = [Convert]::FromBase64String([Console]::In.ReadToEnd()); [Console]::Write([Text.Encoding]::UTF8.GetString(${api}::Unprotect($bytes, $null, ${scope})))`;
-  const result = credentialCommand(command, [
-    "-NoLogo",
-    "-NoProfile",
-    "-NonInteractive",
-    "-Command",
-    "$ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.Security; " + script
-  ], input);
-  if (result.status !== 0 || !result.stdout?.trim())
-    throw new Error("Could not access the Windows-protected MCP credential.");
-  return result.stdout.trim();
-}
-async function readCredential(home, id, statusOnly) {
-  if (process.platform === "win32") {
-    const encrypted = await readFile2(join2(home, ".cthutool", "credentials", id), "utf8").catch((error) => {
-      if (error.code !== "ENOENT")
-        throw error;
-    });
-    if (encrypted === undefined)
-      return;
-    if (statusOnly)
-      return true;
-    return validateBearerKey(dpapi(encrypted, false));
-  }
-  if (process.platform === "darwin") {
-    const result2 = credentialCommand("/usr/bin/security", [
-      "find-generic-password",
-      "-s",
-      id,
-      ...statusOnly ? [] : ["-w"]
-    ]);
-    if (result2.status === 44)
-      return;
-    if (result2.status !== 0)
-      throw new Error("Could not access the macOS Keychain.");
-    return statusOnly ? true : validateBearerKey(result2.stdout.trim());
-  }
-  const result = credentialCommand("secret-tool", ["lookup", "service", id]);
-  if (result.status === 1 && !result.stderr?.trim())
-    return;
-  if (result.status !== 0)
-    throw new Error("Could not access Secret Service. Install secret-tool and unlock the desktop keyring.");
-  return statusOnly ? true : validateBearerKey(result.stdout.trim());
-}
-async function readBearerCredential(home, settings2, statusOnly = false) {
-  const credential = await readCredential(home, credentialId(settings2.url, settings2.service), statusOnly);
-  if (credential !== undefined)
-    return credential;
-  if (settings2.legacyId) {
-    return readCredential(home, settings2.legacyId, statusOnly);
-  }
-}
-async function storeBearerCredential(home, settings2, key) {
-  validateBearerKey(key);
-  const id = credentialId(settings2.url, settings2.service);
-  if (process.platform === "win32") {
-    const encrypted = dpapi(key, true);
-    const path = join2(home, ".cthutool", "credentials", id);
-    const temporary = `${path}.${randomUUID()}`;
-    await mkdir2(dirname3(path), { recursive: true, mode: 448 });
-    try {
-      await writeFile2(temporary, encrypted, { flag: "wx", mode: 384 });
-      await rename(temporary, path);
-    } finally {
-      await rm(temporary, { force: true });
-    }
-    return;
-  }
-  if (process.platform === "darwin") {
-    credentialCommand("/usr/bin/security", ["-i"], `add-generic-password -U -a CthuTool -s ${id} -w ${key}
-`);
-    if (await readCredential(home, id, false) !== key)
-      throw new Error("Could not save the MCP API key in the macOS Keychain.");
-    return;
-  }
-  const result = credentialCommand("secret-tool", ["store", "--label=CthuTool MCP", "service", id], key);
-  if (result.status !== 0)
-    throw new Error("Could not save the MCP API key. Install secret-tool and unlock the desktop keyring.");
-}
-async function removeBearerCredential(home, settings2) {
-  const id = credentialId(settings2.url, settings2.service);
-  if (process.platform === "win32") {
-    await rm(join2(home, ".cthutool", "credentials", id), { force: true });
-    return;
-  }
-  const mac = process.platform === "darwin";
-  const result = mac ? credentialCommand("/usr/bin/security", [
-    "delete-generic-password",
-    "-a",
-    "CthuTool",
-    "-s",
-    id
-  ]) : credentialCommand("secret-tool", ["clear", "service", id]);
-  if (result.status === 0 || (mac ? result.status === 44 : result.status === 1 && !result.stderr?.trim()))
-    return;
-  throw new Error("Could not clear the MCP credential from the system credential store.");
-}
-async function readReply(response, id) {
-  if (response.headers["content-type"]?.includes("text/event-stream")) {
-    const lines = createInterface2({ input: response, crlfDelay: Infinity });
-    let data = [];
-    try {
-      for await (const line of lines) {
-        if (line.startsWith("data:"))
-          data.push(line.slice(5).trimStart());
-        if (line !== "" || !data.length)
-          continue;
-        const message2 = JSON.parse(data.join(`
-`));
-        if (message2.id === id)
-          return message2;
-        data = [];
-      }
-    } finally {
-      lines.close();
-    }
-    throw new Error("The server closed the MCP response before replying.");
-  }
-  const chunks = [];
-  for await (const chunk of response)
-    chunks.push(chunk);
-  const message = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-  if (message.id !== id)
-    throw new Error("The server returned an invalid MCP response.");
-  return message;
-}
-async function checkBearerMcp({ url, command, label, listTools = false }, apiKey, signal, inspect) {
-  const key = validateBearerKey(apiKey);
-  const secure = url.startsWith("https:");
-  const request = secure ? httpsRequest : httpRequest;
-  const timeout = AbortSignal.timeout(30000);
-  const deadline = signal ? AbortSignal.any([signal, timeout]) : timeout;
-  let sessionId;
-  let upstreamProtocol;
-  async function forward(message, method = "POST") {
-    const body = JSON.stringify({ jsonrpc: "2.0", ...message });
-    const response = await new Promise((resolve, reject) => {
-      const outgoing = request(url, {
-        method,
-        agent: false,
-        ...secure ? { rejectUnauthorized: true } : {},
-        signal: deadline,
-        headers: {
-          Authorization: `Bearer ${key}`,
-          Accept: "application/json, text/event-stream",
-          "Content-Type": "application/json",
-          "Content-Length": method === "POST" ? Buffer.byteLength(body) : 0,
-          ...sessionId ? { "Mcp-Session-Id": sessionId } : {},
-          ...upstreamProtocol ? { "MCP-Protocol-Version": upstreamProtocol } : {}
-        }
-      }, resolve);
-      outgoing.once("error", (error) => reject(new Error(/CERT|SELF_SIGNED|UNABLE_TO_VERIFY_LEAF_SIGNATURE/.test(String(error.code)) ? `${label} HTTPS certificate could not be verified.` : secure ? `Could not connect to ${label} MCP. Check the service and URL.` : "Could not connect to the local MCP. Check that the HTTP service is enabled.")));
-      outgoing.end(method === "POST" ? body : undefined);
-    });
-    try {
-      if (response.statusCode === 401 || response.statusCode === 403)
-        throw new Error(`${label} MCP rejected the API key. Run ${command}.`);
-      if (response.statusCode === 404)
-        throw new Error(`${label} MCP is unavailable at this endpoint. Check the URL.`);
-      if (response.statusCode < 200 || response.statusCode >= 300)
-        throw new Error(`${label} MCP returned HTTP ${response.statusCode}.`);
-      sessionId = response.headers["mcp-session-id"] ?? sessionId;
-      return Object.hasOwn(message, "id") ? await readReply(response, message.id).catch(() => {
-        throw new Error(`${label} MCP returned an invalid response.`);
-      }) : undefined;
-    } finally {
-      response.destroy();
-    }
-  }
-  try {
-    const reply = await forward({
-      id: "cthutool-initialize",
-      method: "initialize",
-      params: {
-        protocolVersion: protocol,
-        capabilities: {},
-        clientInfo: {
-          name: listTools ? "cthu-toolkit-logseq" : "cthu-toolkit-obsidian",
-          version: "1.0.0"
-        }
-      }
-    });
-    if (!reply.result?.capabilities?.tools || !protocols.has(reply.result.protocolVersion))
-      throw new Error(`${label} MCP did not negotiate a supported tools protocol.`);
-    upstreamProtocol = reply.result.protocolVersion;
-    await forward({ method: "notifications/initialized" });
-    if (!listTools && !inspect)
-      return;
-    const names = new Set;
-    let cursor3;
-    for (let page = 0;page < 16; page++) {
-      const response = await forward({
-        id: `cthutool-tools-${page}`,
-        method: "tools/list",
-        params: cursor3 ? { cursor: cursor3 } : {}
-      });
-      const tools = response.result?.tools;
-      if (!Array.isArray(tools) || tools.some((tool) => typeof tool?.name !== "string" || !tool.name.trim()))
-        throw new Error(`${label} MCP returned an invalid tool list.`);
-      for (const tool of tools)
-        names.add(tool.name);
-      const next = response.result.nextCursor;
-      if (next === undefined || next === null || next === "") {
-        if (!names.size)
-          throw new Error(`${label} MCP exposes no tools.`);
-        if (!inspect)
-          return [...names];
-        await inspect([...names], async (name, args) => {
-          const reply2 = await forward({
-            id: "chc-doctor-read",
-            method: "tools/call",
-            params: { name, arguments: args }
-          });
-          if (reply2.error)
-            throw new Error("MCP tool request failed.");
-          return reply2.result;
-        });
-        return [...names];
-      }
-      if (typeof next !== "string" || next === cursor3)
-        break;
-      cursor3 = next;
-    }
-    throw new Error(`${label} MCP returned incomplete tool pagination.`);
-  } finally {
-    if (inspect && sessionId && !deadline.aborted)
-      await forward({}, "DELETE").catch(() => {
-        return;
-      });
-  }
-}
-
 // src/domain/chc-config.ts
 import { homedir as homedir7 } from "node:os";
 
 // src/domain/chc-config-store.ts
-import { randomUUID as randomUUID3 } from "node:crypto";
+import { randomUUID as randomUUID2 } from "node:crypto";
 import {
-  mkdir as mkdir4,
-  readFile as readFile4,
-  rename as rename3,
+  mkdir as mkdir3,
+  readFile as readFile3,
+  rename as rename2,
   rmdir,
   unlink as unlink2,
-  writeFile as writeFile3
+  writeFile as writeFile2
 } from "node:fs/promises";
-import { dirname as dirname4, isAbsolute as isAbsolute4, join as join6, resolve as resolve3 } from "node:path";
+import { dirname as dirname3, isAbsolute as isAbsolute4, join as join5, resolve as resolve3 } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
 // src/domain/logseq-mcp.ts
 import { lstat as lstat2 } from "node:fs/promises";
 import { homedir as homedir3 } from "node:os";
-import { isAbsolute as isAbsolute2, join as join4, resolve } from "node:path";
+import { isAbsolute as isAbsolute2, join as join3, resolve } from "node:path";
 
 // ../../cthuagent/logseq/local.mjs
-import { createHash as createHash2, randomUUID as randomUUID2 } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
   lstat,
-  mkdir as mkdir3,
+  mkdir as mkdir2,
   open,
   readdir,
   realpath,
-  rename as rename2,
+  rename,
   unlink
 } from "node:fs/promises";
 import { homedir as homedir2 } from "node:os";
-import { isAbsolute, join as join3 } from "node:path";
-import { createInterface as createInterface3 } from "node:readline";
+import { isAbsolute, join as join2 } from "node:path";
+import { createInterface as createInterface2 } from "node:readline";
 var limit = 1024 * 1024;
 var folders = ["pages", "journals"];
-var hash = (...parts) => createHash2("sha256").update(JSON.stringify(parts)).digest("hex");
+var hash = (...parts) => createHash("sha256").update(JSON.stringify(parts)).digest("hex");
 var missing = (error) => error.code === "ENOENT";
 var uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 function valid(path) {
@@ -11748,7 +11420,7 @@ async function validateGraph(root) {
   await directory(root);
   const canonical = await realpath(root);
   for (const folder of folders)
-    await directory(join3(canonical, folder));
+    await directory(join2(canonical, folder));
   return canonical;
 }
 async function read(file) {
@@ -11790,7 +11462,7 @@ async function save(file, markdown) {
 async function paths(root, selected = folders) {
   const names = [];
   for (const folder of selected) {
-    for (const entry of await readdir(join3(root, folder), {
+    for (const entry of await readdir(join2(root, folder), {
       withFileTypes: true
     })) {
       const path = folder + "/" + entry.name;
@@ -11801,10 +11473,10 @@ async function paths(root, selected = folders) {
   return names.sort();
 }
 async function learningFormat(root) {
-  const folder = join3(root, "logseq");
+  const folder = join2(root, "logseq");
   try {
     await directory(folder);
-    const config = await read(join3(folder, "config.edn"));
+    const config = await read(join2(folder, "config.edn"));
     const format = { nameFormat: null, workflow: null };
     for (const line of config?.split(/\r?\n/) ?? []) {
       const property = /^\s*\{?\s*:(file\/name-format|preferred-workflow)\s+:([a-z-]+)(?=[\s,};]|$)/.exec(line);
@@ -11880,7 +11552,7 @@ async function learningTopics(root) {
   const unreadable = [];
   const pages = await paths(root, ["pages"]);
   for (const path of pages) {
-    const markdown = await read(join3(root, path)).catch(() => null);
+    const markdown = await read(join2(root, path)).catch(() => null);
     if (markdown === null) {
       unreadable.push(path);
       continue;
@@ -11944,7 +11616,7 @@ async function search(root, query, cursor3) {
     throw new Error("Invalid search cursor; restart search");
   for (let file = first;file < files.length; file++) {
     const path = files[file];
-    const text2 = await read(join3(root, path)).catch(() => null);
+    const text2 = await read(join2(root, path)).catch(() => null);
     const resume = path === start;
     if (resume && (text2 === null || digest !== hash(needle, path, text2, offset)))
       throw new Error("Search cursor expired; restart search");
@@ -12014,7 +11686,7 @@ async function lookup(root, { target_type, query }) {
   if (matches.length !== 1)
     throw new Error("Use list_notes and read_note to select the exact file");
   const path = matches[0];
-  const markdown = await read(join3(root, path));
+  const markdown = await read(join2(root, path));
   if (markdown === null)
     throw new Error("Note no longer available");
   return {
@@ -12026,11 +11698,11 @@ async function change(root, graph, home, name, args) {
   const { path, version, backup_id } = args;
   if (!valid(path))
     throw new Error("Invalid note path");
-  const file = join3(root, path);
-  const store = join3(home, ".cthutool", "logseq-backups", graph, hash(root, path));
+  const file = join2(root, path);
+  const store = join2(home, ".cthutool", "logseq-backups", graph, hash(root, path));
   const stamp = (text2) => hash(graph, root, path, text2);
-  const backupFile = (id2) => join3(store, id2 + ".md");
-  const deleted = join3(store, "deleted");
+  const backupFile = (id2) => join2(store, id2 + ".md");
+  const deleted = join2(store, "deleted");
   const before = await read(file);
   if (name === "read_note") {
     const result = {
@@ -12062,7 +11734,7 @@ async function change(root, graph, home, name, args) {
   } else if (name === "restore_note") {
     if (before !== null || !uuid.test(backup_id))
       throw new Error("Invalid restore");
-    if (await read(join3(deleted, backup_id)) !== path)
+    if (await read(join2(deleted, backup_id)) !== path)
       throw new Error("Unknown deletion");
     next = await read(backupFile(backup_id));
   } else if (name === "mutate_graph") {
@@ -12080,21 +11752,21 @@ async function change(root, graph, home, name, args) {
     throw new Error("Invalid Markdown");
   if (args.dry_run !== false)
     return { status: "preview", path, version, markdown: next };
-  await mkdir3(store, { recursive: true, mode: 448 });
-  const lock = join3(store, "writer.lock");
+  await mkdir2(store, { recursive: true, mode: 448 });
+  const lock = join2(store, "writer.lock");
   const handle = await open(lock, "wx", 384);
   let temp;
-  const id = before === null ? undefined : randomUUID2();
+  const id = before === null ? undefined : randomUUID();
   try {
     if (await validateGraph(root) !== root || await read(file) !== before)
       return { error: "conflict" };
     if (id)
       await save(backupFile(id), before);
     if (deleting) {
-      await mkdir3(deleted, { recursive: true, mode: 448 });
-      await save(join3(deleted, id), path);
+      await mkdir2(deleted, { recursive: true, mode: 448 });
+      await save(join2(deleted, id), path);
     } else if (before !== null) {
-      const staging = join3(root, path.split("/")[0], ".chc-" + randomUUID2() + ".tmp");
+      const staging = join2(root, path.split("/")[0], ".chc-" + randomUUID() + ".tmp");
       await save(staging, next);
       temp = staging;
     }
@@ -12103,7 +11775,7 @@ async function change(root, graph, home, name, args) {
     if (deleting)
       await unlink(file);
     else if (temp) {
-      await rename2(temp, file);
+      await rename(temp, file);
       temp = undefined;
     } else
       await save(file, next);
@@ -12241,7 +11913,7 @@ async function reply(options, request) {
   };
 }
 async function serveLogseq(options) {
-  const lines = createInterface3({ input: process.stdin, crlfDelay: Infinity });
+  const lines = createInterface2({ input: process.stdin, crlfDelay: Infinity });
   for await (const line of lines) {
     let req;
     try {
@@ -12282,30 +11954,16 @@ var logseqServers = [
     label: "Logseq Reading",
     profile: "reading",
     graph: "reading",
-    localKey: "mcp.logseq.reading.localPath",
-    urlKey: "mcp.logseq.reading.url",
-    apiKey: "mcp.logseq.reading.apiKey",
-    defaultUrl: "https://logseq-reading-mcp.shadowsnexus.com/mcp"
+    localKey: "mcp.logseq.reading.localPath"
   },
   {
     name: "logseq-tech-learning",
     label: "Logseq Tech Learning",
     profile: "techLearning",
     graph: "tech-learning",
-    localKey: "mcp.logseq.techLearning.localPath",
-    urlKey: "mcp.logseq.techLearning.url",
-    apiKey: "mcp.logseq.techLearning.apiKey",
-    defaultUrl: "https://logseq-tech-learning-mcp.shadowsnexus.com/mcp"
+    localKey: "mcp.logseq.techLearning.localPath"
   }
 ];
-function normalizeLogseqUrl(value) {
-  const url = typeof value === "string" && /^https:\/\//i.test(value.trim()) ? URL.parse(value.trim()) : null;
-  if (!url || url.protocol !== "https:" || url.username || url.password || url.search || url.hash)
-    throw new Error("Use a Logseq HTTPS MCP URL without credentials, a query, or a fragment.");
-  if (url.pathname === "/")
-    url.pathname = "/mcp";
-  return url.href;
-}
 function logseqProfile(server, config) {
   let section = config;
   for (const name of ["mcp", "logseq", server.profile]) {
@@ -12315,7 +11973,7 @@ function logseqProfile(server, config) {
       break;
     }
     if (!entry || typeof entry !== "object" || Array.isArray(entry))
-      throw new Error(`Invalid configuration section for ${server.urlKey}.`);
+      throw new Error(`Invalid configuration section for ${server.localKey}.`);
     section = entry;
   }
   return section;
@@ -12338,9 +11996,9 @@ async function logseqLocation(server, config, home, platform3 = process.platform
     return { setting: value, root: await validateGraph(value) };
   if (platform3 !== "win32" && platform3 !== "darwin")
     return { setting: "remote", root: undefined };
-  const roots = platform3 === "win32" ? [env2.OneDriveConsumer, env2.OneDrive, join4(home, "OneDrive")] : [
-    join4(home, "Library", "CloudStorage", "OneDrive-Personal"),
-    join4(home, "OneDrive")
+  const roots = platform3 === "win32" ? [env2.OneDriveConsumer, env2.OneDrive, join3(home, "OneDrive")] : [
+    join3(home, "Library", "CloudStorage", "OneDrive-Personal"),
+    join3(home, "OneDrive")
   ];
   let preferred;
   const matches = new Set;
@@ -12348,7 +12006,7 @@ async function logseqLocation(server, config, home, platform3 = process.platform
     if (!root2 || !isAbsolute2(root2))
       continue;
     for (const apps of ["应用", "Apps"]) {
-      const candidate = join4(root2, apps, "logseq", server.graph);
+      const candidate = join3(root2, apps, "logseq", server.graph);
       preferred ??= candidate;
       try {
         await lstat2(candidate);
@@ -12368,78 +12026,21 @@ async function logseqLocation(server, config, home, platform3 = process.platform
 async function localGraph(...args) {
   return (await logseqLocation(...args)).root;
 }
-function logseqSettings(server, config) {
-  const section = logseqProfile(server, config);
-  const url = section?.url;
-  return {
-    service: server.name,
-    url: url === undefined ? server.defaultUrl : normalizeLogseqUrl(url),
-    configuredUrl: url !== undefined
-  };
-}
-function checkLogseqConnection(server, url, apiKey, signal) {
-  return checkBearerMcp({
-    url: normalizeLogseqUrl(url),
-    label: server.label,
-    command: `chc config set ${server.apiKey}`,
-    listTools: true
-  }, apiKey, signal);
-}
-
-// src/domain/obsidian-mcp.mjs
-var defaultObsidianRemoteUrl = "https://obsidian-mcp.shadowsnexus.com/mcp/";
-function normalizeObsidianRemoteUrl(value) {
-  const url = typeof value === "string" && /^https:\/\//i.test(value.trim()) ? URL.parse(value.trim()) : null;
-  if (!url || url.protocol !== "https:" || url.username || url.password || url.search || url.hash || ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))
-    throw new Error("mcp.obsidian.remote.url requires a remote HTTPS URL without credentials, a query, or a fragment.");
-  if (url.pathname === "/")
-    url.pathname = "/mcp/";
-  return url.href;
-}
-function obsidianRemoteSettings(config) {
-  const url = config?.mcp?.obsidian?.remote?.url;
-  return {
-    url: url === undefined ? defaultObsidianRemoteUrl : normalizeObsidianRemoteUrl(url),
-    remote: true,
-    configuredUrl: url !== undefined
-  };
-}
-function validateObsidianApiKey(value) {
-  if (typeof value !== "string" || !/^[A-Za-z0-9._~+/=-]{1,1024}$/.test(value))
-    throw new Error("Enter the API key from Obsidian settings.");
-  return value;
-}
-function credentialSettings(settings2) {
-  return { service: "obsidian-local", url: settings2.url };
-}
-async function readObsidianCredential(home, settings2, statusOnly = false) {
-  const key = await readBearerCredential(home, credentialSettings(settings2), statusOnly);
-  return typeof key === "string" ? validateObsidianApiKey(key) : key;
-}
-async function storeObsidianCredential(home, settings2, key) {
-  await storeBearerCredential(home, credentialSettings(settings2), validateObsidianApiKey(key));
-}
-async function checkObsidianConnection(settings2, apiKey, signal) {
-  const key = validateObsidianApiKey(apiKey);
-  const url = normalizeObsidianRemoteUrl(settings2.url);
-  const command = "chc config set mcp.obsidian.remote.apiKey";
-  await checkBearerMcp({ url, command, label: "Obsidian" }, key, signal);
-}
 
 // src/domain/obsidian-vault.ts
-import { lstat as lstat3, readdir as readdir2, readFile as readFile3, realpath as realpath2 } from "node:fs/promises";
+import { lstat as lstat3, readdir as readdir2, readFile as readFile2, realpath as realpath2 } from "node:fs/promises";
 import { homedir as homedir4 } from "node:os";
-import { isAbsolute as isAbsolute3, join as join5, parse, resolve as resolve2 } from "node:path";
+import { isAbsolute as isAbsolute3, join as join4, parse, resolve as resolve2 } from "node:path";
 function registryPath(home, platform3 = process.platform) {
   const env2 = resolve2(home) === resolve2(homedir4()) ? process.env : {};
-  const dir = platform3 === "win32" ? env2.APPDATA || join5(home, "AppData", "Roaming") : platform3 === "darwin" ? join5(home, "Library", "Application Support") : env2.XDG_CONFIG_HOME || join5(home, ".config");
-  return join5(dir, "obsidian", "obsidian.json");
+  const dir = platform3 === "win32" ? env2.APPDATA || join4(home, "AppData", "Roaming") : platform3 === "darwin" ? join4(home, "Library", "Application Support") : env2.XDG_CONFIG_HOME || join4(home, ".config");
+  return join4(dir, "obsidian", "obsidian.json");
 }
 async function validateVault(path) {
   if (!isAbsolute3(path) || resolve2(path) === parse(resolve2(path)).root)
     throw new Error("Enter an absolute Obsidian Vault directory.");
   const root = await realpath2(path);
-  if (!(await lstat3(path)).isDirectory() || !(await lstat3(join5(root, ".obsidian"))).isDirectory())
+  if (!(await lstat3(path)).isDirectory() || !(await lstat3(join4(root, ".obsidian"))).isDirectory())
     throw new Error("Invalid Vault directory.");
   await readdir2(root);
   return root;
@@ -12457,7 +12058,7 @@ async function locateVault(home, configured, file = registryPath(home)) {
   }
   let registry;
   try {
-    registry = JSON.parse((await readFile3(file, "utf8")).replace(/^\uFEFF/, ""));
+    registry = JSON.parse((await readFile2(file, "utf8")).replace(/^\uFEFF/, ""));
   } catch (error) {
     return {
       reason: error.code === "ENOENT" ? "No local Vault detected" : "Cannot read Obsidian registry"
@@ -12483,13 +12084,8 @@ async function locateVault(home, configured, file = registryPath(home)) {
 
 // src/domain/chc-config-store.ts
 var toolkitGatewayUrl = "https://mcp.shadowsnexus.com/mcp";
-var ankiUrlKey = "mcp.anki.remote.url";
-var ankiUrlSetup = `chc config set ${ankiUrlKey} <url>`;
-var defaultAnkiRemoteUrl = "https://anki.shadowsnexus.com/mcp";
 var ankiLocalUrlKey = "mcp.anki.local.url";
 var defaultAnkiLocalUrl = "http://127.0.0.1:8765/api/v1";
-var obsidianRemoteUrlKey = "mcp.obsidian.remote.url";
-var obsidianRemoteApiKey = "mcp.obsidian.remote.apiKey";
 var obsidianVaultKey = "obsidian.vaultPath";
 async function readObsidianVault(home) {
   const config = await readConfig(chcConfigPath(home));
@@ -12517,7 +12113,7 @@ async function updateObsidianVault(home, value) {
   });
 }
 function chcConfigPath(home) {
-  return join6(home, ".cthutool", "config.json");
+  return join5(home, ".cthutool", "config.json");
 }
 function asRecord(value) {
   if (!value || typeof value !== "object" || Array.isArray(value))
@@ -12526,7 +12122,7 @@ function asRecord(value) {
 }
 async function readConfig(path) {
   try {
-    return asRecord(JSON.parse(await readFile4(path, "utf8")));
+    return asRecord(JSON.parse(await readFile3(path, "utf8")));
   } catch (error) {
     if (error.code === "ENOENT")
       return;
@@ -12554,20 +12150,6 @@ function mcpEntries(config) {
 function ankiEntries(mcp) {
   return mcp.anki === undefined ? {} : asRecord(mcp.anki);
 }
-function validateAnkiUrl(value) {
-  const url = typeof value === "string" && /^https:\/\//i.test(value.trim()) ? URL.parse(value.trim()) : null;
-  if (!url || url.protocol !== "https:" || url.username || url.password || url.search || url.hash)
-    throw new Error(`${ankiUrlKey} requires an absolute HTTPS URL without credentials, a query, or a fragment.`);
-  return url.href;
-}
-async function readAnkiUrl(home) {
-  const config = await readConfig(chcConfigPath(home));
-  if (!config)
-    return;
-  const anki = ankiEntries(mcpEntries(config));
-  const url = subsection(anki, "remote").url ?? anki.url;
-  return url === undefined ? undefined : validateAnkiUrl(url);
-}
 function normalizeAnkiLocalUrl(value) {
   const url = typeof value === "string" ? URL.parse(value.trim()) : null;
   if (!url || url.protocol !== "http:" || !["127.0.0.1", "localhost", "[::1]"].includes(url.hostname) || url.username || url.password || url.search || url.hash)
@@ -12582,25 +12164,19 @@ async function readAnkiLocalUrl(home) {
   const { url } = subsection(anki, "local");
   return url === undefined ? undefined : normalizeAnkiLocalUrl(url);
 }
-async function updateAnkiSetting(home, connection, url) {
+async function updateAnkiLocalUrl(home, value) {
+  const url = value === undefined ? undefined : normalizeAnkiLocalUrl(value);
   await updateConfig(home, (current) => {
     const mcp = mcpEntries(current);
     const anki = { ...ankiEntries(mcp) };
-    const legacy = Object.hasOwn(anki, "url");
-    if (legacy) {
-      const remote = subsection(anki, "remote");
-      if (remote.url === undefined)
-        anki.remote = { ...remote, url: anki.url };
-      delete anki.url;
-    }
-    const section = subsection(anki, connection);
-    if (url === undefined && !Object.hasOwn(section, "url") && !legacy)
+    const section = subsection(anki, "local");
+    if (url === undefined && !Object.hasOwn(section, "url"))
       return;
     const next = updated(section, "url", url);
     if (Object.keys(next).length)
-      anki[connection] = next;
+      anki.local = next;
     else
-      delete anki[connection];
+      delete anki.local;
     const nextMcp = { ...mcp };
     if (Object.keys(anki).length)
       nextMcp.anki = anki;
@@ -12614,13 +12190,6 @@ async function updateAnkiSetting(home, connection, url) {
     return nextConfig;
   });
 }
-async function updateAnkiUrl(home, value) {
-  const url = value === undefined ? undefined : validateAnkiUrl(value);
-  await updateAnkiSetting(home, "remote", url);
-}
-async function updateAnkiLocalUrl(home, value) {
-  await updateAnkiSetting(home, "local", value === undefined ? undefined : normalizeAnkiLocalUrl(value));
-}
 function subsection(parent, key) {
   return parent[key] === undefined ? {} : asRecord(parent[key]);
 }
@@ -12631,34 +12200,6 @@ function updated(record, key, value) {
   else
     next[key] = value;
   return next;
-}
-async function updateObsidianRemoteUrl(home, value) {
-  const url = value === undefined ? undefined : normalizeObsidianRemoteUrl(value);
-  await updateConfig(home, (current) => {
-    const mcp = mcpEntries(current);
-    const obsidian = subsection(mcp, "obsidian");
-    const remote = updated(subsection(obsidian, "remote"), "url", url);
-    const next = { ...obsidian };
-    if (Object.keys(remote).length)
-      next.remote = remote;
-    else
-      delete next.remote;
-    const nextMcp = { ...mcp };
-    if (Object.keys(next).length)
-      nextMcp.obsidian = next;
-    else
-      delete nextMcp.obsidian;
-    const result = { ...current };
-    if (Object.keys(nextMcp).length)
-      result.mcp = nextMcp;
-    else
-      delete result.mcp;
-    return result;
-  });
-}
-async function updateLogseqUrl(home, server, value) {
-  const url = value === undefined ? undefined : normalizeLogseqUrl(value);
-  return updateLogseqField(home, server, "url", url);
 }
 async function updateLogseqPath(home, server, value) {
   const config = {
@@ -12697,11 +12238,11 @@ function updateLogseqField(home, server, field, value) {
 async function updateConfig(home, update) {
   const path = chcConfigPath(home);
   const lock = `${path}.lock`;
-  await mkdir4(dirname4(path), { recursive: true, mode: 448 });
+  await mkdir3(dirname3(path), { recursive: true, mode: 448 });
   const deadline = Date.now() + 5000;
   while (true) {
     try {
-      await mkdir4(lock, { mode: 448 });
+      await mkdir3(lock, { mode: 448 });
       break;
     } catch (error) {
       if (error.code !== "EEXIST")
@@ -12716,14 +12257,14 @@ async function updateConfig(home, update) {
     const next = update(current);
     if (!next)
       return;
-    const temporary = `${path}.${randomUUID3()}.tmp`;
+    const temporary = `${path}.${randomUUID2()}.tmp`;
     try {
-      await writeFile3(temporary, `${JSON.stringify(next, null, 2)}
+      await writeFile2(temporary, `${JSON.stringify(next, null, 2)}
 `, {
         flag: "wx",
         mode: 384
       });
-      await rename3(temporary, path);
+      await rename2(temporary, path);
     } finally {
       await unlink2(temporary).catch((error) => {
         if (error.code !== "ENOENT")
@@ -12737,25 +12278,25 @@ async function updateConfig(home, update) {
 
 // src/domain/cli-source-manager.ts
 import { spawn as spawn2 } from "node:child_process";
-import { randomUUID as randomUUID4 } from "node:crypto";
+import { randomUUID as randomUUID3 } from "node:crypto";
 import { existsSync as existsSync3, readFileSync as readFileSync2 } from "node:fs";
 import {
-  mkdir as mkdir6,
-  readFile as readFile5,
+  mkdir as mkdir5,
+  readFile as readFile4,
   realpath as realpath3,
-  rename as rename4,
-  rm as rm2,
-  writeFile as writeFile4
+  rename as rename3,
+  rm,
+  writeFile as writeFile3
 } from "node:fs/promises";
 import { homedir as homedir6 } from "node:os";
-import { dirname as dirname7, isAbsolute as isAbsolute5, join as join9, resolve as resolve6 } from "node:path";
+import { dirname as dirname6, isAbsolute as isAbsolute5, join as join8, resolve as resolve6 } from "node:path";
 
 // src/infra/node-command.ts
 import { existsSync } from "node:fs";
-import { dirname as dirname5, join as join7 } from "node:path";
+import { dirname as dirname4, join as join6 } from "node:path";
 function resolveNodeCommand(command, args, platform3 = process.platform, node = process.execPath) {
   if (platform3 === "win32" && /^(?:npm|npm\.cmd)$/i.test(command)) {
-    const cli = join7(dirname5(node), "node_modules/npm/bin/npm-cli.js");
+    const cli = join6(dirname4(node), "node_modules/npm/bin/npm-cli.js");
     if (!existsSync(cli))
       throw new Error("The Node 26 runtime is missing its npm CLI; reinstall the complete Node/npm archive before relinking chc.");
     return { command: node, args: [cli, ...args] };
@@ -12764,10 +12305,10 @@ function resolveNodeCommand(command, args, platform3 = process.platform, node = 
 }
 
 // src/domain/cli-source-id.ts
-import { createHash as createHash3 } from "node:crypto";
+import { createHash as createHash2 } from "node:crypto";
 import { resolve as resolve4 } from "node:path";
 function createWorktreeSourceId(path) {
-  const digest = createHash3("sha256").update(normalizeSourcePath(path)).digest("hex").slice(0, 12);
+  const digest = createHash2("sha256").update(normalizeSourcePath(path)).digest("hex").slice(0, 12);
   return `worktree:${digest}`;
 }
 function normalizeSourcePath(path) {
@@ -12781,9 +12322,9 @@ function sameSourcePath(left, right) {
 // src/domain/self-update-manager.ts
 import { spawn } from "node:child_process";
 import { existsSync as existsSync2, readFileSync, statSync } from "node:fs";
-import { mkdir as mkdir5 } from "node:fs/promises";
+import { mkdir as mkdir4 } from "node:fs/promises";
 import { homedir as homedir5 } from "node:os";
-import { dirname as dirname6, join as join8, resolve as resolve5 } from "node:path";
+import { dirname as dirname5, join as join7, resolve as resolve5 } from "node:path";
 import { fileURLToPath } from "node:url";
 var defaultSelfUpdateRepo = "https://github.com/mickmetalholic/CthuTool.git";
 var defaultSelfUpdateRef = "main";
@@ -12826,13 +12367,13 @@ Next: ${hint}`);
   }
 }
 function getDefaultSelfUpdateInstallDir(home = homedir5()) {
-  return join8(home, ".cthutool", "source", "CthuTool");
+  return join7(home, ".cthutool", "source", "CthuTool");
 }
 function createSelfUpdateDeps(onEvent) {
   return {
     exists: existsSync2,
     mkdir: async (path) => {
-      await mkdir5(path, { recursive: true });
+      await mkdir4(path, { recursive: true });
     },
     run: runCommand2,
     env: process.env,
@@ -12854,7 +12395,7 @@ async function resolveSelfUpdateSource(options, deps) {
   const explicitInstallDir = options.installDir !== undefined || envInstallDir !== undefined;
   const installDir = options.installDir ?? envInstallDir ?? runtimeRoot;
   const mode = resolve5(runtimeRoot) === resolve5(managedRoot) ? "remote" : "local";
-  const gitRoot = join8(installDir, ".git");
+  const gitRoot = join7(installDir, ".git");
   const canInspectCheckout = deps.exists(gitRoot);
   const repoOverride = options.repo ?? nonEmpty(deps.env.CHC_REPO_URL) ?? nonEmpty(deps.env.CHC_REPO);
   const refOverride = options.ref ?? nonEmpty(deps.env.CHC_REF);
@@ -13007,7 +12548,7 @@ async function planSelfUpdate(options = {}, deps = createSelfUpdateDeps()) {
     installDir: resolved.installDir
   };
   const phases = [];
-  const gitRoot = join8(resolved.installDir, ".git");
+  const gitRoot = join7(resolved.installDir, ".git");
   if (isLinkedLocalSource(resolved) && !deps.exists(gitRoot)) {
     phases.push("preflight");
     return finishPlan(deps, {
@@ -13197,7 +12738,7 @@ async function runSelfUpdate(options = {}, deps = createSelfUpdateDeps()) {
   const isInstall = plan.status === "install_required";
   if (isInstall) {
     await runPhase(deps, "clone", async () => {
-      await deps.mkdir(dirname6(plan.installDir));
+      await deps.mkdir(dirname5(plan.installDir));
       await execute(deps, "clone", "git", [
         "clone",
         resolved.repo,
@@ -13287,8 +12828,8 @@ async function runSelfUpdate(options = {}, deps = createSelfUpdateDeps()) {
 }
 async function getCliInstallationStatus(options = {}, deps = createSelfUpdateDeps()) {
   const resolved = await resolveSelfUpdateSource(options, deps);
-  const bundlePath = join8(resolved.installDir, committedCliBundlePath);
-  const gitRoot = join8(resolved.installDir, ".git");
+  const bundlePath = join7(resolved.installDir, committedCliBundlePath);
+  const gitRoot = join7(resolved.installDir, ".git");
   const canInspectCheckout = deps.exists(gitRoot);
   const mode = resolve5(resolved.installDir) === resolve5(resolved.managedRoot) ? "remote" : "local";
   const repo = canInspectCheckout ? await runOptional(deps, "git", ["remote", "get-url", "origin"], {
@@ -13349,7 +12890,7 @@ function describeCliSource(installDir, managedRoot) {
   if (resolve5(installDir) === resolve5(managedRoot))
     return { sourceKind: "managed", sourceId: "remote" };
   try {
-    if (statSync(join8(installDir, ".git")).isFile())
+    if (statSync(join7(installDir, ".git")).isFile())
       return {
         sourceKind: "worktree",
         sourceId: createWorktreeSourceId(installDir)
@@ -13373,7 +12914,7 @@ async function runOptional(deps, command, args, options) {
   return value.length > 0 ? value : undefined;
 }
 function verifyCommittedBundle(deps, installDir) {
-  const bundlePath = join8(installDir, committedCliBundlePath);
+  const bundlePath = join7(installDir, committedCliBundlePath);
   if (!deps.exists(bundlePath)) {
     throw new SelfUpdateError({
       phase: "verify_bundle",
@@ -13446,12 +12987,12 @@ function runCommand2(command, args, options = {}) {
   });
 }
 function findRepoRootFromModule() {
-  let current = dirname6(fileURLToPath(import.meta.url));
+  let current = dirname5(fileURLToPath(import.meta.url));
   while (true) {
     if (isCthuToolRoot(current)) {
       return current;
     }
-    const parent = dirname6(current);
+    const parent = dirname5(current);
     if (parent === current) {
       throw new Error("Unable to locate CthuTool package root.");
     }
@@ -13460,16 +13001,16 @@ function findRepoRootFromModule() {
 }
 function isCthuToolRoot(path) {
   try {
-    const pkg = JSON.parse(readFileSync(join8(path, "package.json"), "utf8"));
+    const pkg = JSON.parse(readFileSync(join7(path, "package.json"), "utf8"));
     return pkg.name === "cthutool";
   } catch {
     return false;
   }
 }
 function readPackageVersion(root) {
-  const pkg = JSON.parse(readFileSync(join8(root, "package.json"), "utf8"));
+  const pkg = JSON.parse(readFileSync(join7(root, "package.json"), "utf8"));
   if (typeof pkg.version !== "string" || pkg.version.trim().length === 0) {
-    throw new Error(`Package version is missing: ${join8(root, "package.json")}`);
+    throw new Error(`Package version is missing: ${join7(root, "package.json")}`);
   }
   return pkg.version;
 }
@@ -13529,7 +13070,7 @@ var defaultDeps = {
     if (result.code !== 0 || result.stdout.trim().length === 0) {
       return;
     }
-    const packagePath = join9(result.stdout.trim(), "cthutool");
+    const packagePath = join8(result.stdout.trim(), "cthutool");
     if (!existsSync3(packagePath)) {
       return;
     }
@@ -13543,10 +13084,10 @@ function createCliSourceManagerDeps(overrides = {}) {
   return { ...defaultDeps, ...overrides };
 }
 function getCliSourceRegistryPath(home = homedir6()) {
-  return join9(home, ".cthutool", "cli", "source-registry.json");
+  return join8(home, ".cthutool", "cli", "source-registry.json");
 }
 function getCliSourceSwitchLockPath(home = homedir6()) {
-  return join9(home, ".cthutool", "locks", "cli-source-switch.lock");
+  return join8(home, ".cthutool", "locks", "cli-source-switch.lock");
 }
 function parseGitWorktreeList(value) {
   const records = [];
@@ -13855,7 +13396,7 @@ async function tryResolveDevelopmentCheckout(path, deps) {
 async function inspectWorktreeCandidate(record, kind, mainRoot, runtimeRoot, deps) {
   const path = record.path;
   const active = sameSourcePath(path, runtimeRoot);
-  const bundlePresent = existsSync3(join9(path, committedCliBundlePath));
+  const bundlePresent = existsSync3(join8(path, committedCliBundlePath));
   const packageValid = isCthuToolPackage(path);
   const exists = existsSync3(path);
   const available = exists && packageValid && bundlePresent && !record.prunable;
@@ -13894,7 +13435,7 @@ async function inspectWorktreeCandidate(record, kind, mainRoot, runtimeRoot, dep
 }
 async function inspectManagedCandidate(path, runtimeRoot, deps) {
   const active = sameSourcePath(path, runtimeRoot);
-  const bundlePresent = existsSync3(join9(path, committedCliBundlePath));
+  const bundlePresent = existsSync3(join8(path, committedCliBundlePath));
   if (!existsSync3(path)) {
     return unavailableCandidate({
       id: "remote",
@@ -13941,11 +13482,11 @@ async function inspectManagedCandidate(path, runtimeRoot, deps) {
     locked: record?.locked,
     prunable: record?.prunable,
     [cliManagedSourceState]: bundlePresent ? "ready" : "invalid",
-    reason: bundlePresent ? undefined : `Missing committed CLI bundle: ${join9(path, committedCliBundlePath)}`
+    reason: bundlePresent ? undefined : `Missing committed CLI bundle: ${join8(path, committedCliBundlePath)}`
   };
 }
 async function inspectFallbackRuntimeCandidate(path, deps) {
-  const bundlePresent = existsSync3(join9(path, committedCliBundlePath));
+  const bundlePresent = existsSync3(join8(path, committedCliBundlePath));
   const status = await deps.runGit(path, [
     "status",
     "--porcelain",
@@ -13960,7 +13501,7 @@ async function inspectFallbackRuntimeCandidate(path, deps) {
     available: isCthuToolPackage(path) && bundlePresent,
     bundlePresent,
     dirty: status.code === 0 ? status.stdout.trim().length > 0 : undefined,
-    reason: bundlePresent ? "The running source is not part of a discoverable Git worktree topology." : `Missing committed CLI bundle: ${join9(path, committedCliBundlePath)}`
+    reason: bundlePresent ? "The running source is not part of a discoverable Git worktree topology." : `Missing committed CLI bundle: ${join8(path, committedCliBundlePath)}`
   };
 }
 function unavailableCandidate(input) {
@@ -14028,11 +13569,11 @@ async function assertGlobalTarget(target, deps) {
 }
 async function withSourceSwitchLock(deps, run) {
   const lockPath = getCliSourceSwitchLockPath(deps.home());
-  await mkdir6(dirname7(lockPath), { mode: 448, recursive: true });
+  await mkdir5(dirname6(lockPath), { mode: 448, recursive: true });
   const deadline = deps.now() + sourceSwitchWaitMs;
   while (true) {
     try {
-      await mkdir6(lockPath, { mode: 448 });
+      await mkdir5(lockPath, { mode: 448 });
       break;
     } catch (error) {
       if (!isNodeError(error, "EEXIST"))
@@ -14050,7 +13591,7 @@ async function withSourceSwitchLock(deps, run) {
   try {
     return await run();
   } finally {
-    await rm2(lockPath, { force: true, recursive: true });
+    await rm(lockPath, { force: true, recursive: true });
   }
 }
 async function readSourceRegistry(home) {
@@ -14058,7 +13599,7 @@ async function readSourceRegistry(home) {
   if (!existsSync3(path))
     return {};
   try {
-    const value = JSON.parse(await readFile5(path, "utf8"));
+    const value = JSON.parse(await readFile4(path, "utf8"));
     if (value.version !== sourceRegistryVersion || typeof value.mainRoot !== "string" || !isAbsolute5(value.mainRoot) || typeof value.commonDir !== "string" || !isAbsolute5(value.commonDir)) {
       throw new Error("unsupported or invalid registry fields");
     }
@@ -14077,16 +13618,16 @@ async function readSourceRegistry(home) {
 }
 async function writeSourceRegistry(registry, home) {
   const path = getCliSourceRegistryPath(home);
-  const temporary = `${path}.${process.pid}.${randomUUID4()}.tmp`;
-  await mkdir6(dirname7(path), { mode: 448, recursive: true });
+  const temporary = `${path}.${process.pid}.${randomUUID3()}.tmp`;
+  await mkdir5(dirname6(path), { mode: 448, recursive: true });
   try {
-    await writeFile4(temporary, `${JSON.stringify(registry, null, 2)}
+    await writeFile3(temporary, `${JSON.stringify(registry, null, 2)}
 `, {
       mode: 384
     });
-    await rename4(temporary, path);
+    await rename3(temporary, path);
   } finally {
-    await rm2(temporary, { force: true });
+    await rm(temporary, { force: true });
   }
 }
 function assertCthuToolPackage(path) {
@@ -14099,7 +13640,7 @@ function assertCthuToolPackage(path) {
 }
 function isCthuToolPackage(path) {
   try {
-    const pkg = JSON.parse(readFileSync2(join9(path, "package.json"), "utf8"));
+    const pkg = JSON.parse(readFileSync2(join8(path, "package.json"), "utf8"));
     return pkg.name === "cthutool";
   } catch {
     return false;
@@ -14165,18 +13706,18 @@ function runProcess(command, args) {
 }
 
 // src/infra/dotfiles/source.ts
-import { createHash as createHash4 } from "node:crypto";
+import { createHash as createHash3 } from "node:crypto";
 import { existsSync as existsSync4 } from "node:fs";
-import { dirname as dirname8, join as join10 } from "node:path";
+import { dirname as dirname7, join as join9 } from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 var notionApiVersion = "2026-03-11";
-var digest = (s2) => createHash4("sha256").update(s2).digest("hex");
+var digest = (s2) => createHash3("sha256").update(s2).digest("hex");
 function installedSource() {
-  let p2 = dirname8(fileURLToPath2(import.meta.url));
+  let p2 = dirname7(fileURLToPath2(import.meta.url));
   while (true) {
-    if (existsSync4(join10(p2, "package.json")) && existsSync4(join10(p2, ".chezmoiroot")))
+    if (existsSync4(join9(p2, "package.json")) && existsSync4(join9(p2, ".chezmoiroot")))
       return p2;
-    const parent = dirname8(p2);
+    const parent = dirname7(p2);
     if (parent === p2)
       throw new Error("Installed dotfiles assets missing");
     p2 = parent;
@@ -14337,15 +13878,8 @@ var configHints = {
   "dotfiles.device": "chc config set dotfiles.device <page-id>",
   [notionTokenKey]: `Set ${notionTokenEnv} in your environment`,
   [ankiLocalUrlKey]: `chc config set ${ankiLocalUrlKey} <url>`,
-  [ankiUrlKey]: ankiUrlSetup,
   [reading.localKey]: `chc config set ${reading.localKey} <path|remote>`,
-  [reading.urlKey]: `chc config set ${reading.urlKey} <url>`,
-  [reading.apiKey]: `chc config set ${reading.apiKey}`,
   [techLearning.localKey]: `chc config set ${techLearning.localKey} <path|remote>`,
-  [techLearning.urlKey]: `chc config set ${techLearning.urlKey} <url>`,
-  [techLearning.apiKey]: `chc config set ${techLearning.apiKey}`,
-  [obsidianRemoteUrlKey]: `chc config set ${obsidianRemoteUrlKey} <url>`,
-  [obsidianRemoteApiKey]: `chc config set ${obsidianRemoteApiKey}`,
   [obsidianVaultKey]: `chc config set ${obsidianVaultKey} <path>`
 };
 var configCategories = [
@@ -14356,38 +13890,27 @@ var configCategories = [
     keys: ["dotfiles.device"]
   },
   { label: "Notion", keys: [notionTokenKey] },
-  { label: "Anki", keys: [ankiLocalUrlKey, ankiUrlKey] },
+  { label: "Anki", keys: [ankiLocalUrlKey] },
   {
     label: "Logseq",
-    keys: logseqServers.flatMap((server) => [
-      server.localKey,
-      server.urlKey,
-      server.apiKey
-    ])
+    keys: logseqServers.map((server) => server.localKey)
   },
   {
     label: "Obsidian",
-    keys: [obsidianVaultKey, obsidianRemoteUrlKey, obsidianRemoteApiKey]
+    keys: [obsidianVaultKey]
   }
 ];
 var configKeys = configCategories.flatMap((category) => category.keys);
 var settableConfigKeys = configKeys.filter((key) => key !== notionTokenKey);
 var configLabels = {
   [reading.localKey]: `${reading.label} local graph`,
-  [reading.urlKey]: `${reading.label} direct URL (legacy)`,
-  [reading.apiKey]: `${reading.label} direct key (legacy)`,
   [techLearning.localKey]: `${techLearning.label} local graph`,
-  [techLearning.urlKey]: `${techLearning.label} direct URL (legacy)`,
-  [techLearning.apiKey]: `${techLearning.label} direct key (legacy)`,
   [cliSourceKey]: "CHC source",
   "completion.powershell": "PowerShell completion",
   "completion.zsh": "zsh completion",
   "dotfiles.device": "Notion device",
   [notionTokenKey]: "Notion API token",
   [ankiLocalUrlKey]: "Local Anki URL",
-  [ankiUrlKey]: "Direct Anki URL (legacy)",
-  [obsidianRemoteUrlKey]: "Direct Obsidian URL (legacy)",
-  [obsidianRemoteApiKey]: "Direct Obsidian key (legacy)",
   [obsidianVaultKey]: "Obsidian Vault directory"
 };
 function groupConfigEntries(entries) {
@@ -14395,15 +13918,6 @@ function groupConfigEntries(entries) {
     label,
     entries: entries.filter((entry) => keys.includes(entry.key))
   }));
-}
-var obsidianCredentialKeys = new Set([
-  obsidianRemoteApiKey
-]);
-function hasObsidianAccess(entries) {
-  for (const entry of entries)
-    if (entry.key === obsidianVaultKey && !!entry.value && entry.source !== "Unavailable" || obsidianCredentialKeys.has(entry.key) && entry.source === "Saved")
-      return true;
-  return false;
 }
 var unavailable = (issue) => ({
   source: "Unavailable",
@@ -14489,15 +14003,6 @@ async function readChcConfig(keys, selectedSource) {
       }
     },
     {
-      keys: [ankiUrlKey],
-      async read() {
-        const url = await readAnkiUrl(home);
-        return {
-          [ankiUrlKey]: url ? saved(url, chcConfigPath(home)) : { source: "Default", value: defaultAnkiRemoteUrl }
-        };
-      }
-    },
-    {
       keys: [obsidianVaultKey],
       async read() {
         const v2 = await locateVault(home, await readObsidianVault(home));
@@ -14518,31 +14023,7 @@ async function readChcConfig(keys, selectedSource) {
           }
         };
       }
-    })),
-    ...logseqServers.map((server) => ({
-      keys: [server.urlKey, server.apiKey],
-      async read() {
-        const location = chcConfigPath(home);
-        const settings2 = logseqSettings(server, await readConfig(location));
-        const credential = keys.includes(server.apiKey) ? await readBearerCredential(home, settings2, true).then((present) => saved(present ? "Configured" : undefined)).catch(() => unavailable("Could not access the system credential store")) : saved(undefined);
-        return {
-          [server.urlKey]: settings2.configuredUrl ? saved(settings2.url, location) : { source: "Default", value: settings2.url },
-          [server.apiKey]: credential
-        };
-      }
-    })),
-    {
-      keys: [obsidianRemoteUrlKey, obsidianRemoteApiKey],
-      async read() {
-        const location = chcConfigPath(home);
-        const settings2 = obsidianRemoteSettings(await readConfig(location));
-        const credential = keys.includes(obsidianRemoteApiKey) ? await readObsidianCredential(home, settings2, true).then((configured) => saved(configured ? "Configured" : undefined)).catch(() => unavailable("Could not access the system credential store")) : saved(undefined);
-        return {
-          [obsidianRemoteUrlKey]: settings2.configuredUrl ? saved(settings2.url, location) : { source: "Default", value: settings2.url },
-          [obsidianRemoteApiKey]: credential
-        };
-      }
-    }
+    }))
   ];
   const chunks = await Promise.all(providers.map(async (provider) => {
     const selected = provider.keys.filter((key) => keys.includes(key));
@@ -14567,9 +14048,9 @@ async function readChcConfig(keys, selectedSource) {
 }
 
 // src/domain/dotfiles/live.ts
-import { readFile as readFile6 } from "node:fs/promises";
+import { readFile as readFile5 } from "node:fs/promises";
 import { hostname } from "node:os";
-import { join as join11 } from "node:path";
+import { join as join10 } from "node:path";
 function uid(s2) {
   const id = s2.trim().replaceAll("-", "").toLowerCase();
   if (!/^[a-f0-9]{32}$/.test(id))
@@ -14589,7 +14070,7 @@ function platform3(system) {
   return { windows: "Windows", linux: "Linux", darwin: "Darwin" }[system.os];
 }
 async function liveLibrary(system, source) {
-  const { sources, apiVersion } = JSON.parse(await readFile6(join11(source, "dotfiles/notion/live.json"), "utf8"));
+  const { sources, apiVersion } = JSON.parse(await readFile5(join10(source, "dotfiles/notion/live.json"), "utf8"));
   if (apiVersion !== notionApiVersion || !sources?.software || !sources?.devices || uid(sources.software) === uid(sources.devices))
     throw new Error("Invalid Dev Tools sources");
   const api = new NotionApi(requireNotionToken(system), system.fetch);
@@ -14710,9 +14191,9 @@ async function deviceCatalog(system, source, prompt2) {
 
 // src/infra/dotfiles/system.ts
 import { spawn as spawn3 } from "node:child_process";
-import { access, constants, readFile as readFile7 } from "node:fs/promises";
+import { access, constants, readFile as readFile6 } from "node:fs/promises";
 import { homedir as homedir8, release } from "node:os";
-import { delimiter, join as join12 } from "node:path";
+import { delimiter, join as join11 } from "node:path";
 function createDotfilesSystem(home = homedir8()) {
   return {
     home,
@@ -14724,10 +14205,10 @@ function createDotfilesSystem(home = homedir8()) {
     async which(command) {
       for (const dir of [
         ...(process.env.PATH ?? "").split(delimiter),
-        join12(home, ".local/bin")
+        join11(home, ".local/bin")
       ])
         for (const ext of process.platform === "win32" ? ["", ".exe", ".cmd", ".bat"] : [""]) {
-          const p2 = join12(dir, command + ext);
+          const p2 = join11(dir, command + ext);
           try {
             await access(p2, constants.X_OK);
             return p2;
@@ -14749,7 +14230,7 @@ function createDotfilesSystem(home = homedir8()) {
             delete environment[key];
           }
         }
-        environment.PATH = `${executablePath ?? ""}${delimiter}${join12(home, ".local/bin")}`;
+        environment.PATH = `${executablePath ?? ""}${delimiter}${join11(home, ".local/bin")}`;
         const p2 = spawn3(invocation.command, invocation.args, {
           cwd: options.cwd,
           env: environment,
@@ -14969,14 +14450,8 @@ function abbreviateHomePath(path, home) {
 var required = new Set(["dotfiles.device", notionTokenKey]);
 var resettable = new Set([
   "dotfiles.device",
-  ...logseqServers.flatMap((server) => [
-    server.localKey,
-    server.urlKey,
-    server.apiKey
-  ]),
+  ...logseqServers.map((server) => server.localKey),
   ankiLocalUrlKey,
-  ankiUrlKey,
-  obsidianRemoteUrlKey,
   obsidianVaultKey
 ]);
 var sourceTones = {
@@ -15071,9 +14546,6 @@ function promptConfigValue(ui, renderer, editor) {
     let list;
     let description;
     let descriptionHeight = 0;
-    let masked;
-    let secret = "";
-    let caret = 0;
     let selected = Math.max(0, editor.choices?.findIndex((choice) => choice.value === editor.current) ?? 0);
     let complete = false;
     const finish = (value) => {
@@ -15081,16 +14553,14 @@ function promptConfigValue(ui, renderer, editor) {
         return;
       complete = true;
       renderer.keyInput.off("keypress", onKey);
-      renderer.keyInput.off("paste", onPaste);
       renderer.off("resize", onResize);
       input?.blur();
-      secret = "";
       overlay.destroyRecursively();
       renderer.requestRender();
       resolve8(value);
     };
     const submit = () => {
-      const value = editor.choices ? editor.choices[selected]?.value : editor.secret ? secret.trim() : input?.value.trim() || editor.current;
+      const value = editor.choices ? editor.choices[selected]?.value : input?.value.trim() || editor.current;
       if (value !== undefined && value !== "")
         finish(value);
     };
@@ -15164,7 +14634,7 @@ function promptConfigValue(ui, renderer, editor) {
     const renderCurrent = () => {
       list?.destroyRecursively();
       list = undefined;
-      const current = !editor.secret && editor.current && terminalText(editor.current);
+      const current = editor.current && terminalText(editor.current);
       if (!current || displayWidth(current) <= panelWidth() - 4)
         return;
       const lines = wrapTerminalText(`Current: ${current}`, Math.max(1, panelWidth() - 1));
@@ -15186,24 +14656,6 @@ function promptConfigValue(ui, renderer, editor) {
       panel.add(list, 1);
       renderer.requestRender();
     };
-    const updateMask = () => {
-      if (!masked)
-        return;
-      const width = Math.max(2, panelWidth() - 4);
-      const start = Math.max(0, caret - width + 2);
-      const left = "•".repeat(caret - start);
-      const right = "•".repeat(Math.min(secret.length - caret, Math.max(0, width - left.length - 2)));
-      masked.content = secret ? `${start ? "…" : ""}${left}▏${right}` : "Enter API key";
-      masked.fg = secret ? palette.text : palette.muted;
-      renderer.requestRender();
-    };
-    const insertSecret = (value) => {
-      const limit2 = editor.secretLimit ?? 1024;
-      const inserted = value.slice(0, Math.max(0, limit2 + 1 - secret.length));
-      secret = secret.slice(0, caret) + inserted + secret.slice(caret);
-      caret += inserted.length;
-      updateMask();
-    };
     renderDescription();
     if (editor.choices) {
       renderChoices();
@@ -15217,23 +14669,18 @@ function promptConfigValue(ui, renderer, editor) {
         borderStyle: "rounded",
         borderColor: palette.accent
       });
-      if (editor.secret) {
-        masked = text2("Enter API key", { fg: palette.muted, width: "100%" });
-        field.add(masked);
-      } else {
-        input = new ui.InputRenderable(renderer, {
-          width: "100%",
-          value: editor.usePlaceholder ? "" : editor.current ?? "",
-          placeholder: editor.usePlaceholder ? editor.current : undefined,
-          placeholderColor: palette.muted,
-          backgroundColor: palette.background,
-          focusedBackgroundColor: palette.background,
-          textColor: palette.text,
-          focusedTextColor: palette.text
-        });
-        input.on(ui.InputRenderableEvents.ENTER, submit);
-        field.add(input);
-      }
+      input = new ui.InputRenderable(renderer, {
+        width: "100%",
+        value: editor.usePlaceholder ? "" : editor.current ?? "",
+        placeholder: editor.usePlaceholder ? editor.current : undefined,
+        placeholderColor: palette.muted,
+        backgroundColor: palette.background,
+        focusedBackgroundColor: palette.background,
+        textColor: palette.text,
+        focusedTextColor: palette.text
+      });
+      input.on(ui.InputRenderableEvents.ENTER, submit);
+      field.add(input);
       panel.add(field);
       renderCurrent();
     }
@@ -15268,44 +14715,6 @@ function promptConfigValue(ui, renderer, editor) {
       } else if ((description || list) && (key.name === "pageup" || key.name === "pagedown")) {
         key.preventDefault();
         (description ?? list)?.scrollBy(key.name === "pageup" ? -1 : 1, "viewport");
-      } else if (editor.secret) {
-        key.preventDefault();
-        switch (key.name) {
-          case "enter":
-          case "return":
-            submit();
-            return;
-          case "backspace":
-            if (caret > 0) {
-              secret = secret.slice(0, caret - 1) + secret.slice(caret);
-              caret--;
-            }
-            break;
-          case "delete":
-            secret = secret.slice(0, caret) + secret.slice(caret + 1);
-            break;
-          case "left":
-            caret = Math.max(0, caret - 1);
-            break;
-          case "right":
-            caret = Math.min(secret.length, caret + 1);
-            break;
-          case "home":
-            caret = 0;
-            break;
-          case "end":
-            caret = secret.length;
-            break;
-          default:
-            if (key.ctrl && key.name === "u") {
-              secret = "";
-              caret = 0;
-            } else if (!key.ctrl && !key.meta && !key.super && /^[\x20-\x7e]+$/.test(key.sequence)) {
-              insertSecret(key.sequence);
-              return;
-            }
-        }
-        updateMask();
       } else if (editor.choices?.length) {
         if (key.name === "up" || key.name === "down") {
           key.preventDefault();
@@ -15317,31 +14726,21 @@ function promptConfigValue(ui, renderer, editor) {
         }
       }
     };
-    const onPaste = (event) => {
-      if (!editor.secret)
-        return;
-      event.preventDefault();
-      insertSecret(new TextDecoder().decode(event.bytes).trim());
-    };
     const onResize = () => {
       renderDescription();
       if (editor.choices)
         renderChoices();
-      else if (editor.secret)
-        updateMask();
       else
         renderCurrent();
     };
     renderer.root.add(overlay);
     renderer.keyInput.on("keypress", onKey);
-    if (editor.secret)
-      renderer.keyInput.on("paste", onPaste);
     renderer.on("resize", onResize);
     input?.focus();
     renderer.requestRender();
   });
 }
-function setting(entry, obsidianConfigured) {
+function setting(entry) {
   const missing2 = required.has(entry.key) && entry.source === "Unset";
   const unavailable2 = entry.source === "Unavailable";
   const value = entry.value === null ? "Not set" : typeof entry.value === "boolean" ? entry.value ? "Enabled" : "Disabled" : entry.value;
@@ -15360,12 +14759,6 @@ function setting(entry, obsidianConfigured) {
       },
       ...entry.location ? [{ text: `Location · ${entry.location}`, tone: "muted" }] : [],
       ...entry.issue ? [{ text: entry.issue, tone: "yellow" }] : [],
-      ...!obsidianConfigured && obsidianCredentialKeys.has(entry.key) ? [
-        {
-          text: "Optional direct connection · CthuAgent uses cthu.",
-          tone: "muted"
-        }
-      ] : [],
       ...entry.sourceInventory ? [
         { text: "" },
         { text: "Available sources", tone: "accent" },
@@ -15383,7 +14776,6 @@ function setting(entry, obsidianConfigured) {
   };
 }
 function configDashboard(entries) {
-  const obsidianConfigured = hasObsidianAccess(entries);
   const missing2 = entries.filter((entry) => required.has(entry.key) && entry.source === "Unset").length;
   const unavailable2 = entries.filter((entry) => entry.source === "Unavailable").length;
   return {
@@ -15395,7 +14787,7 @@ function configDashboard(entries) {
       ...unavailable2 ? [{ text: `! ${unavailable2} unavailable`, tone: "yellow" }] : []
     ],
     sections: groupConfigEntries(entries).map(({ label, entries: entries2 }) => {
-      const rows = entries2.map((entry) => setting(entry, obsidianConfigured));
+      const rows = entries2.map((entry) => setting(entry));
       return {
         id: label,
         label,
@@ -15408,10 +14800,10 @@ function configDashboard(entries) {
 
 // src/infra/opentui-runtime.ts
 import { execFile as execFile2 } from "node:child_process";
-import { mkdir as mkdir7, mkdtemp, readFile as readFile8, rename as rename5, rm as rm3 } from "node:fs/promises";
+import { mkdir as mkdir6, mkdtemp, readFile as readFile7, rename as rename4, rm as rm2 } from "node:fs/promises";
 import { createRequire as createRequire2 } from "node:module";
 import { homedir as homedir10 } from "node:os";
-import { dirname as dirname9, join as join13, resolve as resolve8 } from "node:path";
+import { dirname as dirname8, join as join12, resolve as resolve8 } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify as promisify2 } from "node:util";
 var packageName = "@opentui/core";
@@ -15420,7 +14812,7 @@ var execute2 = promisify2(execFile2);
 async function resolveCore(from) {
   try {
     const entry = createRequire2(from).resolve(packageName);
-    const manifest = JSON.parse(await readFile8(join13(dirname9(entry), "package.json"), "utf8"));
+    const manifest = JSON.parse(await readFile7(join12(dirname8(entry), "package.json"), "utf8"));
     return manifest.version === version ? entry : undefined;
   } catch {
     return;
@@ -15430,16 +14822,16 @@ async function loadOpenTui(allowInstall = true) {
   const local = await resolveCore(import.meta.url);
   if (local)
     return import(pathToFileURL(local).href);
-  const cache = join13(homedir10(), ".cthutool", "runtime", "opentui");
-  const directory2 = join13(cache, version);
-  const resolveCached = () => resolveCore(join13(directory2, "package.json"));
+  const cache = join12(homedir10(), ".cthutool", "runtime", "opentui");
+  const directory2 = join12(cache, version);
+  const resolveCached = () => resolveCore(join12(directory2, "package.json"));
   const cached = await resolveCached();
   if (cached)
     return import(pathToFileURL(cached).href);
   if (!allowInstall)
     throw new Error("OpenTUI is not installed in the local runtime cache.");
-  await mkdir7(cache, { recursive: true });
-  const staging = await mkdtemp(join13(cache, "install-"));
+  await mkdir6(cache, { recursive: true });
+  const staging = await mkdtemp(join12(cache, "install-"));
   processOutput.stderr.write(`Preparing the interactive terminal interface…
 `);
   try {
@@ -15460,17 +14852,17 @@ async function loadOpenTui(allowInstall = true) {
       windowsHide: true,
       timeout: 120000
     });
-    if (!await resolveCore(join13(staging, "package.json")))
+    if (!await resolveCore(join12(staging, "package.json")))
       throw new Error("The OpenTUI installation is incomplete.");
     try {
-      await rename5(staging, directory2);
+      await rename4(staging, directory2);
     } catch (error) {
       if (!await resolveCached())
         throw error;
     }
   } finally {
-    if (dirname9(resolve8(staging)) === resolve8(cache))
-      await rm3(staging, { recursive: true, force: true });
+    if (dirname8(resolve8(staging)) === resolve8(cache))
+      await rm2(staging, { recursive: true, force: true });
   }
   const entry = await resolveCached();
   if (!entry)
@@ -17118,46 +16510,6 @@ function canPrompt(args) {
   const context = createCliContext(args);
   return context.interactive && !context.json;
 }
-async function saveMcpApiKey(args, options = {}, keyName) {
-  const home = homedir13();
-  const config = await readConfig(chcConfigPath(home));
-  const logseq = logseqServers.find((server) => server.apiKey === keyName);
-  let key;
-  if (args.stdin) {
-    key = "";
-    for await (const chunk of process.stdin) {
-      key += chunk.toString();
-      if (key.length > (logseq ? 4098 : 1026))
-        throw new Error(logseq ? "Enter a valid MCP bearer token." : "Enter the API key from Obsidian settings.");
-    }
-  } else {
-    if (!options.prompt && !canPrompt(args))
-      throw new Error(`Run ${configHints[keyName]} in a terminal or use --stdin.`);
-    const [entry] = await readChcConfig([keyName]);
-    const status = entry.source === "Saved" ? "Configured" : entry.source === "Unavailable" ? "Unavailable" : "Not set";
-    const title2 = `${configLabels[keyName]} · ${status}`;
-    const input = options.prompt ? await options.prompt({
-      title: title2,
-      secret: true,
-      secretLimit: logseq ? 4096 : 1024
-    }) : await password({ message: title2, input: configPromptInput() });
-    if (input === undefined || isCancel(input))
-      return false;
-    key = input;
-  }
-  if (logseq) {
-    const settings3 = logseqSettings(logseq, config);
-    key = validateBearerKey(key.trim());
-    await checkLogseqConnection(logseq, settings3.url, key);
-    await storeBearerCredential(home, settings3, key);
-    return true;
-  }
-  const settings2 = obsidianRemoteSettings(config);
-  key = validateObsidianApiKey(key.trim());
-  await checkObsidianConnection(settings2, key);
-  await storeObsidianCredential(home, settings2, key);
-  return true;
-}
 function configResult(args, subcommand, execute3, essential = false) {
   return runObservedCliCommand(args, { command: "config", subcommand }, async (scope) => {
     try {
@@ -17197,8 +16549,6 @@ function listConfig(args, subcommand) {
   }, true);
 }
 function configKey(key) {
-  if (key === "mcp.anki.url")
-    return ankiUrlKey;
   if (typeof key !== "string" || !Object.hasOwn(configHints, key))
     throw new Error("Unknown configuration key. Use chc config list to see available keys.");
   if (!configKeys.includes(key))
@@ -17250,9 +16600,7 @@ async function configInput(key, args, options = {}) {
 }
 async function setConfigValue(args, options = {}) {
   const key = writableConfigKey(args.key);
-  const logseq = logseqServers.find((server) => server.localKey === key || server.apiKey === key || server.urlKey === key);
-  if (args.stdin && key !== obsidianRemoteApiKey && key !== logseq?.apiKey)
-    throw new Error("--stdin is available for Obsidian and Logseq API keys.");
+  const logseq = logseqServers.find((server) => server.localKey === key);
   if (args.host !== undefined || args.source !== undefined || args["migrate-from"] !== undefined)
     throw new Error("Dotfiles follows chc.source. Use chc config set dotfiles.device to change devices.");
   let updated2 = false;
@@ -17345,12 +16693,6 @@ async function setConfigValue(args, options = {}) {
       human: `${configLabels[key]} ${state.enabled ? "enabled" : "disabled"}: ${state.path}${state.enabled ? `
 ${state.reloadHint}` : ""}`
     };
-  } else if (key === obsidianRemoteApiKey || key === logseq?.apiKey) {
-    if (args.value !== undefined)
-      throw new Error(`Use ${configHints[key]} in a terminal or use --stdin for the API key.`);
-    updated2 = await saveMcpApiKey(args, options, key);
-    if (updated2)
-      human = logseq ? `${logseq.label} MCP authenticated.` : "Obsidian MCP authenticated.";
   } else if (key === "dotfiles.device") {
     if (args.value === undefined && !options.prompt && !canPrompt(args))
       throw new Error("Provide a Notion device page ID or run chc config set dotfiles.device in a terminal.");
@@ -17376,14 +16718,8 @@ ${state.reloadHint}` : ""}`
     if (input !== undefined) {
       if (logseq && key === logseq.localKey)
         await updateLogseqPath(homedir13(), logseq, input);
-      else if (logseq)
-        await updateLogseqUrl(homedir13(), logseq, input);
-      else if (key === ankiUrlKey)
-        await updateAnkiUrl(homedir13(), input);
       else if (key === ankiLocalUrlKey)
         await updateAnkiLocalUrl(homedir13(), input);
-      else if (key === obsidianRemoteUrlKey)
-        await updateObsidianRemoteUrl(homedir13(), input);
       else if (key === obsidianVaultKey)
         await updateObsidianVault(homedir13(), input);
       else
@@ -17400,21 +16736,11 @@ async function unsetConfigValue(args) {
     await setDevice(homedir13());
     return { result: { key, updated: true }, human: "Device binding cleared." };
   }
-  const logseq = logseqServers.find((server) => server.localKey === key || server.urlKey === key || server.apiKey === key);
-  if (logseq && key === logseq.apiKey) {
-    const home = homedir13();
-    const settings2 = logseqSettings(logseq, await readConfig(chcConfigPath(home)));
-    await removeBearerCredential(home, settings2);
-  } else if (logseq && key === logseq.localKey)
+  const logseq = logseqServers.find((server) => server.localKey === key);
+  if (logseq)
     await updateLogseqPath(homedir13(), logseq);
-  else if (logseq)
-    await updateLogseqUrl(homedir13(), logseq);
-  else if (key === ankiUrlKey)
-    await updateAnkiUrl(homedir13());
   else if (key === ankiLocalUrlKey)
     await updateAnkiLocalUrl(homedir13());
-  else if (key === obsidianRemoteUrlKey)
-    await updateObsidianRemoteUrl(homedir13());
   else if (key === obsidianVaultKey)
     await updateObsidianVault(homedir13());
   else
@@ -17485,15 +16811,11 @@ var registrations = [
       value: {
         type: "positional",
         required: false,
-        description: "New value (omit to enter securely or select interactively)"
-      },
-      stdin: {
-        type: "boolean",
-        description: "Read the MCP API key from standard input"
+        description: "New value (omit to enter or select interactively)"
       }
     },
     run: ({ args }) => configResult(args, "set", () => {
-      if (canPrompt(args) && !args.stdin && args.value === undefined)
+      if (canPrompt(args) && args.value === undefined)
         return withConfigPromptInput(() => setConfigValue(args));
       return setConfigValue(args);
     })
@@ -17505,14 +16827,8 @@ var registrations = [
   }), () => [
     "dotfiles.device",
     ankiLocalUrlKey,
-    ankiUrlKey,
-    obsidianRemoteUrlKey,
     obsidianVaultKey,
-    ...logseqServers.flatMap((server) => [
-      server.localKey,
-      server.urlKey,
-      server.apiKey
-    ])
+    ...logseqServers.map((server) => server.localKey)
   ])),
   {
     name: "source",
@@ -17541,11 +16857,11 @@ var configCommand = registerCommandGroup(defineCommand({
 }), registrations);
 
 // src/command/cthuagent.command.ts
-import { join as join29 } from "node:path";
+import { join as join28 } from "node:path";
 
 // src/domain/cthuagent.ts
-import { lstat as lstat4, readdir as readdir3, readFile as readFile9, realpath as realpath4, stat } from "node:fs/promises";
-import { isAbsolute as isAbsolute7, join as join14, relative as relative2, resolve as resolve9, sep as sep4 } from "node:path";
+import { lstat as lstat4, readdir as readdir3, readFile as readFile8, realpath as realpath4, stat } from "node:fs/promises";
+import { isAbsolute as isAbsolute7, join as join13, relative as relative2, resolve as resolve9, sep as sep4 } from "node:path";
 
 // ../../node_modules/.pnpm/yaml@2.8.3/node_modules/yaml/dist/index.js
 var composer = require_composer();
@@ -17747,7 +17063,7 @@ function chatgptToolkitArchivePath(state, version2, target = "chatgpt-web") {
   return resolve9(state, "artifacts", version2, target, `cthu-ai-toolkit-${target}-skills-${version2}.zip`);
 }
 async function readToolkitRelease(root) {
-  const manifest = requiredRecord($parse(await readFile9(join14(root, "toolkit.yaml"), "utf8")), "toolkit.yaml");
+  const manifest = requiredRecord($parse(await readFile8(join13(root, "toolkit.yaml"), "utf8")), "toolkit.yaml");
   if (!isToolkitReleaseVersion(manifest.version)) {
     throw new Error("toolkit.yaml version must be a major.minor.patch release");
   }
@@ -17791,7 +17107,7 @@ async function readToolkitRelease(root) {
     }),
     readDistributions(sourceRoot, "mcp", async (name, directory2, targets, definition) => {
       rejectUnknownFields(definition, ["targets", "mode"]);
-      const mcpFile = join14(directory2, "mcp.yaml");
+      const mcpFile = join13(directory2, "mcp.yaml");
       try {
         const mcp2 = await readDeclaration(directory2, "mcp.yaml");
         if (name === "obsidian" && (mcp2.transport !== "stdio" || definition.mode !== "standalone"))
@@ -17842,52 +17158,34 @@ async function readToolkitRelease(root) {
           throw new Error("MCP mode is only supported for standalone stdio");
         rejectUnknownFields(mcp2, [
           "transport",
-          "urlConfigKey",
           "url",
           "auth",
-          "apiKeyConfigKey",
           "enabledTools"
         ]);
         if (mcp2.transport !== "streamable-http")
           throw new Error("transport must be streamable-http");
-        const anki = mcp2.urlConfigKey === ankiUrlKey || mcp2.urlConfigKey === "mcp.anki.url";
-        const obsidian = mcp2.urlConfigKey === obsidianRemoteUrlKey;
-        const logseq = logseqServers.find((server) => server.name === name || server.urlKey === mcp2.urlConfigKey);
         const gateway = name === "cthu";
-        const configured = anki || obsidian || Boolean(logseq);
         const hosted = typeof mcp2.url === "string" && /^https:\/\/[^\s/]+(?:\/[^\s]*)?$/.test(mcp2.url);
-        if (mcp2.urlConfigKey !== undefined && !configured || mcp2.url !== undefined && !hosted)
-          throw new Error("Unsupported MCP URL source");
-        if (gateway && (!hosted || mcp2.url !== toolkitGatewayUrl))
+        if (gateway && mcp2.url !== toolkitGatewayUrl)
           throw new Error("Expected the trusted Cthu MCP Portal URL");
-        if (configured === hosted)
-          throw new Error("Declare exactly one supported MCP URL source");
-        if (anki && mcp2.auth !== undefined)
-          throw new Error("Anki MCP URLs cannot declare auth");
-        if (obsidian && (mcp2.auth !== "bearer" || name !== "obsidian-remote" || mcp2.apiKeyConfigKey !== obsidianRemoteApiKey))
-          throw new Error("Obsidian MCP requires bearer authentication using its API key");
-        if (logseq && (name !== logseq.name || mcp2.urlConfigKey !== logseq.urlKey || mcp2.auth !== "bearer" || mcp2.apiKeyConfigKey !== logseq.apiKey))
-          throw new Error("Logseq MCP requires matching server, URL, and bearer credential keys");
-        if (logseq && targets.includes("chatgpt-web"))
-          throw new Error("Logseq MCP is unavailable on ChatGPT Web");
-        if (!obsidian && !logseq && mcp2.apiKeyConfigKey !== undefined)
-          throw new Error("Unsupported MCP API key source");
-        if (obsidian && targets.includes("chatgpt-web"))
-          throw new Error("Obsidian MCP is unavailable on ChatGPT Web");
-        if (hosted && mcp2.auth !== "oauth")
+        if (!hosted || [
+          "anki",
+          "obsidian-remote",
+          ...logseqServers.map((server) => server.name)
+        ].includes(name))
+          throw new Error("Unsupported MCP URL source");
+        if (mcp2.auth !== "oauth")
           throw new Error("Hosted MCP URLs require OAuth");
-        if (hosted && !gateway && targets.some((target) => target !== "hermes" && target !== "claude-3p"))
+        if (!gateway && targets.some((target) => target !== "hermes" && target !== "claude-3p"))
           throw new Error("Hosted OAuth MCP supports Hermes and Claude 3P");
         const enabledTools = strings(mcp2.enabledTools ?? [], "enabledTools");
-        if ((anki || gateway) && !enabledTools.length || (hosted && !gateway || obsidian || logseq) && enabledTools.length || enabledTools.some((tool2) => !/^[a-zA-Z0-9_-]+$/.test(tool2)))
+        if (gateway !== Boolean(enabledTools.length) || new Set(enabledTools).size !== enabledTools.length || enabledTools.some((tool2) => !/^[a-zA-Z0-9_-]+$/.test(tool2)))
           throw new Error("enabledTools must match the MCP URL source");
         return {
           name,
           targets,
-          ...logseq ? { urlConfigKey: logseq.urlKey, auth: "bearer" } : obsidian ? {
-            urlConfigKey: obsidianRemoteUrlKey,
-            auth: "bearer"
-          } : anki ? { urlConfigKey: ankiUrlKey } : { url: mcp2.url, auth: "oauth" },
+          url: mcp2.url,
+          auth: "oauth",
           enabledTools
         };
       } catch (error) {
@@ -17948,7 +17246,7 @@ function enabledToolkitTargets(value) {
 async function readDeclaredComponents(sourceRoot, kind, read2) {
   let categoryRoot;
   try {
-    categoryRoot = await realpath4(join14(sourceRoot, kind));
+    categoryRoot = await realpath4(join13(sourceRoot, kind));
   } catch (error) {
     if (kind !== "skills" && error.code === "ENOENT")
       return [];
@@ -17960,8 +17258,8 @@ async function readDeclaredComponents(sourceRoot, kind, read2) {
   const names = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
   const components = [];
   for (const name of names) {
-    const directory2 = join14(categoryRoot, name);
-    const path = join14(directory2, distributionFile);
+    const directory2 = join13(categoryRoot, name);
+    const path = join13(directory2, distributionFile);
     try {
       await lstat4(path);
     } catch (error) {
@@ -17988,11 +17286,11 @@ async function readComponentFile(root, resource) {
   if (!resource.split("/").every((part) => /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(part))) {
     throw new Error(`Invalid skill resource path: ${resource}`);
   }
-  const path = await realpath4(join14(root, resource));
+  const path = await realpath4(join13(root, resource));
   if (!inside(root, path) || !(await stat(path)).isFile()) {
     throw new Error(`Skill resource must be a file inside its skill directory: ${resource}`);
   }
-  return readFile9(path);
+  return readFile8(path);
 }
 function skillDescription(skill, name) {
   const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(new TextDecoder().decode(skill));
@@ -18011,8 +17309,8 @@ function selectedToolkitHooks(release2, target) {
 async function addHookCompanion(root, name, target, files) {
   const prefix = `mcp/${name}`;
   const source = await realpath4(root);
-  const directory2 = await realpath4(join14(source, prefix));
-  if (!inside(join14(source, "mcp"), directory2) || directory2 === join14(source, "mcp"))
+  const directory2 = await realpath4(join13(source, prefix));
+  if (!inside(join13(source, "mcp"), directory2) || directory2 === join13(source, "mcp"))
     throw new Error(`Companion MCP ${name} is outside the toolkit MCP directory`);
   const distribution = await readDeclaration(directory2, distributionFile);
   rejectUnknownFields(distribution, ["targets"]);
@@ -18045,7 +17343,7 @@ async function addHookCompanion(root, name, target, files) {
     serverName: target === "antigravity" && typeof alias === "string" ? alias : name
   };
 }
-async function planToolkitTarget(release2, target, paths2, readObsidianKey = readObsidianCredential, readLogseqKey = readBearerCredential) {
+async function planToolkitTarget(release2, target, paths2) {
   const selections = release2.skills.filter((skill) => skill.targets.includes(target));
   const selectedMcp = release2.mcp.filter((server) => server.targets.includes(target));
   const skipped = [];
@@ -18060,39 +17358,8 @@ async function planToolkitTarget(release2, target, paths2, readObsidianKey = rea
         reason: `${location.reason} · chc config set ${obsidianVaultKey} <path>`
       });
   }
-  const bearerBindings = {};
-  const bearerServers = selectedMcp.filter((server) => server.auth === "bearer");
   const graphs = selectedMcp.filter((server) => server.localGraph);
-  const config = bearerServers.length || graphs.length ? await readConfig(chcConfigPath(paths2.home)) : undefined;
-  for (const server of bearerServers) {
-    if (server.urlConfigKey !== obsidianRemoteUrlKey)
-      continue;
-    const key = obsidianRemoteApiKey;
-    try {
-      const settings2 = obsidianRemoteSettings(config);
-      const apiKey = await readObsidianKey(paths2.home, settings2);
-      if (apiKey) {
-        bearerBindings[server.name] = {
-          url: settings2.url,
-          enabledTools: server.enabledTools,
-          auth: "bearer",
-          apiKey
-        };
-        continue;
-      }
-      skipped.push({
-        kind: "mcp",
-        name: server.name,
-        reason: `No key · chc config set ${key}`
-      });
-    } catch {
-      skipped.push({
-        kind: "mcp",
-        name: server.name,
-        reason: `Cannot read endpoint or key · check ${key}`
-      });
-    }
-  }
+  const config = graphs.length ? await readConfig(chcConfigPath(paths2.home)) : undefined;
   const localBindings = new Map;
   for (const { name, localGraph: graph } of graphs) {
     if (!graph)
@@ -18112,53 +17379,9 @@ async function planToolkitTarget(release2, target, paths2, readObsidianKey = rea
       throw new Error("Logseq graphs must use different local directories.");
     localBindings.set(name, { root, graph: graph.graph });
   }
-  for (const server of bearerServers) {
-    const logseq = logseqServers.find((item) => item.urlKey === server.urlConfigKey);
-    if (!logseq)
-      continue;
-    const root = await localGraph(logseq, config, paths2.home);
-    if (root) {
-      if ([...localBindings.values()].some((binding) => binding.root === root))
-        throw new Error("Logseq graphs must use different local directories.");
-      localBindings.set(server.name, { root, graph: logseq.graph });
-      continue;
-    }
-    try {
-      const settings2 = logseqSettings(logseq, config);
-      const apiKey = await readLogseqKey(paths2.home, settings2);
-      if (apiKey) {
-        bearerBindings[server.name] = {
-          url: settings2.url,
-          auth: "bearer",
-          apiKey,
-          enabledTools: server.enabledTools
-        };
-        continue;
-      }
-      skipped.push({
-        kind: "mcp",
-        name: server.name,
-        reason: `No local graph selected or remote key · check ${logseq.localKey} or ${logseq.apiKey}`
-      });
-    } catch {
-      skipped.push({
-        kind: "mcp",
-        name: server.name,
-        reason: `Cannot read endpoint or key · check ${logseq.apiKey}`
-      });
-    }
-  }
-  const mcp = selectedMcp.filter((server) => (server.name !== "obsidian" || !!vault) && (!server.localGraph || localBindings.has(server.name)) && (server.auth !== "bearer" || localBindings.has(server.name) || Object.hasOwn(bearerBindings, server.name)));
+  const mcp = selectedMcp.filter((server) => (server.name !== "obsidian" || !!vault) && (!server.localGraph || localBindings.has(server.name)));
   if (target === "chatgpt-web" && mcp.some((server) => server.name !== "cthu" || server.auth !== "oauth"))
     throw new Error(`${target} binding adapter is unavailable for ${mcp.map(({ name }) => name).join(", ")}`);
-  let remoteAnkiUrl;
-  if (mcp.some(({ urlConfigKey }) => urlConfigKey === ankiUrlKey)) {
-    try {
-      remoteAnkiUrl = await readAnkiUrl(paths2.home) ?? defaultAnkiRemoteUrl;
-    } catch {
-      throw new Error(`Invalid ${ankiUrlKey}. Run ${ankiUrlSetup}.`);
-    }
-  }
   const bindingNames = new Set(mcp.map(({ name }) => name));
   const files = {};
   const skills = [];
@@ -18301,22 +17524,14 @@ Before starting a lesson, read and follow [section 2 in full](references/learnin
   for (const { name, entry, url: hostedUrl, auth, enabledTools } of mcp) {
     if (entry || localBindings.has(name))
       continue;
-    if (hostedUrl) {
-      const bridge = name === "cthu" && ["hermes", "claude-3p", "deepseek-harness"].includes(target);
-      mcpBindings[name] = {
-        url: hostedUrl,
-        enabledTools,
-        auth: bridge ? undefined : auth
-      };
-      continue;
-    }
-    if (auth === "bearer") {
-      mcpBindings[name] = bearerBindings[name];
-      continue;
-    }
-    if (!remoteAnkiUrl)
-      throw new Error(`Run ${ankiUrlSetup}.`);
-    mcpBindings[name] = { url: remoteAnkiUrl, enabledTools };
+    if (!hostedUrl)
+      throw new Error("Missing hosted MCP URL");
+    const bridge = name === "cthu" && ["hermes", "claude-3p", "deepseek-harness"].includes(target);
+    mcpBindings[name] = {
+      url: hostedUrl,
+      enabledTools,
+      auth: bridge ? undefined : auth
+    };
   }
   if (release2.icon && toolkitIconTargets.has(target) && (skills.length > 0 || bindingNames.size > 0 || hooks.length > 0)) {
     try {
@@ -18329,21 +17544,21 @@ Before starting a lesson, read and follow [section 2 in full](references/learnin
   if (target === "claude-3p" && skills.length && !paths2.claudeRoot)
     throw new Error("The Claude 3P deployment target requires Windows or macOS");
   const parent = resolve9(paths2.state, "artifacts", release2.version, target);
-  const directory2 = target === "chatgpt-desktop" ? join14(parent, "codex", "plugins", pluginId) : join14(parent, pluginId);
+  const directory2 = target === "chatgpt-desktop" ? join13(parent, "codex", "plugins", pluginId) : join13(parent, pluginId);
   const artifacts = {
     "chatgpt-desktop": parent,
     "chatgpt-web": chatgptToolkitArchivePath(paths2.state, release2.version),
     antigravity: directory2,
-    hermes: join14(paths2.state, "hermes", pluginId),
+    hermes: join13(paths2.state, "hermes", pluginId),
     "claude-3p": directory2,
-    "deepseek-harness": join14(parent, `${pluginId}-${release2.version}.tgz`)
+    "deepseek-harness": join13(parent, `${pluginId}-${release2.version}.tgz`)
   };
   const destinations = {
-    "chatgpt-desktop": join14(paths2.home, ".codex", "plugins", "cache", "personal", pluginId),
+    "chatgpt-desktop": join13(paths2.home, ".codex", "plugins", "cache", "personal", pluginId),
     "chatgpt-web": `Private ChatGPT Web app (${webToolkitPluginId})`,
-    antigravity: join14(paths2.home, ".gemini", "config", "plugins", pluginId),
-    hermes: join14(process.env.HERMES_HOME || join14(paths2.home, ".hermes"), "plugins", pluginId),
-    "claude-3p": paths2.claudeRoot ? join14(paths2.claudeRoot, pluginId) : "",
+    antigravity: join13(paths2.home, ".gemini", "config", "plugins", pluginId),
+    hermes: join13(process.env.HERMES_HOME || join13(paths2.home, ".hermes"), "plugins", pluginId),
+    "claude-3p": paths2.claudeRoot ? join13(paths2.claudeRoot, pluginId) : "",
     "deepseek-harness": `DeepSeek Harness profile ${paths2.dshProfile}`
   };
   return {
@@ -18364,8 +17579,8 @@ Before starting a lesson, read and follow [section 2 in full](references/learnin
 }
 
 // src/domain/cthuagent-package.ts
-import { mkdir as mkdir9, readFile as readFile11, writeFile as writeFile6 } from "node:fs/promises";
-import { dirname as dirname11, join as join16 } from "node:path";
+import { mkdir as mkdir8, readFile as readFile10, writeFile as writeFile5 } from "node:fs/promises";
+import { dirname as dirname10, join as join15 } from "node:path";
 import { gzipSync } from "node:zlib";
 
 // ../../node_modules/.pnpm/fflate@0.8.2/node_modules/fflate/esm/index.mjs
@@ -19010,26 +18225,26 @@ function zipSync(data, opts) {
 }
 
 // src/infra/cthuagent-files.ts
-import { randomUUID as randomUUID5 } from "node:crypto";
+import { randomUUID as randomUUID4 } from "node:crypto";
 import {
   cp,
   lstat as lstat5,
-  mkdir as mkdir8,
+  mkdir as mkdir7,
   mkdtemp as mkdtemp2,
   readdir as readdir4,
-  readFile as readFile10,
-  rename as rename6,
-  rm as rm4,
-  writeFile as writeFile5
+  readFile as readFile9,
+  rename as rename5,
+  rm as rm3,
+  writeFile as writeFile4
 } from "node:fs/promises";
-import { dirname as dirname10, join as join15 } from "node:path";
+import { dirname as dirname9, join as join14 } from "node:path";
 import { setTimeout as delay2 } from "node:timers/promises";
 function toolkitMissing(error) {
   return error.code === "ENOENT";
 }
 async function readToolkitRecord(path) {
   try {
-    return toolkitRecord(JSON.parse(await readFile10(path, "utf8")));
+    return toolkitRecord(JSON.parse(await readFile9(path, "utf8")));
   } catch (error) {
     if (toolkitMissing(error))
       return;
@@ -19037,13 +18252,13 @@ async function readToolkitRecord(path) {
   }
 }
 async function writeToolkitFile(path, data, mode) {
-  const temporary = `${path}.${randomUUID5()}.tmp`;
-  await mkdir8(dirname10(path), { recursive: true });
+  const temporary = `${path}.${randomUUID4()}.tmp`;
+  await mkdir7(dirname9(path), { recursive: true });
   try {
-    await writeFile5(temporary, data, { mode });
-    await rename6(temporary, path);
+    await writeFile4(temporary, data, { mode });
+    await rename5(temporary, path);
   } finally {
-    await rm4(temporary, { force: true });
+    await rm3(temporary, { force: true });
   }
 }
 function toolkitJson(value) {
@@ -19053,7 +18268,7 @@ function toolkitJson(value) {
 async function renameToolkitDirectory(source, destination) {
   for (let attempt = 0;; attempt++) {
     try {
-      await rename6(source, destination);
+      await rename5(source, destination);
       return;
     } catch (error) {
       const code = error.code;
@@ -19063,14 +18278,14 @@ async function renameToolkitDirectory(source, destination) {
     }
   }
 }
-async function replaceToolkitDirectory(target, populate, stagingParent = dirname10(target)) {
-  await mkdir8(dirname10(target), { recursive: true });
-  const work = await mkdtemp2(join15(stagingParent, ".cthuagent-"));
-  const next = join15(work, "next");
-  const previous = join15(work, "previous");
+async function replaceToolkitDirectory(target, populate, stagingParent = dirname9(target)) {
+  await mkdir7(dirname9(target), { recursive: true });
+  const work = await mkdtemp2(join14(stagingParent, ".cthuagent-"));
+  const next = join14(work, "next");
+  const previous = join14(work, "previous");
   let backedUp = false;
   try {
-    await mkdir8(next);
+    await mkdir7(next);
     await populate(next);
     try {
       await renameToolkitDirectory(target, previous);
@@ -19091,7 +18306,7 @@ async function replaceToolkitDirectory(target, populate, stagingParent = dirname
     backedUp = false;
   } finally {
     if (!backedUp)
-      await rm4(work, { recursive: true, force: true });
+      await rm3(work, { recursive: true, force: true });
   }
 }
 async function deployToolkitDirectory(source, destination, prepare) {
@@ -19102,11 +18317,11 @@ async function deployToolkitDirectory(source, destination, prepare) {
   return replaceToolkitDirectory(destination, async (staging) => {
     await cp(source, staging, { recursive: true });
     await prepare?.(staging);
-  }, dirname10(dirname10(destination)));
+  }, dirname9(dirname9(destination)));
 }
 async function toolkitFiles(root, prefix = "") {
   const files = new Map;
-  const directory2 = join15(root, prefix);
+  const directory2 = join14(root, prefix);
   if (!(await lstat5(directory2)).isDirectory())
     throw new Error(`Expected ordinary directory: ${directory2}`);
   for (const entry of await readdir4(directory2, { withFileTypes: true })) {
@@ -19115,7 +18330,7 @@ async function toolkitFiles(root, prefix = "") {
       for (const [name, bytes] of await toolkitFiles(root, path))
         files.set(name, bytes);
     } else if (entry.isFile()) {
-      files.set(path, await readFile10(join15(root, path)));
+      files.set(path, await readFile9(join14(root, path)));
     } else {
       throw new Error(`Unsupported entry in toolkit directory: ${path}`);
     }
@@ -19143,7 +18358,7 @@ async function updateToolkitFiles(source, destination, manifest, id) {
   paths2.delete(manifest);
   paths2.add(manifest);
   const apply = async (file, data) => {
-    const path = join15(destination, file);
+    const path = join14(destination, file);
     if (data) {
       const privateConfig = [
         ".mcp.json",
@@ -19152,7 +18367,7 @@ async function updateToolkitFiles(source, destination, manifest, id) {
       ].includes(file);
       await writeToolkitFile(path, data, privateConfig ? 384 : undefined);
     } else
-      await rm4(path, { force: true });
+      await rm3(path, { force: true });
   };
   try {
     for (const file of paths2) {
@@ -19179,16 +18394,16 @@ function hermesBearerKeyEnv(name) {
   return name === "obsidian" ? hermesObsidianKeyEnv : `CTHU_TOOLKIT_${name.toUpperCase().replaceAll("-", "_")}_API_KEY`;
 }
 function claudeCodePluginDirectory(plan) {
-  return join16(dirname11(plan.directory), `${plan.pluginId}-code`);
+  return join15(dirname10(plan.directory), `${plan.pluginId}-code`);
 }
-function localMcpServer(name, binding, args) {
+function localMcpServer(binding, args) {
   return {
     command: "node",
     args,
-    env: name === "cthu" ? {
+    env: {
       CTHU_TOOLKIT_GATEWAY_URL: binding.url,
       CTHU_TOOLKIT_GATEWAY_TOOLS: JSON.stringify(binding.enabledTools)
-    } : { CTHU_TOOLKIT_ANKI_TOOLS: JSON.stringify(binding.enabledTools) }
+    }
   };
 }
 function embeddedStdioModule(source) {
@@ -19236,18 +18451,8 @@ async function buildToolkitPackage(plan, source) {
   const mcp = Object.entries(plan.mcpBindings);
   const localMcp = mcp.filter(([, binding]) => binding.auth === undefined);
   const oauthMcp = mcp.filter(([, binding]) => binding.auth === "oauth");
-  const bearerMcp = mcp.filter(([, binding]) => binding.auth === "bearer");
-  const bearerHeaders = (apiKey) => {
-    if (!apiKey)
-      throw new Error("Missing MCP bearer credential");
-    return { Authorization: `Bearer ${apiKey}` };
-  };
-  const claudeBearerMcp = bearerMcp.map(([name, binding]) => [
-    name,
-    { type: "http", url: binding.url, headers: bearerHeaders(binding.apiKey) }
-  ]);
   const stdio = Object.entries(plan.stdioBindings);
-  const readBridge = () => readFile11(join16(source, "mcp/cthu/bridge.mjs"));
+  const readBridge = () => readFile10(join15(source, "mcp/cthu/bridge.mjs"));
   const hookCommand = (root, { entry, feedback }, serverName) => ({
     type: "command",
     command: `node "${root}/${entry}"${feedback === "markdown" ? "" : " card"}${serverName ? ` ${plan.pluginId}_${serverName}` : ""}`,
@@ -19259,8 +18464,7 @@ async function buildToolkitPackage(plan, source) {
         ...mcp.map(([name, binding]) => [
           name,
           {
-            url: binding.url,
-            ...binding.auth === "bearer" ? { http_headers: bearerHeaders(binding.apiKey) } : {}
+            url: binding.url
           }
         ]),
         ...stdio.map(([name, { entry, env: env2 }]) => [
@@ -19312,7 +18516,7 @@ async function buildToolkitPackage(plan, source) {
               name,
               {
                 type: "stdio",
-                ...localMcpServer(name, binding, [
+                ...localMcpServer(binding, [
                   `\${PLUGIN_ROOT}/${toolkitMcpBridgeFile}`
                 ])
               }
@@ -19320,14 +18524,6 @@ async function buildToolkitPackage(plan, source) {
             ...oauthMcp.map(([name, binding]) => [
               name,
               { type: "streamable-http", url: binding.url }
-            ]),
-            ...bearerMcp.map(([name, binding]) => [
-              name,
-              {
-                type: "streamable-http",
-                url: binding.url,
-                headers: bearerHeaders(`\${${hermesBearerKeyEnv(name)}}`)
-              }
             ]),
             ...stdio.map(([name, { entry, env: env2 }]) => [
               name,
@@ -19361,11 +18557,11 @@ async function buildToolkitPackage(plan, source) {
       if (mcp.length || stdio.length)
         add("mcp_config.json", {
           mcpServers: Object.fromEntries([
-            ...mcp.map(([name, { url, enabledTools, auth, apiKey }]) => [
+            ...mcp.map(([name, { url, enabledTools }]) => [
               name,
               {
                 serverUrl: url,
-                ...auth === "bearer" ? { headers: bearerHeaders(apiKey) } : { enabledTools }
+                enabledTools
               }
             ]),
             ...stdio.map(([, { entry, serverName, tool: tool2, env: env2 }]) => [
@@ -19411,7 +18607,7 @@ async function buildToolkitPackage(plan, source) {
               name,
               {
                 type: "stdio",
-                ...localMcpServer(name, binding, [
+                ...localMcpServer(binding, [
                   `\${CLAUDE_PLUGIN_ROOT}/${toolkitMcpBridgeFile}`
                 ])
               }
@@ -19420,7 +18616,6 @@ async function buildToolkitPackage(plan, source) {
               name,
               { type: "http", url: binding.url, oauth: true }
             ]),
-            ...claudeBearerMcp,
             ...stdio.map(([name, { entry, env: env2 }]) => [
               name,
               {
@@ -19514,21 +18709,11 @@ async function buildToolkitPackage(plan, source) {
               config: {
                 transport: "stdio",
                 serverName: name,
-                ...localMcpServer(name, binding, [
+                ...localMcpServer(binding, [
                   "--input-type=module",
                   "--eval",
                   bridge
                 ])
-              }
-            })),
-            ...bearerMcp.map(([name, binding]) => ({
-              id: `${plan.pluginId}-mcp-${name}`,
-              name: "@deepseek-ai/dsh-mcp-client",
-              config: {
-                transport: "streamable-http",
-                serverName: name,
-                url: binding.url,
-                headers: bearerHeaders(binding.apiKey)
               }
             })),
             ...stdio.filter(([, { tool: tool2 }]) => !tool2).map(([name, { entry, env: env2 }]) => ({
@@ -19545,7 +18730,7 @@ async function buildToolkitPackage(plan, source) {
           ]
         }
       ]));
-      files["provider.mjs"] = await readFile11(join16(source, "deepseek-harness", "provider.mjs"));
+      files["provider.mjs"] = await readFile10(join15(source, "deepseek-harness", "provider.mjs"));
       break;
     }
   }
@@ -19555,11 +18740,10 @@ async function buildToolkitPackage(plan, source) {
       return;
     await replaceToolkitDirectory(directory2, async (staging) => {
       for (const [path, data] of members) {
-        const target = join16(staging, path);
-        await mkdir9(dirname11(target), { recursive: true });
-        const containsCredential = bearerMcp.length > 0 && [".mcp.json", "mcp_config.json", "cordis.patch.yml"].includes(path);
-        await writeFile6(target, data, {
-          mode: containsCredential ? 384 : undefined
+        const target = join15(staging, path);
+        await mkdir8(dirname10(target), { recursive: true });
+        await writeFile5(target, data, {
+          mode: [".mcp.json", "mcp_config.json", "cordis.patch.yml"].includes(path) ? 384 : undefined
         });
       }
     });
@@ -19572,19 +18756,18 @@ async function buildToolkitPackage(plan, source) {
       ".claude-plugin/plugin.json": strToU8(toolkitJson({ ...manifest, displayName: toolkitName }))
     };
     if (oauthMcp.length || codeStdio.length !== stdio.length) {
-      if (localMcp.length || bearerMcp.length || codeStdio.length)
+      if (localMcp.length || codeStdio.length)
         codeFiles[".mcp.json"] = strToU8(toolkitJson({
           mcpServers: Object.fromEntries([
             ...localMcp.map(([name, binding]) => [
               name,
               {
                 type: "stdio",
-                ...localMcpServer(name, binding, [
+                ...localMcpServer(binding, [
                   `\${CLAUDE_PLUGIN_ROOT}/${toolkitMcpBridgeFile}`
                 ])
               }
             ]),
-            ...claudeBearerMcp,
             ...codeStdio.map(([name, { entry, env: env2 }]) => [
               name,
               {
@@ -19607,27 +18790,27 @@ async function buildToolkitPackage(plan, source) {
 // src/infra/claude-work-sync.ts
 import { lstat as lstat6, readdir as readdir5 } from "node:fs/promises";
 import { homedir as homedir14 } from "node:os";
-import { join as join17, resolve as resolve10 } from "node:path";
+import { join as join16, resolve as resolve10 } from "node:path";
 var workSyncHint = "Open Claude Work, then run chc agent status to recheck synchronization.";
 async function directories(root) {
   if (!(await lstat6(root)).isDirectory())
     return [];
-  return (await readdir5(root, { withFileTypes: true })).filter((entry) => entry.isDirectory()).map((entry) => join17(root, entry.name));
+  return (await readdir5(root, { withFileTypes: true })).filter((entry) => entry.isDirectory()).map((entry) => join16(root, entry.name));
 }
 async function claudeWorkSynced(paths2, version2) {
   if (!paths2.claudeRoot || !isToolkitReleaseVersion(version2))
     return false;
-  const base = process.platform === "darwin" ? join17(paths2.home, "Library", "Application Support") : process.platform === "win32" && paths2.home === homedir14() && process.env.LOCALAPPDATA || join17(paths2.home, "AppData", "Local");
-  const sessions = join17(base, "Claude-3p", "local-agent-mode-sessions");
-  const deployed = join17(paths2.claudeRoot, toolkitId);
+  const base = process.platform === "darwin" ? join16(paths2.home, "Library", "Application Support") : process.platform === "win32" && paths2.home === homedir14() && process.env.LOCALAPPDATA || join16(paths2.home, "AppData", "Local");
+  const sessions = join16(base, "Claude-3p", "local-agent-mode-sessions");
+  const deployed = join16(paths2.claudeRoot, toolkitId);
   try {
-    const manifest = await readToolkitRecord(join17(deployed, ".claude-plugin", "plugin.json"));
+    const manifest = await readToolkitRecord(join16(deployed, ".claude-plugin", "plugin.json"));
     if (manifest?.name !== toolkitId || manifest.version !== version2)
       return false;
     let matched = false;
     for (const account of await directories(sessions)) {
       for (const profile of await directories(account)) {
-        const root = join17(profile, "cowork_plugins");
+        const root = join16(profile, "cowork_plugins");
         const info = await lstat6(root).catch((error) => {
           if (toolkitMissing(error))
             return;
@@ -19635,19 +18818,19 @@ async function claudeWorkSynced(paths2, version2) {
         });
         if (!info?.isDirectory())
           continue;
-        const inventory = await readToolkitRecord(join17(root, "installed_plugins.json"));
+        const inventory = await readToolkitRecord(join16(root, "installed_plugins.json"));
         const entries = toolkitRecord(inventory?.plugins)?.[`${toolkitId}@org-provisioned`];
         if (!entries)
           continue;
         if (!Array.isArray(entries) || entries.length !== 1)
           return false;
         const entry = toolkitRecord(entries[0]);
-        const copy = join17(root, "org", "org-provisioned", toolkitId);
+        const copy = join16(root, "org", "org-provisioned", toolkitId);
         if (entry?.version !== version2 || entry.disabled === true || entry.enabled === false || typeof entry.installPath !== "string" || resolve10(entry.installPath) !== resolve10(copy))
           return false;
         for (const dir of [
-          join17(root, "org"),
-          join17(root, "org", "org-provisioned")
+          join16(root, "org"),
+          join16(root, "org", "org-provisioned")
         ]) {
           if (!(await lstat6(dir)).isDirectory())
             return false;
@@ -19669,12 +18852,12 @@ async function claudeWorkSynced(paths2, version2) {
 }
 
 // src/infra/cthuagent-claude-code.ts
-import { cp as cp2, readFile as readFile12, stat as stat2 } from "node:fs/promises";
-import { join as join18, resolve as resolve11 } from "node:path";
+import { cp as cp2, readFile as readFile11, stat as stat2 } from "node:fs/promises";
+import { join as join17, resolve as resolve11 } from "node:path";
 var marketplaceName = toolkitId;
 var pluginId = `${toolkitId}@${marketplaceName}`;
 function claudeCodeMarketplacePath(paths2) {
-  return join18(paths2.state, `claude-code-marketplace-${marketplaceName}`);
+  return join17(paths2.state, `claude-code-marketplace-${marketplaceName}`);
 }
 async function cli(run, args) {
   const result = await run("claude", args);
@@ -19706,7 +18889,7 @@ async function assertOwnedMarketplace(path) {
     throw error;
   }
   try {
-    const manifest = toolkitRecord(JSON.parse(await readFile12(join18(path, ".claude-plugin", "marketplace.json"), "utf8")));
+    const manifest = toolkitRecord(JSON.parse(await readFile11(join17(path, ".claude-plugin", "marketplace.json"), "utf8")));
     const entries = manifest?.plugins;
     if (manifest?.name !== marketplaceName || toolkitRecord(manifest.owner)?.name !== "CthuTool" || !Array.isArray(entries) || entries.length !== 1 || toolkitRecord(entries[0])?.name !== toolkitId || toolkitRecord(entries[0])?.source !== `./plugins/${toolkitId}`)
       throw new Error(`Local Claude marketplace is not CthuAgent-owned: ${path}`);
@@ -19720,10 +18903,10 @@ async function stageMarketplace(plan, paths2, run) {
   const path = claudeCodeMarketplacePath(paths2);
   await assertOwnedMarketplace(path);
   await replaceToolkitDirectory(path, async (staging) => {
-    await cp2(claudeCodePluginDirectory(plan), join18(staging, "plugins", plan.pluginId), {
+    await cp2(claudeCodePluginDirectory(plan), join17(staging, "plugins", plan.pluginId), {
       recursive: true
     });
-    await writeToolkitFile(join18(staging, ".claude-plugin", "marketplace.json"), toolkitJson({
+    await writeToolkitFile(join17(staging, ".claude-plugin", "marketplace.json"), toolkitJson({
       name: marketplaceName,
       owner: { name: "CthuTool" },
       plugins: [
@@ -19757,7 +18940,7 @@ async function installClaudeCodeToolkit(plan, paths2, run) {
       await cli(run, ["plugin", "install", pluginId, "--scope", "user"]);
     else if (before.version !== plan.version)
       await cli(run, ["plugin", "update", pluginId]);
-    else if (!!plan.mcpBindings.cthu || Object.values(plan.mcpBindings).some(({ auth }) => auth === "bearer")) {
+    else if (plan.mcpBindings.cthu) {
       if (typeof before.installPath !== "string")
         throw new Error("Claude Code did not report its CthuAgent installation path");
       await updateToolkitFiles(artifact, before.installPath, ".claude-plugin/plugin.json", plan.pluginId);
@@ -19826,32 +19009,32 @@ async function inspectClaudeCodeToolkit(_paths, run) {
 }
 
 // src/infra/cthuagent-installers.ts
-import { access as access2, chmod as chmod2, cp as cp4, mkdir as mkdir12, readFile as readFile18, stat as stat5 } from "node:fs/promises";
+import { access as access2, chmod as chmod2, cp as cp4, mkdir as mkdir11, readFile as readFile17, stat as stat5 } from "node:fs/promises";
 import { homedir as homedir16 } from "node:os";
-import { basename as basename4, dirname as dirname17, isAbsolute as isAbsolute10, join as join25 } from "node:path";
+import { basename as basename4, dirname as dirname16, isAbsolute as isAbsolute10, join as join24 } from "node:path";
 import { setTimeout as delay3 } from "node:timers/promises";
 import { pathToFileURL as pathToFileURL2 } from "node:url";
 
 // src/domain/codex-plugin-install-manager.ts
-import { readFile as readFile14 } from "node:fs/promises";
-import { basename as basename2, join as join20, resolve as resolve14 } from "node:path";
+import { readFile as readFile13 } from "node:fs/promises";
+import { basename as basename2, join as join19, resolve as resolve14 } from "node:path";
 
 // src/infra/codex-config-paths.ts
 import { existsSync as existsSync5, readFileSync as readFileSync3 } from "node:fs";
 import { homedir as homedir15 } from "node:os";
-import { dirname as dirname12, isAbsolute as isAbsolute8, join as join19, relative as relative3, resolve as resolve12 } from "node:path";
+import { dirname as dirname11, isAbsolute as isAbsolute8, join as join18, relative as relative3, resolve as resolve12 } from "node:path";
 function createCodexConfigPaths(options = {}) {
   const repoRoot = resolve12(options.repoRoot ?? getDefaultRepoRoot());
   const homeRoot = resolve12(options.homeRoot ?? homedir15());
-  const localCodexRoot = resolve12(options.codexHome ?? join19(homeRoot, ".codex"));
+  const localCodexRoot = resolve12(options.codexHome ?? join18(homeRoot, ".codex"));
   return {
     repoRoot,
     repoCodexRoot: resolve12(repoRoot, "codex"),
     homeRoot,
     localCodexRoot,
-    marketplacePath: resolve12(options.marketplace ?? join19(homeRoot, ".agents", "plugins", "marketplace.json")),
-    pluginsRoot: resolve12(options.pluginsRoot ?? join19(repoRoot, "codex", "plugins")),
-    cacheRoot: resolve12(options.cacheRoot ?? join19(homeRoot, ".codex", "plugins", "cache", "personal"))
+    marketplacePath: resolve12(options.marketplace ?? join18(homeRoot, ".agents", "plugins", "marketplace.json")),
+    pluginsRoot: resolve12(options.pluginsRoot ?? join18(repoRoot, "codex", "plugins")),
+    cacheRoot: resolve12(options.cacheRoot ?? join18(homeRoot, ".codex", "plugins", "cache", "personal"))
   };
 }
 function assertPathInside(parent, child) {
@@ -19869,7 +19052,7 @@ function getDefaultRepoRoot() {
     if (isWorkspaceRoot(current)) {
       return current;
     }
-    const parent = dirname12(current);
+    const parent = dirname11(current);
     if (parent === current) {
       return start;
     }
@@ -19877,11 +19060,11 @@ function getDefaultRepoRoot() {
   }
 }
 function isWorkspaceRoot(path) {
-  if (existsSync5(join19(path, "pnpm-workspace.yaml"))) {
+  if (existsSync5(join18(path, "pnpm-workspace.yaml"))) {
     return true;
   }
   try {
-    const pkg = JSON.parse(readFileSync3(join19(path, "package.json"), "utf8"));
+    const pkg = JSON.parse(readFileSync3(join18(path, "package.json"), "utf8"));
     return pkg.name === "cthutool";
   } catch {
     return false;
@@ -19889,8 +19072,8 @@ function isWorkspaceRoot(path) {
 }
 
 // src/domain/codex-plugin-manager.ts
-import { cp as cp3, mkdir as mkdir10, readdir as readdir6, readFile as readFile13, rm as rm5, writeFile as writeFile7 } from "node:fs/promises";
-import { dirname as dirname13, isAbsolute as isAbsolute9, relative as relative4, resolve as resolve13 } from "node:path";
+import { cp as cp3, mkdir as mkdir9, readdir as readdir6, readFile as readFile12, rm as rm4, writeFile as writeFile6 } from "node:fs/promises";
+import { dirname as dirname12, isAbsolute as isAbsolute9, relative as relative4, resolve as resolve13 } from "node:path";
 
 class CodexPluginCacheBusyError extends Error {
   cachePath;
@@ -19928,7 +19111,7 @@ async function discoverCodexPlugins(pluginsRoot) {
 }
 async function readMarketplace(marketplacePath) {
   try {
-    const raw = await readFile13(marketplacePath, "utf8");
+    const raw = await readFile12(marketplacePath, "utf8");
     const parsed = JSON.parse(raw);
     return {
       name: typeof parsed.name === "string" ? parsed.name : "personal",
@@ -19966,8 +19149,8 @@ async function installCodexPlugins(options) {
       results.push({ name: plugin.name, action: "installed" });
     }
   }
-  await mkdir10(dirname13(options.marketplacePath), { recursive: true });
-  await writeFile7(options.marketplacePath, `${JSON.stringify(marketplace, null, 2)}
+  await mkdir9(dirname12(options.marketplacePath), { recursive: true });
+  await writeFile6(options.marketplacePath, `${JSON.stringify(marketplace, null, 2)}
 `, "utf8");
   await enableCodexPlugins(options.configPath, results.map((result) => `${result.name}@personal`));
   return results;
@@ -19980,13 +19163,13 @@ async function syncCodexPluginCache(options, dependencies = {}) {
   assertPathInside2(cacheRoot, pluginCacheRoot);
   assertPathInside2(pluginCacheRoot, versionCacheRoot);
   try {
-    await mkdir10(cacheRoot, { recursive: true });
+    await mkdir9(cacheRoot, { recursive: true });
     if (dependencies.removeExistingCache) {
       await dependencies.removeExistingCache(pluginCacheRoot);
     } else {
-      await rm5(pluginCacheRoot, { recursive: true, force: true });
+      await rm4(pluginCacheRoot, { recursive: true, force: true });
     }
-    await mkdir10(pluginCacheRoot, { recursive: true });
+    await mkdir9(pluginCacheRoot, { recursive: true });
     await cp3(options.plugin.root, versionCacheRoot, {
       recursive: true,
       force: true
@@ -20033,13 +19216,13 @@ function toHomeRelativeMarketplacePath(pluginRoot, homeRoot) {
 }
 async function bumpPluginPatchVersion(pluginRoot) {
   const manifestPath = resolve13(pluginRoot, ".codex-plugin", "plugin.json");
-  const manifest = JSON.parse(await readFile13(manifestPath, "utf8"));
+  const manifest = JSON.parse(await readFile12(manifestPath, "utf8"));
   const nextVersion = incrementPatchVersion(typeof manifest.version === "string" ? manifest.version : "0.0.0");
   manifest.version = nextVersion;
   await writeJsonFile(manifestPath, manifest);
   const packageJsonPath = resolve13(pluginRoot, "package.json");
   try {
-    const packageJson = JSON.parse(await readFile13(packageJsonPath, "utf8"));
+    const packageJson = JSON.parse(await readFile12(packageJsonPath, "utf8"));
     packageJson.version = nextVersion;
     await writeJsonFile(packageJsonPath, packageJson);
   } catch {}
@@ -20056,7 +19239,7 @@ function incrementPatchVersion(version2) {
   return `${major}.${minor}.${patch}`;
 }
 async function readPluginVersion(pluginRoot) {
-  const raw = await readFile13(resolve13(pluginRoot, ".codex-plugin", "plugin.json"), "utf8");
+  const raw = await readFile12(resolve13(pluginRoot, ".codex-plugin", "plugin.json"), "utf8");
   const parsed = JSON.parse(raw);
   if (typeof parsed.version !== "string" || parsed.version.trim() === "") {
     throw new Error(`Plugin manifest is missing a version: ${pluginRoot}`);
@@ -20064,7 +19247,7 @@ async function readPluginVersion(pluginRoot) {
   return parsed.version;
 }
 async function writeJsonFile(path, value) {
-  await writeFile7(path, `${JSON.stringify(value, null, 2)}
+  await writeFile6(path, `${JSON.stringify(value, null, 2)}
 `, "utf8");
 }
 async function enableCodexPlugins(configPath, pluginIds) {
@@ -20073,7 +19256,7 @@ async function enableCodexPlugins(configPath, pluginIds) {
   }
   let raw;
   try {
-    raw = await readFile13(configPath, "utf8");
+    raw = await readFile12(configPath, "utf8");
   } catch {
     raw = "";
   }
@@ -20091,8 +19274,8 @@ async function enableCodexPlugins(configPath, pluginIds) {
   const updated2 = `${lines.join(newline)}${newline}`;
   if (updated2 === raw)
     return;
-  await mkdir10(dirname13(configPath), { recursive: true });
-  await writeFile7(configPath, updated2, "utf8");
+  await mkdir9(dirname12(configPath), { recursive: true });
+  await writeFile6(configPath, updated2, "utf8");
 }
 function upsertEnabledPluginSection(lines, pluginId2) {
   const heading = `[plugins."${escapeTomlString(pluginId2)}"]`;
@@ -20128,18 +19311,18 @@ async function normalizePluginHookCommands(runtimePluginRoot, sourcePluginRoot) 
   const hooksPath = resolve13(runtimePluginRoot, "hooks", "hooks.json");
   let raw;
   try {
-    raw = await readFile13(hooksPath, "utf8");
+    raw = await readFile12(hooksPath, "utf8");
   } catch {
     return;
   }
   const normalizedRoot = resolve13(sourcePluginRoot).replaceAll("\\", "/");
-  await writeFile7(hooksPath, raw.replaceAll("<PLUGIN_ROOT>", normalizedRoot), "utf8");
+  await writeFile6(hooksPath, raw.replaceAll("<PLUGIN_ROOT>", normalizedRoot), "utf8");
 }
 async function normalizePluginMcpServers(runtimePluginRoot) {
   const mcpPath = resolve13(runtimePluginRoot, ".mcp.json");
   let raw;
   try {
-    raw = await readFile13(mcpPath, "utf8");
+    raw = await readFile12(mcpPath, "utf8");
   } catch {
     return;
   }
@@ -20179,7 +19362,7 @@ function assertPathInside2(parent, child) {
 }
 async function readPluginManifest(pluginRoot) {
   try {
-    const raw = await readFile13(resolve13(pluginRoot, ".codex-plugin", "plugin.json"), "utf8");
+    const raw = await readFile12(resolve13(pluginRoot, ".codex-plugin", "plugin.json"), "utf8");
     const parsed = JSON.parse(raw);
     if (typeof parsed.name !== "string" || parsed.name.trim().length === 0) {
       return;
@@ -20200,7 +19383,7 @@ async function installRepositoryCodexPlugins(paths2) {
   const selectedNames = plugins.map((plugin) => plugin.name);
   const installedPlugins = await installCodexPlugins({
     homeRoot: paths2.homeRoot,
-    configPath: join20(paths2.localCodexRoot, "config.toml"),
+    configPath: join19(paths2.localCodexRoot, "config.toml"),
     marketplacePath: paths2.marketplacePath,
     plugins,
     selectedNames
@@ -20229,9 +19412,9 @@ async function discoverEnabledRepositoryCodexPlugins(paths2) {
   ]);
 }
 async function readPluginManifest2(repoCodexRoot) {
-  const path = join20(repoCodexRoot, "plugins.manifest.json");
+  const path = join19(repoCodexRoot, "plugins.manifest.json");
   try {
-    const value = JSON.parse(await readFile14(path, "utf8"));
+    const value = JSON.parse(await readFile13(path, "utf8"));
     if (!isRecord(value) || value.version !== 1 || !Array.isArray(value.plugins)) {
       throw new Error("expected version 1 and a plugins array");
     }
@@ -20261,7 +19444,7 @@ function validatePluginManifestEntry(value, index) {
 }
 async function readPluginDisplayName(root) {
   try {
-    const value = JSON.parse(await readFile14(join20(root, ".codex-plugin", "plugin.json"), "utf8"));
+    const value = JSON.parse(await readFile13(join19(root, ".codex-plugin", "plugin.json"), "utf8"));
     return typeof value.interface?.displayName === "string" ? value.interface.displayName : basename2(root);
   } catch {
     return basename2(root);
@@ -20276,14 +19459,14 @@ function isMissingFileError(error) {
 
 // src/infra/claude-work-directory.ts
 import { execFile as execFile3 } from "node:child_process";
-import { chmod, chown, lstat as lstat7, mkdir as mkdir11, readdir as readdir7 } from "node:fs/promises";
-import { basename as basename3, dirname as dirname14, join as join21 } from "node:path";
+import { chmod, chown, lstat as lstat7, mkdir as mkdir10, readdir as readdir7 } from "node:fs/promises";
+import { basename as basename3, dirname as dirname13, join as join20 } from "node:path";
 import { promisify as promisify3 } from "node:util";
 var execute3 = promisify3(execFile3);
 var macClaudeWorkRoot = "/Library/Application Support/Claude/org-plugins";
 function claudeWorkRoot(platform4 = process.platform) {
   if (platform4 === "win32")
-    return join21(process.env.ProgramFiles || "C:\\Program Files", "Claude", "org-plugins");
+    return join20(process.env.ProgramFiles || "C:\\Program Files", "Claude", "org-plugins");
   if (platform4 === "darwin")
     return macClaudeWorkRoot;
   return null;
@@ -20316,12 +19499,12 @@ async function protectMacPath(path, change2, directoryOnly = false, reader) {
 async function protectMacTree(path, change2, reader) {
   if (await protectMacPath(path, change2, false, reader)) {
     for (const entry of await readdir7(path))
-      await protectMacTree(join21(path, entry), change2, reader);
+      await protectMacTree(join20(path, entry), change2, reader);
   }
 }
 async function deployMacClaudeWork(source, destination, readerUid = process.getuid?.()) {
   const root = macClaudeWorkRoot;
-  if (destination !== join21(root, toolkitId))
+  if (destination !== join20(root, toolkitId))
     throw new Error("Unexpected macOS Claude Work destination.");
   const administrative = process.geteuid?.() === 0;
   let reader;
@@ -20332,7 +19515,7 @@ async function deployMacClaudeWork(source, destination, readerUid = process.getu
     if (!/^[a-zA-Z0-9_.-]+$/.test(reader))
       throw new Error("Could not resolve the desktop user.");
   }
-  for (const directory2 of [dirname14(root), root]) {
+  for (const directory2 of [dirname13(root), root]) {
     try {
       await protectMacPath(directory2, administrative, true);
     } catch (error) {
@@ -20340,7 +19523,7 @@ async function deployMacClaudeWork(source, destination, readerUid = process.getu
         throw error;
       if (!administrative)
         throw administratorRequired();
-      await mkdir11(directory2, { mode: 493 });
+      await mkdir10(directory2, { mode: 493 });
       await protectMacPath(directory2, true, true);
     }
   }
@@ -20359,7 +19542,7 @@ async function deployMacClaudeWork(source, destination, readerUid = process.getu
 
 // src/infra/claude-work-elevation.ts
 import { execFile as execFile4 } from "node:child_process";
-import { join as join22, resolve as resolve15 } from "node:path";
+import { join as join21, resolve as resolve15 } from "node:path";
 import { promisify as promisify4 } from "node:util";
 var execute4 = promisify4(execFile4);
 var quotePowerShell = (value) => `'${value.replaceAll("'", "''")}'`;
@@ -20368,7 +19551,7 @@ function isClaudeWorkProtectedDestination(destination) {
   const root = claudeWorkRoot();
   if (!root)
     return false;
-  const expected = join22(root, toolkitId);
+  const expected = join21(root, toolkitId);
   return process.platform === "win32" ? resolve15(destination).toLowerCase() === resolve15(expected).toLowerCase() : resolve15(destination) === expected;
 }
 async function deployWorkDirectory(source, destination) {
@@ -20394,7 +19577,7 @@ async function deployClaudeWork(plan, allowElevation, reportProgress, operations
 async function elevateClaudeWorkDeployment(plan) {
   if (plan.target !== "claude-3p" || !isClaudeWorkProtectedDestination(plan.destination))
     throw new Error("Administrator deployment requires the standard Claude Work plugin directory.");
-  const helper = join22(getCliRuntimeRoot(), "apps", "cli", "dist", "claude-work-deploy.js");
+  const helper = join21(getCliRuntimeRoot(), "apps", "cli", "dist", "claude-work-deploy.js");
   const payload = Buffer.from(JSON.stringify({
     source: plan.directory,
     version: plan.version,
@@ -20424,7 +19607,7 @@ async function elevateClaudeWorkDeployment(plan) {
     await deployWorkDirectory(plan.directory, plan.destination);
     return;
   }
-  const powershell = join22(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+  const powershell = join21(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
   const script = [
     "$ErrorActionPreference='Stop'",
     "Remove-Item Env:NODE_OPTIONS,Env:NODE_PATH -ErrorAction SilentlyContinue",
@@ -20456,7 +19639,7 @@ async function elevateClaudeWorkDeployment(plan) {
 }
 
 // src/infra/codex-toolkit-mcp-policy.ts
-import { readFile as readFile15 } from "node:fs/promises";
+import { readFile as readFile14 } from "node:fs/promises";
 
 // ../../node_modules/.pnpm/smol-toml@1.6.1/node_modules/smol-toml/dist/error.js
 /*!
@@ -21416,7 +20599,7 @@ async function configureCodexToolkitMcpPolicy(configPath, pluginId2, bindings) {
     return;
   let original;
   try {
-    original = await readFile15(configPath, "utf8");
+    original = await readFile14(configPath, "utf8");
   } catch (error) {
     if (!toolkitMissing(error))
       throw error;
@@ -21470,8 +20653,8 @@ async function configureCodexToolkitMcpPolicy(configPath, pluginId2, bindings) {
 }
 
 // src/infra/cthuagent-hermes-hooks.ts
-import { readFile as readFile16, realpath as realpath5, stat as stat3 } from "node:fs/promises";
-import { dirname as dirname15, join as join23 } from "node:path";
+import { readFile as readFile15, realpath as realpath5, stat as stat3 } from "node:fs/promises";
+import { dirname as dirname14, join as join22 } from "node:path";
 var eventPath = ["hooks", "pre_llm_call"];
 function quotePosixArg(value) {
   return `'${value.replaceAll("'", `'"'"'`)}'`;
@@ -21480,13 +20663,13 @@ function quoteHookPath(value) {
   return process.platform === "win32" ? `"${value}"` : quotePosixArg(value);
 }
 async function configureHermesToolkitHooks(plan) {
-  const expectedPath = join23(dirname15(dirname15(plan.destination)), "config.yaml");
+  const expectedPath = join22(dirname14(dirname14(plan.destination)), "config.yaml");
   let configPath = expectedPath;
   let original = "";
   let mode = 384;
   try {
     configPath = await realpath5(expectedPath);
-    original = await readFile16(configPath, "utf8");
+    original = await readFile15(configPath, "utf8");
     mode = (await stat3(configPath)).mode & 511;
   } catch (error) {
     if (!toolkitMissing(error))
@@ -21501,9 +20684,9 @@ async function configureHermesToolkitHooks(plan) {
   const entries = document.getIn(eventPath, true);
   if (root !== undefined && !$isMap(root) || entries !== undefined && !$isSeq(entries))
     throw new Error(`Review hooks.pre_llm_call in the Hermes profile: ${configPath}`);
-  const hooksDirectory = join23(plan.destination, "hooks");
+  const hooksDirectory = join22(plan.destination, "hooks");
   const normalized = hooksDirectory.replaceAll("\\", "/");
-  const previousDirectory = join23(dirname15(plan.destination), "cthu-ai-toolkit", "hooks").replaceAll("\\", "/");
+  const previousDirectory = join22(dirname14(plan.destination), "cthu-ai-toolkit", "hooks").replaceAll("\\", "/");
   const pathPrefix = process.platform === "win32" ? normalized : hooksDirectory;
   const commandPrefix = `node ${quoteHookPath(`${pathPrefix}/`).slice(0, -1)}`;
   const endQuote = process.platform === "win32" ? '"' : "'";
@@ -21556,22 +20739,20 @@ async function configureHermesToolkitHooks(plan) {
 }
 
 // src/infra/cthuagent-hermes-mcp.ts
-import { readFile as readFile17, realpath as realpath6, stat as stat4 } from "node:fs/promises";
-import { dirname as dirname16, join as join24 } from "node:path";
-async function configureHermesToolkitCredential(plan) {
-  const credentials = Object.entries(plan.mcpBindings).flatMap(([name, binding]) => binding.auth === "bearer" && binding.apiKey ? [[hermesBearerKeyEnv(name), binding.apiKey]] : []);
-  const assignments = new Map(credentials);
-  const managed = new Set(assignments.keys());
+import { readFile as readFile16, realpath as realpath6, stat as stat4 } from "node:fs/promises";
+import { dirname as dirname15, join as join23 } from "node:path";
+async function removeLegacyHermesCredentials(plan) {
+  const managed = new Set;
   for (const server of logseqServers)
     managed.add(hermesBearerKeyEnv(server.name));
   managed.add(hermesBearerKeyEnv("obsidian"));
   managed.add(hermesBearerKeyEnv("obsidian-remote"));
-  const expectedPath = join24(dirname16(dirname16(plan.destination)), ".env");
+  const expectedPath = join23(dirname15(dirname15(plan.destination)), ".env");
   let path = expectedPath;
   let original = "";
   try {
     path = await realpath6(expectedPath);
-    original = await readFile17(path, "utf8");
+    original = await readFile16(path, "utf8");
   } catch (error) {
     if (!toolkitMissing(error))
       throw error;
@@ -21585,31 +20766,24 @@ async function configureHermesToolkitCredential(plan) {
     key,
     pattern: new RegExp(`^\\s*(?:export\\s+)?${key}\\s*=`)
   }));
-  if (settings2.every(({ key, pattern }) => {
-    const matches = lines.filter((line) => pattern.test(line));
-    return assignments.has(key) ? matches.length === 1 && matches[0] === `${key}=${assignments.get(key)}` : matches.length === 0;
-  }))
-    return;
   const retained = lines.filter((line) => !settings2.some(({ pattern }) => pattern.test(line)));
+  if (retained.length === lines.length)
+    return;
   if (retained.at(-1) === "")
     retained.pop();
-  await writeToolkitFile(path, [
-    ...retained,
-    ...credentials.map(([key, value]) => `${key}=${value}`),
-    ""
-  ].join(eol), 384);
+  await writeToolkitFile(path, [...retained, ""].join(eol), 384);
 }
 async function configureHermesToolkitMcp(plan, replaceExisting = new Set) {
   const servers = Object.entries(plan.mcpBindings).filter(([, binding]) => binding.auth === "oauth");
   if (!servers.length)
     return [];
-  const expectedPath = join24(dirname16(dirname16(plan.destination)), "config.yaml");
+  const expectedPath = join23(dirname15(dirname15(plan.destination)), "config.yaml");
   let configPath = expectedPath;
   let original = "";
   let mode = 384;
   try {
     configPath = await realpath6(expectedPath);
-    original = await readFile17(configPath, "utf8");
+    original = await readFile16(configPath, "utf8");
     mode = (await stat4(configPath)).mode & 511;
   } catch (error) {
     if (!toolkitMissing(error))
@@ -21653,7 +20827,7 @@ async function configureHermesToolkitMcp(plan, replaceExisting = new Set) {
 function toolkitPathsFor(profile, home = homedir16()) {
   return {
     home,
-    state: join25(home, ".cthutool", "cthuagent"),
+    state: join24(home, ".cthutool", "cthuagent"),
     claudeRoot: claudeWorkRoot(),
     dshProfile: profile
   };
@@ -21732,7 +20906,7 @@ async function installAntigravity(plan, run) {
 async function prepareHermesRevision(plan, files, run) {
   const repo = plan.artifact;
   const git = (args) => requireSuccess(run, "git", args, repo);
-  await mkdir12(repo, { recursive: true });
+  await mkdir11(repo, { recursive: true });
   await git(["init", "--quiet"]);
   const tracked = (await git(["ls-files", "-z"])).split("\x00").filter(Boolean);
   const removed = tracked.filter((path) => !files.includes(path));
@@ -21742,9 +20916,9 @@ async function prepareHermesRevision(plan, files, run) {
   if (removed.length)
     await git(["rm", "-f", "--", ...removed]);
   for (const path of files) {
-    const target = join25(repo, path);
-    await mkdir12(dirname17(target), { recursive: true });
-    await cp4(join25(plan.directory, path), target);
+    const target = join24(repo, path);
+    await mkdir11(dirname16(target), { recursive: true });
+    await cp4(join24(plan.directory, path), target);
   }
   await git(["add", "--", ...files]);
   if (await git(["diff", "--cached", "--name-only"])) {
@@ -21767,7 +20941,7 @@ async function prepareHermesRevision(plan, files, run) {
 }
 async function installHermes(plan, files, run) {
   const revision = await prepareHermesRevision(plan, files, run);
-  await configureHermesToolkitCredential(plan);
+  await removeLegacyHermesCredentials(plan);
   const check2 = async () => inventoryEntry(await requireSuccess(run, "hermes", [
     "plugins",
     "list",
@@ -21815,13 +20989,13 @@ async function installHermes(plan, files, run) {
   };
 }
 async function readDshDesktopToolkit(paths2, id) {
-  const root = join25(process.env.DSH_HOME || join25(paths2.home, ".dsh"), "profiles", "desktop");
+  const root = join24(process.env.DSH_HOME || join24(paths2.home, ".dsh"), "profiles", "desktop");
   try {
-    const profile = JSON.parse(await readFile18(join25(root, "package.json"), "utf8"));
-    const installed = JSON.parse(await readFile18(join25(root, "node_modules", id, "package.json"), "utf8"));
+    const profile = JSON.parse(await readFile17(join24(root, "package.json"), "utf8"));
+    const installed = JSON.parse(await readFile17(join24(root, "node_modules", id, "package.json"), "utf8"));
     return {
       version: installed.version,
-      directory: join25(root, "node_modules", id),
+      directory: join24(root, "node_modules", id),
       enabled: Array.isArray(profile.dsh?.profile?.bundles) && profile.dsh.profile.bundles.includes(id)
     };
   } catch (error) {
@@ -21836,15 +21010,15 @@ async function isDshDesktopToolkitInstalled(paths2, id, version2) {
 }
 async function findDshDesktopCli(home) {
   const roots = process.platform === "win32" ? [
-    join25(process.env.LOCALAPPDATA || join25(home, "AppData", "Local"), "Programs"),
+    join24(process.env.LOCALAPPDATA || join24(home, "AppData", "Local"), "Programs"),
     process.env.ProgramFiles
-  ] : process.platform === "darwin" ? [join25(home, "Applications"), "/Applications"] : [];
+  ] : process.platform === "darwin" ? [join24(home, "Applications"), "/Applications"] : [];
   const app = process.platform === "win32" ? "DeepSeek Harness/resources" : "DeepSeek Harness.app/Contents/Resources";
   const launcher = process.platform === "win32" ? "dsh.cmd" : "dsh";
   for (const root of roots) {
     if (!root)
       continue;
-    const path = join25(root, app, "runtime", "cli", "bin", launcher);
+    const path = join24(root, app, "runtime", "cli", "bin", launcher);
     try {
       if ((await stat5(path)).isFile())
         return path;
@@ -21897,12 +21071,12 @@ async function installDshDesktop(plan, paths2, run, reportProgress, desktopWait)
   const { pluginId: pluginId2, version: version2, artifact } = plan;
   reportProgress?.("Checking Desktop profile");
   let installed = await readDshDesktopToolkit(paths2, pluginId2);
-  const requiresCredentialRefresh = installed?.version === version2 && (!!plan.mcpBindings.cthu || Object.values(plan.mcpBindings).some(({ auth }) => auth === "bearer")) && !(await readFile18(join25(installed.directory, "cordis.patch.yml")).catch((error) => {
+  const requiresGatewayRefresh = installed?.version === version2 && !!plan.mcpBindings.cthu && !(await readFile17(join24(installed.directory, "cordis.patch.yml")).catch((error) => {
     if (toolkitMissing(error))
       return;
     throw error;
-  }))?.equals(await readFile18(join25(plan.directory, "cordis.patch.yml")));
-  if (installed?.version !== version2 || requiresCredentialRefresh) {
+  }))?.equals(await readFile17(join24(plan.directory, "cordis.patch.yml")));
+  if (installed?.version !== version2 || requiresGatewayRefresh) {
     const launcher = await findDshDesktopCli(paths2.home);
     if (!launcher) {
       return {
@@ -21917,13 +21091,13 @@ async function installDshDesktop(plan, paths2, run, reportProgress, desktopWait)
       };
     }
     reportProgress?.("Installing plugin and dependencies");
-    await requireSuccess(run, launcher, ["plugin", "--profile", "desktop", "add", `file:./${basename4(artifact)}`], dirname17(artifact));
+    await requireSuccess(run, launcher, ["plugin", "--profile", "desktop", "add", `file:./${basename4(artifact)}`], dirname16(artifact));
     reportProgress?.("Checking installed plugin");
     installed = await readDshDesktopToolkit(paths2, pluginId2);
   }
   if (installed?.version !== version2)
     throw new Error(`DeepSeek Harness Desktop did not install ${pluginId2} ${version2}`);
-  if ((!!plan.mcpBindings.cthu || Object.values(plan.mcpBindings).some(({ auth }) => auth === "bearer")) && !(await readFile18(join25(installed.directory, "cordis.patch.yml"))).equals(await readFile18(join25(plan.directory, "cordis.patch.yml")))) {
+  if (!!plan.mcpBindings.cthu && !(await readFile17(join24(installed.directory, "cordis.patch.yml"))).equals(await readFile17(join24(plan.directory, "cordis.patch.yml")))) {
     throw new Error("DeepSeek Harness Desktop did not refresh the CthuAgent MCP configuration. Retry distribution after fully quitting Desktop.");
   }
   if (!installed?.enabled) {
@@ -21936,9 +21110,9 @@ async function installDshDesktop(plan, paths2, run, reportProgress, desktopWait)
 }
 async function installDsh(plan, paths2, run, reportProgress, desktopWait) {
   reportProgress?.("Packing plugin archive");
-  await requireSuccess(run, "npm", ["pack", "--ignore-scripts", "--pack-destination", dirname17(plan.artifact)], plan.directory);
+  await requireSuccess(run, "npm", ["pack", "--ignore-scripts", "--pack-destination", dirname16(plan.artifact)], plan.directory);
   await access2(plan.artifact);
-  if (!!plan.mcpBindings.cthu || Object.values(plan.mcpBindings).some(({ auth }) => auth === "bearer"))
+  if (plan.mcpBindings.cthu)
     await chmod2(plan.artifact, 384);
   if (paths2.dshProfile.toLowerCase() === "desktop")
     return installDshDesktop(plan, paths2, run, reportProgress, desktopWait);
@@ -21974,7 +21148,7 @@ async function installToolkitTarget(plan, source, paths2, run = hostRunner(paths
         repoRoot: plan.artifact,
         homeRoot: paths2.home
       });
-      await configureCodexToolkitMcpPolicy(join25(codexPaths.localCodexRoot, "config.toml"), `${plan.pluginId}@personal`, plan.mcpBindings);
+      await configureCodexToolkitMcpPolicy(join24(codexPaths.localCodexRoot, "config.toml"), `${plan.pluginId}@personal`, plan.mcpBindings);
       const result = await installRepositoryCodexPlugins(codexPaths);
       if (result.syncedPluginCaches.length !== 1 || result.syncedPluginCaches[0].name !== plan.pluginId) {
         throw new Error("The ChatGPT Desktop installer did not report exactly one toolkit cache");
@@ -22031,18 +21205,18 @@ async function installToolkitTarget(plan, source, paths2, run = hostRunner(paths
 }
 
 // src/infra/cthuagent-retention.ts
-import { createHash as createHash5 } from "node:crypto";
+import { createHash as createHash4 } from "node:crypto";
 import { lstat as lstat8, readdir as readdir8, rmdir as rmdir2, unlink as unlink3 } from "node:fs/promises";
-import { dirname as dirname18, join as join26 } from "node:path";
+import { dirname as dirname17, join as join25 } from "node:path";
 async function snapshot(root, version2, target) {
-  const parent = join26(root, version2);
+  const parent = join25(root, version2);
   for (const dir of [root, parent]) {
     if (!(await lstat8(dir)).isDirectory())
       throw new Error("Invalid artifact directory");
   }
-  const directory2 = join26(parent, target);
+  const directory2 = join25(parent, target);
   const files = await toolkitFiles(directory2);
-  const hash2 = createHash5("sha256");
+  const hash2 = createHash4("sha256");
   for (const [name, bytes] of [...files].sort(([a3], [b3]) => a3 < b3 ? -1 : 1)) {
     hash2.update(JSON.stringify([name, bytes.length])).update(bytes);
   }
@@ -22050,11 +21224,11 @@ async function snapshot(root, version2, target) {
 }
 async function referenced(paths2, target, version2) {
   if (target === "chatgpt-web") {
-    const receipt = await readToolkitRecord(join26(paths2.state, "chatgpt-publication.json"));
+    const receipt = await readToolkitRecord(join25(paths2.state, "chatgpt-publication.json"));
     return !isToolkitReleaseVersion(receipt?.version) || receipt.version === version2;
   }
   if (target === "deepseek-harness") {
-    const profiles = join26(process.env.DSH_HOME || join26(paths2.home, ".dsh"), "profiles");
+    const profiles = join25(process.env.DSH_HOME || join25(paths2.home, ".dsh"), "profiles");
     for (const entry of await readdir8(profiles, { withFileTypes: true })) {
       if (entry.name === "node_modules")
         continue;
@@ -22062,7 +21236,7 @@ async function referenced(paths2, target, version2) {
         return true;
       if (!entry.isDirectory())
         continue;
-      const data = await readToolkitRecord(join26(profiles, entry.name, "package.json"));
+      const data = await readToolkitRecord(join25(profiles, entry.name, "package.json"));
       if (data && [toolkitId, "cthu-ai-toolkit"].some((id) => JSON.stringify(data).includes(`${id}-${version2}.tgz`)))
         return true;
     }
@@ -22072,8 +21246,8 @@ async function referenced(paths2, target, version2) {
 async function retainToolkitArtifacts(paths2, target, version2) {
   if (!isToolkitReleaseVersion(version2))
     return;
-  const root = join26(paths2.state, "artifacts");
-  const index = join26(paths2.state, "history", `${target}.json`);
+  const root = join25(paths2.state, "artifacts");
+  const index = join25(paths2.state, "history", `${target}.json`);
   const current = await snapshot(root, version2, target).catch((error) => {
     if (toolkitMissing(error))
       return;
@@ -22096,24 +21270,24 @@ async function retainToolkitArtifacts(paths2, target, version2) {
         continue;
       const dirs = new Set([prior.directory]);
       for (const name of prior.files.keys()) {
-        const file = join26(prior.directory, name);
+        const file = join25(prior.directory, name);
         await unlink3(file);
-        for (let dir = dirname18(file);dir !== prior.directory; dir = dirname18(dir))
+        for (let dir = dirname17(file);dir !== prior.directory; dir = dirname17(dir))
           dirs.add(dir);
       }
       for (const dir of [...dirs].sort((a3, b3) => b3.length - a3.length))
         await rmdir2(dir);
       delete keep[old];
-      await rmdir2(dirname18(prior.directory)).catch(() => {});
+      await rmdir2(dirname17(prior.directory)).catch(() => {});
     } catch {}
   }
   await writeToolkitFile(index, toolkitJson(keep));
 }
 
 // src/infra/cthuagent-state.ts
-import { lstat as lstat9, readFile as readFile19, rename as rename7 } from "node:fs/promises";
-import { join as join27, sep as sep5 } from "node:path";
-var legacyRoot = (home) => join27(home, ".cthutool", "ai-toolkit");
+import { lstat as lstat9, readFile as readFile18, rename as rename6 } from "node:fs/promises";
+import { join as join26, sep as sep5 } from "node:path";
+var legacyRoot = (home) => join26(home, ".cthutool", "ai-toolkit");
 async function entry(path) {
   try {
     return await lstat9(path);
@@ -22124,13 +21298,13 @@ async function entry(path) {
 }
 async function installedState(paths2) {
   const legacy = legacyRoot(paths2.home);
-  if (paths2.state !== join27(paths2.home, ".cthutool", toolkitId) || await entry(paths2.state) || !(await entry(legacy))?.isDirectory())
+  if (paths2.state !== join26(paths2.home, ".cthutool", toolkitId) || await entry(paths2.state) || !(await entry(legacy))?.isDirectory())
     return paths2;
   return { ...paths2, state: legacy };
 }
 async function migrateAgentState({ home, state }) {
   const legacy = legacyRoot(home);
-  if (state !== join27(home, ".cthutool", toolkitId))
+  if (state !== join26(home, ".cthutool", toolkitId))
     return;
   const previous = await entry(legacy);
   if (!previous)
@@ -22144,40 +21318,40 @@ async function migrateAgentState({ home, state }) {
       return;
     if (!file.isFile())
       throw new Error(`Expected a regular file: ${path}`);
-    const before = await readFile19(path, "utf8");
+    const before = await readFile18(path, "utf8");
     const after = update(before);
     if (after === before)
       return;
     JSON.parse(after.replace(/^\uFEFF/, ""));
     edits.push({ path, before, after, mode: file.mode & 511 });
   }
-  const results = join27(legacy, "results");
+  const results = join26(legacy, "results");
   const dir = await entry(results);
   if (dir && !dir.isDirectory())
     throw new Error(`Invalid result directory: ${results}`);
   const prefix = (root) => JSON.stringify(root + sep5).slice(0, -1);
   for (const target of toolkitTargets) {
-    await plan(join27(results, `${target}.json`), (text2) => text2.replaceAll(prefix(legacy), () => prefix(state)).replaceAll("chc ai-toolkit ", "chc agent "));
+    await plan(join26(results, `${target}.json`), (text2) => text2.replaceAll(prefix(legacy), () => prefix(state)).replaceAll("chc ai-toolkit ", "chc agent "));
   }
   const market = `claude-code-marketplace-${toolkitId}`;
   for (const name of ["settings.json", "plugins/known_marketplaces.json"]) {
-    await plan(join27(home, ".claude", name), (text2) => text2.replaceAll(JSON.stringify(join27(legacy, market)), () => JSON.stringify(join27(state, market))));
+    await plan(join26(home, ".claude", name), (text2) => text2.replaceAll(JSON.stringify(join26(legacy, market)), () => JSON.stringify(join26(state, market))));
   }
-  await plan(join27(home, ".agents", "plugins", "marketplace.json"), (text2) => text2.replace(/"\.\/\.cthutool\/ai-toolkit\/artifacts\/(\d+\.\d+\.\d+\/chatgpt-desktop\/codex\/plugins\/cthuagent)"/g, '"./.cthutool/cthuagent/artifacts/$1"'));
+  await plan(join26(home, ".agents", "plugins", "marketplace.json"), (text2) => text2.replace(/"\.\/\.cthutool\/ai-toolkit\/artifacts\/(\d+\.\d+\.\d+\/chatgpt-desktop\/codex\/plugins\/cthuagent)"/g, '"./.cthutool/cthuagent/artifacts/$1"'));
   const written = [];
   try {
     for (const edit2 of edits) {
-      if (await readFile19(edit2.path, "utf8") !== edit2.before)
+      if (await readFile18(edit2.path, "utf8") !== edit2.before)
         throw new Error(`File changed during migration: ${edit2.path}`);
       await writeToolkitFile(edit2.path, edit2.after, edit2.mode);
       written.push(edit2);
     }
     if (await entry(state))
       throw new Error(`Destination already exists: ${state}`);
-    await rename7(legacy, state);
+    await rename6(legacy, state);
   } catch (error) {
     for (const edit2 of written.reverse())
-      if (await readFile19(edit2.path, "utf8") === edit2.after)
+      if (await readFile18(edit2.path, "utf8") === edit2.after)
         await writeToolkitFile(edit2.path, edit2.before, edit2.mode);
     throw error;
   }
@@ -22320,16 +21494,16 @@ var import_picocolors6 = __toESM(require_picocolors(), 1);
 import { stripVTControlCharacters as stripVTControlCharacters2 } from "node:util";
 
 // src/infra/cthuagent-notion-status.ts
-import { readFile as readFile20 } from "node:fs/promises";
-import { join as join28 } from "node:path";
+import { readFile as readFile19 } from "node:fs/promises";
+import { join as join27 } from "node:path";
 async function inspectNotionMcp(release2, target, paths2) {
   const server = release2.mcp.find((entry2) => entry2.name === "notion");
   if (!server?.targets.includes(target))
     return release2.skills.some((skill) => skill.name === "notion" && skill.targets.includes(target)) ? "Agent-managed" : undefined;
   try {
     if (target === "hermes") {
-      const home = process.env.HERMES_HOME || join28(paths2.home, ".hermes");
-      const doc = $parseDocument(await readFile20(join28(home, "config.yaml"), "utf8"));
+      const home = process.env.HERMES_HOME || join27(paths2.home, ".hermes");
+      const doc = $parseDocument(await readFile19(join27(home, "config.yaml"), "utf8"));
       if (doc.errors.length || doc.contents && !$isMap(doc.contents))
         return "Unreadable config";
       const servers = doc.get("mcp_servers", true);
@@ -22347,7 +21521,7 @@ async function inspectNotionMcp(release2, target, paths2) {
     if (target === "claude-3p") {
       if (!paths2.claudeRoot)
         return "Unavailable";
-      const file = await readToolkitRecord(join28(paths2.claudeRoot, toolkitId, ".mcp.json"));
+      const file = await readToolkitRecord(join27(paths2.claudeRoot, toolkitId, ".mcp.json"));
       if (!file)
         return "Missing";
       const servers = toolkitRecord(file.mcpServers);
@@ -22410,19 +21584,10 @@ function dependencyLabel(deps) {
 }
 async function toolkitStatusSource(release2, paths2, planner = planToolkitTarget) {
   const plans = new Map;
-  const checked = new Map;
-  function configured(id, check2) {
-    let pending = checked.get(id);
-    if (!pending) {
-      pending = check2().then((present) => present ? "configured" : undefined);
-      checked.set(id, pending);
-    }
-    return pending;
-  }
   for (const target of toolkitTargets) {
     const notionMcp = await inspectNotionMcp(release2, target, paths2);
     try {
-      const plan = await planner(release2, target, paths2, (home, settings2) => configured(`obsidian:${settings2.url}`, () => readObsidianCredential(home, settings2, true)), (home, settings2) => configured(`${settings2.service}:${settings2.url}`, () => readBearerCredential(home, settings2, true)));
+      const plan = await planner(release2, target, paths2);
       const codeMcp = target === "claude-3p" ? plan.bindings.filter((name) => {
         const server = release2.mcp.find((entry2) => entry2.name === name);
         return (name === "cthu" || server?.auth !== "oauth") && server?.claudeCode !== false;
@@ -23284,13 +22449,10 @@ function message(error) {
   return error instanceof Error ? error.message : String(error);
 }
 function redactMcpDetails(detail, plan) {
-  return Object.values(plan?.mcpBindings ?? {}).reduce((description2, { url, apiKey }) => {
-    const redacted = description2.replaceAll(url, "[configured MCP URL]");
-    return apiKey ? redacted.replaceAll(apiKey, "[configured MCP API key]") : redacted;
-  }, detail);
+  return Object.values(plan?.mcpBindings ?? {}).reduce((description2, { url }) => description2.replaceAll(url, "[configured MCP URL]"), detail);
 }
 function resultPath(state, target) {
-  return join29(state, "results", `${target}.json`);
+  return join28(state, "results", `${target}.json`);
 }
 async function statusFor(target, paths2, inspectCode) {
   let saved2 = await readToolkitRecord(resultPath(paths2.state, target));
@@ -23301,7 +22463,7 @@ async function statusFor(target, paths2, inspectCode) {
     return { target, status: "not_distributed" };
   const previous = { ...saved2, target };
   if (target === "chatgpt-web" && previous.status === "pending_publication") {
-    const receipt = await readToolkitRecord(join29(paths2.state, "chatgpt-publication.json"));
+    const receipt = await readToolkitRecord(join28(paths2.state, "chatgpt-publication.json"));
     if (receipt?.version === previous.version && receipt?.archiveSha256 === previous.archiveSha256 && receipt?.accountPluginId === webToolkitPluginId && isToolkitReleaseVersion(receipt.appVersion) && typeof receipt.releaseId === "string") {
       return {
         ...previous,
@@ -23365,7 +22527,7 @@ function outputJson(subcommand, rows2, source) {
     process.exitCode = 1;
 }
 function createAgentCommand(deps = {
-  source: () => join29(getCliRuntimeRoot(), "cthuagent"),
+  source: () => join28(getCliRuntimeRoot(), "cthuagent"),
   paths: toolkitPathsFor,
   install: installToolkitTarget
 }) {
@@ -23612,185 +22774,10 @@ ${formatDistributionFailures(rows2)}
 }
 
 // src/domain/doctor.ts
-import { join as join34 } from "node:path";
-
-// src/domain/doctor-tools.ts
-import { readFile as readFile21, realpath as realpath7 } from "node:fs/promises";
-import { join as join30 } from "node:path";
-function toolDetail(check2) {
-  return [
-    check2.verified ? `Verified read: ${check2.verified}` : undefined,
-    check2.evidence,
-    check2.tools.length ? `Discovered tools (${check2.tools.length}): ${check2.tools.join(", ")}` : undefined
-  ].filter(Boolean).join(`
-`);
-}
-function readToolData(result) {
-  if (!result || typeof result !== "object")
-    return;
-  const reply2 = result;
-  if ("error" in reply2)
-    return;
-  if (reply2.isError !== undefined && reply2.isError !== false)
-    return;
-  if (reply2.structuredContent !== undefined)
-    return reply2.structuredContent;
-  if (!Array.isArray(reply2.content))
-    return;
-  const text2 = reply2.content.find((part) => part?.type === "text")?.text;
-  if (typeof text2 !== "string")
-    return;
-  try {
-    return JSON.parse(text2);
-  } catch {
-    return;
-  }
-}
-function record(value) {
-  if (value && typeof value === "object" && !Array.isArray(value))
-    return value;
-}
-async function verifyRead(service, tools, call) {
-  const candidates = service === "anki" ? ["get_deck_names"] : service === "obsidian" ? ["vault_list"] : ["list_notes", "list_pages", "get_graph_info"];
-  const name = candidates.find((tool2) => tools.includes(tool2));
-  if (!name)
-    return { tools, issue: `Missing read tool: ${candidates.join(" or ")}` };
-  let data;
-  try {
-    data = readToolData(await call(name, {}));
-  } catch {
-    return { tools, issue: `Tool request failed: ${name}` };
-  }
-  const value = record(data);
-  const invalid = {
-    tools,
-    issue: `${name} returned an error or unexpected result`
-  };
-  if (data == null || value?.error || value?.success === false)
-    return invalid;
-  if (service === "anki") {
-    const decks = Array.isArray(data) ? data : value?.decks ?? value?.deck_names ?? value?.result;
-    if (!Array.isArray(decks) || decks.some((deck) => typeof deck !== "string"))
-      return invalid;
-    return { tools, verified: name, evidence: "Deck list readable" };
-  }
-  if (name === "get_graph_info") {
-    return value && [value.name, value.graph, value.graphName].some((field) => typeof field === "string" && field.trim()) ? { tools, verified: name } : invalid;
-  }
-  const items = Array.isArray(data) ? data : value?.files ?? value?.pages ?? value?.notes ?? value?.items ?? (name === "list_notes" ? value?.result : undefined);
-  if (!Array.isArray(items))
-    return invalid;
-  if (items.some((item) => typeof item !== "string" && !record(item)))
-    return invalid;
-  if (service === "obsidian") {
-    const missing2 = ["vault_read", "search_simple"].filter((tool2) => !tools.includes(tool2));
-    if (missing2.length)
-      return {
-        tools,
-        verified: name,
-        issue: `Missing vault tools: ${missing2.join(", ")}`
-      };
-  }
-  return { tools, verified: name, evidence: `${items.length} entries listed` };
-}
-async function probeVault(kind, url, key, label, command) {
-  let result;
-  try {
-    await checkBearerMcp({ url, label, command, listTools: kind === "logseq" }, key, AbortSignal.timeout(1e4), async (names, call) => {
-      const tools = names.filter((name) => /^[A-Za-z0-9_.-]{1,128}$/.test(name) && !name.includes(key));
-      result = await verifyRead(kind, tools, call);
-    });
-  } catch (error) {
-    if (error instanceof Error && error.message.includes("rejected the API key"))
-      throw error;
-    const issue = error instanceof Error && error.message.includes("tool") ? "MCP tool discovery failed" : "MCP connection or initialization failed";
-    if (error instanceof Error && /timeout|timed out|aborted/i.test(error.message))
-      return { tools: [], issue: "MCP request timed out" };
-    const http = error instanceof Error ? error.message.match(/HTTP (\d{3})\b/)?.[1] : undefined;
-    if (http)
-      return { tools: [], issue: `MCP returned HTTP ${http}` };
-    if (error instanceof Error && /certificate/.test(error.message))
-      return { tools: [], issue: "TLS certificate rejected" };
-    return { tools: [], issue };
-  }
-  return result ?? { tools: [], issue: "MCP tool discovery failed" };
-}
-async function probeLocalGraph(server, root) {
-  const tools = graphTools(server.graph).map((tool2) => tool2.name);
-  const paths2 = await callLocal({ root, graph: server.graph }, "list_notes");
-  if (!Array.isArray(paths2))
-    throw new Error("Graph listing failed");
-  return {
-    tools,
-    verified: "list_notes",
-    evidence: `Local Markdown · ${paths2.length} notes · Cloud sync unverified`
-  };
-}
-async function runStdio(root, name, system, uri) {
-  if (!/^[a-z0-9-]+$/.test(name))
-    throw new Error("Invalid server name");
-  const directory2 = join30(root, "mcp", name);
-  const entry2 = join30(directory2, "server.mjs");
-  if (await realpath7(entry2) !== join30(await realpath7(root), "mcp", name, "server.mjs"))
-    throw new Error("Invalid stdio server path");
-  const input = [
-    {
-      id: 1,
-      method: "initialize",
-      params: {
-        protocolVersion: "2025-06-18",
-        capabilities: {},
-        clientInfo: { name: "chc-doctor", version: "1.0" }
-      }
-    },
-    { method: "notifications/initialized" },
-    { id: 2, method: "tools/list" },
-    ...uri ? [{ id: 3, method: "resources/read", params: { uri } }] : []
-  ].map((message2) => JSON.stringify({ jsonrpc: "2.0", ...message2 })).join(`
-`);
-  const result = await system.run(process.execPath, [entry2], {
-    input: `${input}
-`,
-    timeoutMs: 5000
-  });
-  if (result.code !== 0)
-    throw new Error("Server failed");
-  const messages = result.stdout.trim().split(/\r?\n/).map((line) => JSON.parse(line));
-  const [init2, list, resource] = [1, 2, 3].map((id) => messages.find((message2) => message2.id === id));
-  if (!init2?.result?.capabilities?.tools || init2.id !== 1 || list?.id !== 2 || !Array.isArray(list.result?.tools))
-    throw new Error("Missing local tools");
-  const tools = list.result.tools.map((tool2) => tool2.name);
-  if (!tools.length || tools.some((name2) => typeof name2 !== "string" || !/^[A-Za-z0-9_.-]{1,128}$/.test(name2)))
-    throw new Error("Invalid tools");
-  return { tools, resource };
-}
-async function localAnkiTools(root, system) {
-  const { tools } = await runStdio(root, "anki-local", system);
-  if (!["anki_local_begin", "anki_local_read"].every((name) => tools.includes(name)))
-    throw new Error("Incomplete local Anki bridge");
-  return tools;
-}
-async function probePanel(root, name, system) {
-  const directory2 = join30(root, "mcp", name);
-  const server = $parse(await readFile21(join30(directory2, "mcp.yaml"), "utf8"));
-  if (server.transport !== "stdio" || server.entry !== "server.mjs" || typeof server.tool !== "string" || !/^[a-zA-Z0-9_-]+$/.test(server.tool) || !server.resources?.length)
-    throw new Error("Invalid panel declaration");
-  const uri = `ui://${server.tool.replace(/_present$/, "").replaceAll("_", "-")}/${server.resources[0]}`;
-  const { tools, resource } = await runStdio(root, name, system, uri);
-  if (!tools.includes(server.tool))
-    throw new Error("Missing panel tool");
-  const content = resource?.result?.contents?.[0];
-  if (resource?.id !== 3 || content?.uri !== uri || typeof content.text !== "string" || !content.text.trim())
-    return { tools, issue: "Panel resource unavailable" };
-  return {
-    tools,
-    verified: "resources/read",
-    evidence: "Bundled stdio MCP · UI resource loaded. Host rendering unverified."
-  };
-}
+import { join as join33 } from "node:path";
 
 // src/domain/doctor-mcp.ts
-var protocol2 = "2025-06-18";
+var protocol = "2025-06-18";
 async function probeLocalAnki(url, request = fetch) {
   try {
     const signal = AbortSignal.timeout(5000);
@@ -23885,13 +22872,7 @@ async function readMcpReply(response, id) {
     });
   }
 }
-function probeRemoteAnki(url, request = fetch, enabledTools) {
-  return probeRemoteTools(url, request, enabledTools, "anki");
-}
-function probeGateway(url, request, expected) {
-  return probeRemoteTools(url, request, expected, "gateway");
-}
-async function probeRemoteTools(url, request = fetch, enabledTools, kind) {
+async function probeGateway(url, request, enabledTools) {
   const signal = AbortSignal.timeout(1e4);
   const headers = {
     Accept: "application/json, text/event-stream",
@@ -23909,7 +22890,7 @@ async function probeRemoteTools(url, request = fetch, enabledTools, kind) {
       id: 1,
       method: "initialize",
       params: {
-        protocolVersion: protocol2,
+        protocolVersion: protocol,
         capabilities: {},
         clientInfo: { name: "chc-doctor", version: "1.0.0" }
       }
@@ -23955,20 +22936,18 @@ async function probeRemoteTools(url, request = fetch, enabledTools, kind) {
       for (const tool2 of tools) {
         if (typeof tool2?.name !== "string" || !/^[a-zA-Z0-9_.-]{1,128}$/.test(tool2.name))
           return "incompatible";
-        if (kind === "gateway" || !enabledTools || enabledTools.includes(tool2.name))
-          names.add(tool2.name);
+        if (names.has(tool2.name))
+          return "incompatible";
+        names.add(tool2.name);
       }
       if (nextCursor == null || nextCursor === "") {
-        if (kind === "gateway") {
-          if (!enabledTools?.length || names.size !== enabledTools.length || enabledTools.some((name) => !names.has(name)))
-            return "incompatible";
-          return {
-            tools: [...names],
-            verified: "tools/list",
-            evidence: "Gateway inventory matches the CthuAgent allowlist. No tools invoked."
-          };
-        }
-        return await verifyRead("anki", [...names], (name, args) => rpc("tools/call", { name, arguments: args }));
+        if (!enabledTools?.length || names.size !== enabledTools.length || enabledTools.some((name) => !names.has(name)))
+          return "incompatible";
+        return {
+          tools: [...names],
+          verified: "tools/list",
+          evidence: "Gateway inventory matches the CthuAgent allowlist. No tools invoked."
+        };
       }
       if (typeof nextCursor !== "string" || nextCursor === cursor3)
         return "incompatible";
@@ -23988,8 +22967,8 @@ async function probeRemoteTools(url, request = fetch, enabledTools, kind) {
 }
 
 // src/domain/doctor-toolkit.ts
-import { access as access3, readFile as readFile22 } from "node:fs/promises";
-import { dirname as dirname19, join as join31, resolve as resolve16 } from "node:path";
+import { access as access3, readFile as readFile20 } from "node:fs/promises";
+import { dirname as dirname18, join as join29, resolve as resolve16 } from "node:path";
 async function exists(path) {
   try {
     await access3(path);
@@ -24041,27 +23020,27 @@ Source: ${release2.version} · Installed: ${installed} · Host tool execution un
     const codex = createCodexConfigPaths({ homeRoot: paths2.home });
     const market = await readToolkitRecord(codex.marketplacePath);
     const entry2 = Array.isArray(market?.plugins) ? market.plugins.map(toolkitRecord).find((item) => item?.name === toolkitId) : undefined;
-    const configFile = join31(codex.localCodexRoot, "config.toml");
-    const config = await exists(configFile) ? parse2(await readFile22(configFile, "utf8")) : undefined;
+    const configFile = join29(codex.localCodexRoot, "config.toml");
+    const config = await exists(configFile) ? parse2(await readFile20(configFile, "utf8")) : undefined;
     const enabled = toolkitRecord(toolkitRecord(config?.plugins)?.[`${toolkitId}@personal`])?.enabled === true;
     if (!entry2) {
       return config ? missing2("chatgpt-desktop") : unavailable2("chatgpt-desktop", "Local profile not detected");
     }
     const source = toolkitRecord(entry2.source);
-    const manifest = typeof source?.path === "string" ? await readToolkitRecord(join31(resolve16(paths2.home, source.path), ".codex-plugin", "plugin.json")) : undefined;
+    const manifest = typeof source?.path === "string" ? await readToolkitRecord(join29(resolve16(paths2.home, source.path), ".codex-plugin", "plugin.json")) : undefined;
     const installed = manifest?.name === toolkitId ? manifest.version : undefined;
     if (!isToolkitReleaseVersion(installed))
       return make("chatgpt-desktop", "warning", "Marketplace source unavailable", undefined, undefined, distribute("chatgpt-desktop"));
-    const cached = await readToolkitRecord(join31(codex.cacheRoot, toolkitId, installed, ".codex-plugin", "plugin.json"));
+    const cached = await readToolkitRecord(join29(codex.cacheRoot, toolkitId, installed, ".codex-plugin", "plugin.json"));
     if (cached?.name !== toolkitId || cached.version !== installed)
       return make("chatgpt-desktop", "warning", `${installed} · Plugin cache missing`, undefined, undefined, distribute("chatgpt-desktop"));
     return version2("chatgpt-desktop", installed, enabled);
   }
   async function inspectWeb() {
-    const published = await readToolkitRecord(join31(paths2.state, "chatgpt-publication.json"));
+    const published = await readToolkitRecord(join29(paths2.state, "chatgpt-publication.json"));
     if (isToolkitReleaseVersion(published?.version) && published?.accountPluginId === webToolkitPluginId && isToolkitReleaseVersion(published.appVersion) && typeof published?.releaseId === "string")
       return version2("chatgpt-web", published.version, true, undefined, "Local publication receipt; account state is not checked");
-    const result = await readToolkitRecord(join31(paths2.state, "results", "chatgpt-web.json")) ?? await readToolkitRecord(join31(paths2.state, "results", "chatgpt.json"));
+    const result = await readToolkitRecord(join29(paths2.state, "results", "chatgpt-web.json")) ?? await readToolkitRecord(join29(paths2.state, "results", "chatgpt.json"));
     return result?.status === "pending_publication" ? make("chatgpt-web", "warning", "Awaiting publication", undefined, undefined, webPublicationHint) : make("chatgpt-web", "warning", "No publication receipt", undefined, undefined, webPublicationHint);
   }
   async function inspectCli(target, command, args) {
@@ -24077,9 +23056,9 @@ Source: ${release2.version} · Installed: ${installed} · Host tool execution un
     const root = paths2.claudeRoot;
     if (!root)
       return unavailable2("claude-3p", "Work installation not supported on this platform", "work");
-    const manifest = await readToolkitRecord(join31(root, toolkitId, ".claude-plugin", "plugin.json"));
+    const manifest = await readToolkitRecord(join29(root, toolkitId, ".claude-plugin", "plugin.json"));
     if (!manifest) {
-      return await exists(dirname19(root)) ? missing2("claude-3p", "work") : unavailable2("claude-3p", "Host not detected", "work");
+      return await exists(dirname18(root)) ? missing2("claude-3p", "work") : unavailable2("claude-3p", "Host not detected", "work");
     }
     const synced = await claudeWorkSynced(paths2, manifest.version);
     if (isToolkitReleaseVersion(manifest.version) && compareVersions(manifest.version, release2.version) !== 0)
@@ -24100,7 +23079,7 @@ Source: ${release2.version} · Installed: ${installed} · Host tool execution un
     const installed = await readDshDesktopToolkit(paths2, toolkitId);
     if (installed)
       return version2("deepseek-harness", installed.version, installed.enabled);
-    const profile = join31(process.env.DSH_HOME || join31(paths2.home, ".dsh"), "profiles", "desktop", "package.json");
+    const profile = join29(process.env.DSH_HOME || join29(paths2.home, ".dsh"), "profiles", "desktop", "package.json");
     return await exists(profile) ? missing2("deepseek-harness") : unavailable2("deepseek-harness", "Desktop profile not detected");
   }
   async function check2(target, inspect, surface) {
@@ -24131,24 +23110,109 @@ Source: ${release2.version} · Installed: ${installed} · Host tool execution un
   ]) : publish(check2(target, checks[target]))))).flat();
 }
 
+// src/domain/doctor-tools.ts
+import { readFile as readFile21, realpath as realpath7 } from "node:fs/promises";
+import { join as join30 } from "node:path";
+function toolDetail(check2) {
+  return [
+    check2.verified ? `Verified read: ${check2.verified}` : undefined,
+    check2.evidence,
+    check2.tools.length ? `Discovered tools (${check2.tools.length}): ${check2.tools.join(", ")}` : undefined
+  ].filter(Boolean).join(`
+`);
+}
+async function probeLocalGraph(server, root) {
+  const tools = graphTools(server.graph).map((tool2) => tool2.name);
+  const paths2 = await callLocal({ root, graph: server.graph }, "list_notes");
+  if (!Array.isArray(paths2))
+    throw new Error("Graph listing failed");
+  return {
+    tools,
+    verified: "list_notes",
+    evidence: `Local Markdown · ${paths2.length} notes · Cloud sync unverified`
+  };
+}
+async function runStdio(root, name, system, uri) {
+  if (!/^[a-z0-9-]+$/.test(name))
+    throw new Error("Invalid server name");
+  const directory2 = join30(root, "mcp", name);
+  const entry2 = join30(directory2, "server.mjs");
+  if (await realpath7(entry2) !== join30(await realpath7(root), "mcp", name, "server.mjs"))
+    throw new Error("Invalid stdio server path");
+  const input = [
+    {
+      id: 1,
+      method: "initialize",
+      params: {
+        protocolVersion: "2025-06-18",
+        capabilities: {},
+        clientInfo: { name: "chc-doctor", version: "1.0" }
+      }
+    },
+    { method: "notifications/initialized" },
+    { id: 2, method: "tools/list" },
+    ...uri ? [{ id: 3, method: "resources/read", params: { uri } }] : []
+  ].map((message2) => JSON.stringify({ jsonrpc: "2.0", ...message2 })).join(`
+`);
+  const result = await system.run(process.execPath, [entry2], {
+    input: `${input}
+`,
+    timeoutMs: 5000
+  });
+  if (result.code !== 0)
+    throw new Error("Server failed");
+  const messages = result.stdout.trim().split(/\r?\n/).map((line) => JSON.parse(line));
+  const [init2, list, resource] = [1, 2, 3].map((id) => messages.find((message2) => message2.id === id));
+  if (!init2?.result?.capabilities?.tools || init2.id !== 1 || list?.id !== 2 || !Array.isArray(list.result?.tools))
+    throw new Error("Missing local tools");
+  const tools = list.result.tools.map((tool2) => tool2.name);
+  if (!tools.length || tools.some((name2) => typeof name2 !== "string" || !/^[A-Za-z0-9_.-]{1,128}$/.test(name2)))
+    throw new Error("Invalid tools");
+  return { tools, resource };
+}
+async function localAnkiTools(root, system) {
+  const { tools } = await runStdio(root, "anki-local", system);
+  if (!["anki_local_begin", "anki_local_read"].every((name) => tools.includes(name)))
+    throw new Error("Incomplete local Anki bridge");
+  return tools;
+}
+async function probePanel(root, name, system) {
+  const directory2 = join30(root, "mcp", name);
+  const server = $parse(await readFile21(join30(directory2, "mcp.yaml"), "utf8"));
+  if (server.transport !== "stdio" || server.entry !== "server.mjs" || typeof server.tool !== "string" || !/^[a-zA-Z0-9_-]+$/.test(server.tool) || !server.resources?.length)
+    throw new Error("Invalid panel declaration");
+  const uri = `ui://${server.tool.replace(/_present$/, "").replaceAll("_", "-")}/${server.resources[0]}`;
+  const { tools, resource } = await runStdio(root, name, system, uri);
+  if (!tools.includes(server.tool))
+    throw new Error("Missing panel tool");
+  const content = resource?.result?.contents?.[0];
+  if (resource?.id !== 3 || content?.uri !== uri || typeof content.text !== "string" || !content.text.trim())
+    return { tools, issue: "Panel resource unavailable" };
+  return {
+    tools,
+    verified: "resources/read",
+    evidence: "Bundled stdio MCP · UI resource loaded. Host rendering unverified."
+  };
+}
+
 // src/domain/dotfiles/configuration.ts
-import { randomUUID as randomUUID7 } from "node:crypto";
+import { randomUUID as randomUUID6 } from "node:crypto";
 import {
   lstat as lstat11,
-  mkdir as mkdir14,
+  mkdir as mkdir13,
   open as open3,
-  readFile as readFile23,
+  readFile as readFile22,
   readlink,
   realpath as realpath8,
-  rename as rename9,
-  rm as rm7
+  rename as rename8,
+  rm as rm6
 } from "node:fs/promises";
 import { hostname as hostname2 } from "node:os";
 import {
   basename as basename5,
-  dirname as dirname21,
+  dirname as dirname20,
   isAbsolute as isAbsolute11,
-  join as join33,
+  join as join32,
   relative as relative6,
   resolve as resolve18,
   sep as sep7
@@ -25001,16 +24065,16 @@ function splitLines(text2) {
   return result;
 }
 // src/infra/dotfiles/private-store.ts
-import { randomUUID as randomUUID6 } from "node:crypto";
-import { chmod as chmod3, lstat as lstat10, mkdir as mkdir13, open as open2, rename as rename8, rm as rm6 } from "node:fs/promises";
-import { dirname as dirname20, join as join32, relative as relative5, resolve as resolve17, sep as sep6 } from "node:path";
+import { randomUUID as randomUUID5 } from "node:crypto";
+import { chmod as chmod3, lstat as lstat10, mkdir as mkdir12, open as open2, rename as rename7, rm as rm5 } from "node:fs/promises";
+import { dirname as dirname19, join as join31, relative as relative5, resolve as resolve17, sep as sep6 } from "node:path";
 async function assertNoLinks(path, root) {
   const rel = relative5(resolve17(root), resolve17(path));
   if (rel.startsWith(`..${sep6}`) || rel === "..")
     throw new Error("Private storage must remain under the user home");
   let current = resolve17(root);
   for (const part of ["", ...rel.split(sep6).filter(Boolean)]) {
-    current = join32(current, part);
+    current = join31(current, part);
     try {
       if ((await lstat10(current)).isSymbolicLink())
         throw new Error(`Refusing linked private storage: ${current}`);
@@ -25048,19 +24112,19 @@ async function protect(path, system, directory2) {
 }
 async function privateDirectory(path, system) {
   await assertNoLinks(path, system.home);
-  await mkdir13(path, { recursive: true, mode: 448 });
+  await mkdir12(path, { recursive: true, mode: 448 });
   let current = path;
   while (current !== system.home && relative5(system.home, current) !== "..") {
     await protect(current, system, true);
-    if (current === join32(system.home, ".cthutool"))
+    if (current === join31(system.home, ".cthutool"))
       break;
-    current = dirname20(current);
+    current = dirname19(current);
   }
 }
-async function privateWrite(path, value, system, replace = rename8) {
-  await privateDirectory(dirname20(path), system);
+async function privateWrite(path, value, system, replace = rename7) {
+  await privateDirectory(dirname19(path), system);
   await assertNoLinks(path, system.home);
-  const temp = `${path}.tmp-${randomUUID6()}`;
+  const temp = `${path}.tmp-${randomUUID5()}`;
   try {
     const handle = await open2(temp, "wx", 384);
     try {
@@ -25072,7 +24136,7 @@ async function privateWrite(path, value, system, replace = rename8) {
     }
     await replace(temp, path);
   } finally {
-    await rm6(temp, { force: true });
+    await rm5(temp, { force: true });
   }
 }
 
@@ -26561,7 +25625,7 @@ async function managedTargets(system, source, host) {
     "--nul-path-separator"
   ])).split("\x00").filter(Boolean);
 }
-var stateRoot = (s2, source) => join33(s2.home, ".cthutool/state/dotfiles", digest(source).slice(0, 24));
+var stateRoot = (s2, source) => join32(s2.home, ".cthutool/state/dotfiles", digest(source).slice(0, 24));
 function validateTarget(path, s2) {
   const target = resolve18(path.replace(/^~(?=\/|\\|$)/, s2.home));
   const rel = relative6(s2.home, target);
@@ -26579,7 +25643,7 @@ async function fileState(path) {
       return { text: await readlink(path), mode: info.mode, link: true };
     if (!info.isFile())
       throw new Error(`Only explicit regular files or links can be reviewed: ${path}`);
-    return { text: await readFile23(path, "utf8"), mode: info.mode, link: false };
+    return { text: await readFile22(path, "utf8"), mode: info.mode, link: false };
   } catch (e2) {
     if (e2.code === "ENOENT")
       return { text: undefined, mode: 0, link: false };
@@ -26590,12 +25654,12 @@ async function backupTarget(target, source, s2) {
   const state = await fileState(target);
   if (state.text === undefined)
     return;
-  const path = join33(stateRoot(s2, source), "backups", `${Date.now()}-${digest(target).slice(0, 16)}.json`);
+  const path = join32(stateRoot(s2, source), "backups", `${Date.now()}-${digest(target).slice(0, 16)}.json`);
   await privateWrite(path, JSON.stringify({ target, ...state }), s2);
   return path;
 }
 async function requireCheckout(s2, source) {
-  const root = join33(source, "dotfiles/home");
+  const root = join32(source, "dotfiles/home");
   await assertNoLinks(root, source);
   const gitRoot = (await checkedRun(s2, "git", ["rev-parse", "--show-toplevel"], {
     cwd: source
@@ -26610,7 +25674,7 @@ async function requireManualGit(s2, source, host) {
     throw new Error("Disable chezmoi git.autoAdd, git.autoCommit and git.autoPush before dotfiles add; source changes must remain available for Git review.");
 }
 async function replaceReviewedFile(target, content, mode, verify) {
-  const temporary = `${target}.chc-${randomUUID7()}`;
+  const temporary = `${target}.chc-${randomUUID6()}`;
   const file = await open3(temporary, "wx", mode & 511);
   try {
     try {
@@ -26622,9 +25686,9 @@ async function replaceReviewedFile(target, content, mode, verify) {
       await file.close();
     }
     await verify();
-    await rename9(temporary, target);
+    await rename8(temporary, target);
   } finally {
-    await rm7(temporary, { force: true });
+    await rm6(temporary, { force: true });
   }
 }
 async function adoptFiles(s2, source, host, paths2, interactive) {
@@ -26639,7 +25703,7 @@ async function adoptFiles(s2, source, host, paths2, interactive) {
     const key = relative6(s2.home, target).replaceAll("\\", "/").toLowerCase();
     if (key === ".config/git/config" || preferences(s2.os).some((p2) => p2.name.toLowerCase() === key))
       throw new Error("Cannot import an entire application settings file. Review shared preferences in chc dotfiles.");
-    await assertNoLinks(dirname21(target), s2.home);
+    await assertNoLinks(dirname20(target), s2.home);
     const local = await fileState(target);
     if (local.text === undefined)
       throw new Error(`Adoption target does not exist: ${target}`);
@@ -26674,7 +25738,7 @@ async function adoptFiles(s2, source, host, paths2, interactive) {
   };
 }
 async function templateProfile(s2, source, machine = hostname2()) {
-  const { hosts } = $parse(await readFile23(join33(source, "dotfiles/home/.chezmoidata/hosts.yaml"), "utf8"));
+  const { hosts } = $parse(await readFile22(join32(source, "dotfiles/home/.chezmoidata/hosts.yaml"), "utf8"));
   const compatible = Object.entries(hosts).filter(([, h3]) => h3.os === s2.os && h3.purpose.includes("wsl") === s2.wsl);
   const exact = compatible.filter(([id, h3]) => [id, ...h3.aliases ?? []].some((n3) => n3.toLowerCase() === machine.toLowerCase()));
   const candidates = exact.length ? exact : compatible;
@@ -26729,7 +25793,7 @@ function preference(s2, target) {
 }
 async function inspectPreferences(s2, source, target, asset) {
   const repositoryPath = `dotfiles/preferences/${asset}`;
-  const path = join33(source, repositoryPath);
+  const path = join32(source, repositoryPath);
   await assertNoLinks(path, source);
   await assertNoLinks(target, s2.home);
   const original = await fileState(path);
@@ -26753,7 +25817,7 @@ async function inspectPreferences(s2, source, target, asset) {
   };
 }
 async function inspectTarget(s2, source, host, target) {
-  await assertNoLinks(dirname21(target), s2.home);
+  await assertNoLinks(dirname20(target), s2.home);
   const pref = preference(s2, target);
   if (pref)
     return inspectPreferences(s2, source, target, pref.asset);
@@ -26836,10 +25900,10 @@ async function editMerge(s2, source, host, row) {
   const rendered = preview.view?.rendered ?? await chezmoi(s2, source, host, ["cat", "--", row.target]);
   if (rendered.includes("\x00") || rendered.includes("�"))
     throw new Error("The repository template must render UTF-8 text.");
-  const base = join33(stateRoot(s2, source), "merge", randomUUID7());
+  const base = join32(stateRoot(s2, source), "merge", randomUUID6());
   const name = basename5(row.target);
-  const left = join33(base, "Repository", name);
-  const right = join33(base, "Local draft", name);
+  const left = join32(base, "Repository", name);
+  const right = join32(base, "Local draft", name);
   const draft = row.draft?.content ?? local;
   await privateDirectory(base, s2);
   try {
@@ -26858,7 +25922,7 @@ async function editMerge(s2, source, host, row) {
     await checkedPreview(s2, source, host, row);
     return prepareDraft(row, local, edited, preview.original?.text);
   } finally {
-    await rm7(base, { recursive: true, force: true });
+    await rm6(base, { recursive: true, force: true });
   }
 }
 function prepareDraft(row, local, edited, repository) {
@@ -26968,7 +26032,7 @@ async function fileChanges(s2, source, host, interactive = false, tools) {
   for (const { tool: tool2, name, asset } of preferences(s2.os)) {
     if (!await enabled(tool2))
       continue;
-    const target = join33(s2.home, name);
+    const target = join32(s2.home, name);
     let p2;
     try {
       p2 = await inspectPreferences(s2, source, target, asset);
@@ -27005,8 +26069,8 @@ async function fileChanges(s2, source, host, interactive = false, tools) {
 async function checkRepositoryWrite(s2, source, host, row, content, draft) {
   await requireCheckout(s2, source);
   await requireManualGit(s2, source, host);
-  const staging = draft ? join33(stateRoot(s2, source), "review", randomUUID7()) : undefined;
-  const target = staging ? join33(staging, relative6(s2.home, row.target)) : row.target;
+  const staging = draft ? join32(stateRoot(s2, source), "review", randomUUID6()) : undefined;
+  const target = staging ? join32(staging, relative6(s2.home, row.target)) : row.target;
   try {
     if (staging)
       await privateWrite(target, content, s2);
@@ -27021,7 +26085,7 @@ async function checkRepositoryWrite(s2, source, host, row, content, draft) {
     ], { force: true });
   } finally {
     if (staging)
-      await rm7(staging, { recursive: true, force: true });
+      await rm6(staging, { recursive: true, force: true });
   }
 }
 async function writeReviewedCopies(s2, source, host, row, local, content, destination, draft) {
@@ -27034,8 +26098,8 @@ async function writeReviewedCopies(s2, source, host, row, local, content, destin
   if (destination !== "local") {
     if (!row.repositoryPath || local.original?.text === undefined)
       throw new Error("Missing repository file.");
-    const path = join33(source, row.repositoryPath);
-    const root = join33(source, shared ? "dotfiles/preferences" : "dotfiles/home");
+    const path = join32(source, row.repositoryPath);
+    const root = join32(source, shared ? "dotfiles/preferences" : "dotfiles/home");
     await assertNoLinks(path, root);
     if (shared)
       await requireCheckout(s2, source);
@@ -27135,7 +26199,7 @@ async function applyTarget(s2, source, host, row, resolution) {
     if (state.text !== undefined)
       return writeReviewedCopies(s2, source, host, row, state, state.view.rendered, "local", false);
     const content = state.view.apply();
-    await mkdir14(dirname21(target), { recursive: true });
+    await mkdir13(dirname20(target), { recursive: true });
     await fresh();
     const file = await open3(target, "wx", 384);
     try {
@@ -27428,23 +26492,19 @@ function configFinding(entry2) {
   const group = "Configuration";
   const name = configLabels[key];
   if (entry2.source === "Unavailable")
-    return finding(group, key, name, "error", "Could not read setting", configure, key.endsWith(".apiKey") || key === notionTokenKey ? "Credential state unavailable." : entry2.issue);
+    return finding(group, key, name, "error", "Could not read setting", configure, key === notionTokenKey ? "Credential state unavailable." : entry2.issue);
   if (entry2.source === "Unset")
-    return finding(group, key, name, key === obsidianVaultKey || key.endsWith(".apiKey") ? "skipped" : "warning", "Not configured", configure);
+    return finding(group, key, name, key === obsidianVaultKey ? "skipped" : "warning", "Not configured", configure);
   if (typeof entry2.value === "boolean")
     return finding(group, key, name, entry2.value ? "ok" : "skipped", entry2.value ? "Enabled" : "Disabled in shell profile", entry2.value ? undefined : configure, "Checked the managed shell profile block. Restart the shell to load changes.");
-  const message2 = entry2.source === "Default" ? "Default" : key === "dotfiles.device" ? String(entry2.value) : key.endsWith(".apiKey") ? "Saved" : "Configured";
+  const message2 = entry2.source === "Default" ? "Default" : key === "dotfiles.device" ? String(entry2.value) : "Configured";
   return finding(group, key, name, "ok", message2, undefined, `Source: ${entry2.source} · Configuration only.`);
 }
 function doctorConfiguration(entries) {
   const checks2 = [];
-  const obsidianRequirement = hasObsidianAccess(entries) ? "Direct Obsidian access configured. CthuAgent remote access uses cthu." : "Optional direct connection. CthuAgent uses the cthu gateway.";
   for (const { label: category, entries: settings2 } of groupConfigEntries(entries)) {
     for (const entry2 of settings2) {
       const check2 = configFinding(entry2);
-      if (obsidianCredentialKeys.has(entry2.key))
-        check2.detail = [check2.detail, obsidianRequirement].filter(Boolean).join(`
-`);
       checks2.push({ ...check2, category, key: entry2.key });
     }
   }
@@ -27492,18 +26552,6 @@ async function diagnoseUpdate(system, offline) {
     return finding("CHC", "chc.update", "Update", "warning", "Could not check remote update", "chc update --check");
   }
 }
-function assessEndpoints(service, local, remote, offline = false) {
-  const endpoints = [local, remote];
-  if (local.status === "ok" || remote.status === "ok" || remote.status === "skipped" && (offline || local.status === "skipped"))
-    return endpoints;
-  const reason = local.status === "skipped" || remote.status === "skipped" ? "The only enabled endpoint failed." : "Neither local nor remote passed the read check.";
-  return endpoints.map((check2) => check2.status === "skipped" ? check2 : {
-    ...check2,
-    status: "error",
-    detail: [check2.detail, `${service}: ${reason}`].filter(Boolean).join(`
-`)
-  });
-}
 function readFinding(id, name, check2, action, prefix = "MCP") {
   const count = `${check2.tools.length} ${check2.tools.length === 1 ? "tool" : "tools"}`;
   const summary = check2.issue ?? `${prefix} · ${check2.verified} succeeded · ${count}`;
@@ -27524,21 +26572,14 @@ async function diagnoseGateway(url, enabled, offline, system) {
     return finding("Connections", id, name, "warning", "OAuth required · endpoint reachable", "Authorize cthu in your AI tool.", "Tool inventory has not been verified.");
   return finding("Connections", id, name, "error", result === "incompatible" ? "Gateway tool inventory mismatch" : "Gateway connection failed", "Check DNS, access and the Portal tool policy.");
 }
-async function diagnoseAnki(root, enabledTools, entries, offline, system) {
+async function diagnoseAnki(root, entries, offline, system) {
   const local = entries.get(ankiLocalUrlKey);
-  const remote = entries.get(ankiUrlKey);
   const localUrl = typeof local?.value === "string" ? local.value : undefined;
-  const remoteUrl = enabledTools.length && typeof remote?.value === "string" ? remote.value : undefined;
   const localTask = !offline && localUrl ? probeLocalAnki(localUrl, system.fetch) : Promise.resolve(undefined);
-  const remoteTask = !offline && remoteUrl ? probeRemoteAnki(remoteUrl, system.fetch, enabledTools) : Promise.resolve(undefined);
   const bridgeTask = !offline && localUrl ? localAnkiTools(root, system).catch(() => {
     return;
   }) : Promise.resolve(undefined);
-  const [localResult, remoteResult, bridge] = await Promise.all([
-    localTask,
-    remoteTask,
-    bridgeTask
-  ]);
+  const [localResult, bridge] = await Promise.all([localTask, bridgeTask]);
   function makeLocal(localResult2) {
     const id = "anki.local";
     const label = "Local Anki";
@@ -27563,110 +26604,33 @@ AnkiConnect could not read the collection.`),
       tools: bridge
     };
   }
-  if (!enabledTools.length)
-    return [makeLocal(localResult)];
-  const makeRemote = (remoteResult2) => remoteResult2 === undefined ? skippedConnection("anki.remote", "Remote Anki", offline) : typeof remoteResult2 === "object" ? readFinding("anki.remote", "Remote Anki", remoteResult2, "Check the remote MCP and chc config get mcp.anki.remote.url.") : remoteResult2 === "oauth_required" ? finding("Connections", "anki.remote", "Remote Anki", "warning", "OAuth authorization required", "Authorize the Anki MCP in your AI tool.", "Server is reachable; host OAuth credentials are not verified.") : finding("Connections", "anki.remote", "Remote Anki", "warning", remoteResult2 === "auth_required" ? "Authentication required" : remoteResult2 === "incompatible" ? "Expected Anki tools unavailable" : "Remote connection failed", "Check the remote MCP and chc config get mcp.anki.remote.url.");
-  return assessEndpoints("Anki", makeLocal(localResult), makeRemote(remoteResult), offline);
-}
-async function diagnoseBearerEndpoint(entries, offline, endpoint) {
-  const { id, name, apiKey, kind, action, connect } = endpoint;
-  if (offline)
-    return skippedConnection(id, name, true);
-  const fail = (message2, next = configHints[apiKey]) => finding("Connections", id, name, "warning", message2, next);
-  const source = entries.get(apiKey)?.source;
-  if (source === "Unavailable")
-    return fail("Credential store or URL unavailable");
-  if (source !== "Saved")
-    return kind === "obsidian" ? finding("Connections", id, name, "skipped", "Optional endpoint not configured") : fail("API key not configured");
-  try {
-    const { url, key } = await connect();
-    if (!key)
-      return fail("API key not available");
-    const result = await probeVault(kind, url, key, name, configHints[apiKey]);
-    return readFinding(id, name, result, action);
-  } catch (error) {
-    return error instanceof Error && error.message.includes("rejected the API key") ? fail("API key rejected") : fail("Could not load credentials or connect to MCP", action);
-  }
+  return [makeLocal(localResult)];
 }
 function diagnoseVault(entries) {
   const entry2 = entries.get(obsidianVaultKey);
   return finding("Connections", "obsidian", "Obsidian Local", entry2?.source === "Unavailable" ? "warning" : entry2?.value ? "ok" : "skipped", entry2?.issue ?? (entry2?.value ? "Local Markdown Vault readable" : "No local Vault selected"), entry2?.value ? undefined : configHints[obsidianVaultKey]);
 }
-function diagnoseObsidian(entries, offline, system) {
-  return diagnoseBearerEndpoint(entries, offline, {
-    id: "obsidian.remote",
-    name: "Obsidian Remote",
-    kind: "obsidian",
-    apiKey: obsidianRemoteApiKey,
-    action: "Check the remote Obsidian service and vault permissions.",
-    async connect() {
-      const settings2 = obsidianRemoteSettings(await readConfig(chcConfigPath(system.home)));
-      return {
-        url: settings2.url,
-        key: await readObsidianCredential(system.home, settings2)
-      };
-    }
-  });
-}
-function graphEndpoints(server) {
-  const id = `logseq.${server.profile}`;
+function localGraphEndpoint(server) {
   return {
-    local: { id: `${id}.local`, name: `${server.label} · Local` },
-    remote: { id: `${id}.remote`, name: `${server.label} · Remote MCP` }
+    id: `logseq.${server.profile}.local`,
+    name: `${server.label} · Local`
   };
 }
 async function diagnoseLocalLogseq(server, home) {
-  const { id, name } = graphEndpoints(server).local;
+  const { id, name } = localGraphEndpoint(server);
   let root;
   try {
     const config = await readConfig(chcConfigPath(home));
     const location = await logseqLocation(server, config, home);
     root = location.root;
     if (location.setting === "remote")
-      return {
-        remoteRoute: true,
-        check: finding("Connections", id, name, "skipped", "Local graph explicitly disabled", undefined, `${server.localKey} = remote`)
-      };
+      return finding("Connections", id, name, "skipped", "Local graph explicitly disabled", undefined, `${server.localKey} = remote`);
     if (!root)
-      return {
-        remoteRoute: true,
-        check: finding("Connections", id, name, "warning", "No local graph found", configHints[server.localKey])
-      };
-    return {
-      remoteRoute: false,
-      check: readFinding(id, name, await probeLocalGraph(server, root), configHints[server.localKey], "Selected · Local Markdown")
-    };
+      return finding("Connections", id, name, "warning", "No local graph found", configHints[server.localKey]);
+    return readFinding(id, name, await probeLocalGraph(server, root), configHints[server.localKey], "Selected · Local Markdown");
   } catch {
-    return {
-      remoteRoute: false,
-      check: finding("Connections", id, name, "error", root ? "Selected local graph unreadable · no automatic fallback" : "Distribution blocked · invalid or ambiguous local graph", configHints[server.localKey])
-    };
+    return finding("Connections", id, name, "warning", "Local graph unavailable · use cthu", configHints[server.localKey]);
   }
-}
-function diagnoseRemoteLogseq(entries, offline, home, server) {
-  return diagnoseBearerEndpoint(entries, offline, {
-    ...graphEndpoints(server).remote,
-    kind: "logseq",
-    apiKey: server.apiKey,
-    action: `Check ${server.urlKey} and the Logseq MCP service.`,
-    async connect() {
-      const settings2 = logseqSettings(server, await readConfig(chcConfigPath(home)));
-      return {
-        url: settings2.url,
-        key: await readBearerCredential(home, settings2)
-      };
-    }
-  });
-}
-async function diagnoseLogseq(entries, offline, home, server) {
-  const [local, remote] = await Promise.all([
-    diagnoseLocalLogseq(server, home),
-    diagnoseRemoteLogseq(entries, offline, home, server)
-  ]);
-  return assessEndpoints(server.label, local.check, {
-    ...remote,
-    message: `${local.remoteRoute ? "Remote route" : "Not selected"} · ${remote.message}`
-  }, offline);
 }
 async function diagnosePanel(root, id, name, system) {
   try {
@@ -27760,7 +26724,7 @@ async function runDoctor({
     message: "Checking…"
   });
   const notify = () => onProgress?.({ items: [...items.values()] });
-  const toolkitRoot = join34(getCliRuntimeRoot(), "cthuagent");
+  const toolkitRoot = join33(getCliRuntimeRoot(), "cthuagent");
   const toolkitRelease = await readToolkitRelease(toolkitRoot).catch(() => {
     return;
   });
@@ -27782,10 +26746,12 @@ async function runDoctor({
   const entries = new Map(settings2.map((entry2) => [entry2.key, entry2]));
   for (const [id, name] of [
     ["anki.local", "Local Anki"],
-    portal ? ["cthu", "Cthu MCP Gateway"] : ["anki.remote", "Remote Anki"],
+    ["cthu", "Cthu MCP Gateway"],
     ["obsidian", "Obsidian Local"],
-    ...portal ? [] : [["obsidian.remote", "Obsidian Remote"]],
-    ...logseqServers.flatMap((server) => (portal ? [graphEndpoints(server).local] : Object.values(graphEndpoints(server))).map(({ id: id2, name: name2 }) => [id2, name2])),
+    ...logseqServers.map((server) => {
+      const { id: id2, name: name2 } = localGraphEndpoint(server);
+      return [id2, name2];
+    }),
     ["notion", "Notion API"]
   ])
     pending("Connections", id, name);
@@ -27807,12 +26773,9 @@ async function runDoctor({
   ])
     pending("Dotfiles", id, name);
   const sensitive = [
-    entries.get(ankiUrlKey)?.value,
     entries.get(ankiLocalUrlKey)?.value,
     entries.get(obsidianVaultKey)?.value,
-    entries.get(obsidianRemoteUrlKey)?.value,
     ...logseqServers.flatMap((server) => [
-      entries.get(server.urlKey)?.value,
       entries.get(server.localKey)?.value === "remote" ? undefined : entries.get(server.localKey)?.value
     ]),
     process.env.NOTION_TOKEN
@@ -27852,21 +26815,18 @@ async function runDoctor({
   ]);
   const [update, anki, vaultChecks, logseq, panels, notion, toolkit, dotfiles] = await Promise.all([
     track(diagnoseUpdate(system, offline)),
-    track(diagnoseAnki(toolkitRoot, toolkitRelease?.mcp.find((server) => server.urlConfigKey === ankiUrlKey)?.enabledTools ?? [], entries, offline, system)),
-    track(portal?.url ? Promise.all([
+    track(diagnoseAnki(toolkitRoot, entries, offline, system)),
+    track(Promise.all([
       diagnoseVault(entries),
-      diagnoseGateway(portal.url, portal.enabledTools, offline, system)
-    ]) : Promise.all([
-      diagnoseVault(entries),
-      diagnoseObsidian(entries, offline, system)
-    ]).then(([local, remote]) => assessEndpoints("Obsidian", local, remote, offline))),
-    Promise.all(logseqServers.map((server) => track(portal ? diagnoseLocalLogseq(server, system.home).then(({ check: check2 }) => [
+      portal?.url ? diagnoseGateway(portal.url, portal.enabledTools, offline, system) : finding("Connections", "cthu", "Cthu MCP Gateway", "error", "Gateway declaration unavailable")
+    ])),
+    Promise.all(logseqServers.map((server) => track(diagnoseLocalLogseq(server, system.home).then((check2) => [
       check2.status === "error" ? {
         ...check2,
         status: "warning",
         message: "Local graph unavailable · use cthu"
       } : check2
-    ]) : diagnoseLogseq(entries, offline, system.home, server)))),
+    ])))),
     Promise.all(panelsToCheck.map(({ id, name }) => track(diagnosePanel(toolkitRoot, id, name, system)))),
     track(diagnoseNotion(entries, offline, system)),
     track((async () => {
@@ -28138,16 +27098,16 @@ var doctorCommand = defineCommand({
 });
 
 // src/domain/dotfiles/workflow.ts
-import { readFile as readFile24 } from "node:fs/promises";
-import { join as join36 } from "node:path";
+import { readFile as readFile23 } from "node:fs/promises";
+import { join as join35 } from "node:path";
 
 // src/infra/dotfiles/tooling.ts
-import { mkdir as mkdir15, mkdtemp as mkdtemp3, rm as rm8, writeFile as writeFile8 } from "node:fs/promises";
+import { mkdir as mkdir14, mkdtemp as mkdtemp3, rm as rm7, writeFile as writeFile7 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { delimiter as delimiter2, join as join35 } from "node:path";
+import { delimiter as delimiter2, join as join34 } from "node:path";
 async function ensureDotfilesTools(system, report = () => {}, required2 = ["chezmoi", "mise"]) {
-  const bin = join35(system.home, ".local/bin");
-  await mkdir15(bin, { recursive: true });
+  const bin = join34(system.home, ".local/bin");
+  await mkdir14(bin, { recursive: true });
   process.env.PATH = `${bin}${delimiter2}${process.env.PATH ?? ""}`;
   const tools = [];
   for (const tool2 of required2) {
@@ -28172,24 +27132,24 @@ async function ensureDotfilesTools(system, report = () => {}, required2 = ["chez
       } else if (installer === "Homebrew")
         await checkedRun(system, "brew", ["install", tool2]);
       else {
-        const temp = await mkdtemp3(join35(tmpdir(), "chc-tooling-"));
+        const temp = await mkdtemp3(join34(tmpdir(), "chc-tooling-"));
         try {
           const response = await system.fetch(tool2 === "chezmoi" ? "https://get.chezmoi.io" : "https://mise.run", { signal: AbortSignal.timeout(60000) });
           if (!response.ok)
             throw new Error(`Cannot download official ${tool2} installer`);
-          const script = join35(temp, "install.sh");
-          await writeFile8(script, new Uint8Array(await response.arrayBuffer()), {
+          const script = join34(temp, "install.sh");
+          await writeFile7(script, new Uint8Array(await response.arrayBuffer()), {
             mode: 384
           });
           await checkedRun(system, "sh", [script, ...tool2 === "chezmoi" ? ["-b", bin] : []], {
             env: {
               ...process.env,
               HOME: system.home,
-              MISE_INSTALL_PATH: join35(bin, "mise")
+              MISE_INSTALL_PATH: join34(bin, "mise")
             }
           });
         } finally {
-          await rm8(temp, { recursive: true, force: true });
+          await rm7(temp, { recursive: true, force: true });
         }
       }
     }
@@ -28239,7 +27199,7 @@ async function installedExtensions(s2) {
   return new Set(output.toLowerCase().split(/\r?\n/).map((v2) => v2.trim()));
 }
 async function extensionChanges(s2, source, ready) {
-  const ids = JSON.parse(await readFile24(join36(source, "dotfiles/preferences/vscode/extensions.json"), "utf8"));
+  const ids = JSON.parse(await readFile23(join35(source, "dotfiles/preferences/vscode/extensions.json"), "utf8"));
   if (!Array.isArray(ids) || ids.some((v2) => typeof v2 !== "string"))
     throw new Error("Invalid VS Code extension list");
   const installed = ready ? await installedExtensions(s2).catch(() => {
@@ -28377,7 +27337,7 @@ async function executePlan(s2, plan, selected, progress, decisions = new Map) {
     }));
   for (const row of pending) {
     progress?.(row.name);
-    const record2 = (status, detail) => {
+    const record = (status, detail) => {
       outcomes2.push({ id: row.id, name: row.name, status, detail });
       if (row.kind === "tools") {
         if (status === "done")
@@ -28391,27 +27351,27 @@ async function executePlan(s2, plan, selected, progress, decisions = new Map) {
     if (row.kind === "config" && blocked.has("chezmoi"))
       missing2.push("chezmoi");
     if (missing2.length) {
-      record2("skipped", `Requires ${missing2.join(", ")}`);
+      record("skipped", `Requires ${missing2.join(", ")}`);
       continue;
     }
     const allowed = choice && row.kind === "config" ? fileChoices(row).includes(choice) : actionable(row);
     if (!allowed) {
-      record2("skipped", "Manual review required");
+      record("skipped", "Manual review required");
       continue;
     }
     try {
       if (row.kind === "tools") {
         if (!plan.device || plan.errors.tools)
           throw new Error("Dev Tools unavailable. Refresh the plan.");
-        record2("done", await install(s2, row));
+        record("done", await install(s2, row));
       } else {
         if (!plan.profile || plan.errors.config)
           throw new Error("Template profile unavailable.");
         const backup = await applyTarget(s2, plan.source, plan.profile, row, choice);
-        record2("done", backup ? `Verified · backup ${backup}` : "Verified");
+        record("done", backup ? `Verified · backup ${backup}` : "Verified");
       }
     } catch (error) {
-      record2("failed", reason(error));
+      record("failed", reason(error));
     }
   }
   return outcomes2;
@@ -29109,9 +28069,9 @@ var logseqCommand = registerCommandGroup(defineCommand({
 import { homedir as homedir18 } from "node:os";
 
 // src/domain/obsidian-enhancer.ts
-import { randomUUID as randomUUID8 } from "node:crypto";
-import { mkdir as mkdir16, readFile as readFile25, rename as rename10, rm as rm9, stat as stat6, writeFile as writeFile9 } from "node:fs/promises";
-import { join as join37 } from "node:path";
+import { randomUUID as randomUUID7 } from "node:crypto";
+import { mkdir as mkdir15, readFile as readFile24, rename as rename9, rm as rm8, stat as stat6, writeFile as writeFile8 } from "node:fs/promises";
+import { join as join36 } from "node:path";
 var pluginId2 = "obsidian-enhancer";
 var assets = [
   ["main.bundle.cjs", "main.js"],
@@ -29120,7 +28080,7 @@ var assets = [
   ["versions.json", "versions.json"]
 ];
 async function optionalFile(path) {
-  return readFile25(path).catch((error) => {
+  return readFile24(path).catch((error) => {
     if (error.code !== "ENOENT")
       throw error;
     return;
@@ -29130,12 +28090,12 @@ async function inspectObsidianEnhancer(home) {
   const vault = await readObsidianVault(home);
   if (!vault)
     return { configured: false };
-  if (!(await stat6(join37(vault, ".obsidian")).catch(() => {
+  if (!(await stat6(join36(vault, ".obsidian")).catch(() => {
     return;
   }))?.isDirectory())
     throw new Error("The configured Vault does not contain a .obsidian directory.");
-  const directory2 = join37(vault, ".obsidian", "plugins", pluginId2);
-  const manifest = await optionalFile(join37(directory2, "manifest.json"));
+  const directory2 = join36(vault, ".obsidian", "plugins", pluginId2);
+  const manifest = await optionalFile(join36(directory2, "manifest.json"));
   const installed = manifest ? JSON.parse(manifest.toString("utf8")) : undefined;
   if (installed && installed.id !== pluginId2)
     throw new Error(`Unexpected plugin manifest in ${directory2}.`);
@@ -29143,7 +28103,7 @@ async function inspectObsidianEnhancer(home) {
     configured: true,
     vault,
     directory: directory2,
-    installed: Boolean(installed && await optionalFile(join37(directory2, "main.js"))),
+    installed: Boolean(installed && await optionalFile(join36(directory2, "main.js"))),
     version: typeof installed?.version === "string" ? installed.version : undefined
   };
 }
@@ -29151,20 +28111,20 @@ async function installObsidianEnhancer(home, repoRoot) {
   const state = await inspectObsidianEnhancer(home);
   if (!state.configured)
     throw new Error("Configure the Vault first with chc config set obsidian.vaultPath <path>.");
-  const source = join37(repoRoot, "packages", "obsidian-enhancer");
-  const files = await Promise.all(assets.map(async ([from, to]) => [to, await readFile25(join37(source, from))]));
+  const source = join36(repoRoot, "packages", "obsidian-enhancer");
+  const files = await Promise.all(assets.map(async ([from, to]) => [to, await readFile24(join36(source, from))]));
   const manifest = JSON.parse(files.find(([name]) => name === "manifest.json")[1].toString("utf8"));
   if (manifest.id !== pluginId2 || typeof manifest.version !== "string")
     throw new Error("The bundled Obsidian Enhancer manifest is invalid.");
-  await mkdir16(state.directory, { recursive: true });
+  await mkdir15(state.directory, { recursive: true });
   for (const [name, content] of files) {
-    const path = join37(state.directory, name);
-    const temporary = `${path}.${randomUUID8()}.tmp`;
+    const path = join36(state.directory, name);
+    const temporary = `${path}.${randomUUID7()}.tmp`;
     try {
-      await writeFile9(temporary, content, { flag: "wx" });
-      await rename10(temporary, path);
+      await writeFile8(temporary, content, { flag: "wx" });
+      await rename9(temporary, path);
     } finally {
-      await rm9(temporary, { force: true });
+      await rm8(temporary, { force: true });
     }
   }
   return { directory: state.directory, version: manifest.version };
@@ -29697,10 +28657,10 @@ var resolvePackage = (catalog, id) => {
 };
 
 // src/flow/run-bundled-script.ts
-import { join as join38 } from "node:path";
+import { join as join37 } from "node:path";
 import { pathToFileURL as pathToFileURL3 } from "node:url";
 function runBundledScript(pkg, args, context) {
-  const entryPath = join38(pkg.rootPath, pkg.entryRelative);
+  const entryPath = join37(pkg.rootPath, pkg.entryRelative);
   const href = pathToFileURL3(entryPath).href;
   const startedAt = Date.now();
   const diagnostics = context.diagnostics?.child({ scriptId: pkg.id });
@@ -29781,21 +28741,21 @@ var import_picocolors8 = __toESM(require_picocolors(), 1);
 
 // src/infra/bundled-scripts-root.ts
 import { existsSync as existsSync6 } from "node:fs";
-import { dirname as dirname22, join as join39 } from "node:path";
+import { dirname as dirname21, join as join38 } from "node:path";
 import { fileURLToPath as fileURLToPath3 } from "node:url";
 function getBundledScriptsRoot() {
-  const moduleDir = dirname22(fileURLToPath3(import.meta.url));
+  const moduleDir = dirname21(fileURLToPath3(import.meta.url));
   const candidates = [
-    join39(moduleDir, "scripts"),
-    join39(moduleDir, "../scripts"),
-    join39(moduleDir, "../src/scripts")
+    join38(moduleDir, "scripts"),
+    join38(moduleDir, "../scripts"),
+    join38(moduleDir, "../src/scripts")
   ];
   return candidates.find((candidate) => existsSync6(candidate)) ?? candidates[0];
 }
 
 // src/infra/discover-scripts.ts
-import { readdir as readdir9, readFile as readFile26, stat as stat7 } from "node:fs/promises";
-import { join as join40 } from "node:path";
+import { readdir as readdir9, readFile as readFile25, stat as stat7 } from "node:fs/promises";
+import { join as join39 } from "node:path";
 
 // src/domain/script-id.ts
 var KEBAB_CASE_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -30209,18 +29169,18 @@ async function scanScriptsRoot(scriptsRoot) {
   }
   const names3 = entries.filter((e2) => e2.isDirectory()).map((e2) => e2.name).sort((a3, b3) => a3.localeCompare(b3));
   for (const name of names3) {
-    const dirPath = join40(scriptsRoot, name);
+    const dirPath = join39(scriptsRoot, name);
     const dirIdResult = validateScriptId(name);
     if (dirIdResult.isErr()) {
       pushWarning(warnings, dirPath, `skip non-kebab-case script folder: ${dirIdResult.error.message}`);
       continue;
     }
-    const manifestPath = join40(dirPath, MANIFEST_FILE);
+    const manifestPath = join39(dirPath, MANIFEST_FILE);
     let entryRelative;
     let entryStat;
     for (const candidate of ENTRY_FILES) {
       try {
-        const candidateStat = await stat7(join40(dirPath, candidate));
+        const candidateStat = await stat7(join39(dirPath, candidate));
         if (candidateStat.isFile()) {
           entryRelative = candidate;
           entryStat = candidateStat;
@@ -30241,7 +29201,7 @@ async function scanScriptsRoot(scriptsRoot) {
     }
     let rawJson;
     try {
-      rawJson = await readFile26(manifestPath, "utf8");
+      rawJson = await readFile25(manifestPath, "utf8");
     } catch (e2) {
       const msg = e2 instanceof Error ? e2.message : String(e2);
       pushWarning(warnings, manifestPath, `cannot read manifest: ${msg}`);

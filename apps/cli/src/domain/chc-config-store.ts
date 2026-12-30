@@ -9,23 +9,12 @@ import {
 } from 'node:fs/promises';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import {
-  type LogseqServer,
-  localGraph,
-  localSetting,
-  normalizeLogseqUrl,
-} from './logseq-mcp';
-import { normalizeObsidianRemoteUrl } from './obsidian-mcp.mjs';
+import { type LogseqServer, localGraph, localSetting } from './logseq-mcp';
 import { validateVault } from './obsidian-vault';
 
 export const toolkitGatewayUrl = 'https://mcp.shadowsnexus.com/mcp';
-export const ankiUrlKey = 'mcp.anki.remote.url';
-export const ankiUrlSetup = `chc config set ${ankiUrlKey} <url>`;
-export const defaultAnkiRemoteUrl = 'https://anki.shadowsnexus.com/mcp';
 export const ankiLocalUrlKey = 'mcp.anki.local.url';
 export const defaultAnkiLocalUrl = 'http://127.0.0.1:8765/api/v1';
-export const obsidianRemoteUrlKey = 'mcp.obsidian.remote.url';
-export const obsidianRemoteApiKey = 'mcp.obsidian.remote.apiKey';
 export const obsidianVaultKey = 'obsidian.vaultPath';
 
 export async function readObsidianVault(
@@ -113,33 +102,6 @@ function ankiEntries(mcp: Record<string, unknown>) {
   return mcp.anki === undefined ? {} : asRecord(mcp.anki);
 }
 
-function validateAnkiUrl(value: unknown): string {
-  const url =
-    typeof value === 'string' && /^https:\/\//i.test(value.trim())
-      ? URL.parse(value.trim())
-      : null;
-  if (
-    !url ||
-    url.protocol !== 'https:' ||
-    url.username ||
-    url.password ||
-    url.search ||
-    url.hash
-  )
-    throw new Error(
-      `${ankiUrlKey} requires an absolute HTTPS URL without credentials, a query, or a fragment.`,
-    );
-  return url.href;
-}
-
-export async function readAnkiUrl(home: string): Promise<string | undefined> {
-  const config = await readConfig(chcConfigPath(home));
-  if (!config) return undefined;
-  const anki = ankiEntries(mcpEntries(config));
-  const url = subsection(anki, 'remote').url ?? anki.url;
-  return url === undefined ? undefined : validateAnkiUrl(url);
-}
-
 function normalizeAnkiLocalUrl(value: unknown): string {
   const url = typeof value === 'string' ? URL.parse(value.trim()) : null;
   if (
@@ -167,25 +129,16 @@ export async function readAnkiLocalUrl(
   return url === undefined ? undefined : normalizeAnkiLocalUrl(url);
 }
 
-async function updateAnkiSetting(
-  home: string,
-  connection: 'local' | 'remote',
-  url?: string,
-) {
+export async function updateAnkiLocalUrl(home: string, value?: string) {
+  const url = value === undefined ? undefined : normalizeAnkiLocalUrl(value);
   await updateConfig(home, (current) => {
     const mcp = mcpEntries(current);
     const anki = { ...ankiEntries(mcp) };
-    const legacy = Object.hasOwn(anki, 'url');
-    if (legacy) {
-      const remote = subsection(anki, 'remote');
-      if (remote.url === undefined) anki.remote = { ...remote, url: anki.url };
-      delete anki.url;
-    }
-    const section = subsection(anki, connection);
-    if (url === undefined && !Object.hasOwn(section, 'url') && !legacy) return;
+    const section = subsection(anki, 'local');
+    if (url === undefined && !Object.hasOwn(section, 'url')) return;
     const next = updated(section, 'url', url);
-    if (Object.keys(next).length) anki[connection] = next;
-    else delete anki[connection];
+    if (Object.keys(next).length) anki.local = next;
+    else delete anki.local;
     const nextMcp = { ...mcp };
     if (Object.keys(anki).length) nextMcp.anki = anki;
     else delete nextMcp.anki;
@@ -194,22 +147,6 @@ async function updateAnkiSetting(
     else delete nextConfig.mcp;
     return nextConfig;
   });
-}
-
-export async function updateAnkiUrl(
-  home: string,
-  value?: string,
-): Promise<void> {
-  const url = value === undefined ? undefined : validateAnkiUrl(value);
-  await updateAnkiSetting(home, 'remote', url);
-}
-
-export async function updateAnkiLocalUrl(home: string, value?: string) {
-  await updateAnkiSetting(
-    home,
-    'local',
-    value === undefined ? undefined : normalizeAnkiLocalUrl(value),
-  );
 }
 
 function subsection(parent: Record<string, unknown>, key: string) {
@@ -221,35 +158,6 @@ function updated(record: Record<string, unknown>, key: string, value?: string) {
   if (value === undefined) delete next[key];
   else next[key] = value;
   return next;
-}
-
-export async function updateObsidianRemoteUrl(home: string, value?: string) {
-  const url =
-    value === undefined ? undefined : normalizeObsidianRemoteUrl(value);
-  await updateConfig(home, (current) => {
-    const mcp = mcpEntries(current);
-    const obsidian = subsection(mcp, 'obsidian');
-    const remote = updated(subsection(obsidian, 'remote'), 'url', url);
-    const next = { ...obsidian };
-    if (Object.keys(remote).length) next.remote = remote;
-    else delete next.remote;
-    const nextMcp = { ...mcp };
-    if (Object.keys(next).length) nextMcp.obsidian = next;
-    else delete nextMcp.obsidian;
-    const result = { ...current };
-    if (Object.keys(nextMcp).length) result.mcp = nextMcp;
-    else delete result.mcp;
-    return result;
-  });
-}
-
-export async function updateLogseqUrl(
-  home: string,
-  server: LogseqServer,
-  value?: string,
-) {
-  const url = value === undefined ? undefined : normalizeLogseqUrl(value);
-  return updateLogseqField(home, server, 'url', url);
 }
 
 export async function updateLogseqPath(
@@ -272,7 +180,7 @@ export async function updateLogseqPath(
 function updateLogseqField(
   home: string,
   server: LogseqServer,
-  field: 'url' | 'localPath',
+  field: 'localPath',
   value?: string,
 ) {
   return updateConfig(home, (current) => {

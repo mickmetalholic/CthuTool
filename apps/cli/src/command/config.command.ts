@@ -1,11 +1,6 @@
 import { homedir } from 'node:os';
-import { isCancel, password, select, text } from '@clack/prompts';
+import { isCancel, select, text } from '@clack/prompts';
 import { defineCommand, runCommand } from 'citty';
-import {
-  removeBearerCredential,
-  storeBearerCredential,
-  validateBearerKey,
-} from '../domain/bearer-mcp.mjs';
 import {
   type ConfigKey,
   cliSourceKey,
@@ -20,18 +15,10 @@ import {
 } from '../domain/chc-config';
 import {
   ankiLocalUrlKey,
-  ankiUrlKey,
-  chcConfigPath,
-  obsidianRemoteApiKey,
-  obsidianRemoteUrlKey,
   obsidianVaultKey,
-  readConfig,
   setDevice,
   updateAnkiLocalUrl,
-  updateAnkiUrl,
   updateLogseqPath,
-  updateLogseqUrl,
-  updateObsidianRemoteUrl,
   updateObsidianVault,
 } from '../domain/chc-config-store';
 import {
@@ -41,18 +28,7 @@ import {
   switchCliSource,
 } from '../domain/cli-source-manager';
 import { bindDevice, liveLibrary, type Picker } from '../domain/dotfiles/live';
-import {
-  checkLogseqConnection,
-  type LogseqServer,
-  logseqServers,
-  logseqSettings,
-} from '../domain/logseq-mcp';
-import {
-  checkObsidianConnection,
-  obsidianRemoteSettings,
-  storeObsidianCredential,
-  validateObsidianApiKey,
-} from '../domain/obsidian-mcp.mjs';
+import { logseqServers } from '../domain/logseq-mcp';
 import { installedSource } from '../infra/dotfiles/source';
 import { createDotfilesSystem } from '../infra/dotfiles/system';
 import {
@@ -93,63 +69,6 @@ import { chooseCliSource, sourceCommand } from './source.command';
 function canPrompt(args: Record<string, unknown>) {
   const context = createCliContext(args);
   return context.interactive && !context.json;
-}
-
-async function saveMcpApiKey(
-  args: Record<string, unknown>,
-  options: ConfigSetOptions = {},
-  keyName: typeof obsidianRemoteApiKey | LogseqServer['apiKey'],
-) {
-  const home = homedir();
-  const config = await readConfig(chcConfigPath(home));
-  const logseq = logseqServers.find((server) => server.apiKey === keyName);
-  let key: string;
-  if (args.stdin) {
-    key = '';
-    for await (const chunk of process.stdin) {
-      key += chunk.toString();
-      if (key.length > (logseq ? 4098 : 1026))
-        throw new Error(
-          logseq
-            ? 'Enter a valid MCP bearer token.'
-            : 'Enter the API key from Obsidian settings.',
-        );
-    }
-  } else {
-    if (!options.prompt && !canPrompt(args))
-      throw new Error(
-        `Run ${configHints[keyName]} in a terminal or use --stdin.`,
-      );
-    const [entry] = await readChcConfig([keyName]);
-    const status =
-      entry.source === 'Saved'
-        ? 'Configured'
-        : entry.source === 'Unavailable'
-          ? 'Unavailable'
-          : 'Not set';
-    const title = `${configLabels[keyName]} · ${status}`;
-    const input = options.prompt
-      ? await options.prompt({
-          title,
-          secret: true,
-          secretLimit: logseq ? 4096 : 1024,
-        })
-      : await password({ message: title, input: configPromptInput() });
-    if (input === undefined || isCancel(input)) return false;
-    key = input;
-  }
-  if (logseq) {
-    const settings = logseqSettings(logseq, config);
-    key = validateBearerKey(key.trim());
-    await checkLogseqConnection(logseq, settings.url, key);
-    await storeBearerCredential(home, settings, key);
-    return true;
-  }
-  const settings = obsidianRemoteSettings(config);
-  key = validateObsidianApiKey(key.trim());
-  await checkObsidianConnection(settings, key);
-  await storeObsidianCredential(home, settings, key);
-  return true;
 }
 
 function configResult(
@@ -217,7 +136,6 @@ function listConfig(args: Record<string, unknown>, subcommand?: string) {
 }
 
 function configKey(key: unknown): ConfigKey {
-  if (key === 'mcp.anki.url') return ankiUrlKey;
   if (typeof key !== 'string' || !Object.hasOwn(configHints, key))
     throw new Error(
       'Unknown configuration key. Use chc config list to see available keys.',
@@ -291,12 +209,7 @@ async function setConfigValue(
   options: ConfigSetOptions = {},
 ) {
   const key = writableConfigKey(args.key);
-  const logseq = logseqServers.find(
-    (server) =>
-      server.localKey === key || server.apiKey === key || server.urlKey === key,
-  );
-  if (args.stdin && key !== obsidianRemoteApiKey && key !== logseq?.apiKey)
-    throw new Error('--stdin is available for Obsidian and Logseq API keys.');
+  const logseq = logseqServers.find((server) => server.localKey === key);
   if (
     args.host !== undefined ||
     args.source !== undefined ||
@@ -410,16 +323,6 @@ async function setConfigValue(
       },
       human: `${configLabels[key]} ${state.enabled ? 'enabled' : 'disabled'}: ${state.path}${state.enabled ? `\n${state.reloadHint}` : ''}`,
     };
-  } else if (key === obsidianRemoteApiKey || key === logseq?.apiKey) {
-    if (args.value !== undefined)
-      throw new Error(
-        `Use ${configHints[key]} in a terminal or use --stdin for the API key.`,
-      );
-    updated = await saveMcpApiKey(args, options, key);
-    if (updated)
-      human = logseq
-        ? `${logseq.label} MCP authenticated.`
-        : 'Obsidian MCP authenticated.';
   } else if (key === 'dotfiles.device') {
     if (args.value === undefined && !options.prompt && !canPrompt(args))
       throw new Error(
@@ -459,12 +362,8 @@ async function setConfigValue(
     if (input !== undefined) {
       if (logseq && key === logseq.localKey)
         await updateLogseqPath(homedir(), logseq, input);
-      else if (logseq) await updateLogseqUrl(homedir(), logseq, input);
-      else if (key === ankiUrlKey) await updateAnkiUrl(homedir(), input);
       else if (key === ankiLocalUrlKey)
         await updateAnkiLocalUrl(homedir(), input);
-      else if (key === obsidianRemoteUrlKey)
-        await updateObsidianRemoteUrl(homedir(), input);
       else if (key === obsidianVaultKey)
         await updateObsidianVault(homedir(), input);
       else throw new Error('Unknown setting');
@@ -481,24 +380,9 @@ async function unsetConfigValue(args: Record<string, unknown>) {
     await setDevice(homedir());
     return { result: { key, updated: true }, human: 'Device binding cleared.' };
   }
-  const logseq = logseqServers.find(
-    (server) =>
-      server.localKey === key || server.urlKey === key || server.apiKey === key,
-  );
-  if (logseq && key === logseq.apiKey) {
-    const home = homedir();
-    const settings = logseqSettings(
-      logseq,
-      await readConfig(chcConfigPath(home)),
-    );
-    await removeBearerCredential(home, settings);
-  } else if (logseq && key === logseq.localKey)
-    await updateLogseqPath(homedir(), logseq);
-  else if (logseq) await updateLogseqUrl(homedir(), logseq);
-  else if (key === ankiUrlKey) await updateAnkiUrl(homedir());
+  const logseq = logseqServers.find((server) => server.localKey === key);
+  if (logseq) await updateLogseqPath(homedir(), logseq);
   else if (key === ankiLocalUrlKey) await updateAnkiLocalUrl(homedir());
-  else if (key === obsidianRemoteUrlKey)
-    await updateObsidianRemoteUrl(homedir());
   else if (key === obsidianVaultKey) await updateObsidianVault(homedir());
   else throw new Error(`To manage ${key}, use ${configHints[key]}.`);
   return { result: { key, updated: true }, human: `Cleared ${key}.` };
@@ -591,17 +475,12 @@ const registrations = [
           value: {
             type: 'positional',
             required: false,
-            description:
-              'New value (omit to enter securely or select interactively)',
-          },
-          stdin: {
-            type: 'boolean',
-            description: 'Read the MCP API key from standard input',
+            description: 'New value (omit to enter or select interactively)',
           },
         },
         run: ({ args }) =>
           configResult(args, 'set', () => {
-            if (canPrompt(args) && !args.stdin && args.value === undefined)
+            if (canPrompt(args) && args.value === undefined)
               return withConfigPromptInput(() => setConfigValue(args));
             return setConfigValue(args);
           }),
@@ -621,14 +500,8 @@ const registrations = [
       () => [
         'dotfiles.device',
         ankiLocalUrlKey,
-        ankiUrlKey,
-        obsidianRemoteUrlKey,
         obsidianVaultKey,
-        ...logseqServers.flatMap((server) => [
-          server.localKey,
-          server.urlKey,
-          server.apiKey,
-        ]),
+        ...logseqServers.map((server) => server.localKey),
       ],
     ),
   ),

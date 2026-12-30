@@ -30,6 +30,7 @@
     "test:cov": "vitest run --coverage && turbo run test:cov",
     "typecheck": "turbo run typecheck",
     "check:cli-dist": "node scripts/check-cli-dist.mjs",
+    "check:mcp": "node scripts/check-mcp-tools.mjs",
     "setup:git-hooks": "node scripts/install-git-hooks.mjs",
     "lint": "turbo run lint",
     "lint:fix": "biome check --write .",

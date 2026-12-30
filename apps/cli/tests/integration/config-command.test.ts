@@ -96,11 +96,8 @@ test('config list displays values, sources, and unavailable settings', async () 
     'Dotfiles',
     'dotfiles.device',
     'obsidian.vaultPath',
-    'mcp.obsidian.remote.apiKey',
-    'mcp.anki.remote.url',
     'mcp.anki.local.url',
     'Not set',
-    'https://anki.shadowsnexus.com/mcp',
     'chc.source',
     completionKey,
   ])
@@ -141,18 +138,6 @@ test('config list displays values, sources, and unavailable settings', async () 
     rows.find((row: { key: string }) => row.key === otherCompletionKey),
   ).toBeUndefined();
   expect(
-    rows.find((row: { key: string }) => row.key === 'mcp.obsidian.remote.url'),
-  ).toMatchObject({
-    value: 'https://obsidian-mcp.shadowsnexus.com/mcp/',
-    source: 'Default',
-  });
-  expect(
-    rows.find((row: { key: string }) => row.key === 'mcp.anki.remote.url'),
-  ).toMatchObject({
-    value: 'https://anki.shadowsnexus.com/mcp',
-    source: 'Default',
-  });
-  expect(
     rows.find((row: { key: string }) => row.key === 'dotfiles.device'),
   ).toMatchObject({ value: null });
   expect((await run('config', '--help')).out).toContain(
@@ -190,66 +175,27 @@ test('config list displays values, sources, and unavailable settings', async () 
       .split(/\r?\n/),
   ).toEqual([
     'mcp.anki.local.url',
-    'mcp.anki.remote.url',
-    'mcp.logseq.reading.apiKey',
     'mcp.logseq.reading.localPath',
-    'mcp.logseq.reading.url',
-    'mcp.logseq.techLearning.apiKey',
     'mcp.logseq.techLearning.localPath',
-    'mcp.logseq.techLearning.url',
-    'mcp.obsidian.remote.apiKey',
-    'mcp.obsidian.remote.url',
   ]);
   await expect(access(join(home, '.cthutool'))).rejects.toThrow();
 });
 
-test('Logseq endpoints have independent HTTPS defaults and never accept positional secrets', async () => {
-  const reading = 'mcp.logseq.reading';
-  const tech = 'mcp.logseq.techLearning';
-  const list = await run('config', 'list', 'mcp.logseq', '--json');
-  expect(list.code).toBe(0);
-  expect(list.out).toContain('https://logseq-reading-mcp.shadowsnexus.com/mcp');
-  expect(list.out).toContain(
-    'https://logseq-tech-learning-mcp.shadowsnexus.com/mcp',
-  );
-  const invalid = await run(
-    'config',
-    'set',
-    `${reading}.apiKey`,
-    'fixture-hidden-token',
-    '--json',
-  );
-  expect(invalid.code).toBe(1);
-  expect(invalid.out + invalid.err).not.toContain('fixture-hidden-token');
-  for (const url of [
-    'http://localhost:1234/mcp',
-    'https://user:pass@notes.invalid/mcp',
-    'https://notes.invalid/mcp?key=fixture',
+test('retired URL and key settings are rejected without persisting or printing values', async () => {
+  const secret = 'obsolete-secret';
+  for (const key of [
+    'mcp.anki.url',
+    'mcp.anki.remote.url',
+    'mcp.logseq.reading.apiKey',
+    'mcp.logseq.techLearning.url',
+    'mcp.obsidian.remote.apiKey',
+    'mcp.obsidian.remote.url',
   ]) {
-    expect((await run('config', 'set', `${reading}.url`, url)).code).toBe(1);
+    const result = await run('config', 'set', key, secret, '--json');
+    expect(result.code).toBe(1);
+    expect(result.out + result.err).not.toContain(secret);
   }
-  expect(
-    (
-      await run(
-        'config',
-        'set',
-        `${tech}.url`,
-        'https://test.example.invalid/mcp',
-      )
-    ).code,
-  ).toBe(0);
-  expect((await run('config', 'get', `${reading}.url`)).out).toContain(
-    'logseq-reading-mcp',
-  );
-  expect((await run('config', 'get', `${tech}.url`)).out).toContain(
-    'test.example.invalid',
-  );
-  expect((await run('config', 'unset', `${tech}.url`)).code).toBe(0);
-  expect((await run('config', 'get', `${tech}.url`)).out).toContain(
-    'logseq-tech-learning-mcp',
-  );
 });
-
 test('Local Logseq settings are independently managed by config and reported by status', async () => {
   const key = 'mcp.logseq.reading.localPath';
   const graph = join(home, 'OneDrive', '应用', 'logseq', 'reading');
@@ -303,122 +249,25 @@ test('Local Logseq settings are independently managed by config and reported by 
   ).toContain('remote');
 });
 
-test('config validates and persists the Anki address without editing an installed plugin', async () => {
-  const config = join(home, '.cthutool', 'config.json');
-  await json(config, {
-    future: { active: true },
-    mcp: {
-      other: { port: 123 },
-      anki: { url: 'https://previous.example.invalid/mcp' },
-    },
-  });
-  const installed = join(home, '.codex', 'config.toml');
-  await mkdir(dirname(installed));
-  await writeFile(installed, '# existing Codex config\n');
-  const url = `https://anki.example.invalid/${'long-segment-'.repeat(8)}mcp`;
-  expect(
-    JSON.parse(
-      (await run('config', 'get', 'mcp.anki.remote.url', '--json')).out,
-    ).result,
-  ).toMatchObject({
-    value: 'https://previous.example.invalid/mcp',
-    source: 'Saved',
-  });
-  expect(
-    JSON.parse((await run('config', 'get', 'mcp.anki.local.url', '--json')).out)
-      .result,
-  ).toMatchObject({ value: 'http://127.0.0.1:8765/api/v1', source: 'Default' });
-  expect(
-    (await run('config', 'set', 'mcp.anki.local.url', 'http://127.0.0.1:8766/'))
-      .code,
-  ).toBe(0);
-  expect(JSON.parse(await readFile(config, 'utf8')).mcp.anki).toEqual({
-    remote: { url: 'https://previous.example.invalid/mcp' },
-    local: { url: 'http://127.0.0.1:8766/api/v1' },
-  });
-  const set = await run('config', 'set', 'mcp.anki.remote.url', url);
-  expect(set).toMatchObject({ code: 0, err: '' });
-  expect(set.out).not.toContain(url);
-  const result = JSON.parse(
-    (await run('config', 'list', 'mcp', '--json')).out,
-  ).result;
-  expect(result).toEqual(
-    expect.arrayContaining([
-      expect.objectContaining({
-        key: 'mcp.anki.remote.url',
-        source: 'Saved',
-        value: url,
-      }),
-    ]),
+test('Anki configuration only allows loopback AnkiConnect and restores its default', async () => {
+  const key = 'mcp.anki.local.url';
+  for (const url of [
+    'https://example.org/api/v1',
+    'http://user@localhost:8765/',
+    'http://192.168.1.1/',
+  ])
+    expect((await run('config', 'set', key, url)).code).toBe(1);
+  expect((await run('config', 'set', key, 'http://127.0.0.1:8766/')).code).toBe(
+    0,
   );
-  const table = (await run('config', 'get', 'mcp.anki.remote.url')).out;
-  expect(table).toContain('mcp.anki.remote.url');
-  expect(table).toContain('● Saved');
-  expect(table).toContain('Source file');
-  expect(table).toContain('chc config set mcp.anki.remote.url <url>');
-  expect(table).toContain('https://anki.example.invalid/');
-
-  const before = await readFile(config, 'utf8');
-  expect(
-    await run('config', 'set', 'mcp.anki.remote.url', '--json'),
-  ).toMatchObject({
-    code: 1,
-    out: expect.stringContaining('chc config set mcp.anki.remote.url'),
-  });
-  expect(
-    await run('config', 'set', 'mcp.anki.remote.url', url, '--stdin'),
-  ).toMatchObject({
-    code: 1,
-    err: expect.stringContaining('--stdin is available'),
-  });
-  for (const input of [
-    'http://anki.example.invalid',
-    'https://user:token@anki.example.invalid',
-  ]) {
-    const rejected = await run(
-      'config',
-      'set',
-      'mcp.anki.remote.url',
-      input,
-      '--json',
-    );
-    expect(rejected.code).toBe(1);
-    expect(rejected.out).not.toContain(input);
-  }
-  expect(
-    (await run('config', 'set', 'obsidian.vaults', 'wrong')).err,
-  ).toContain('Unknown configuration key');
-  expect(await readFile(config, 'utf8')).toBe(before);
-  expect(
-    (
-      await run(
-        'config',
-        'set',
-        'mcp.anki.local.url',
-        'http://anki.example.invalid',
-      )
-    ).code,
-  ).toBe(1);
-  expect(await readFile(config, 'utf8')).toBe(before);
-  expect((await run('config', 'unset', 'mcp.anki.remote.url')).code).toBe(0);
-  expect(JSON.parse(await readFile(config, 'utf8'))).toEqual({
-    future: { active: true },
-    mcp: {
-      other: { port: 123 },
-      anki: { local: { url: 'http://127.0.0.1:8766/api/v1' } },
-    },
-  });
-  expect(
-    JSON.parse(
-      (await run('config', 'get', 'mcp.anki.remote.url', '--json')).out,
-    ).result,
-  ).toMatchObject({
-    value: 'https://anki.shadowsnexus.com/mcp',
-    source: 'Default',
-  });
-  expect(await readFile(installed, 'utf8')).toBe('# existing Codex config\n');
+  expect((await run('config', 'get', key)).out).toContain(
+    'http://127.0.0.1:8766/api/v1',
+  );
+  expect((await run('config', 'unset', key)).code).toBe(0);
+  expect((await run('config', 'get', key)).out).toContain(
+    'http://127.0.0.1:8765/api/v1',
+  );
 });
-
 test('configuration menu rejects unattended execution without changing settings', async () => {
   const config = join(home, '.cthutool', 'config.json');
   await json(config, {
@@ -460,12 +309,7 @@ test('doctor offline reports all diagnostic groups without modifying configurati
   const settings = payload.result.checks.filter(
     (check: { group: string }) => check.group === 'Configuration',
   );
-  for (const key of [
-    'mcp.logseq.reading.apiKey',
-    'mcp.logseq.techLearning.apiKey',
-    'obsidian.vaultPath',
-    'mcp.obsidian.remote.apiKey',
-  ]) {
+  for (const key of ['obsidian.vaultPath']) {
     expect(
       settings.filter((item: { key: string }) => item.key === key),
     ).toEqual([
@@ -595,22 +439,6 @@ test('config get and set manage shell profile state without another persisted se
   ).rejects.toThrow();
 });
 
-test('Obsidian remote URL defaults to the hosted MCP and reset restores that default', async () => {
-  const key = 'mcp.obsidian.remote.url';
-  const url = 'https://obsidian-mcp.shadowsnexus.com/mcp/';
-  const get = async () =>
-    JSON.parse((await run('config', 'get', key, '--json')).out).result;
-  expect(await get()).toMatchObject({ value: url, source: 'Default' });
-  expect(
-    await run('config', 'set', key, 'https://alternative.example.invalid/mcp/'),
-  ).toMatchObject({ code: 0 });
-  expect(await get()).toMatchObject({
-    value: 'https://alternative.example.invalid/mcp/',
-    source: 'Saved',
-  });
-  expect(await run('config', 'unset', key)).toMatchObject({ code: 0 });
-  expect(await get()).toMatchObject({ value: url, source: 'Default' });
-});
 test('local Obsidian uses a Vault directory without touching legacy settings, keys or skills', async () => {
   const vault = join(home, 'Existing Vault');
   const skill = join(vault, 'Agents', 'skills', 'coach', 'SKILL.md');

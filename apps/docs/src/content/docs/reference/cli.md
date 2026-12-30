@@ -37,9 +37,8 @@ Doctor combines installation and update checks, configuration, Anki/Obsidian/Not
 chc config
 chc config list
 chc config list mcp
-chc config get mcp.anki.remote.url
+chc config get mcp.anki.local.url
 chc config set mcp.anki.local.url <url>
-chc config set mcp.anki.remote.url <url>
 chc config set dotfiles.device <notion-page-id>
 chc config set obsidian.vaultPath <path>
 ```

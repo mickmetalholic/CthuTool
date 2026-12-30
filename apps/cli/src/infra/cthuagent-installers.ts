@@ -32,8 +32,8 @@ import {
 } from './cthuagent-files';
 import { configureHermesToolkitHooks } from './cthuagent-hermes-hooks';
 import {
-  configureHermesToolkitCredential,
   configureHermesToolkitMcp,
+  removeLegacyHermesCredentials,
 } from './cthuagent-hermes-mcp';
 import { type CommandResult, createDotfilesSystem } from './dotfiles/system';
 
@@ -288,7 +288,7 @@ async function installHermes(
   run: Run,
 ): Promise<ToolkitOutcome> {
   const revision = await prepareHermesRevision(plan, files, run);
-  await configureHermesToolkitCredential(plan);
+  await removeLegacyHermesCredentials(plan);
   const check = async () =>
     inventoryEntry(
       await requireSuccess(run, 'hermes', [
@@ -475,10 +475,9 @@ async function installDshDesktop(
   const { pluginId, version, artifact } = plan;
   reportProgress?.('Checking Desktop profile');
   let installed = await readDshDesktopToolkit(paths, pluginId);
-  const requiresCredentialRefresh =
+  const requiresGatewayRefresh =
     installed?.version === version &&
-    (!!plan.mcpBindings.cthu ||
-      Object.values(plan.mcpBindings).some(({ auth }) => auth === 'bearer')) &&
+    !!plan.mcpBindings.cthu &&
     !(
       await readFile(join(installed.directory, 'cordis.patch.yml')).catch(
         (error) => {
@@ -487,7 +486,7 @@ async function installDshDesktop(
         },
       )
     )?.equals(await readFile(join(plan.directory, 'cordis.patch.yml')));
-  if (installed?.version !== version || requiresCredentialRefresh) {
+  if (installed?.version !== version || requiresGatewayRefresh) {
     const launcher = await findDshDesktopCli(paths.home);
     if (!launcher) {
       return {
@@ -522,8 +521,7 @@ async function installDshDesktop(
       `DeepSeek Harness Desktop did not install ${pluginId} ${version}`,
     );
   if (
-    (!!plan.mcpBindings.cthu ||
-      Object.values(plan.mcpBindings).some(({ auth }) => auth === 'bearer')) &&
+    !!plan.mcpBindings.cthu &&
     !(await readFile(join(installed.directory, 'cordis.patch.yml'))).equals(
       await readFile(join(plan.directory, 'cordis.patch.yml')),
     )
@@ -556,11 +554,7 @@ async function installDsh(
     plan.directory,
   );
   await access(plan.artifact);
-  if (
-    !!plan.mcpBindings.cthu ||
-    Object.values(plan.mcpBindings).some(({ auth }) => auth === 'bearer')
-  )
-    await chmod(plan.artifact, 0o600);
+  if (plan.mcpBindings.cthu) await chmod(plan.artifact, 0o600);
   if (paths.dshProfile.toLowerCase() === 'desktop')
     return installDshDesktop(plan, paths, run, reportProgress, desktopWait);
   reportProgress?.('Installing plugin and dependencies');

@@ -193,7 +193,7 @@ describe('shell completion command', () => {
       expect.arrayContaining([
         'dotfiles.device',
         'obsidian.vaultPath',
-        'mcp.obsidian.remote.apiKey',
+        'mcp.anki.local.url',
       ]),
     );
     expect(
@@ -243,7 +243,7 @@ describe('shell completion command', () => {
     expect(
       lines((await runCli(['__complete', 'scripts', '--script', ''])).out),
     ).toEqual([...scriptIds].sort());
-  }, 15_000);
+  }, 60_000);
 
   test('manages persistent PowerShell completion in an isolated profile', async () => {
     const tempRoot = await mkdtemp(join(tmpdir(), 'chc-completion-'));

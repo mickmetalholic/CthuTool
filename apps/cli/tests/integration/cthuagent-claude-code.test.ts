@@ -2,9 +2,8 @@ import { expect, test } from 'bun:test';
 import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { updateAnkiUrl } from '../../src/domain/chc-config-store';
 import {
-  planToolkitTarget as planTarget,
+  planToolkitTarget,
   readToolkitRelease,
   type ToolkitPaths,
 } from '../../src/domain/cthuagent';
@@ -13,13 +12,6 @@ import {
   hostRunner,
   installToolkitTarget,
 } from '../../src/infra/cthuagent-installers';
-
-const planToolkitTarget: typeof planTarget = (
-  release,
-  target,
-  paths,
-  readKey = async () => 'fixture-obsidian-key',
-) => planTarget(release, target, paths, readKey);
 
 test.skipIf(process.env.CTHU_TEST_CLAUDE_CODE !== '1')(
   'native Claude CLI installs and upgrades both local surfaces in isolated configuration',
@@ -40,7 +32,6 @@ test.skipIf(process.env.CTHU_TEST_CLAUDE_CODE !== '1')(
       await cp(join(import.meta.dir, '../../../../cthuagent'), fixture, {
         recursive: true,
       });
-      await updateAnkiUrl(home, 'https://anki.example.invalid/mcp');
       const firstRelease = await readToolkitRelease(fixture);
       const firstPlan = await planToolkitTarget(
         firstRelease,

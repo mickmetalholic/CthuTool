@@ -1,18 +1,11 @@
 import { homedir } from 'node:os';
 import { readCompletionProfile } from '../infra/shell-completion-profile';
-import { readBearerCredential } from './bearer-mcp.mjs';
 import {
   ankiLocalUrlKey,
-  ankiUrlKey,
-  ankiUrlSetup,
   chcConfigPath,
   defaultAnkiLocalUrl,
-  defaultAnkiRemoteUrl,
-  obsidianRemoteApiKey,
-  obsidianRemoteUrlKey,
   obsidianVaultKey,
   readAnkiLocalUrl,
-  readAnkiUrl,
   readConfig,
   readDevice,
   readObsidianVault,
@@ -23,16 +16,7 @@ import {
   discoverCliSources,
 } from './cli-source-manager';
 import { notionTokenEnv } from './dotfiles/auth';
-import {
-  localSetting,
-  logseqLocation,
-  logseqServers,
-  logseqSettings,
-} from './logseq-mcp';
-import {
-  obsidianRemoteSettings,
-  readObsidianCredential,
-} from './obsidian-mcp.mjs';
+import { localSetting, logseqLocation, logseqServers } from './logseq-mcp';
 import { locateVault } from './obsidian-vault';
 import {
   type CliInstallationStatus,
@@ -61,15 +45,8 @@ export const configHints = {
   'dotfiles.device': 'chc config set dotfiles.device <page-id>',
   [notionTokenKey]: `Set ${notionTokenEnv} in your environment`,
   [ankiLocalUrlKey]: `chc config set ${ankiLocalUrlKey} <url>`,
-  [ankiUrlKey]: ankiUrlSetup,
   [reading.localKey]: `chc config set ${reading.localKey} <path|remote>`,
-  [reading.urlKey]: `chc config set ${reading.urlKey} <url>`,
-  [reading.apiKey]: `chc config set ${reading.apiKey}`,
   [techLearning.localKey]: `chc config set ${techLearning.localKey} <path|remote>`,
-  [techLearning.urlKey]: `chc config set ${techLearning.urlKey} <url>`,
-  [techLearning.apiKey]: `chc config set ${techLearning.apiKey}`,
-  [obsidianRemoteUrlKey]: `chc config set ${obsidianRemoteUrlKey} <url>`,
-  [obsidianRemoteApiKey]: `chc config set ${obsidianRemoteApiKey}`,
   [obsidianVaultKey]: `chc config set ${obsidianVaultKey} <path>`,
 } as const;
 export type ConfigKey = keyof typeof configHints;
@@ -81,18 +58,14 @@ const configCategories: { label: string; keys: readonly ConfigKey[] }[] = [
     keys: ['dotfiles.device'],
   },
   { label: 'Notion', keys: [notionTokenKey] },
-  { label: 'Anki', keys: [ankiLocalUrlKey, ankiUrlKey] },
+  { label: 'Anki', keys: [ankiLocalUrlKey] },
   {
     label: 'Logseq',
-    keys: logseqServers.flatMap((server) => [
-      server.localKey,
-      server.urlKey,
-      server.apiKey,
-    ]),
+    keys: logseqServers.map((server) => server.localKey),
   },
   {
     label: 'Obsidian',
-    keys: [obsidianVaultKey, obsidianRemoteUrlKey, obsidianRemoteApiKey],
+    keys: [obsidianVaultKey],
   },
 ];
 export const configKeys = configCategories.flatMap((category) => category.keys);
@@ -101,20 +74,13 @@ export const settableConfigKeys = configKeys.filter(
 );
 export const configLabels: Record<ConfigKey, string> = {
   [reading.localKey]: `${reading.label} local graph`,
-  [reading.urlKey]: `${reading.label} direct URL (legacy)`,
-  [reading.apiKey]: `${reading.label} direct key (legacy)`,
   [techLearning.localKey]: `${techLearning.label} local graph`,
-  [techLearning.urlKey]: `${techLearning.label} direct URL (legacy)`,
-  [techLearning.apiKey]: `${techLearning.label} direct key (legacy)`,
   [cliSourceKey]: 'CHC source',
   'completion.powershell': 'PowerShell completion',
   'completion.zsh': 'zsh completion',
   'dotfiles.device': 'Notion device',
   [notionTokenKey]: 'Notion API token',
   [ankiLocalUrlKey]: 'Local Anki URL',
-  [ankiUrlKey]: 'Direct Anki URL (legacy)',
-  [obsidianRemoteUrlKey]: 'Direct Obsidian URL (legacy)',
-  [obsidianRemoteApiKey]: 'Direct Obsidian key (legacy)',
   [obsidianVaultKey]: 'Obsidian Vault directory',
 };
 
@@ -141,22 +107,6 @@ export function groupConfigEntries(entries: readonly ConfigEntry[]) {
     label,
     entries: entries.filter((entry) => keys.includes(entry.key)),
   }));
-}
-
-export const obsidianCredentialKeys = new Set<ConfigKey>([
-  obsidianRemoteApiKey,
-]);
-
-export function hasObsidianAccess(entries: Iterable<ConfigEntry>) {
-  for (const entry of entries)
-    if (
-      (entry.key === obsidianVaultKey &&
-        !!entry.value &&
-        entry.source !== 'Unavailable') ||
-      (obsidianCredentialKeys.has(entry.key) && entry.source === 'Saved')
-    )
-      return true;
-  return false;
 }
 
 const unavailable = (issue: string): ConfigState => ({
@@ -259,17 +209,6 @@ export async function readChcConfig(
       },
     },
     {
-      keys: [ankiUrlKey],
-      async read() {
-        const url = await readAnkiUrl(home);
-        return {
-          [ankiUrlKey]: url
-            ? saved(url, chcConfigPath(home))
-            : { source: 'Default', value: defaultAnkiRemoteUrl },
-        };
-      },
-    },
-    {
       keys: [obsidianVaultKey],
       async read() {
         const v = await locateVault(home, await readObsidianVault(home));
@@ -302,50 +241,6 @@ export async function readChcConfig(
         },
       }),
     ),
-    ...logseqServers.map(
-      (server): Provider => ({
-        keys: [server.urlKey, server.apiKey],
-        async read() {
-          const location = chcConfigPath(home);
-          const settings = logseqSettings(server, await readConfig(location));
-          const credential = keys.includes(server.apiKey)
-            ? await readBearerCredential(home, settings, true)
-                .then((present) => saved(present ? 'Configured' : undefined))
-                .catch(() =>
-                  unavailable('Could not access the system credential store'),
-                )
-            : saved(undefined);
-          return {
-            [server.urlKey]: settings.configuredUrl
-              ? saved(settings.url, location)
-              : { source: 'Default', value: settings.url },
-            [server.apiKey]: credential,
-          };
-        },
-      }),
-    ),
-    {
-      keys: [obsidianRemoteUrlKey, obsidianRemoteApiKey],
-      async read() {
-        const location = chcConfigPath(home);
-        const settings = obsidianRemoteSettings(await readConfig(location));
-        const credential = keys.includes(obsidianRemoteApiKey)
-          ? await readObsidianCredential(home, settings, true)
-              .then((configured) =>
-                saved(configured ? 'Configured' : undefined),
-              )
-              .catch(() =>
-                unavailable('Could not access the system credential store'),
-              )
-          : saved(undefined);
-        return {
-          [obsidianRemoteUrlKey]: settings.configuredUrl
-            ? saved(settings.url, location)
-            : { source: 'Default', value: settings.url },
-          [obsidianRemoteApiKey]: credential,
-        };
-      },
-    },
   ];
   const chunks = await Promise.all(
     providers.map(async (provider) => {

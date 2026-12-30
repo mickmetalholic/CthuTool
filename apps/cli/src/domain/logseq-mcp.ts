@@ -2,7 +2,6 @@ import { lstat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { isAbsolute, join, resolve } from 'node:path';
 import { validateGraph } from '../../../../cthuagent/logseq/local.mjs';
-import { checkBearerMcp } from './bearer-mcp.mjs';
 
 export const logseqServers = [
   {
@@ -11,9 +10,6 @@ export const logseqServers = [
     profile: 'reading',
     graph: 'reading',
     localKey: 'mcp.logseq.reading.localPath',
-    urlKey: 'mcp.logseq.reading.url',
-    apiKey: 'mcp.logseq.reading.apiKey',
-    defaultUrl: 'https://logseq-reading-mcp.shadowsnexus.com/mcp',
   },
   {
     name: 'logseq-tech-learning',
@@ -21,33 +17,10 @@ export const logseqServers = [
     profile: 'techLearning',
     graph: 'tech-learning',
     localKey: 'mcp.logseq.techLearning.localPath',
-    urlKey: 'mcp.logseq.techLearning.url',
-    apiKey: 'mcp.logseq.techLearning.apiKey',
-    defaultUrl: 'https://logseq-tech-learning-mcp.shadowsnexus.com/mcp',
   },
 ] as const;
 
 export type LogseqServer = (typeof logseqServers)[number];
-
-export function normalizeLogseqUrl(value: unknown) {
-  const url =
-    typeof value === 'string' && /^https:\/\//i.test(value.trim())
-      ? URL.parse(value.trim())
-      : null;
-  if (
-    !url ||
-    url.protocol !== 'https:' ||
-    url.username ||
-    url.password ||
-    url.search ||
-    url.hash
-  )
-    throw new Error(
-      'Use a Logseq HTTPS MCP URL without credentials, a query, or a fragment.',
-    );
-  if (url.pathname === '/') url.pathname = '/mcp';
-  return url.href;
-}
 
 function logseqProfile(
   server: LogseqServer,
@@ -61,7 +34,7 @@ function logseqProfile(
       break;
     }
     if (!entry || typeof entry !== 'object' || Array.isArray(entry))
-      throw new Error(`Invalid configuration section for ${server.urlKey}.`);
+      throw new Error(`Invalid configuration section for ${server.localKey}.`);
     section = entry as Record<string, unknown>;
   }
   return section;
@@ -132,35 +105,4 @@ export async function logseqLocation(
 
 export async function localGraph(...args: Parameters<typeof logseqLocation>) {
   return (await logseqLocation(...args)).root;
-}
-
-export function logseqSettings(
-  server: LogseqServer,
-  config: Record<string, unknown> | undefined,
-) {
-  const section = logseqProfile(server, config);
-  const url = section?.url;
-  return {
-    service: server.name,
-    url: url === undefined ? server.defaultUrl : normalizeLogseqUrl(url),
-    configuredUrl: url !== undefined,
-  };
-}
-
-export function checkLogseqConnection(
-  server: LogseqServer,
-  url: string,
-  apiKey: string,
-  signal?: AbortSignal,
-) {
-  return checkBearerMcp(
-    {
-      url: normalizeLogseqUrl(url),
-      label: server.label,
-      command: `chc config set ${server.apiKey}`,
-      listTools: true,
-    },
-    apiKey,
-    signal,
-  );
 }

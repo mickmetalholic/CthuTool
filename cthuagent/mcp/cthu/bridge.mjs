@@ -1,6 +1,5 @@
 import { spawn } from 'node:child_process';
-import { access, readFile } from 'node:fs/promises';
-import { homedir } from 'node:os';
+import { access } from 'node:fs/promises';
 import { delimiter, dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { Readable } from 'node:stream';
@@ -10,31 +9,11 @@ const lifetime = new AbortController();
 process.stdin.once('end', () => lifetime.abort());
 
 const protocol = '2025-06-18';
-const setting = 'mcp.anki.remote.url';
-const defaultEndpoint = 'https://anki.shadowsnexus.com/mcp';
-const gateway = process.env.CTHU_TOOLKIT_GATEWAY_URL;
-const tools = new Set(JSON.parse((gateway ? process.env.CTHU_TOOLKIT_GATEWAY_TOOLS : process.env.CTHU_TOOLKIT_ANKI_TOOLS) ?? '[]'));
-let endpoint;
+const endpoint = process.env.CTHU_TOOLKIT_GATEWAY_URL;
+const tools = new Set(JSON.parse(process.env.CTHU_TOOLKIT_GATEWAY_TOOLS ?? '[]'));
 let upstreamProtocol;
 let sessionId;
 let oauth;
-
-async function ankiUrl() {
-  try {
-    const path = join(homedir(), '.cthutool', 'config.json');
-    const config = JSON.parse(await readFile(path, 'utf8'));
-    const address = config.mcp?.anki?.remote?.url ?? config.mcp?.anki?.url ?? defaultEndpoint;
-    if (typeof address === 'string' && /^https:\/\//i.test(address.trim())) {
-      const url = new URL(address.trim());
-      if (!url.username && !url.password && !url.search && !url.hash)
-        return url.href;
-    }
-  } catch (error) {
-    if (error.code === 'ENOENT') return defaultEndpoint;
-    // The local setup command can repair missing or invalid configuration.
-  }
-  throw new Error(`Set the Remote MCP address with chc config set ${setting} <url>.`);
-}
 
 async function startOAuthProxy() {
   const args = [
@@ -161,8 +140,7 @@ async function dispatch(message) {
     return failure(id, -32602, 'That remote tool is outside the CthuAgent allowlist.');
   if (method === 'initialize') {
     if (tools.size === 0) throw new Error('The CthuAgent remote tool allowlist is empty.');
-    if (gateway && gateway !== 'https://mcp.shadowsnexus.com/mcp') throw new Error('Unexpected gateway URL');
-    endpoint = gateway ?? await ankiUrl();
+    if (endpoint !== 'https://mcp.shadowsnexus.com/mcp') throw new Error('Unexpected gateway URL');
     oauth?.close();
     oauth = undefined;
     upstreamProtocol = undefined;
@@ -171,7 +149,7 @@ async function dispatch(message) {
       jsonrpc: '2.0',
       id,
       method,
-      params: { protocolVersion: protocol, capabilities: {}, clientInfo: { name: gateway ? 'cthu-toolkit-gateway' : 'cthu-toolkit-anki', version: '1.0.0' } },
+      params: { protocolVersion: protocol, capabilities: {}, clientInfo: { name: 'cthu-toolkit-gateway', version: '1.0.0' } },
     };
     let reply;
     try {
@@ -191,7 +169,7 @@ async function dispatch(message) {
       protocolVersion: ['2024-11-05', '2025-03-26', protocol, '2025-11-25'].includes(params?.protocolVersion)
         ? params.protocolVersion : protocol,
       capabilities: { tools: {} },
-      serverInfo: { name: gateway ? 'CthuAgent Gateway' : 'CthuAgent Anki', version: '1.0.0' },
+      serverInfo: { name: 'CthuAgent Gateway', version: '1.0.0' },
     });
   }
   if (method !== 'tools/list' && method !== 'tools/call')

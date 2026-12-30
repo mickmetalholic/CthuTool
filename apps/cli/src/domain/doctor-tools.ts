@@ -4,7 +4,6 @@ import { parse } from 'yaml';
 import { callLocal, graphTools } from '../../../../cthuagent/logseq/local.mjs';
 import type { DotfilesSystem } from '../infra/dotfiles/system';
 
-import { checkBearerMcp } from './bearer-mcp.mjs';
 import type { LogseqServer } from './logseq-mcp';
 
 export type ReadCheck = {
@@ -117,53 +116,6 @@ export async function verifyRead(
       };
   }
   return { tools, verified: name, evidence: `${items.length} entries listed` };
-}
-
-export async function probeVault(
-  kind: 'obsidian' | 'logseq',
-  url: string,
-  key: string,
-  label: string,
-  command: string,
-): Promise<ReadCheck> {
-  let result: ReadCheck | undefined;
-  try {
-    await checkBearerMcp(
-      { url, label, command, listTools: kind === 'logseq' },
-      key,
-      AbortSignal.timeout(10_000),
-      async (names, call) => {
-        const tools = names.filter(
-          (name) => /^[A-Za-z0-9_.-]{1,128}$/.test(name) && !name.includes(key),
-        );
-        result = await verifyRead(kind, tools, call);
-      },
-    );
-  } catch (error) {
-    if (
-      error instanceof Error &&
-      error.message.includes('rejected the API key')
-    )
-      throw error;
-    const issue =
-      error instanceof Error && error.message.includes('tool')
-        ? 'MCP tool discovery failed'
-        : 'MCP connection or initialization failed';
-    if (
-      error instanceof Error &&
-      /timeout|timed out|aborted/i.test(error.message)
-    )
-      return { tools: [], issue: 'MCP request timed out' };
-    const http =
-      error instanceof Error
-        ? error.message.match(/HTTP (\d{3})\b/)?.[1]
-        : undefined;
-    if (http) return { tools: [], issue: `MCP returned HTTP ${http}` };
-    if (error instanceof Error && /certificate/.test(error.message))
-      return { tools: [], issue: 'TLS certificate rejected' };
-    return { tools: [], issue };
-  }
-  return result ?? { tools: [], issue: 'MCP tool discovery failed' };
 }
 
 export async function probeLocalGraph(

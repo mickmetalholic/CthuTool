@@ -1,6 +1,5 @@
 import { stripVTControlCharacters } from 'node:util';
 import pc from 'picocolors';
-import { readBearerCredential } from '../domain/bearer-mcp.mjs';
 import {
   planToolkitTarget,
   type ToolkitPaths,
@@ -15,7 +14,6 @@ import type {
   SkillDependencies,
   SkippedComponent,
 } from '../domain/cthuagent-dependencies';
-import { readObsidianCredential } from '../domain/obsidian-mcp.mjs';
 import { inspectNotionMcp } from '../infra/cthuagent-notion-status';
 import { processOutput } from '../runtime/output';
 import {
@@ -103,31 +101,10 @@ export async function toolkitStatusSource(
   planner: typeof planToolkitTarget = planToolkitTarget,
 ): Promise<StatusSource> {
   const plans = new Map<ToolkitTarget, StatusPlan>();
-  const checked = new Map<string, Promise<string | undefined>>();
-  function configured(id: string, check: () => Promise<true | undefined>) {
-    let pending = checked.get(id);
-    if (!pending) {
-      pending = check().then((present) => (present ? 'configured' : undefined));
-      checked.set(id, pending);
-    }
-    return pending;
-  }
   for (const target of toolkitTargets) {
     const notionMcp = await inspectNotionMcp(release, target, paths);
     try {
-      const plan = await planner(
-        release,
-        target,
-        paths,
-        (home, settings) =>
-          configured(`obsidian:${settings.url}`, () =>
-            readObsidianCredential(home, settings, true),
-          ),
-        (home, settings) =>
-          configured(`${settings.service}:${settings.url}`, () =>
-            readBearerCredential(home, settings, true),
-          ),
-      );
+      const plan = await planner(release, target, paths);
       const codeMcp =
         target === 'claude-3p'
           ? plan.bindings.filter((name) => {
