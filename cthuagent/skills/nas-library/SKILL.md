@@ -1,6 +1,6 @@
 ---
 name: nas-library
-description: Find, audit and organize files, games, comics, media and courses on the KAELTHAS NAS. Manage Calibre books and magazines, check versions and duplicates, plan imports and renames, and compare holdings with Notion on request. Use basketball conventions for NBA games and training videos and Emby conventions for film and TV libraries. Show the exact plan and wait for approval before any write.
+description: Find, audit and organize files, games, comics, media and courses on the KAELTHAS NAS. Inventory UGOS shared recycle bins and identify large deleted items for manual cleanup. Manage Calibre books and magazines, check versions and duplicates, plan imports and renames, and compare holdings with Notion on request. Use basketball conventions for NBA games and training videos and Emby conventions for film and TV libraries. Show the exact plan and wait for approval before any write.
 ---
 
 # NAS Library
@@ -15,6 +15,8 @@ Use this skill automatically for relevant requests or explicitly via `$nas-libra
 - Exclude recycle bins, snapshots and internal application directories in NAS search settings by default. Pass every additional known exclusion to the server via repeated `--exclude` flags, using full share-relative paths even for nested system directories. If the server returns an excluded item, leave it unread and report the indexing issue. Never search an entire volume.
 
 ## Choose the library guide
+
+For an explicit recycle bin inventory or cleanup request, follow [Recycle bin inventory](references/recycle-bin.md) and stop after reporting. Only this read-only workflow may inspect shared `#recycle` directories. Always skip the entire `00.Sports` bin. Leave deletion, emptying and recovery to the user in UGOS.
 
 Before search, audit or planning, select by the actual library and task. Use the general workflow and nearby examples for anything outside these scopes. Never impose a new layout just because a file has a familiar extension.
 

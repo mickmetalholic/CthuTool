@@ -503,12 +503,15 @@ describe('CthuAgent', () => {
       'references/import.md',
       'references/library-map.md',
       'references/notion-lookup.md',
+      'references/recycle-bin.md',
       'scripts/audit-nas.mjs',
       'scripts/walk-nas.mjs',
       'scripts/plan-nas.mjs',
       'scripts/nas-import-paths.mjs',
       'scripts/import-nas.mjs',
       'scripts/search-nas.mjs',
+      'scripts/unc-client.mjs',
+      'scripts/recycle-bin.mjs',
     ];
     for (const target of toolkitTargets) {
       const plan = await planToolkitTarget(release, target, paths);
