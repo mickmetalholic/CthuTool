@@ -4,14 +4,14 @@ Read existing files first. Keep history and use the learner's time zone. Treat m
 
 | File | Contents |
 | --- | --- |
-| `state/coach-english/profile.md` | Stable goals, preferences, medium, quality criteria and promotion settings |
-| `state/coach-english/progress.md` | Session ID, focus and activity (accept legacy module fields), study or review, medium, can-do goal, brief, source and scope, step, exact pending prompt, help, output paths and topic map/unit IDs |
-| `state/coach-english/topics/<topic-id>.md` | Stable unit IDs, scope, core/optional items, practiced and pending parts, progress, ability summary, session and output links, heading or anchor mapping and next steps |
-| `state/coach-english/sessions.md` | Goal, first attempt, diagnosis, retry or revision, transfer, help, quality gaps, review date and next step by session ID |
-| `state/coach-english/lexis.md` | One record per expression. Track sense or function, recognition and production goals, source, topic, task, learner examples, first attempt, repair, transfer, medium, support, status and review date |
-| `state/coach-english/repertoire.md` | Active skills and content, recurring issues and promotion candidates. Link vocabulary evidence to lexis. |
-| `state/coach-english/practice/<session-id>.md` | Longer outlines, draft, self-check, dialogue, exercises, diagnosis, final learner version, reasons for edits, transfer and references. Identify author and help. |
-| `state/coach-english/checkpoints.md` | Evidence of independence, transfer, retention and persistent issues by focus, activity and medium |
+| `state/english-coach/profile.md` | Stable goals, preferences, medium, quality criteria and promotion settings |
+| `state/english-coach/progress.md` | Session ID, focus and activity (accept legacy module fields), study or review, medium, can-do goal, brief, source and scope, step, exact pending prompt, help, output paths and topic map/unit IDs |
+| `state/english-coach/topics/<topic-id>.md` | Stable unit IDs, scope, core/optional items, practiced and pending parts, progress, ability summary, session and output links, heading or anchor mapping and next steps |
+| `state/english-coach/sessions.md` | Goal, first attempt, diagnosis, retry or revision, transfer, help, quality gaps, review date and next step by session ID |
+| `state/english-coach/lexis.md` | One record per expression. Track sense or function, recognition and production goals, source, topic, task, learner examples, first attempt, repair, transfer, medium, support, status and review date |
+| `state/english-coach/repertoire.md` | Active skills and content, recurring issues and promotion candidates. Link vocabulary evidence to lexis. |
+| `state/english-coach/practice/<session-id>.md` | Longer outlines, draft, self-check, dialogue, exercises, diagnosis, final learner version, reasons for edits, transfer and references. Identify author and help. |
+| `state/english-coach/checkpoints.md` | Evidence of independence, transfer, retention and persistent issues by focus, activity and medium |
 
 Use IDs such as `YYYYMMDD-HHMM-unit`. Reuse the ID for the same task. Start a new one for a new task or standalone review. Preserve the stopping point when switching. Keep short work in sessions and link longer work in practice. Reuse evidence through links.
 

@@ -82,11 +82,11 @@ const feedbackDeclaration = `${feedbackDirectory}/distribution.yaml`;
 const gatewayUrl = 'https://mcp.shadowsnexus.com/mcp';
 const fixtureObsidianKey = 'fixture-obsidian-key';
 const obsidianCoachSkills = [
-  'coach-english',
-  'coach-english-englishpod',
-  'coach-english-pmpec',
-  'coach-japanese',
-  'coach-japanese-shin-kanzen-n3',
+  'english-coach',
+  'english-englishpod',
+  'english-pmpec',
+  'japanese-coach',
+  'japanese-shin-kanzen-n3',
 ];
 const planToolkitTarget = planTarget;
 
@@ -431,7 +431,7 @@ describe('CthuAgent', () => {
     const release = await readToolkitRelease(source);
     const ob = release.skills.find((s) => s.name === 'obsidian');
     if (!ob) throw Error('missing fixture');
-    ob.requiresSkills = ['coach-english'];
+    ob.requiresSkills = ['english-coach'];
     await expect(planToolkitTarget(release, target, paths)).rejects.toThrow(
       'skill dependency cycle',
     );
@@ -592,11 +592,22 @@ describe('CthuAgent', () => {
       expect(
         Boolean(plan.files['skills/cthutool-cli/references/installation.md']),
       ).toBe(local);
-      for (const name of obsidianCoachSkills) {
+      for (const name of [...obsidianCoachSkills, 'english-story-retelling']) {
         const skill = plan.skills.find((entry) => entry.name === name);
         expect(skill).toBeDefined();
         if (skill) {
-          expect(plan.files[`skills/${name}/SKILL.md`]).toBeDefined();
+          const folder = `skills/${name}`;
+          const body = strFromU8(plan.files[`${folder}/SKILL.md`]);
+          const metadata = parseYaml(
+            strFromU8(plan.files[`${folder}/agents/openai.yaml`]),
+          );
+          const language = name.startsWith('english-') ? 'English' : 'Japanese';
+          expect(metadata.interface.display_name).toStartWith(`${language} · `);
+          expect(body).toContain(`# ${metadata.interface.display_name}`);
+          expect(metadata.interface.default_prompt).toContain(`$${name}`);
+          expect(metadata.policy.allow_implicit_invocation).toBe(false);
+          if (name !== 'english-pmpec' && name !== 'english-story-retelling')
+            expect(body).toContain(`state/${name}/`);
           for (const resource of skill.resources) {
             expect(plan.files[`skills/${name}/${resource}`]).toBeDefined();
           }

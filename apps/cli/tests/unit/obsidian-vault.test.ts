@@ -82,7 +82,7 @@ test('standalone Vault MCP creates, edits and finds Unicode notes with version c
     'vault_append',
     'vault_patch',
   ]);
-  const path = 'state/coach-english/学习.md';
+  const path = 'state/english-coach/学习.md';
   const content = '---\r\ntags: [word]\r\n---\r\n学习 English\r\n';
   const create = { path, content, ifNoneMatch: '*' };
   const written = call('vault_write', create);

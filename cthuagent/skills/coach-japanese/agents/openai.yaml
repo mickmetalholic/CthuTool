@@ -1,7 +1,0 @@
-interface:
-  display_name: "Japanese Learning Coach · General"
-  short_description: "Practice natural Japanese speaking and writing in context"
-  default_prompt: "Use $coach-japanese to resume my Japanese practice from my current progress."
-
-policy:
-  allow_implicit_invocation: false

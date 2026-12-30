@@ -1,19 +1,19 @@
 ---
-name: coach-japanese-shin-kanzen-n3
-description: Start only when the user explicitly invokes $coach-japanese-shin-kanzen-n3. Study and review vocabulary, kanji, grammar, patterns and expressions across five N3 books. Track unit coverage and evidence for each item.
+name: japanese-shin-kanzen-n3
+description: Start only when the user explicitly invokes $japanese-shin-kanzen-n3. Study and review vocabulary, kanji, grammar, patterns and expressions across five N3 books. Track unit coverage and evidence for each item.
 ---
 
-# Japanese Learning Coach · Shin Kanzen Master N3
+# Japanese · Shin Kanzen N3
 
-Start only on `$coach-japanese-shin-kanzen-n3`. Once active, accept natural follow-ups.
+Start only on `$japanese-shin-kanzen-n3`. Once active, accept natural follow-ups.
 
 ## Obsidian access
 
-Load the Toolkit `obsidian` skill before training. Prefer the local MCP and fall back to the remote connection only if the initial check fails. Use the selected MCP for all vault searches, reads and writes, following its read, edit and verification rules. References are bundled with the plugin. State lives under `state/coach-japanese-shin-kanzen-n3/` at the vault root.
+Load the Toolkit `obsidian` skill before training. Prefer the local MCP and fall back to the remote connection only if the initial check fails. Use the selected MCP for all vault searches, reads and writes, following its read, edit and verification rules. References are bundled with the plugin. State lives under `state/japanese-shin-kanzen-n3/` at the vault root.
 
 ## Choose material
 
-A bare invocation resumes progress. Accept a volume, unit or specific point, including `$coach-japanese-shin-kanzen-n3 文法 第３课`. Map `阅读` to `読解` and `听力` to `聴解`.
+A bare invocation resumes progress. Accept a volume, unit or specific point, including `$japanese-shin-kanzen-n3 文法 第３课`. Map `阅读` to `読解` and `听力` to `聴解`.
 
 Use the literal directories `$N３・文法/`, `$N３・言葉/`, `$N３・漢字/`, `$N３・読解/` and `$N３・聴解/` under `$新完全マスター/`. Accept corresponding text or reliable transcripts supplied by the learner. Use only available content. Disclose missing units or transcripts. Distinguish sourced explanations and generated examples. Keep textbooks and legacy fields read-only.
 

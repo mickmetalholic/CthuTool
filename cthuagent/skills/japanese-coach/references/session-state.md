@@ -4,14 +4,14 @@ Read existing files first. Keep history and use the learner's time zone. Treat m
 
 | File | Contents |
 | --- | --- |
-| `state/coach-japanese/profile.md` | Stable goals, preferences, medium, quality criteria and promotion settings |
-| `state/coach-japanese/progress.md` | Session ID, focus and activity (accept legacy module fields), study or review, medium, can-do goal, brief, source and scope, step, exact pending prompt, help, output paths and topic map/unit IDs |
-| `state/coach-japanese/topics/<topic-id>.md` | Stable unit IDs, scope, core/optional items, practiced and pending parts, progress, ability summary, session and output links, heading or anchor mapping and next steps |
-| `state/coach-japanese/sessions.md` | Goal, first attempt, diagnosis, retry or revision, transfer, help, quality gaps, review date and next step by session ID |
-| `state/coach-japanese/lexis.md` | One record per expression. Track sense or function, reading and comprehension and production goals, source, topic, task, learner examples, first attempt, repair, transfer, medium, support, status and review date |
-| `state/coach-japanese/repertoire.md` | Active skills and content, recurring issues and promotion candidates. Link vocabulary evidence to lexis. |
-| `state/coach-japanese/practice/<session-id>.md` | Longer outlines, draft, self-check, dialogue, exercises, diagnosis, final learner version, reasons for edits, transfer and references. Identify author and help. |
-| `state/coach-japanese/checkpoints.md` | Evidence of independence, transfer, retention and persistent issues by focus, activity and medium |
+| `state/japanese-coach/profile.md` | Stable goals, preferences, medium, quality criteria and promotion settings |
+| `state/japanese-coach/progress.md` | Session ID, focus and activity (accept legacy module fields), study or review, medium, can-do goal, brief, source and scope, step, exact pending prompt, help, output paths and topic map/unit IDs |
+| `state/japanese-coach/topics/<topic-id>.md` | Stable unit IDs, scope, core/optional items, practiced and pending parts, progress, ability summary, session and output links, heading or anchor mapping and next steps |
+| `state/japanese-coach/sessions.md` | Goal, first attempt, diagnosis, retry or revision, transfer, help, quality gaps, review date and next step by session ID |
+| `state/japanese-coach/lexis.md` | One record per expression. Track sense or function, reading and comprehension and production goals, source, topic, task, learner examples, first attempt, repair, transfer, medium, support, status and review date |
+| `state/japanese-coach/repertoire.md` | Active skills and content, recurring issues and promotion candidates. Link vocabulary evidence to lexis. |
+| `state/japanese-coach/practice/<session-id>.md` | Longer outlines, draft, self-check, dialogue, exercises, diagnosis, final learner version, reasons for edits, transfer and references. Identify author and help. |
+| `state/japanese-coach/checkpoints.md` | Evidence of independence, transfer, retention and persistent issues by focus, activity and medium |
 
 Use IDs such as `YYYYMMDD-HHMM-unit`. Reuse the ID for the same task. Start a new one for a new task or standalone review. Preserve the stopping point when switching. Keep short work in sessions and link longer work in practice. Reuse evidence through links.
 

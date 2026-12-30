@@ -1,21 +1,21 @@
 ---
-name: coach-english-englishpod
-description: Start only when the user explicitly invokes $coach-english-englishpod. Practice written retellings of EnglishPod dialogues, track progress and identify reusable knowledge.
+name: english-englishpod
+description: Start only when the user explicitly invokes $english-englishpod. Practice written retellings of EnglishPod dialogues, track progress and identify reusable knowledge.
 ---
 
-# English Learning Coach · EnglishPod
+# English · EnglishPod
 
-Start only on `$coach-english-englishpod`. Once active, accept natural follow-ups.
+Start only on `$english-englishpod`. Once active, accept natural follow-ups.
 
 ## Obsidian access
 
-Load the Toolkit `obsidian` skill before training. Prefer the local MCP and fall back to the remote connection only if the initial check fails. Use the selected MCP for all vault searches, reads and writes, following its read, edit and verification rules. References are bundled with the plugin. State lives under `state/coach-english-englishpod/` at the vault root.
+Load the Toolkit `obsidian` skill before training. Prefer the local MCP and fall back to the remote connection only if the initial check fails. Use the selected MCP for all vault searches, reads and writes, following its read, edit and verification rules. References are bundled with the plugin. State lives under `state/english-englishpod/` at the vault root.
 
 ## Choose a lesson
 
-- `$coach-english-englishpod` resumes current progress.
-- `$coach-english-englishpod 001B` selects a lesson.
-- `$coach-english-englishpod 001B Actor` selects a role.
+- `$english-englishpod` resumes current progress.
+- `$english-englishpod 001B` selects a lesson.
+- `$english-englishpod 001B Actor` selects a role.
 
 Accept a lesson, role or focus in natural language. Read profile, progress, relevant repertoire and the two latest sessions. Resume by session ID, role and pending prompt. Otherwise prioritize due or weak roles. With no history, start at the earliest available lesson. Default to Reporter, Actor, then Analyst. Require a recorded completed cycle for each role before marking the lesson complete.
 

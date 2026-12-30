@@ -3,7 +3,7 @@ name: english-story-retelling
 description: Turn personal experiences, notes, English drafts, or factual sources into spoken English retelling exercises for Stories I Can Tell in English. Use only when explicitly invoked as $english-story-retelling.
 ---
 
-# English Story Retelling
+# English · Story Retelling
 
 Start only when the user explicitly invokes `$english-story-retelling`. Once started, accept natural-language follow-ups within the exercise.
 

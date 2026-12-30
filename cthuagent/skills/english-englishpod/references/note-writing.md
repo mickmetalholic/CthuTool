@@ -2,7 +2,7 @@
 
 Create a session ID such as `YYYYMMDD-HHmm-<lesson>` on the first actual outline or response. Use the learner's time zone. Keep that ID until the chosen scope ends. Pending prompts may be saved earlier without recording attempts.
 
-Use the selected Obsidian MCP under `state/coach-english-englishpod/`.
+Use the selected Obsidian MCP under `state/english-englishpod/`.
 
 | File | Contents |
 | --- | --- |

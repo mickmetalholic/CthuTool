@@ -8,7 +8,7 @@ Pass vault-relative paths with literal `$` characters to the selected Obsidian M
 | `$Japanese Lexis/$word/` | Words, collocations and usage under promotion rules |
 | `$Japanese Lexis/$sentence-pattern/` | Patterns, frames and pragmatics under promotion rules |
 | `$Japanese/$guide/` | Consult methods when needed. Require an explicit request for creation or edits. |
-| `state/coach-japanese/` | Tasks, evidence, reviews and candidates under [session rules](session-state.md) |
+| `state/japanese-coach/` | Tasks, evidence, reviews and candidates under [session rules](session-state.md) |
 
 Use the Lexis root index for navigation. Keep guides outside content categories, review queues and automatic promotion. Exclude textbook courses (`大日` and `新日`), lesson tracking, other local sources and other skills' state. Explain the boundary for legacy textbook commands or out-of-scope paths without switching or creating a skill.
 

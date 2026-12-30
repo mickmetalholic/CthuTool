@@ -9,7 +9,7 @@ Pass vault-relative paths directly to the selected Obsidian MCP. The `$` charact
 | `$English Lexis/$chunk/` | Chunks, frames, collocations and pragmatics under promotion rules |
 | `$English Lexis/$root/` | Normally read-only. Follow existing structure and promotion permission for roots and families. |
 | `$English/$guide/` | Consult methods as needed. Edit only on explicit request. |
-| `state/coach-english/` | Tasks, evidence, reviews and candidates under [session rules](session-state.md) |
+| `state/english-coach/` | Tasks, evidence, reviews and candidates under [session rules](session-state.md) |
 
 Read only relevant material from `$English Listening/`, `$English Reading/`, `$EnglishPod/`, `$English Integrated Learning/`, `$English Speaking/`, `$English Vocabulary/` and `$ESL Podcast/`. Preserve sources and legacy fields unchanged. Exclude retiring directories without `$`.
 

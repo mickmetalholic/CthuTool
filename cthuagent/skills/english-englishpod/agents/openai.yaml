@@ -1,7 +1,7 @@
 interface:
-  display_name: "English Learning Coach · EnglishPod"
+  display_name: "English · EnglishPod"
   short_description: "Practice EnglishPod retellings and track lesson progress"
-  default_prompt: "Use $coach-english-englishpod to resume my current lesson."
+  default_prompt: "Use $english-englishpod to resume my current lesson."
 
 policy:
   allow_implicit_invocation: false

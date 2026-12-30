@@ -1,7 +1,7 @@
 interface:
-  display_name: "English Learning Coach · PMPEC"
+  display_name: "English · PMPEC"
   short_description: "Practice real conversations with PMPEC lessons and role-play"
-  default_prompt: "Use $coach-english-pmpec to resume my conversation practice."
+  default_prompt: "Use $english-pmpec to resume my conversation practice."
 
 policy:
   allow_implicit_invocation: false

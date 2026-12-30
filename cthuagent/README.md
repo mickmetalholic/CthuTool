@@ -140,8 +140,8 @@ Only the Vault path is supplied to the server. No notes are bundled. Hidden path
 The Obsidian skill checks the local root first and uses cthu if unavailable before starting. ChatGPT Web always uses cthu.
 
 The CthuAgent includes five Obsidian learning coaches:
-`coach-english`, `coach-english-englishpod`, `coach-english-pmpec`,
-`coach-japanese`, and `coach-japanese-shin-kanzen-n3`. Each distributes its
+`english-coach`, `english-englishpod`, `english-pmpec`,
+`japanese-coach`, and `japanese-shin-kanzen-n3`. Each distributes its
 instructions and static references to all six targets. The shared
 `obsidian` skill selects the local MCP first and falls back to the remote
 connection if the local connection is unavailable before a session begins.

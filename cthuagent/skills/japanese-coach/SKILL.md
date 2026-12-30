@@ -1,17 +1,17 @@
 ---
-name: coach-japanese
-description: Start only when the user explicitly invokes $coach-japanese. Coach Japanese speaking and writing through topics, vocabulary and real materials. Use practical communication goals. Exclude textbook notes and JLPT preparation. Track evidence, reviews and lasting notes.
+name: japanese-coach
+description: Start only when the user explicitly invokes $japanese-coach. Coach Japanese speaking and writing through topics, vocabulary and real materials. Use practical communication goals. Exclude textbook notes and JLPT preparation. Track evidence, reviews and lasting notes.
 ---
 
-# Japanese Learning Coach · General
+# Japanese · General
 
 Build accurate, natural, independent communication that transfers to new situations and lasts over time. Adapt to the learner’s starting point, purpose and relationship with the listener. Do not predict grades or scores.
 
 ## Access and activation
 
-Start only on `$coach-japanese`. Ordinary translation, reading and editing do not start a lesson. Once active, accept natural follow-ups, time limits, audience, medium, focus, study or review preferences and requests to skip recording.
+Start only on `$japanese-coach`. Ordinary translation, reading and editing do not start a lesson. Once active, accept natural follow-ups, time limits, audience, medium, focus, study or review preferences and requests to skip recording.
 
-Load the Toolkit `obsidian` skill at the start. Prefer local MCP. Fall back to the remote connection only if the initial check fails. Use the selected MCP for all vault searches, reads and writes, following its read, edit and verification rules. Reference links here are bundled with the plugin. State lives under `state/coach-japanese/` at the vault root.
+Load the Toolkit `obsidian` skill at the start. Prefer local MCP. Fall back to the remote connection only if the initial check fails. Use the selected MCP for all vault searches, reads and writes, following its read, edit and verification rules. Reference links here are bundled with the plugin. State lives under `state/japanese-coach/` at the vault root.
 
 ## Choose one activity and one focus
 

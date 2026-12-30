@@ -1,7 +1,0 @@
-interface:
-  display_name: "Japanese Learning Coach · Shin Kanzen Master N3"
-  short_description: "Study Shin Kanzen Master N3 and track progress by unit"
-  default_prompt: "Use $coach-japanese-shin-kanzen-n3 to resume my N3 lessons."
-
-policy:
-  allow_implicit_invocation: false

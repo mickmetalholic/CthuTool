@@ -1,17 +1,17 @@
 ---
-name: coach-english
-description: Start only when the user explicitly invokes $coach-english. Coach English speaking and writing through topics, vocabulary and real materials. Use IELTS tasks and Band 7 as quality references. Track evidence, reviews and lasting notes.
+name: english-coach
+description: Start only when the user explicitly invokes $english-coach. Coach English speaking and writing through topics, vocabulary and real materials. Use IELTS tasks and Band 7 as quality references. Track evidence, reviews and lasting notes.
 ---
 
-# English Learning Coach · General
+# English · General
 
 Build accurate, natural, independent communication that transfers to new situations and lasts over time. Use IELTS for task design and feedback only. Skip mock exams, exam timing, score predictions and test preparation plans.
 
 ## Access and activation
 
-Start only on `$coach-english`. Ordinary translation, reading and editing do not start a lesson. Once active, accept natural follow-ups, time limits, audience, medium, focus, study or review preferences and requests to skip recording.
+Start only on `$english-coach`. Ordinary translation, reading and editing do not start a lesson. Once active, accept natural follow-ups, time limits, audience, medium, focus, study or review preferences and requests to skip recording.
 
-Load the Toolkit `obsidian` skill at the start. Prefer local MCP. Fall back to the remote connection only if the initial check fails. Use the selected MCP for all vault searches, reads and writes, following its read, edit and verification rules. Reference links here are bundled with the plugin. State lives under `state/coach-english/` at the vault root.
+Load the Toolkit `obsidian` skill at the start. Prefer local MCP. Fall back to the remote connection only if the initial check fails. Use the selected MCP for all vault searches, reads and writes, following its read, edit and verification rules. Reference links here are bundled with the plugin. State lives under `state/english-coach/` at the vault root.
 
 ## Choose one activity and one focus
 

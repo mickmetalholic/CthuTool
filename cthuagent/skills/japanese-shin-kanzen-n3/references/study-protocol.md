@@ -18,6 +18,6 @@ Classify actionable feedback by attachment or form, meaning or tone, related ite
 
 ## Locate evidence
 
-Use the selected Obsidian MCP under `state/coach-japanese-shin-kanzen-n3/`. Record path, unit, source sentence locator, point and type, question origin, first performance, prompts, retry, transfer and review action in sessions. Use short locators without copying full lessons.
+Use the selected Obsidian MCP under `state/japanese-shin-kanzen-n3/`. Record path, unit, source sentence locator, point and type, question origin, first performance, prompts, retry, transfer and review action in sessions. Use short locators without copying full lessons.
 
 Track completed and pending sections per book and interrupted questions in progress. Maintain evidence, mastery and reviews by category in repertoire. Separate repeated success from independent use in a new context. Keep unfinished steps available for resumption.

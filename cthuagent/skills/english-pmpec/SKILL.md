@@ -1,11 +1,11 @@
 ---
-name: coach-english-pmpec
-description: Start only when the user explicitly invokes $coach-english-pmpec. Practice conversation, role-play, transfer and recall from Obsidian $PMPEC lesson notes.
+name: english-pmpec
+description: Start only when the user explicitly invokes $english-pmpec. Practice conversation, role-play, transfer and recall from Obsidian $PMPEC lesson notes.
 ---
 
-# English Learning Coach · PMPEC
+# English · PMPEC
 
-Start only on `$coach-english-pmpec`. Once active, accept natural follow-ups.
+Start only on `$english-pmpec`. Once active, accept natural follow-ups.
 
 ## Obsidian access
 
@@ -15,9 +15,9 @@ Load the Toolkit `obsidian` skill before training. Prefer the local MCP and fall
 
 Use the dialogues and phrases from *Practice Makes Perfect: English Conversation, Premium Fourth Edition* for clear, natural interaction in new situations. Focus on steps 4 (retelling, role-play and transfer) and 5 (delayed active recall). The learner handles reading, listening and shadowing. Revisit those steps only on request.
 
-- `$coach-english-pmpec` resumes an unfinished task in this conversation. Otherwise choose the earliest actual lesson and explain the choice without assuming prior practice.
-- `$coach-english-pmpec PMPEC - 1` selects a note for production.
-- `$coach-english-pmpec 复习 PMPEC - 1` starts a review and records recall. The learner decides when and how often to review.
+- `$english-pmpec` resumes an unfinished task in this conversation. Otherwise choose the earliest actual lesson and explain the choice without assuming prior practice.
+- `$english-pmpec PMPEC - 1` selects a note for production.
+- `$english-pmpec 复习 PMPEC - 1` starts a review and records recall. The learner decides when and how often to review.
 
 Honor a specified lesson, file or situation. List notes in the literal vault directory `$PMPEC/`, then read the selected body. Use `$PMPEC.md` only as an index. Infer setting, relationships, functions and phrases from the actual text. A file number may differ from the chapter number. Excerpts support only partial coverage. If missing, ask for a note or an existing file. Keep sources and indexes read-only. Distinguish invented roles, experiences and lines from the source.
 
