@@ -12,6 +12,6 @@ description: Repository package layout and ownership map.
 | `packages/config` | shared configuration package |
 | `packages/obsidian-enhancer` | Obsidian plugin package |
 | `gitops` | ownership pointer to the CthuOps repository (CthuTool keeps no cluster manifests) |
-| `openspec/specs` | authoritative capability requirements |
+| `docs/adr` | architecture decisions and their consequences |
 
 Use package README files for local package development commands. Use this docs site for user, operator, and architecture reading paths.

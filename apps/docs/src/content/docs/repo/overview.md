@@ -13,8 +13,8 @@ The repository has several documentation layers:
 | Repository setup and workspace conventions | `README.md` |
 | Cross-package legacy/source notes | `docs/` |
 | Package-local development commands | nearest package `README.md` |
-| Current requirements | `openspec/specs/` |
-| Proposed or in-flight changes | `openspec/changes/` |
+| Architecture decisions | `docs/adr/` |
+| Proposed or in-flight changes | GitHub Issues |
 | CthuAgent distribution | `cthuagent/README.md` |
 
 Use this docs site for user and operator reading paths. Use the source files above when changing package behavior, requirements, or project-owned Codex assets.

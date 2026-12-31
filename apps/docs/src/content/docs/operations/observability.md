@@ -41,8 +41,4 @@ Dashboards and alert rules for the Backend are owned by the deployment platform 
 
 Observability output must not expose cookies, tokens, authorization headers, localStorage, sessionStorage, Playwright storage-state contents, raw screenshots, raw HTML, local profile paths, raw URLs as labels, or unbounded user-provided values as labels.
 
-Requirement sources:
-
-- `openspec/specs/apps-backend-observability/spec.md`
-- `openspec/specs/apps-runtime-structured-logs/spec.md`
-- `openspec/specs/packages-config-observability/spec.md`
+For operational checks, see [Health and Logs](/operations/health-logs/).

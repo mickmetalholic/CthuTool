@@ -2,6 +2,7 @@ import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 
 export default defineConfig({
+  redirects: { '/capability-specs/': '/repo/source-boundaries/' },
   integrations: [
     starlight({
       title: 'CthuTool Docs',
@@ -78,7 +79,6 @@ export default defineConfig({
             { label: 'Backend APIs', slug: 'reference/backend-apis' },
             { label: 'Repository Map', slug: 'repo/overview' },
             { label: 'Source Boundaries', slug: 'repo/source-boundaries' },
-            { label: 'OpenSpec Index', slug: 'capability-specs' },
           ],
         },
       ],

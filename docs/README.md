@@ -1,10 +1,10 @@
 # CthuTool Docs
 
-This directory contains legacy cross-package source notes and shared assets.
+This directory contains engineering decisions, cross-package notes and shared assets.
 The primary user-facing documentation lives in `../apps/docs/`.
 
-Keep package-local development commands in the nearest package `README.md`, and
-keep normative requirements in OpenSpec under `openspec/specs/`.
+Keep development commands in the nearest package `README.md`. Follow
+[AGENTS.md](../AGENTS.md) for new work. See [the handoff](openspec-handoff.md) for historical requirements.
 
 The browsable documentation site lives in `../apps/docs/` and provides the
 user-facing deployment, installation, module usage, operations, architecture,
@@ -15,8 +15,11 @@ and reference reading paths.
 | Document | Purpose |
 | --- | --- |
 | `../README.md` | Repository entry point: prerequisites, common commands, workspace layout, and documentation routing. |
-| `../apps/docs/` | Astro Starlight documentation site for users, operators, architecture readers, and OpenSpec browsing. |
-| `ai-tooling.md` | Committed OpenSpec Skills for Codex, Cursor, OpenCode, Pi, and ZCode; ownership and invocation reference. |
+| `../apps/docs/` | Astro Starlight documentation site for users, operators and architecture readers. |
+| [AI tooling](ai-tooling.md) | Optional engineering skills, project workflows and ownership. |
+| [Issue tracker](agents/issue-tracker.md) | GitHub Issues, acceptance criteria and handoffs. |
+| [Domain docs](agents/domain.md) | [Glossary](../GLOSSARY.md) and [architecture decision records](adr/). |
+| [OpenSpec handoff](openspec-handoff.md) | One-time audit of historical requirements, regression checks and remaining manual verification. |
 | `assets/cthutool-logo.png` | Repository logo used by the root README. |
 
 ## Related Docs
@@ -26,12 +29,11 @@ and reference reading paths.
 - `../apps/backend/README.md` documents backend package startup and simple
   health checks.
 - `../cthuagent/README.md` documents CthuAgent distribution.
-- `../openspec/specs/` contains the current capability requirements.
 
 ## Reading Routes
 
 - User or operator: start with `../apps/docs/`.
 - New contributor: start with `../README.md`, then read the package README for
   the area you are changing.
-- CLI implementation work: read `../apps/cli/README.md` and the `apps-cli-*`
-  OpenSpec specs.
+- CLI implementation work: read [the CLI guide](../apps/cli/README.md) and check
+  the [unit](../apps/cli/tests/unit/) and [integration](../apps/cli/tests/integration/) tests.

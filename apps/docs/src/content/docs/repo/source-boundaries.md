@@ -1,9 +1,9 @@
 ---
 title: Source Boundaries
-description: How the docs site relates to README files, root docs, and OpenSpec requirements.
+description: How the docs site relates to README files, package tests and decision records.
 ---
 
-The docs site is the primary user and operator reading surface. It should reduce discovery cost without creating a stale second copy of package development notes or OpenSpec requirements.
+The docs site is the primary user and operator reading surface. It should reduce discovery cost without creating a stale second copy of package development notes.
 
 ## Canonical Sources
 
@@ -13,8 +13,8 @@ The docs site is the primary user and operator reading surface. It should reduce
 - Repository setup and workspace conventions remain in `README.md`.
 - Legacy cross-package runtime source notes remain in `docs/` until migrated or retired.
 - Package-local development commands remain in package README files.
-- Normative requirements remain in `openspec/specs/`.
-- Active proposals and implementation tasks remain in `openspec/changes/`.
+- New work follows `AGENTS.md`. Track multi-session tasks in GitHub Issues and keep behavior covered by tests, contracts and user documentation.
+- Shared terms live in `GLOSSARY.md`. Significant architecture decisions live in `docs/adr/`.
 
 ## Deployment vs Development
 
@@ -24,8 +24,12 @@ Local commands such as `pnpm --filter @cthutool/backend run dev` are development
 
 ## Docs-Site Pages
 
-Pages under `apps/docs/src/content/docs/` can summarize, group, and route to source files. When a page summarizes an existing README or spec, it should name the source path or document the boundary clearly.
+Pages under `apps/docs/src/content/docs/` can summarize, group, and route to source files. When a page summarizes a README or contract, it should name the source path or document the boundary clearly.
 
-## OpenSpec
+## Changing behavior
 
-OpenSpec specs are requirements, not general prose documentation. This site can expose them as a browsable capability section, but archived requirements stay authoritative under `openspec/specs/<capability>/spec.md`.
+Reproduce the current behavior in the owning package and update the relevant
+test with the change. Document visible differences here. For example, when a
+CLI option changes, check the output in `apps/cli/tests/` and update
+[CLI Commands](/reference/cli/). Run `pnpm --filter @cthutool/docs validate`
+to check the documentation, then run the [workspace checks](/reference/engineering-config/).

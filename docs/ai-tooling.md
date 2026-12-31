@@ -1,64 +1,60 @@
 # AI Tooling Reference
 
-OpenSpec workflow Skills are committed to this repository. A clone or worktree
-can discover them without running a repository setup script or a checkout hook.
+## Everyday development
+
+Follow [AGENTS.md](../AGENTS.md). Fix a clear bug with a reproducer and a
+regression test. For a feature that spans sessions, capture the outcome in
+[GitHub Issues](agents/issue-tracker.md) and link it from the PR. Use the
+[glossary and ADR conventions](agents/domain.md) for shared terminology and
+long-lived design decisions.
+
+## Optional Matt Pocock skills
+
+From the repository root, restore the selection from [skills-lock.json](../skills-lock.json)
+once in each worktree where you want it. This requires network access.
+
+```bash
+npx --yes skills@1.12.2 install --agent codex --copy
+```
+
+The installer restores the pinned [upstream skills](https://github.com/mattpocock/skills)
+into the shared `.agents/skills/` directory. Git ignores only the installed
+third-party directories listed in the managed block in `.gitignore`. Keep the
+lockfile in Git. No global installation or Git hook is involved.
+
+| Need | Skills |
+| --- | --- |
+| Clarify requirements and vocabulary | `grill-with-docs` calls `grilling` and `domain-modeling` |
+| Reproduce a bug or test a behavior | `diagnosing-bugs`, `tdd` |
+| Review a change or a module boundary | `code-review`, `improve-codebase-architecture`, `codebase-design` |
+| Draft a feature or split it into independently testable issues | `to-spec`, `to-tickets` |
+| Reconfigure the tracker or domain layout | `setup-matt-pocock-skills` |
+
+The tracker and domain settings already live in `docs/agents/`. Skip setup on
+new checkouts. In Codex, try `$diagnosing-bugs` with a failing command or
+`$tdd` with a concrete outcome. The publication and label rules in
+[the tracker guide](agents/issue-tracker.md) also apply to third-party skills.
+
+To refresh, use `npx skills` with a reviewed upstream commit. Replace `<sha>`
+with its full hash, run from the repository root, and review the lockfile and
+ignore rules before committing.
+
+```bash
+npx --yes skills@1.12.2 add "https://github.com/mattpocock/skills/tree/<sha>/skills" --project --agent codex --skill grill-with-docs grilling domain-modeling tdd diagnosing-bugs code-review to-spec to-tickets improve-codebase-architecture setup-matt-pocock-skills codebase-design --copy --gitignore --yes
+```
 
 ## Skill ownership
 
 | Owner | Path | Consumers |
 | --- | --- | --- |
-| OpenSpec 1.13.0 | `.agents/skills/openspec-*` | Codex, Cursor, OpenCode, Pi |
-| OpenSpec 1.13.0 | `.zcode/skills/openspec-*` | ZCode |
+| Repository authors | `.agents/skills/publish-chatgpt-plugin` | Codex and compatible local agents with Plugin Creator tools |
 | Repository authors | `.cursor/skills/commit`, `.cursor/skills/create-pull-request` | Cursor |
-| Repository authors | `.agents/skills/publish-chatgpt-plugin` | Agents with a shell and Plugin Creator |
-| `npx skills` | Explicit third-party installation | Selected agents |
+| `npx skills` | `skills-lock.json` and local third-party installations | Selected agents |
+| Business plugin | `cthuagent/` | CthuAgent distribution |
 
-The OpenSpec snapshot contains the six core workflows: `explore`, `propose`,
-`apply`, `update`, `sync`, and `archive`. The generated `openspec-*` files are
-versioned so every checkout gets the same Skills. Change project policy in
-`AGENTS.md` or `openspec/config.yaml`, then regenerate and review the diff.
-Do not hand-edit generated Skills or copy them into other agent directories.
-
-## Use and refresh
-
-The agent host discovers Skills from the checked-out files. Install the OpenSpec
-CLI to run their workflow commands:
-
-```bash
-npm install -g @fission-ai/openspec@latest
-openspec --version
-```
-
-The committed snapshot was generated with OpenSpec 1.13.0. To upgrade it, set
-OpenSpec's global delivery mode to `skills`, initialize the selected tool
-targets, and review the resulting Git diff. If other projects need a different
-delivery mode, restore that global setting afterward.
-
-```bash
-openspec config set delivery skills
-openspec init --tools 'codex,agents,zcode' --profile core --force --no-animation
-openspec doctor --json
-openspec validate --all
-git diff --check
-```
-
-`codex` and `agents` write one shared Codex-led `.agents/skills` tree. Cursor,
-OpenCode, and Pi discover that tree without separate generated copies. ZCode
-uses its native `.zcode/skills` tree. OpenSpec's `agents` target creates Skills,
-not tool-specific `opsx-*` command adapters.
-
-| Tool | Example invocation |
-| --- | --- |
-| Codex | `$openspec-propose "idea"` |
-| Cursor | `/openspec-propose` |
-| OpenCode | Ask the agent to load `openspec-propose` through its Skill tool |
-| Pi | `/skill:openspec-propose` |
-| ZCode | `$openspec-propose "idea"` |
-
-Pi loads project Skills after the project is trusted. Reasonix also discovers
-the shared `.agents/skills` tree and can use `/skill openspec-propose`; it does
-not require another generated copy. Keep machine-local Reasonix settings out of
-Git and do not restore the legacy `reasonix.toml`.
+Codex, Cursor, OpenCode, Pi and Reasonix discover project skills under
+`.agents/skills/`. Pi requires project trust. Keep machine-local Reasonix
+settings out of Git. Use `AGENTS.md` for project policy across hosts.
 
 Git hooks remain for commit checks. `pnpm setup:git-hooks` installs them after
 `pnpm install --ignore-scripts` if desired; no hook regenerates Skills.

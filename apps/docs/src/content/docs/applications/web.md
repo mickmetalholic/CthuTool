@@ -8,7 +8,3 @@ The web app lives in `apps/web` and is separate from the docs site. User-facing 
 Primary source:
 
 - `apps/web/README.md`
-
-Related OpenSpec areas:
-
-- `openspec/specs/apps-web-project-shell/`

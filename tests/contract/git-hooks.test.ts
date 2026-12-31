@@ -93,29 +93,26 @@ describe('tracked repository hooks', () => {
     expect(existsSync(join(root, '.githooks', 'post-checkout'))).toBe(false);
   });
 
-  it('keeps the six core Skills in both committed discovery roots', () => {
-    for (const skill of [
-      'openspec-explore',
-      'openspec-propose',
-      'openspec-apply-change',
-      'openspec-update-change',
-      'openspec-sync-specs',
-      'openspec-archive-change',
-    ]) {
-      for (const rootName of ['.agents', '.zcode']) {
-        const path = join(root, rootName, 'skills', skill, 'SKILL.md');
-        expect(existsSync(path)).toBe(true);
-        const content = readFileSync(path, 'utf8');
-        expect(content).toMatch(new RegExp(`^name: ${skill}$`, 'm'));
-        expect(content).toMatch(/^description: .+$/m);
-        expect(content).toContain('generatedBy: "1.13.0"');
-      }
+  it('ships authored workflows and keeps optional skill copies local', () => {
+    for (const skill of ['publish-chatgpt-plugin']) {
+      const path = `.agents/skills/${skill}/SKILL.md`;
+      expect(git(root, ['ls-files', '--', path])).toBe(path);
+      expect(readFileSync(join(root, path), 'utf8')).toContain(`name: ${skill}`);
+    }
+    const lock = JSON.parse(readFileSync(join(root, 'skills-lock.json'), 'utf8')) as {
+      skills: Record<string, { commit: string }>;
+    };
+    expect(Object.keys(lock.skills).length).toBeGreaterThan(0);
+    for (const [name, entry] of Object.entries(lock.skills)) {
+      expect(entry.commit).toMatch(/^[a-f0-9]{40}$/);
+      const path = `.agents/skills/${name}/SKILL.md`;
+      expect(git(root, ['check-ignore', '--', path])).toBe(path);
     }
     expect(existsSync(join(root, 'scripts', 'setup-ai-tooling.mjs'))).toBe(false);
     expect(existsSync(join(root, 'scripts', 'ensure-ai-tooling.mjs'))).toBe(false);
   });
 
-  it('documents direct regeneration and separate hook installation', () => {
+  it('documents optional skill restoration and separate hook installation', () => {
     const docs = readFileSync(join(root, 'docs', 'ai-tooling.md'), 'utf8');
     const codexNotes = readFileSync(join(root, '.codex', 'README.md'), 'utf8');
     const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as {
@@ -124,7 +121,7 @@ describe('tracked repository hooks', () => {
 
     expect(pkg.scripts?.['setup:git-hooks']).toBe('node scripts/install-git-hooks.mjs');
     expect(pkg.scripts?.['setup:ai-tooling']).toBeUndefined();
-    expect(docs).toContain("openspec init --tools 'codex,agents,zcode'");
+    expect(docs).toContain('install --agent codex --copy');
     expect(docs).toContain('pnpm setup:git-hooks');
     expect(codexNotes).toContain('pnpm setup:git-hooks');
   });

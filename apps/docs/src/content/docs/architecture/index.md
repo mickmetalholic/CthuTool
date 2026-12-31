@@ -19,6 +19,6 @@ Client computer -> chc -> CthuAgent plugins for supported AI hosts
 - CthuOps owns Kubernetes, Argo CD, and image digest promotion for the homelab Backend. The cluster observability platform is an external deployment platform responsibility that CthuOps may take over later.
 - CthuTool owns the Backend image build and GHCR publication; it does not own the live deployment version.
 - CLI owns local command-line workflows and installable utility behavior.
-- OpenSpec owns normative capability requirements.
+- Package tests verify behavior. Architecture decisions live in `docs/adr/`.
 
 Use focused architecture, module, operations, and reference pages for implementation details and source links.

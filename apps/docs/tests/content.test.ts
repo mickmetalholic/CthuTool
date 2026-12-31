@@ -75,6 +75,7 @@ describe('docs content', () => {
     expect(routes).toContain('/applications/');
     expect(routes).toContain('/applications/web/');
     expect(routes).toContain('/repo/overview/');
+    expect(routes).toContain('/repo/source-boundaries/');
   });
 
   it('keeps internal docs links pointed at known routes', () => {

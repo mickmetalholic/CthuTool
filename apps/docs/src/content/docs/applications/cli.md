@@ -8,10 +8,3 @@ The CLI package lives in `apps/cli` and exposes the `chc` command through the re
 Primary source:
 
 - `apps/cli/README.md`
-
-Related OpenSpec areas:
-
-- `openspec/specs/apps-cli-agent-contract/`
-- `openspec/specs/apps-cli-bundled-script-execution/`
-- `openspec/specs/apps-cli-codex-plugin-management/`
-- `openspec/specs/apps-cli-shell-completion/`

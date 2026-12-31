@@ -77,7 +77,7 @@ chc --help</code></pre>
       </a>
       <a href="/reference/" class="cthu-path">
         <span>Reference</span>
-        <strong>Jump into commands, configuration, APIs, repository maps, and specs.</strong>
+        <strong>Jump into commands, configuration, APIs and repository maps.</strong>
       </a>
     </div>
   </section>

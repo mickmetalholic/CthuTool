@@ -432,7 +432,6 @@ permission limits and unrelated cross-library memberships remain intact.
 
 - Plugin README: `cthuagent/README.md`
 - Book Library skill: `cthuagent/skills/notion-manage/references/libraries/books.md`
-- Requirements: `openspec/specs/apps-cli-ai-toolkit-anki/spec.md`, `openspec/specs/apps-cli-ai-toolkit-language-coach/spec.md`, `openspec/specs/apps-cli-ai-toolkit-english-expression-skill/spec.md`, `openspec/specs/apps-cli-ai-toolkit-japanese-card-skill/spec.md`, `openspec/specs/apps-cli-ai-toolkit-notion-channel-skill/spec.md`, `openspec/specs/apps-cli-ai-toolkit-notion-album-skill/spec.md`, `openspec/specs/apps-cli-ai-toolkit-notion-movie-library-skill/spec.md`
 
 ## Notion cover workflow
 

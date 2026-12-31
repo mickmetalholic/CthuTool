@@ -33,8 +33,7 @@ POST /api/client-events
 
 `apps/web` is the independently deployed Web shell. Its home page reads the Backend’s `/health` endpoint.
 
-## Requirements Sources
+## Verification
 
-- Backend image delivery: `openspec/specs/apps-backend-image-ci/spec.md`
-- Backend observability: `openspec/specs/apps-backend-observability/spec.md`
-- Web shell: `openspec/specs/apps-web-project-shell/spec.md`
+The health checks in `apps/backend/e2e/health.e2e-spec.ts` cover liveness and readiness.
+`apps/web/tests/shell.test.ts` checks the Web shell. See [Backend APIs](/reference/backend-apis/).

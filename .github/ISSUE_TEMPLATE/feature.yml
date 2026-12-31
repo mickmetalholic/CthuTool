@@ -1,0 +1,33 @@
+name: Feature request
+description: Describe an outcome and how to verify it.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: Who is affected and what is hard to do today?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired behavior
+      description: Describe the change from the user's perspective.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: List observable outcomes that would demonstrate success.
+      placeholder: |
+        - [ ] The command reports the active checkout.
+        - [ ] A failed lookup leaves the current selection unchanged.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and related work
+      description: Mention exclusions, dependencies or an existing issue or ADR.
