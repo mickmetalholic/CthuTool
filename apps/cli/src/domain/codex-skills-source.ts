@@ -173,6 +173,6 @@ function looksLikeGitTransport(value: string): boolean {
 
 function unsupportedSource(value: string): SkillSourceError {
   return new SkillSourceError(
-    `Unsupported skill source "${value}". Supported forms are GitHub owner/repo, a GitHub repository URL, or a GitHub tree URL. Local paths, GitLab, and arbitrary Git URLs are not supported. Use the repository-owned codex-skill-promoter skill for locally authored or Hermes-absorbed skills.`,
+    `Unsupported skill source "${value}". Supported forms are GitHub owner/repo, a GitHub repository URL, or a GitHub tree URL. Local paths, GitLab, and arbitrary Git URLs are not supported.`,
   );
 }

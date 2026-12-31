@@ -18562,7 +18562,7 @@ function looksLikeGitTransport(value) {
   return /^(?:git@|git\+|git:|ssh:|file:|[^/\s]+@[^/\s]+:)/iu.test(value);
 }
 function unsupportedSource(value) {
-  return new SkillSourceError(`Unsupported skill source "${value}". Supported forms are GitHub owner/repo, a GitHub repository URL, or a GitHub tree URL. Local paths, GitLab, and arbitrary Git URLs are not supported. Use the repository-owned codex-skill-promoter skill for locally authored or Hermes-absorbed skills.`);
+  return new SkillSourceError(`Unsupported skill source "${value}". Supported forms are GitHub owner/repo, a GitHub repository URL, or a GitHub tree URL. Local paths, GitLab, and arbitrary Git URLs are not supported.`);
 }
 
 // src/command/codex.command.ts

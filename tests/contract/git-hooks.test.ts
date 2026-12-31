@@ -93,12 +93,10 @@ describe('tracked repository hooks', () => {
     expect(existsSync(join(root, '.githooks', 'post-checkout'))).toBe(false);
   });
 
-  it('ships authored workflows and leaves shared skills to the workspace', () => {
-    for (const skill of ['codex-skill-promoter', 'chatgpt-plugin-exporter']) {
-      const path = `.agents/skills/${skill}/SKILL.md`;
-      expect(git(root, ['ls-files', '--', path])).toBe(path);
-      expect(readFileSync(join(root, path), 'utf8')).toContain(`name: ${skill}`);
-    }
+  it('ships the plugin exporter and leaves shared skills to the workspace', () => {
+    const path = '.agents/skills/chatgpt-plugin-exporter/SKILL.md';
+    expect(git(root, ['ls-files', '--', path])).toBe(path);
+    expect(readFileSync(join(root, path), 'utf8')).toContain('name: chatgpt-plugin-exporter');
     expect(git(root, ['ls-files', '--', 'skills-lock.json'])).toBe('');
     expect(existsSync(join(root, 'scripts', 'setup-ai-tooling.mjs'))).toBe(false);
     expect(existsSync(join(root, 'scripts', 'ensure-ai-tooling.mjs'))).toBe(false);

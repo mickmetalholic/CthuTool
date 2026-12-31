@@ -317,8 +317,7 @@ A GitHub skill that exists only locally appears as `local_only`; Track records
 its reviewed repository, selector, and branch or pinned ref in the version 2
 manifest without reinstalling the skill or copying its directory. Add accepts
 GitHub shorthand (`owner/repo`), full GitHub repository URLs, and direct
-GitHub tree URLs. Local paths, GitLab URLs, and arbitrary Git URLs are rejected;
-use `$codex-skill-promoter` for a locally authored or Hermes-absorbed skill.
+GitHub tree URLs. Local paths, GitLab URLs, and arbitrary Git URLs are rejected.
 Self-authored, manually copied, well-known, plugin-provided, system,
 non-GitHub, and provenance-incomplete local skills remain ignored. `--json`
 emits the same eligible inventory without writing, and a non-interactive bare
@@ -327,24 +326,6 @@ invocation fails instead of choosing actions automatically.
 Skill discovery and local operations use the pinned
 `npx --yes skills@1.5.19` backend at Codex user scope. Updates are offered only
 for branch-tracked entries; pinned refs remain fixed until the manifest changes.
-
-The project-owned `$codex-skill-promoter` Skill lives under
-`.agents/skills/codex-skill-promoter` and is discovered from a CthuTool
-checkout. It is not bundled with CthuCodex or installed by
-`chc codex install`. It scans eligible local Codex and
-Hermes Skills read-only, regardless of the caller's Git state. One candidate
-table shows source, provenance, files, compatibility, plugin target/collision
-choice, and exact original-removal paths; every row defaults to Skip.
-For Hermes sources with uncertain origins, confirm the exact local path and
-fingerprint before promotion. Managed, protected, external and opted-out
-Skills remain excluded.
-
-A confirmed selection authorizes an isolated task branch and one PR.
-The promoter copies selected Skills into `codex/plugins/cthu-codex/skills`
-and verifies representative invocations in Codex and Hermes before retiring
-unchanged originals. If either replacement fails verification, originals
-stay active and the run stops. The promoter leaves `codex/skills.manifest.json`
-and unrelated Hermes directories untouched.
 
 `chc codex install` is plugin-only. It installs enabled repository plugins from
 `codex/plugins.manifest.json` (and discovered repository plugin directories),
