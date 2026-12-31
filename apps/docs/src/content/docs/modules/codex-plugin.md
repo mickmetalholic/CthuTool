@@ -41,24 +41,6 @@ plugins, and synchronized cache versions.
 
 Restart Codex after install so plugin-provided tools are loaded.
 
-`$codex-skill-promoter` is a project maintenance Skill under
-`.agents/skills/codex-skill-promoter`, discovered from a CthuTool checkout.
-It is not bundled with CthuCodex or installed by `chc codex install`.
-Selected promoted Skills still target the plugin.
-
-`$codex-skill-promoter` scans eligible local Hermes and Codex Skills read-only
-without checking the caller's Git state. It shows a candidate table with names,
-sources, provenance, files, compatibility, targets, collisions, and exact
-original-removal paths; every row defaults to Skip. When Hermes creation
-history is uncertain, confirm the exact source path and fingerprint before
-promotion. Bundled, Hub-managed, protected, external, organization-managed
-and opted-out Skills remain excluded.
-
-One confirmed selection authorizes an isolated branch and one PR. The
-promoter adapts the Skill, installs it and verifies representative invocations
-in Codex and Hermes before retiring unchanged originals. If either replacement
-fails verification, originals stay active and the run stops.
-
 ## CthuTool CLI Skill
 
 `$cthutool-cli` helps agents select and verify installed CLI operations across

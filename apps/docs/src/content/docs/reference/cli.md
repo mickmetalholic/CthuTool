@@ -225,10 +225,9 @@ its directory.
 
 Use Add when the skill is not installed locally. It accepts `owner/repo`, a
 full GitHub repository URL, or a direct GitHub tree URL. Local paths, GitLab,
-and arbitrary Git URLs are rejected; use `$codex-skill-promoter` for a locally
-authored or Hermes-absorbed skill. Space cycles through the actions valid for a
-row, Enter previews the resulting local and manifest changes, and confirmation
-defaults to No. Self-authored, manually copied, well-known, plugin-provided,
+and arbitrary Git URLs are rejected. Space cycles through the actions valid
+for a row. Enter previews the local and manifest changes. Confirmation defaults
+to No. Self-authored, manually copied, well-known, plugin-provided,
 system, non-GitHub, and provenance-incomplete local skills are ignored.
 `--json` returns the same eligible inventory without writing, and the bare
 command fails safely when no interactive terminal is available.
@@ -236,24 +235,6 @@ command fails safely when no interactive terminal is available.
 Skill discovery, installation, updates, and removal use the reviewed
 `npx --yes skills@1.5.19` Codex user-scope backend. The repository does not vendor
 skill directories or infer sources from local installations.
-
-The project-owned `$codex-skill-promoter` Skill lives under
-`.agents/skills/codex-skill-promoter` and is discovered from a CthuTool
-checkout. It is not bundled with CthuCodex or installed by
-`chc codex install`. It scans eligible local Codex and
-Hermes Skills read-only, regardless of the caller's Git state. One candidate
-table shows source, provenance, files, compatibility, plugin target/collision
-choice, and exact original-removal paths; every row defaults to Skip.
-For Hermes sources with uncertain origins, confirm the exact local path and
-fingerprint before promotion. Managed, protected, external and opted-out
-Skills remain excluded.
-
-A confirmed selection authorizes an isolated task branch and one PR.
-The promoter copies selected Skills into `codex/plugins/cthu-codex/skills`
-and verifies representative invocations in Codex and Hermes before retiring
-unchanged originals. If either replacement fails verification, originals
-stay active and the run stops. The promoter leaves `codex/skills.manifest.json`
-and unrelated Hermes directories untouched.
 
 `chc codex install` installs repository-owned plugins only. It reads
 `codex/plugins.manifest.json`, discovers `codex/plugins`, registers and enables

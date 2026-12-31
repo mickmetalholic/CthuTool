@@ -22,7 +22,6 @@ Review them before staging changes. Keep those copies out of commits.
 
 | Owner | Path | Consumers |
 | --- | --- | --- |
-| Repository authors | `.agents/skills/codex-skill-promoter` | Codex, Cursor, OpenCode, Pi |
 | Repository authors | `.agents/skills/chatgpt-plugin-exporter` | Codex and compatible local agents with Plugin Creator tools |
 | Repository authors | `.cursor/skills/commit`, `.cursor/skills/create-pull-request` | Cursor |
 | `chc codex skills` | `codex/skills.manifest.json` | Codex user scope |
@@ -45,20 +44,6 @@ npx skills add nextlevelbuilder/ui-ux-pro-max-skill --skill ui-ux-pro-max -a cod
 
 `chc codex skills` manages only user-scope, manifest-backed GitHub Skills.
 Project skills and the CthuCodex business plugin have separate owners.
-
-## Local Skill promotion
-
-Invoke `$codex-skill-promoter` from a CthuTool checkout to review locally
-authored Codex Skills and eligible local Hermes Skills for promotion.
-The repository owns this maintenance workflow under
-`.agents/skills/codex-skill-promoter`; it is not bundled with CthuCodex and
-`chc codex install` does not install it. Selected promoted Skills still
-target `codex/plugins/cthu-codex/skills`.
-
-Discovery is read-only and independent of the caller's Git state. One
-confirmed candidate selection authorizes an isolated task branch, implementation,
-verification in Codex and Hermes, guarded original retirement, and one PR.
-If either replacement cannot be loaded, originals remain active and the run stops.
 
 ## ChatGPT web plugin export
 

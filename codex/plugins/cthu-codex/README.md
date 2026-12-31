@@ -116,13 +116,6 @@ Keep repository-owned plugin source, manifests, and implementation assets under
 `codex/plugins/cthu-codex`. Keep generated command or skill adapters out of the
 repository; regenerate them per tool or platform.
 
-The project maintenance workflow `$codex-skill-promoter` lives in
-`.agents/skills/codex-skill-promoter` and is discovered from a CthuTool
-checkout. It is not bundled with this plugin or installed by
-`chc codex install`. Selected promoted Skills still target this plugin.
-See [AI tooling](../../../docs/ai-tooling.md#local-skill-promotion) for the
-promotion lifecycle.
-
 ## TODO
 
 - Integrate the future Notion Movie Library workflow with CthuTool's backend

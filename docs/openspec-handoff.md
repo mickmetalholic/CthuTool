@@ -34,7 +34,7 @@ Keep this snapshot fixed. Track new work through [the development workflow](../A
   touch `apps-cli-source-switching`. The two tooling changes touch both
   `apps-cli-ai-tooling-standardization` and `apps-root-engineering-config`.
 - Replace the adapter assertions in [hook tests](../tests/contract/git-hooks.test.ts)
-  and the scoped proposal/archive steps in [Skill promotion](../.agents/skills/codex-skill-promoter/SKILL.md)
+  and the scoped proposal/archive steps in [archived Skill promotion](https://github.com/mickmetalholic/CthuTool/blob/ee76f6f58d6857ff179984cf8705da7e7d50af19/.agents/skills/codex-skill-promoter/SKILL.md)
   and its contract together. Preserve confirmation, narrow staging, replacement
   verification and reversible retirement.
 - Update the [docs validation command](../apps/docs/package.json) and
@@ -89,7 +89,7 @@ Keep this snapshot fixed. Track new work through [the development workflow](../A
 | `apps-cli-codex-skill-management` | Test | [codex-skills-manager.test.ts](../apps/cli/tests/unit/codex-skills-manager.test.ts) | Inventory, pinned backend, reviewed scope and lifecycle arguments. |
 | `apps-cli-comic-conversion` | Test | [safe-output-and-cleanup.test.ts](../apps/cli/src/tests/scripts/convert-to-cbz/integration/safe-output-and-cleanup.test.ts) | Preserve existing outputs and clean up interrupted conversions. |
 | `apps-cli-command-discovery` | Test | [command-discovery.test.ts](../apps/cli/tests/unit/command-discovery.test.ts) | Keep public help and completions aligned. |
-| `apps-cli-cross-agent-skill-absorption` | Test | [codex-skill-promoter-scan.test.ts](../apps/cli/tests/integration/codex-skill-promoter-scan.test.ts) | Read-only discovery and package provenance before any retirement. |
+| `apps-cli-cross-agent-skill-absorption` | Test | [codex-skill-promoter-scan.test.ts](https://github.com/mickmetalholic/CthuTool/blob/ee76f6f58d6857ff179984cf8705da7e7d50af19/apps/cli/tests/integration/codex-skill-promoter-scan.test.ts) | Read-only discovery and package provenance before any retirement. |
 | `apps-cli-distribution-ci` | Mixed | [ci-affected-workflow.test.ts](../tests/contract/ci-affected-workflow.test.ts) | Select bundle-affecting paths. Packaging remains a CI check. |
 | `apps-cli-dotfiles-host-binding` | Test | [dotfiles.test.ts](../apps/cli/tests/unit/dotfiles.test.ts) | Keep the bound source stable across CLI switches. |
 | `apps-cli-dotfiles-notion-credentials` | Test | [dotfiles.test.ts](../apps/cli/tests/unit/dotfiles.test.ts) | Preserve the token cache on replacement failure. |
@@ -138,7 +138,7 @@ Keep this snapshot fixed. Track new work through [the development workflow](../A
 | `codex-plugins-cthu-codex-notion-movie-library-skill` | Manual | [references/movies.md](../codex/plugins/cthu-codex/skills/notion-manage/references/movies.md) | Check duplicates and protect personal values and cast relationships. |
 | `codex-plugins-cthu-codex-notion-people-reference` | Manual | [references/people-organizations.md](../codex/plugins/cthu-codex/skills/notion-manage/references/people-organizations.md) | Reuse the correct entity type and preserve existing relations. |
 | `codex-plugins-cthu-codex-persistent-task` | Manual | [persistent-task/references/examples-and-tests.md](../codex/plugins/cthu-codex/skills/persistent-task/references/examples-and-tests.md) | Exercise explicit activation, checkpoints and resumption on each host. |
-| `codex-plugins-cthu-codex-skill-promoter` | Transition | [codex-skill-promoter-contract.test.ts](../apps/cli/tests/integration/codex-skill-promoter-contract.test.ts) | Preserve confirmation and reversible retirement. This workflow still requires OpenSpec. |
+| `codex-plugins-cthu-codex-skill-promoter` | Transition | [codex-skill-promoter-contract.test.ts](https://github.com/mickmetalholic/CthuTool/blob/ee76f6f58d6857ff179984cf8705da7e7d50af19/apps/cli/tests/integration/codex-skill-promoter-contract.test.ts) | Preserve confirmation and reversible retirement. This retired workflow required OpenSpec. |
 
 ### Shared packages
 
