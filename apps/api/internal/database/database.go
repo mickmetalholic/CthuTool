@@ -22,7 +22,10 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
 	if err != nil {
 		return err
 	}
-	provider, err := goose.NewProvider(goose.DialectPostgres, db, files)
+	// Creating the cthutool schema changes current_schema() for the local
+	// cthutool role. Keep the migration history in its original schema.
+	provider, err := goose.NewProvider(goose.DialectPostgres, db, files,
+		goose.WithTableName("public.goose_db_version"))
 	if err != nil {
 		return err
 	}

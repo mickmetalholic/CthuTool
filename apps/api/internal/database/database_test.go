@@ -17,9 +17,16 @@ func TestMigrationAndRollback(t *testing.T) {
 		t.Skip("requires disposable TEST_DATABASE_URL")
 	}
 	ctx := t.Context()
-	pool, err := pgxpool.New(ctx, url)
+	config, err := pgxpool.ParseConfig(url)
 	if err != nil {
 		t.Fatal("invalid test database")
+	}
+	// Reproduce Compose's "$user", public lookup even when CI uses the
+	// postgres role. The first migration creates the preferred schema.
+	config.ConnConfig.RuntimeParams["search_path"] = "cthutool, public"
+	pool, err := pgxpool.NewWithConfig(ctx, config)
+	if err != nil {
+		t.Fatal("cannot open test database")
 	}
 	defer pool.Close()
 	// The same test also supports repeated runs against a migrated test database.
