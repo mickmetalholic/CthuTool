@@ -29,7 +29,7 @@ Root Turbo declares durable build outputs for package build artifacts, framework
 ```text
 dist/**
 out/**
-.next/**
+.output/**
 .astro/**
 release/**
 coverage/**
@@ -37,7 +37,7 @@ coverage/**
 
 ## Biome Boundary
 
-Biome checks root-managed source under `apps/**` and `packages/**`, excluding generated output directories such as `dist`, `build`, `out`, `.next`, `.astro`, `release`, and `coverage`.
+Biome checks root-managed source under `apps/**` and `packages/**`, excluding generated output directories such as `dist`, `build`, `out`, `.output`, `.astro`, `release`, and `coverage`.
 
 ## AI Tooling
 

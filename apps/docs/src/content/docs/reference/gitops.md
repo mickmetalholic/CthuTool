@@ -25,16 +25,9 @@ https://github.com/mickmetalholic/CthuOps
 
 CthuTool no longer contains Kubernetes or Argo CD manifests. Its only GitOps-related file is `gitops/README.md`, which records the ownership boundary and points operators at CthuOps.
 
-## Backend Image Delivery
+## Service image delivery
 
-The `Backend Image` workflow in CthuTool builds and publishes the backend container when backend image inputs change on `main`.
-
-Outputs:
-
-- `ghcr.io/mickmetalholic/cthutool-backend:main`
-- `ghcr.io/mickmetalholic/cthutool-backend:<commit-sha>`
-
-The workflow does not update or commit Kubernetes deployment manifests. CthuOps pins a verified GHCR digest in `apps/cthutool/kustomization.yaml` and lets Argo CD reconcile the rollout.
+The Service Images workflow publishes cthutool-api and cthutool-web on main. Check [Deployment](/deployment/) before promoting either digest. Existing CthuOps resources may still describe the old combined rollout.
 
 ## Observability
 

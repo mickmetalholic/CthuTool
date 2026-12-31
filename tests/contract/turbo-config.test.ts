@@ -67,7 +67,7 @@ describe("Turbo orchestration contract", () => {
       expect.arrayContaining([
         "dist/**",
         "out/**",
-        ".next/**",
+        ".output/**",
         ".astro/**",
         "release/**",
       ]),

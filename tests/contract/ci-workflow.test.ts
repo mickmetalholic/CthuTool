@@ -19,9 +19,9 @@ describe("CI workflow contract", () => {
   it("uses area workflow filenames with explicit display names", () => {
     expect(readWorkflow("ci.yml")).toMatch(/^name: CI$/m);
     expect(readWorkflow("cli.yml")).toMatch(/^name: CLI Distribution$/m);
-    expect(readWorkflow("backend.yml")).toMatch(/^name: Backend Image$/m);
+    expect(readWorkflow("services.yml")).toMatch(/^name: Service Images$/m);
 
-    expect(hasWorkflow("backend-image.yml")).toBe(false);
+    expect(hasWorkflow("backend.yml")).toBe(false);
     expect(hasWorkflow("desktop-artifacts.yml")).toBe(false);
     expect(hasWorkflow("desktop.yml")).toBe(false);
     expect(hasWorkflow("agent-release.yml")).toBe(false);
@@ -86,7 +86,7 @@ describe("CI workflow contract", () => {
     for (const yml of [
       readWorkflow("ci.yml"),
       readWorkflow("cli.yml"),
-      readWorkflow("backend.yml"),
+      readWorkflow("services.yml"),
     ]) {
       expect(yml).toMatch(/concurrency:/);
       expect(yml).toContain(
@@ -121,7 +121,7 @@ describe("CI workflow contract", () => {
     expect(yml).toMatch(/id-token:\s+write/);
     expect(yml).toMatch(/issues:\s+write/);
     expect(yml).toContain("coverage/coverage-summary.json");
-    expect(yml).toContain("apps/backend/coverage/coverage-summary.json");
+    expect(yml).toContain("packages/api-client/coverage/coverage-summary.json");
     expect(yml).toContain("missingSummaries");
     expect(yml).toContain("core.setFailed");
     expect(yml).not.toContain(
@@ -143,24 +143,26 @@ describe("CI workflow contract", () => {
     );
   });
 
-  it("validates backend images on pull requests and publishes only on main", () => {
-    const yml = readWorkflow("backend.yml");
+  it("validates API and Web images on pull requests and publishes only on main", () => {
+    const yml = readWorkflow("services.yml");
 
     expect(yml).toMatch(/pull_request:/);
+    expect(yml).toContain("service: [api, web]");
+    expect(yml).toContain("scripts/ci/smoke-service.sh");
     expect(yml).toMatch(/validate:/);
     expect(yml).toMatch(/build-and-push:/);
     expect(yml).toContain(
-      "node scripts/ci/affected-workflow.mjs backend-image",
+      "node scripts/ci/affected-workflow.mjs ${{ matrix.service }}-image",
     );
-    expect(yml).toContain("Skip backend image validation");
-    expect(yml).toContain("Skip backend image publish");
+    expect(yml).toContain("Skip ${{ matrix.service }} image validation");
+    expect(yml).toContain("Skip ${{ matrix.service }} image publish");
     expect(yml).toContain("if: steps.affected.outputs.changed != 'true'");
     expect(yml).toContain("if: steps.affected.outputs.changed == 'true'");
     expect(yml).toContain("push: false");
     expect(yml).toContain("if: github.event_name != 'pull_request'");
     expect(yml).toContain("${{ env.IMAGE_NAME }}:main");
     expect(yml).toContain("${{ env.IMAGE_NAME }}:${{ github.sha }}");
-    expect(yml).toContain("group: backend-image-main");
+    expect(yml).toContain("group: ${{ matrix.service }}-image-main");
     expect(yml).toContain("cancel-in-progress: false");
     expect(yml).toMatch(
       /build-and-push:\n(?:.|\n)*?permissions:\n\s+contents: read\n\s+packages: write/,

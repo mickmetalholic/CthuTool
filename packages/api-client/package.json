@@ -1,0 +1,26 @@
+{
+  "name": "@cthutool/api-client",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:cov": "vitest run --coverage",
+    "build": "tsc --noEmit",
+    "generate": "openapi-typescript ../../contracts/openapi/openapi.yaml -o src/schema.d.ts",
+    "check:generated": "openapi-typescript ../../contracts/openapi/openapi.yaml -o src/schema.d.ts --check"
+  },
+  "dependencies": {
+    "openapi-fetch": "0.17.0"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.2",
+    "vitest": "^2.1.9",
+    "@vitest/coverage-v8": "^2.1.9",
+    "@types/node": "^22.13.10"
+  }
+}

@@ -5,8 +5,9 @@ description: Repository package layout and ownership map.
 
 | Path | Ownership |
 | --- | --- |
-| `apps/backend` | backend service APIs and orchestration |
-| `apps/web` | browser-hosted web shell |
+| `apps/api` | Go HTTP API, probes, diagnostics and migrations |
+| `apps/web` | React console and TanStack Start BFF |
+| `packages/api-client` | Generated API types and typed HTTP client |
 | `apps/cli` | `chc` command-line tool |
 | `apps/docs` | Astro Starlight documentation site |
 | `packages/config` | shared configuration package |

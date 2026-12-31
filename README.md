@@ -4,8 +4,12 @@
   <img src="docs/assets/cthutool-logo.png" alt="CthuTool logo" width="560" />
 </p>
 
-CthuTool is a homelab-oriented Turborepo monorepo with backend and Web services,
+CthuTool is a homelab-oriented Turborepo monorepo with Go and Web services,
 CLI tooling, and CthuAgent for AI hosts.
+
+For the [Go API](apps/api/README.md) and [Web console](apps/web/README.md), use Go 1.27.5, Node 26.15.1 and pnpm 9.15.4. Run `pnpm install --frozen-lockfile` and `pnpm dev:web`, then open http://localhost:3000. Vite refreshes the UI and Air restarts Go after edits.
+
+For PostgreSQL, copy `apps/api/.env.example` to `apps/api/.env` once, choose a local password, then run `pnpm db:up` and `pnpm db:migrate`. See [local database setup](apps/api/README.md#local-development) and the [roadmap](docs/roadmap/README.md).
 
 For user-facing deployment, installation, module usage, operations, and architecture docs, start with the docs site in `apps/docs/`:
 
@@ -274,7 +278,7 @@ pnpm run check:cli-dist
 
 ## Layout
 
-- **`apps/`** — application packages (`apps/*` are matched by `pnpm-workspace.yaml`), including backend, Web, Agent, native tray, CLI, and docs apps.
+- **`apps/`** — application packages (`apps/*` are matched by `pnpm-workspace.yaml`), including API, Web, CLI, and docs apps.
 - **`packages/`** — libraries and tooling packages (`packages/*`), including shared protocol and package tooling.
 - **Package names** — use the `@cthutool/*` scope (see **Naming** below).
 
@@ -326,6 +330,6 @@ The workflow triggers on `push` to `main` and on `pull_request`, so Biome and co
 - Module usage: `apps/docs/src/content/docs/modules/`.
 - Architecture: `apps/docs/src/content/docs/architecture/`.
 - Documentation source boundaries: `docs/README.md`.
-- Package-local development notes live in package `README.md` files such as `apps/cli/README.md` and `apps/backend/README.md`.
+- Package-local development notes live in package `README.md` files such as `apps/cli/README.md` and `apps/api/README.md`.
 - [Development workflow](#development-workflow) and [AI tooling](docs/ai-tooling.md).
 - [Historical requirements and verification checklist](docs/openspec-handoff.md).

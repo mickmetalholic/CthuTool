@@ -23,10 +23,7 @@ Key CthuOps locations:
 - `docs/cthutool-release.md` — image promotion workflow: CthuTool builds and
   publishes the image, then CthuOps pins the verified digest via pull request.
 
-CthuTool remains the image-producing source repository: it builds
-`apps/backend/Dockerfile` and publishes
-`ghcr.io/mickmetalholic/cthutool-backend` `main` and commit-SHA tags from
-`.github/workflows/backend.yml`. It does not own the live deployment version.
+CthuTool builds the cthutool-api and cthutool-web GHCR images from apps/api/Dockerfile and apps/web/Dockerfile in .github/workflows/services.yml. These builds do not change the deployment. Check the existing manifests before planning migration to two services. Only Web should have user-facing ingress.
 
 ## Migration Note: PixelPlayground
 

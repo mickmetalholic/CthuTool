@@ -4,15 +4,6 @@ import { join } from "node:path";
 const root = join(__dirname, "..", "..");
 
 const thresholdGatedPackages = {
-  "@cthutool/backend": {
-    configPath: "apps/backend/vitest.config.ts",
-    thresholds: {
-      statements: 75,
-      branches: 70,
-      functions: 80,
-      lines: 75,
-    },
-  },
   "@cthutool/config": {
     configPath: "packages/config/vitest.config.ts",
     thresholds: {
@@ -34,6 +25,7 @@ const thresholdGatedPackages = {
 } as const;
 
 const visibilityOnlyPackages = [
+  { name: "@cthutool/api-client", configPath: "packages/api-client/vitest.config.ts", runner: "vitest" },
   {
     name: "@cthutool/cli",
     configPath: "apps/cli/package.json",
@@ -141,13 +133,9 @@ describe("coverage quality gate policy", () => {
 
     expect(policy).toContain("@cthutool/web");
     expect(policy).toContain("@cthutool/docs");
-    expect(policy).toMatch(/current web application\s+surface/);
-    expect(policy).toContain("very small source baseline");
-    expect(policy).toContain("too little source surface");
-    expect(policy).toContain("stable percentage");
-    expect(policy).toMatch(
-      /82\.64 statements,\s+80\.50 branches,\s+77\.77 functions,\s+and\s+82\.64\s+lines/,
-    );
+    expect(policy).toContain("Playwright");
+    expect(policy).toContain("75%");
+    expect(readText("apps/api/coverage.mjs")).toContain("Go statement coverage must reach 75%");
     expect(policy).toMatch(/100\s+statements and 100 lines/);
   });
 

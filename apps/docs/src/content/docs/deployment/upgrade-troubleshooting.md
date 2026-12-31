@@ -3,43 +3,14 @@ title: Upgrade and Troubleshooting
 description: Image digest promotion and first-response troubleshooting for CthuOps-managed homelab deployments.
 ---
 
-## Upgrade Flow
+## Upgrade flow
 
-CthuTool backend upgrades are delivered through GitHub Actions, GHCR, and the CthuOps-managed Kubernetes/Argo CD deployment.
+Follow the [rollout checks](/operations/gitops-rollouts/). Compare the running digest with the pinned digest in CthuOps. Check the Argo CD revision, sync status and workload events if they differ.
 
-1. Merge a backend-relevant change to `main`.
-2. Confirm the `Backend Image` workflow succeeds.
-3. Confirm the workflow pushed `ghcr.io/mickmetalholic/cthutool-backend:main` and `ghcr.io/mickmetalholic/cthutool-backend:<commit-sha>`.
-4. Capture the digest and open a digest-pin pull request in CthuOps that updates `apps/cthutool/kustomization.yaml`.
-5. Merge the CthuOps pull request and watch Argo CD sync the `cthutool` Application.
-6. Watch Kubernetes roll out `Deployment/cthutool-backend`.
+## Health checks
 
-```bash
-kubectl -n argocd get application cthutool
-kubectl -n cthutool rollout status deployment/cthutool-backend
-```
+- If the process is live but readiness returns 503, check database access, permissions and migration logs.
+- If API requests time out, check the Web API origin, workload DNS, ports and network policy.
+- If a new image is absent, check which paths triggered the Service Images workflow and the GHCR tag for the expected commit.
 
-Do not upgrade the homelab backend by pulling the repository and running `pnpm` on the server. Local checkout commands are development and debugging tools.
-
-## Health Checks
-
-```bash
-kubectl -n cthutool port-forward service/cthutool-backend 3000:3000
-curl http://localhost:3000/health
-```
-
-If a reverse proxy or ingress is in front of the backend, verify both the Service through a port-forward and the externally exposed URL.
-
-## ArgoCD Does Not Sync
-
-- Confirm the CthuOps `argocd/applications/cthutool.yaml` points at `git@github.com:mickmetalholic/CthuOps.git`, revision `main`, path `apps/cthutool`.
-- Inspect the Application status with `kubectl -n argocd describe application cthutool`.
-- Confirm the namespace exists: `kubectl get namespace cthutool`.
-- Confirm the CthuOps manifests are valid by rendering them with Kustomize or inspecting ArgoCD events.
-
-## Image Did Not Change
-
-- Check the `Backend Image` GitHub Actions run for the relevant `main` commit.
-- Confirm the workflow had permission to push GHCR packages.
-- Confirm the CthuOps `apps/cthutool/kustomization.yaml` digest points at the verified image.
-- Confirm the CthuOps digest-pin pull request merged and Argo CD restarted the Deployment.
+Restore the previous compatible image digest and ingress configuration through CthuOps if recovery fails. Preserve the database and review schema compatibility before any rollback.

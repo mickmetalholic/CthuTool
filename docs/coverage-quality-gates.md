@@ -12,7 +12,6 @@ the current package `test:cov` commands.
 
 | Package | Baseline statements | Baseline branches | Baseline functions | Baseline lines | Gate statements | Gate branches | Gate functions | Gate lines |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `@cthutool/backend` | 83.38 | 79.79 | 85.89 | 83.38 | 75 | 70 | 80 | 75 |
 | `@cthutool/config` | 81.88 | 69.90 | 100.00 | 81.88 | 75 | 60 | 90 | 75 |
 | `@cthutool/obsidian-enhancer` | 81.91 | 73.13 | 94.44 | 81.91 | 75 | 65 | 85 | 75 |
 
@@ -24,6 +23,8 @@ Codecov project and patch statuses are visibility signals for pull request
 review. They remain informational so global diff coverage does not override the
 package-aware gates above.
 
+The `@cthutool/api` workspace requires 75% Go statement coverage across handwritten code. Keep the full `coverage/coverage.out` and review `coverage/source.out` separately from Vitest. The latter excludes generated sqlc and oapi-codegen files.
+
 ## Visibility-Only Packages
 
 These packages still produce and publish coverage artifacts, but their coverage
@@ -31,6 +32,7 @@ percentages are not threshold-gated yet:
 
 - `@cthutool/cli`
 - `@cthutool/docs`
+- `@cthutool/api-client`
 - `@cthutool/web`
 
 `@cthutool/cli` intentionally remains on Bun coverage. The recorded raw
@@ -48,12 +50,7 @@ by the Vitest packages, and the next useful improvements are broader behavioral
 tests around command entrypoints, completion candidates, update flows, and
 bundled script execution.
 
-`@cthutool/web` remains visibility-only after expanding utility, metadata, root
-layout, and page shell tests. The recorded `pnpm --filter @cthutool/web
-test:cov` baseline is 82.64 statements, 80.50 branches, 77.77 functions, and
-82.64 lines. It is not threshold-gated yet because the current web application
-surface still has a very small source baseline and includes backend-health
-rendering behavior that should mature before a stable percentage gate is useful.
+The Web BFF and generated client wrapper use Vitest. Playwright covers the rendered status page and recovery. Track new baselines as these surfaces grow.
 
 `@cthutool/docs` remains visibility-only after expanding content metadata,
 route, internal link, generated-output exclusion, and Starlight content config

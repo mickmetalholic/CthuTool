@@ -27,12 +27,14 @@ function expectUnchanged(target: string, changedFiles: string[]) {
 }
 
 describe("CI affected workflow detector", () => {
-  it("marks backend images affected by backend and shared build inputs", () => {
-    expectChanged("backend-image", ["apps/backend/src/main.ts"]);
-    expectChanged("backend-image", ["scripts/install-git-hooks.mjs"]);
-    expectChanged("backend-image", [".github/workflows/backend.yml"]);
-    expectUnchanged("backend-image", ["k8s/deployment.yaml"]);
-    expectUnchanged("backend-image", ["packages/obsidian-enhancer/src/index.ts"]);
+  it("marks api images affected by api and shared build inputs", () => {
+    expectChanged("api-image", ["apps/api/cmd/api/main.go"]);
+    expectChanged("web-image", ["scripts/install-git-hooks.mjs"]);
+    expectChanged("web-image", ["packages/api-client/src/index.ts"]);
+    expectUnchanged("api-image", ["apps/web/src/router.tsx"]);
+    expectChanged("api-image", [".github/workflows/services.yml"]);
+    expectUnchanged("api-image", ["k8s/deployment.yaml"]);
+    expectUnchanged("api-image", ["packages/obsidian-enhancer/src/index.ts"]);
   });
 
   it("marks CLI distribution affected only by bundle inputs", () => {
@@ -42,6 +44,6 @@ describe("CI affected workflow detector", () => {
     expectChanged("cli-dist", ["pnpm-lock.yaml"]);
     expectChanged("cli-dist", ["tsconfig.json"]);
     for(const path of ["dotfiles/home/dot_zshrc.tmpl", "dotfiles/data/packages.yaml", ".chezmoiroot", ".chezmoiversion", "scripts/bootstrap.sh", "scripts/bootstrap.ps1", "scripts/bootstrap-node-runtime.tsv", "scripts/check-dotfiles-assets.mjs"]) expectChanged("cli-dist",[path]);
-    expectUnchanged("cli-dist", ["apps/backend/src/main.ts"]);
+    expectUnchanged("cli-dist", ["apps/api/cmd/api/main.go"]);
   });
 });

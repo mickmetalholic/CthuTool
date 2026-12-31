@@ -3,20 +3,9 @@ title: Configuration
 description: Current configuration references for Backend deployment and the CLI.
 ---
 
-## Backend
+## Web and Go API
 
-In homelab deployment, backend environment values are defined in the CthuOps repository and consumed by its Backend Deployment. CthuOps generates `ConfigMap/cthutool-backend` through `apps/cthutool/kustomization.yaml`; CthuTool does not keep Kubernetes manifests.
-
-Current homelab values:
-
-```yaml
-NODE_ENV: "production"
-PORT: "3000"
-LOG_LEVEL: "info"
-OTEL_SDK_DISABLED: "true"
-```
-
-The Deployment consumes these values from `ConfigMap/cthutool-backend`. See [Deployment Configuration](/deployment/configuration/) for the CthuOps setup.
+See [Deployment Configuration](/deployment/configuration/) for environment variables, listeners and migration steps.
 
 ## CLI
 

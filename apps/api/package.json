@@ -1,0 +1,19 @@
+{
+  "name": "@cthutool/api",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node dev.mjs",
+    "build": "go build -o dist/api ./cmd/api",
+    "start": "go run ./cmd/api",
+    "migrate": "go run ./cmd/api migrate",
+    "test": "pnpm run test:unit && pnpm run test:integration",
+    "test:unit": "go test ./...",
+    "test:integration": "go test -tags=integration -p 1 -count=1 ./internal/database ./cmd/api",
+    "test:cov": "node coverage.mjs",
+    "typecheck": "go build ./...",
+    "lint": "go vet ./...",
+    "generate": "go generate ./... && go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.32.0 generate"
+  }
+}
