@@ -8,7 +8,10 @@ const toolchain = execFileSync('go', ['env', 'GOVERSION'], {
 const result = spawnSync(
   'go',
   ['run', 'github.com/air-verse/air@v1.69.0', '-c', '.air.toml'],
-  { stdio: 'inherit', env: { ...process.env, GOTOOLCHAIN: toolchain } },
+  {
+    stdio: 'inherit',
+    env: { HOMEPAGE_DEV: '1', ...process.env, GOTOOLCHAIN: toolchain },
+  },
 );
 if (result.error) throw result.error;
 process.exitCode = result.status ?? 1;

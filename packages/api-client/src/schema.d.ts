@@ -4,6 +4,38 @@
  */
 
 export interface paths {
+    "/api/v1/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["home"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/monitor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["monitor"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -72,6 +104,62 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ServiceLink: {
+            group: string;
+            name: string;
+            href: string;
+            /** @enum {string} */
+            state: "unchecked" | "pending" | "reachable" | "unreachable";
+            latencyMs?: number;
+        };
+        ResourceReport: {
+            hosts: string[];
+            host: string;
+            current?: components["schemas"]["Sample"];
+            history: components["schemas"]["Sample"][];
+            cores: number[];
+            pods: components["schemas"]["PodUsage"][];
+        };
+        /** @description Unix seconds, CPU percentage, capacities in bytes and throughput in bytes per second */
+        Sample: {
+            /** Format: int64 */
+            time: number;
+            /** Format: double */
+            cpu?: number;
+            /** Format: double */
+            memoryUsed?: number;
+            /** Format: double */
+            memoryTotal?: number;
+            /** Format: double */
+            diskUsed?: number;
+            /** Format: double */
+            diskTotal?: number;
+            /** Format: double */
+            read?: number;
+            /** Format: double */
+            write?: number;
+            /** Format: double */
+            rx?: number;
+            /** Format: double */
+            tx?: number;
+        };
+        PodUsage: {
+            name: string;
+            namespace: string;
+            /** Format: double */
+            milliCores?: number;
+            /** Format: double */
+            memoryBytes?: number;
+            history?: components["schemas"]["PodSample"][];
+        };
+        PodSample: {
+            /** Format: int64 */
+            time: number;
+            /** Format: double */
+            milliCores?: number;
+            /** Format: double */
+            memoryBytes?: number;
+        };
         Health: {
             service: string;
             /** @enum {string} */
@@ -154,6 +242,59 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    home: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Configured links and latest reachability from the API network */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["RequestID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceLink"][];
+                };
+            };
+        };
+    };
+    monitor: {
+        parameters: {
+            query?: {
+                host?: string;
+                /** @description Omit for the latest sample only */
+                minutes?: 5 | 15 | 60 | 1440;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Host samples in chronological order. Missing measurements are omitted. */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["RequestID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceReport"];
+                };
+            };
+            /** @description Unknown host or time window */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     liveness: {
         parameters: {
             query?: never;

@@ -15,6 +15,7 @@ import (
 )
 
 type server struct {
+	home   *homepage
 	check  func(context.Context) error
 	ready  prometheus.Gauge
 	limits limiter
@@ -34,8 +35,11 @@ func requestID(r *http.Request) string {
 }
 
 func New(check func(context.Context) error) http.Handler {
+	return newHandler(check, &homepage{})
+}
+func newHandler(check func(context.Context) error, home *homepage) http.Handler {
 	metrics := newMetrics()
-	s := &server{check: check, ready: metrics.ready}
+	s := &server{home: home, check: check, ready: metrics.ready}
 	mux := http.NewServeMux()
 	mux.Handle("GET /metrics", promhttp.HandlerFor(metrics.registry, promhttp.HandlerOpts{}))
 	HandlerFromMux(NewStrictHandlerWithOptions(s, nil, StrictHTTPServerOptions{

@@ -10,6 +10,10 @@ single run without the watcher.
 The default listener is `127.0.0.1:8080` (`API_ADDR`).
 Keep this service private. The [Web BFF](../web/README.md) is the browser entry point.
 
+See the [Shadowsnexus guide](../web/HOMEPAGE.md) for private service links,
+host metrics and the optional Prometheus connection. The homepage and
+monitor do not depend on PostgreSQL.
+
 To use the bundled PostgreSQL 18 development service, start Docker and
 run the following from the repository root in PowerShell.
 

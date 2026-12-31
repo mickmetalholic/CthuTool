@@ -46,7 +46,7 @@ func loadLocalEnv() error {
 		// Parser errors can contain the offending line, including credentials.
 		return errors.New("check .env syntax and file permissions")
 	}
-	for _, key := range []string{"DATABASE_URL", "API_ADDR", "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "OTEL_SDK_DISABLED"} {
+	for _, key := range []string{"DATABASE_URL", "API_ADDR", "HOMEPAGE_FILE", "HOMEPAGE_LOCAL_METRICS", "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "OTEL_SDK_DISABLED"} {
 		if _, set := os.LookupEnv(key); set {
 			continue
 		}
@@ -102,7 +102,23 @@ func run(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	return serve(ctx, l, httpapi.New(check))
+	file, local := os.Getenv("HOMEPAGE_FILE"), os.Getenv("HOMEPAGE_LOCAL_METRICS")
+	if os.Getenv("HOMEPAGE_DEV") == "1" {
+		if file == "" {
+			if _, err := os.Stat("homepage.local.json"); err == nil {
+				file = "homepage.local.json"
+			}
+		}
+		if local == "" {
+			local = "1"
+		}
+	}
+	handler, err := httpapi.NewHomepage(ctx, check, file, local == "1")
+	if err != nil {
+		l.Close()
+		return err
+	}
+	return serve(ctx, l, handler)
 }
 
 func serve(ctx context.Context, l net.Listener, h http.Handler) error {

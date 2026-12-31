@@ -8,6 +8,7 @@ package httpapi
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -129,6 +130,54 @@ func (e ReadyStatus) Valid() bool {
 	}
 }
 
+// Defines values for ServiceLinkState.
+const (
+	Pending     ServiceLinkState = "pending"
+	Reachable   ServiceLinkState = "reachable"
+	Unchecked   ServiceLinkState = "unchecked"
+	Unreachable ServiceLinkState = "unreachable"
+)
+
+// Valid indicates whether the value is a known member of the ServiceLinkState enum.
+func (e ServiceLinkState) Valid() bool {
+	switch e {
+	case Pending:
+		return true
+	case Reachable:
+		return true
+	case Unchecked:
+		return true
+	case Unreachable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MonitorParamsMinutes.
+const (
+	N1440 MonitorParamsMinutes = 1440
+	N15   MonitorParamsMinutes = 15
+	N5    MonitorParamsMinutes = 5
+	N60   MonitorParamsMinutes = 60
+)
+
+// Valid indicates whether the value is a known member of the MonitorParamsMinutes enum.
+func (e MonitorParamsMinutes) Valid() bool {
+	switch e {
+	case N1440:
+		return true
+	case N15:
+		return true
+	case N5:
+		return true
+	case N60:
+		return true
+	default:
+		return false
+	}
+}
+
 // ClientEvent defines model for ClientEvent.
 type ClientEvent struct {
 	Action           *string           `json:"action,omitempty"`
@@ -183,6 +232,22 @@ type Health struct {
 // HealthStatus defines model for Health.Status.
 type HealthStatus string
 
+// PodSample defines model for PodSample.
+type PodSample struct {
+	MemoryBytes *float64 `json:"memoryBytes,omitempty"`
+	MilliCores  *float64 `json:"milliCores,omitempty"`
+	Time        int64    `json:"time"`
+}
+
+// PodUsage defines model for PodUsage.
+type PodUsage struct {
+	History     *[]PodSample `json:"history,omitempty"`
+	MemoryBytes *float64     `json:"memoryBytes,omitempty"`
+	MilliCores  *float64     `json:"milliCores,omitempty"`
+	Name        string       `json:"name"`
+	Namespace   string       `json:"namespace"`
+}
+
 // Ready defines model for Ready.
 type Ready struct {
 	Checks struct {
@@ -196,8 +261,57 @@ type Ready struct {
 // ReadyStatus defines model for Ready.Status.
 type ReadyStatus string
 
+// ResourceReport defines model for ResourceReport.
+type ResourceReport struct {
+	Cores []float64 `json:"cores"`
+
+	// Current Unix seconds, CPU percentage, capacities in bytes and throughput in bytes per second
+	Current *Sample    `json:"current,omitempty"`
+	History []Sample   `json:"history"`
+	Host    string     `json:"host"`
+	Hosts   []string   `json:"hosts"`
+	Pods    []PodUsage `json:"pods"`
+}
+
+// Sample Unix seconds, CPU percentage, capacities in bytes and throughput in bytes per second
+type Sample struct {
+	Cpu         *float64 `json:"cpu,omitempty"`
+	DiskTotal   *float64 `json:"diskTotal,omitempty"`
+	DiskUsed    *float64 `json:"diskUsed,omitempty"`
+	MemoryTotal *float64 `json:"memoryTotal,omitempty"`
+	MemoryUsed  *float64 `json:"memoryUsed,omitempty"`
+	Read        *float64 `json:"read,omitempty"`
+	Rx          *float64 `json:"rx,omitempty"`
+	Time        int64    `json:"time"`
+	Tx          *float64 `json:"tx,omitempty"`
+	Write       *float64 `json:"write,omitempty"`
+}
+
+// ServiceLink defines model for ServiceLink.
+type ServiceLink struct {
+	Group     string           `json:"group"`
+	Href      string           `json:"href"`
+	LatencyMs *int             `json:"latencyMs,omitempty"`
+	Name      string           `json:"name"`
+	State     ServiceLinkState `json:"state"`
+}
+
+// ServiceLinkState defines model for ServiceLink.State.
+type ServiceLinkState string
+
 // Readiness defines model for Readiness.
 type Readiness = Ready
+
+// MonitorParams defines parameters for Monitor.
+type MonitorParams struct {
+	Host *string `form:"host,omitempty" json:"host,omitempty"`
+
+	// Minutes Omit for the latest sample only
+	Minutes *MonitorParamsMinutes `form:"minutes,omitempty" json:"minutes,omitempty"`
+}
+
+// MonitorParamsMinutes defines parameters for Monitor.
+type MonitorParamsMinutes int
 
 // AcceptEventJSONRequestBody defines body for AcceptEvent for application/json ContentType.
 type AcceptEventJSONRequestBody = ClientEvent
@@ -207,6 +321,12 @@ type ServerInterface interface {
 
 	// (POST /api/client-events)
 	AcceptEvent(w http.ResponseWriter, r *http.Request)
+
+	// (GET /api/v1/home)
+	Home(w http.ResponseWriter, r *http.Request)
+
+	// (GET /api/v1/monitor)
+	Monitor(w http.ResponseWriter, r *http.Request, params MonitorParams)
 
 	// (GET /health)
 	Liveness(w http.ResponseWriter, r *http.Request)
@@ -229,6 +349,66 @@ func (siw *ServerInterfaceWrapper) AcceptEvent(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.AcceptEvent(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// Home operation middleware
+func (siw *ServerInterfaceWrapper) Home(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.Home(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// Monitor operation middleware
+func (siw *ServerInterfaceWrapper) Monitor(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params MonitorParams
+
+	// ------------- Optional query parameter "host" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "host", r.URL.Query(), &params.Host, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "host"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "host", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "minutes" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "minutes", r.URL.Query(), &params.Minutes, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "minutes"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "minutes", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.Monitor(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -386,6 +566,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 		ErrorHandlerFunc:   options.ErrorHandlerFunc,
 	}
 
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/home", wrapper.Home)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/monitor", wrapper.Monitor)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/health", wrapper.Liveness)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/health/ready", wrapper.Readiness)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/client-events", wrapper.AcceptEvent)
@@ -527,6 +709,85 @@ func (response AcceptEvent429JSONResponse) VisitAcceptEventResponse(w http.Respo
 	return err
 }
 
+type HomeRequestObject struct {
+}
+
+type HomeResponseObject interface {
+	VisitHomeResponse(w http.ResponseWriter) error
+}
+
+type Home200ResponseHeaders struct {
+	XRequestID string
+}
+
+type Home200JSONResponse struct {
+	Body    []ServiceLink
+	Headers Home200ResponseHeaders
+}
+
+func (response Home200JSONResponse) VisitHomeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	{
+		v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-ID", response.Headers.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return fmt.Errorf("error styling response header X-Request-ID: %w", err)
+		}
+		w.Header().Set("X-Request-ID", v)
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MonitorRequestObject struct {
+	Params MonitorParams
+}
+
+type MonitorResponseObject interface {
+	VisitMonitorResponse(w http.ResponseWriter) error
+}
+
+type Monitor200ResponseHeaders struct {
+	XRequestID string
+}
+
+type Monitor200JSONResponse struct {
+	Body    ResourceReport
+	Headers Monitor200ResponseHeaders
+}
+
+func (response Monitor200JSONResponse) VisitMonitorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	{
+		v, err := runtime.StyleParamWithOptions("simple", false, "X-Request-ID", response.Headers.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return fmt.Errorf("error styling response header X-Request-ID: %w", err)
+		}
+		w.Header().Set("X-Request-ID", v)
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type Monitor400Response struct {
+}
+
+func (response Monitor400Response) VisitMonitorResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
 type LivenessRequestObject struct {
 }
 
@@ -624,6 +885,12 @@ type StrictServerInterface interface {
 	// (POST /api/client-events)
 	AcceptEvent(ctx context.Context, request AcceptEventRequestObject) (AcceptEventResponseObject, error)
 
+	// (GET /api/v1/home)
+	Home(ctx context.Context, request HomeRequestObject) (HomeResponseObject, error)
+
+	// (GET /api/v1/monitor)
+	Monitor(ctx context.Context, request MonitorRequestObject) (MonitorResponseObject, error)
+
 	// (GET /health)
 	Liveness(ctx context.Context, request LivenessRequestObject) (LivenessResponseObject, error)
 
@@ -697,6 +964,56 @@ func (sh *strictHandler) AcceptEvent(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(AcceptEventResponseObject); ok {
 		if err := validResponse.VisitAcceptEventResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// Home operation middleware
+func (sh *strictHandler) Home(w http.ResponseWriter, r *http.Request) {
+	var request HomeRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.Home(ctx, request.(HomeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "Home")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(HomeResponseObject); ok {
+		if err := validResponse.VisitHomeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// Monitor operation middleware
+func (sh *strictHandler) Monitor(w http.ResponseWriter, r *http.Request, params MonitorParams) {
+	var request MonitorRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.Monitor(ctx, request.(MonitorRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "Monitor")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(MonitorResponseObject); ok {
+		if err := validResponse.VisitMonitorResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

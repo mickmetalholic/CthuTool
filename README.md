@@ -7,7 +7,7 @@
 CthuTool is a homelab-oriented Turborepo monorepo with Go and Web services,
 CLI tooling, and CthuAgent for AI hosts.
 
-For the [Go API](apps/api/README.md) and [Web console](apps/web/README.md), use Go 1.27.5, Node 26.15.1 and pnpm 9.15.4. Run `pnpm install --frozen-lockfile` and `pnpm dev:web`, then open http://localhost:3000. Vite refreshes the UI and Air restarts Go after edits.
+For the [Go API](apps/api/README.md) and [Web console](apps/web/README.md), use Go 1.27.5, Node 26.15.1 and pnpm 9.15.4. Run `pnpm install --frozen-lockfile` and `pnpm dev:web`, then open http://localhost:3000. Vite refreshes the UI and Air restarts Go after edits. See the [Shadowsnexus guide](apps/web/HOMEPAGE.md) to import service links and configure monitoring.
 
 For PostgreSQL, copy `apps/api/.env.example` to `apps/api/.env` once, choose a local password, then run `pnpm db:up` and `pnpm db:migrate`. See [local database setup](apps/api/README.md#local-development) and the [roadmap](docs/roadmap/README.md).
 

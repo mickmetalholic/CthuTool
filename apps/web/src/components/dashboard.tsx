@@ -1,19 +1,18 @@
+import { useQuery } from '@tanstack/react-query';
 import {
   Check,
   ChevronRight,
+  ChevronUp,
   CodeXml,
   Database,
-  Layers,
-  Moon,
   Pause,
   Play,
   RefreshCw,
-  Sun,
   TriangleAlert,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { append, type Snapshot, type State, summary } from '../lib/status';
-import { Button } from './ui/button';
+import { statusQuery } from '../lib/status-query';
 
 const labels = {
   ok: '正常',
@@ -32,48 +31,6 @@ function time(s: Snapshot) {
   return times.format(s.checkedAt);
 }
 
-function Contours() {
-  return (
-    <svg
-      className="contours"
-      aria-hidden="true"
-      viewBox="0 0 640 150"
-      preserveAspectRatio="none"
-    >
-      {Array.from({ length: 34 }, (_, i) => {
-        const y = 162 + i * 5;
-        const d = [
-          'M',
-          -30,
-          y,
-          'C',
-          104,
-          y - 78,
-          104,
-          y - 9,
-          184,
-          y - 61,
-          'S',
-          290,
-          y - 31,
-          393,
-          y - 97 + Math.sin(i / 6) * 14,
-          'S',
-          480,
-          y - 56,
-          559,
-          y - 142 + Math.sin(i / 5) * 9,
-          'S',
-          652,
-          y - 143,
-          711,
-          y - 180,
-        ].join(' ');
-        return <path key={d} d={d} />;
-      })}
-    </svg>
-  );
-}
 function Row({ database, s }: { database?: boolean; s: Snapshot }) {
   const Icon = database ? Database : CodeXml;
   const state: State = database ? s.database : s.live;
@@ -113,8 +70,8 @@ function History({ snapshot }: { snapshot: Snapshot }) {
   const [history, setHistory] = useState([snapshot]);
   useEffect(() => setHistory((h) => append(h, snapshot)), [snapshot]);
   return (
-    <section>
-      <h2>检查记录</h2>
+    <section className="check-history">
+      <h3>检查记录</h3>
       <div className="bars">
         {slots.map((offset) => {
           const item = history.at(offset - 1);
@@ -151,83 +108,88 @@ function History({ snapshot }: { snapshot: Snapshot }) {
     </section>
   );
 }
-type Props = {
-  snapshot: Snapshot;
-  busy: boolean;
-  paused: boolean;
-  refresh: () => void;
-  toggle: () => void;
-};
 export function Dashboard({
-  snapshot: s,
-  busy,
-  paused,
-  refresh,
-  toggle,
-}: Props) {
+  open,
+  close,
+}: {
+  open: boolean;
+  close: () => void;
+}) {
+  const [paused, setPaused] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
-  const [dark, setDark] = useState(false);
-  const Mode = dark ? Moon : Sun;
+  const {
+    data: s,
+    isFetching,
+    refetch,
+  } = useQuery({
+    ...statusQuery,
+    enabled: open && !paused,
+    refetchInterval: 30000,
+    refetchOnWindowFocus: false,
+  });
+  function refresh() {
+    void refetch();
+    if (s?.diagnostics)
+      void fetch('/api/diagnostics', {
+        method: 'POST',
+        headers: { 'X-CthuTool-Event': 'refresh' },
+      }).catch(() => undefined);
+  }
   const Control = paused ? Play : Pause;
-  const Status = s.ready ? Check : TriangleAlert;
+  const Status = s?.ready ? Check : TriangleAlert;
+  if (!open && !s) return null;
   return (
-    <div className="page" data-dark={dark}>
-      <header>
-        <div className="logo">
-          <Layers size={32} strokeWidth={2.4} />
-          CthuTool
-        </div>
-        <span className={'indicator ml-auto ' + (paused ? 'unknown' : 'ok')}>
-          <i />
+    <section hidden={!open} className="health shell" aria-label="服务状态">
+      <div className="health-tools">
+        <h2>服务状态</h2>
+        <span className={paused ? 'paused' : 'interval'}>
           {paused ? '已暂停' : '每 30 秒刷新'}
         </span>
-        <Button
-          size="icon"
+        <button
+          type="button"
           disabled={!hydrated}
-          onClick={toggle}
+          onClick={() => setPaused(!paused)}
           aria-label={paused ? '恢复自动刷新' : '暂停自动刷新'}
         >
-          <Control size={16} fill="currentColor" />
-        </Button>
-        <Button
-          size="icon"
-          disabled={!hydrated}
-          onClick={() => setDark(!dark)}
-          aria-label={dark ? '切换浅色模式' : '切换深色模式'}
+          <Control size={17} />
+        </button>
+        <button
+          type="button"
+          disabled={!hydrated || isFetching}
+          onClick={refresh}
         >
-          <Mode size={20} />
-        </Button>
-      </header>
-      <main>
-        <div className="heading">
-          <h1>服务状态</h1>
-          <Button onClick={refresh} disabled={!hydrated || busy}>
-            <RefreshCw size={18} className={busy ? 'animate-spin' : ''} />
-            {busy ? '检查中' : s.ready ? '刷新' : '重试'}
-          </Button>
-        </div>
-        <div className={s.ready ? 'banner' : 'banner error'} role="status">
-          <Contours />
-          <div className="badge">
-            <Status size={26} strokeWidth={s.ready ? 3 : 2} />
+          <RefreshCw size={16} className={isFetching ? 'animate-spin' : ''} />
+          {isFetching ? '检查中' : s?.ready ? '刷新' : '重试'}
+        </button>
+        <button type="button" onClick={close}>
+          收起 <ChevronUp size={18} />
+        </button>
+      </div>
+      {s ? (
+        <div className="health-body">
+          <div>
+            <div
+              className={'health-summary ' + (s.ready ? 'ok' : 'failed')}
+              role="status"
+            >
+              <Status size={21} />
+              {summary(s)}
+            </div>
+            <p>
+              北京时间 {time(s)}
+              {s.id ? ' · ' + s.latency + ' ms' : ''}
+            </p>
           </div>
-          <div className="relative">
-            <h2>{summary(s)}</h2>
-            <p>最近检查　{time(s)}</p>
+          <div>
+            <Row s={s} />
+            <Row database s={s} />
           </div>
+          <History snapshot={s} />
         </div>
-        <section>
-          <h2>服务检查</h2>
-          <Row s={s} />
-          <Row database s={s} />
-        </section>
-        <History snapshot={s} />
-      </main>
-      <footer>
-        <span>CthuTool · 服务状态监控</span>
-        <span>{s.id ? '检查耗时 ' + s.latency + ' ms　·　' : ''}北京时间</span>
-      </footer>
-    </div>
+      ) : (
+        <p role="status">正在检查服务…</p>
+      )}
+    </section>
   );
 }
