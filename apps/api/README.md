@@ -2,6 +2,14 @@
 
 ## Local development
 
+Use the [Codex desktop environment](../../.codex/README.md#local-web-development)
+or run `pnpm dev:stack` at the repository root to start PostgreSQL, run
+migrations and launch Web and Go together. The launcher expects local
+Compose settings and preserves any existing `apps/api/.env`. From another
+terminal in the same worktree, run `pnpm dev:stack:status` to check the
+launcher, `pnpm dev:stack:restart` to restart or `pnpm dev:stack:stop` to stop
+both watchers and PostgreSQL while keeping the data volume.
+
 Use Go 1.27.5 (see `go.mod`). From the repository root run `pnpm dev:web`
 to start both services, or `pnpm --filter @cthutool/api dev` for Go alone.
 Go downloads the pinned Air watcher on first use. It watches Go, SQL and
@@ -44,7 +52,8 @@ Use an empty PostgreSQL 18 database with a dedicated owner. Pass its pgx connect
 string as `DATABASE_URL` only to the API and migration job. Run
 `pnpm --filter @cthutool/api migrate` once before rollout, or run the API image
 with argument `migrate`. A repeated run applies only outstanding Goose migrations.
-Startup never runs DDL. The initial migration creates the cthutool schema.
+API startup never runs DDL. The initial migration creates the cthutool schema.
+Goose keeps its history in `public.goose_db_version` across runs.
 Use fixed-width migration numbers. Regenerate sqlc queries from the same SQL.
 
 - With no URL, the API runs without persistence and readiness returns empty checks.

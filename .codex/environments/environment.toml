@@ -1,0 +1,35 @@
+version = 1
+name = "CthuTool"
+
+[setup]
+script = "pnpm install --frozen-lockfile"
+
+[[actions]]
+name = "Start Stack"
+icon = "run"
+command = "pnpm dev:stack"
+
+[[actions]]
+name = "Stop Stack"
+icon = "tool"
+command = "pnpm dev:stack:stop"
+
+[[actions]]
+name = "Restart Stack"
+icon = "run"
+command = "pnpm dev:stack:restart"
+
+[[actions]]
+name = "Stack Status"
+icon = "tool"
+command = "pnpm dev:stack:status"
+
+[[actions]]
+name = "Start Database"
+icon = "run"
+command = "pnpm db:start"
+
+[[actions]]
+name = "Stop Database"
+icon = "tool"
+command = "pnpm db:down"
