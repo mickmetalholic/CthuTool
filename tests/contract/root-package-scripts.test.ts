@@ -174,11 +174,13 @@ describe("root package.json scripts contract", () => {
     }
   });
 
-  it("keeps CLI on Bun test and uses Vitest for other package runtime tests", () => {
+  it("uses the native runner for each package", () => {
     for (const pkg of rootWorkspacePackages()) {
       const test = packageTestCommandSurface(pkg);
       if (pkg.name === "@cthutool/cli") {
         expect(test).toMatch(/(bun|run-bun\.sh)\s+test/);
+      } else if (pkg.name === "@cthutool/api") {
+        expect(test).toContain("go test");
       } else {
         expect(test).toContain("vitest");
       }
@@ -213,6 +215,8 @@ describe("root package.json scripts contract", () => {
         if (pkg.name === "@cthutool/cli") {
           expect(command).toMatch(/(bun|run-bun\.sh)\s+test/);
           expect(command).not.toContain("vitest");
+        } else if (pkg.name === "@cthutool/api") {
+          expect(command).toContain("go test");
         } else {
           expect(command).toContain("vitest");
         }
@@ -234,16 +238,16 @@ describe("root package.json scripts contract", () => {
     }
   });
 
-  it("documents the initial CLI and backend test layer split", () => {
+  it("documents the initial CLI and api test layer split", () => {
     const packages = new Map(rootWorkspacePackages().map((pkg) => [pkg.name, pkg]));
 
     expect(packageTestLayers(packages.get("@cthutool/cli") ?? {})).toEqual([
       "test:unit",
       "test:integration",
     ]);
-    expect(packageTestLayers(packages.get("@cthutool/backend") ?? {})).toEqual([
+    expect(packageTestLayers(packages.get("@cthutool/api") ?? {})).toEqual([
       "test:unit",
-      "test:e2e",
+      "test:integration",
     ]);
   });
 
@@ -257,6 +261,9 @@ describe("root package.json scripts contract", () => {
         expect(testCoverage).toContain("--coverage-reporter=lcov");
         expect(testCoverage).toContain("--coverage-dir=coverage");
         expect(testCoverage).toContain("filter-coverage-lcov.mjs");
+      } else if (pkg.name === "@cthutool/api") {
+        expect(testCoverage).toBe("node coverage.mjs");
+        expect(readFileSync(join(pkg.dir, "coverage.mjs"), "utf8")).toContain("-coverprofile=coverage/coverage.out");
       } else {
         expect(testCoverage).toContain("vitest");
         expect(testCoverage).toContain("--coverage");
@@ -266,7 +273,7 @@ describe("root package.json scripts contract", () => {
 
   it("requires non-CLI Vitest packages to emit lcov and summary coverage artifacts", () => {
     for (const pkg of rootWorkspacePackages()) {
-      if (pkg.name === "@cthutool/cli") {
+      if (pkg.name === "@cthutool/cli" || pkg.name === "@cthutool/api") {
         continue;
       }
 

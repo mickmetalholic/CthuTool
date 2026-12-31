@@ -1,0 +1,19 @@
+root = "."
+tmp_dir = ".air"
+
+[build]
+cmd = "go build -o ./.air/api ./cmd/api"
+entrypoint = ["./.air/api"]
+include_ext = ["go", "sql", "mod", "sum"]
+include_file = [".env"]
+exclude_dir = [".air", ".turbo", "dist", "coverage", "node_modules"]
+exclude_regex = ["_test\\.go$"]
+delay = 350
+stop_on_error = true
+
+[build.windows]
+cmd = "go build -o ./.air/api.exe ./cmd/api"
+entrypoint = [".\\.air\\api.exe"]
+
+[misc]
+clean_on_exit = true

@@ -8,10 +8,23 @@ const repoRoot = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 
 const target = process.argv[2];
 const targets = {
-  'backend-image': {
-    workspacePackage: '@cthutool/backend',
+  'api-image': {
+    workspacePackage: '@cthutool/api',
     extraPaths: [
-      '.github/workflows/backend.yml',
+      '.github/workflows/services.yml',
+      '.dockerignore',
+      'scripts/ci/smoke-service.sh',
+      'contracts/openapi/**',
+      'scripts/ci/affected-workflow.mjs',
+    ],
+  },
+  'web-image': {
+    workspacePackage: '@cthutool/web',
+    extraPaths: [
+      '.github/workflows/services.yml',
+      '.dockerignore',
+      'scripts/ci/smoke-service.sh',
+      'scripts/ci/affected-workflow.mjs',
       'package.json',
       'pnpm-lock.yaml',
       'pnpm-workspace.yaml',
@@ -70,7 +83,7 @@ if (process.env.GITHUB_OUTPUT) {
 
 function getChangedFiles() {
   if (process.env.GITHUB_EVENT_NAME === 'workflow_dispatch') {
-    return ['package.json'];
+    return ['package.json', '.github/workflows/services.yml'];
   }
 
   if (process.env.CI_CHANGED_FILES) {

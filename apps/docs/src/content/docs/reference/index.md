@@ -11,6 +11,6 @@ Reference pages collect stable lookup material. Start with task-oriented pages w
 | [Configuration](/reference/configuration/) | Environment variables and config files |
 | [GitOps](/reference/gitops/) | CthuOps-owned deployment resources, ArgoCD Applications, and image delivery |
 | [Engineering Config](/reference/engineering-config/) | Root workspace checks, Turbo outputs, Biome, and shared AI tooling |
-| [Backend APIs](/reference/backend-apis/) | Current public backend endpoints used by docs |
+| [Backend APIs](/reference/backend-apis/) | Private Go API endpoints used by docs |
 | [Repository Map](/repo/overview/) | Source file ownership |
 | [Source Boundaries](/repo/source-boundaries/) | Canonical documentation sources |

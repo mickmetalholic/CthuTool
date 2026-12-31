@@ -25,6 +25,11 @@
   ],
   "scripts": {
     "dev": "turbo run dev",
+    "dev:web": "turbo run dev --filter=@cthutool/api --filter=@cthutool/web",
+    "db:up": "docker compose --env-file apps/api/.env -f apps/api/compose.yaml up -d --wait",
+    "db:down": "docker compose --env-file apps/api/.env -f apps/api/compose.yaml down",
+    "db:migrate": "pnpm --filter @cthutool/api migrate",
+    "api:generate": "pnpm --filter @cthutool/api-client generate && pnpm --filter @cthutool/api generate",
     "build": "turbo run build",
     "test": "vitest run && turbo run test",
     "test:cov": "vitest run --coverage && turbo run test:cov",

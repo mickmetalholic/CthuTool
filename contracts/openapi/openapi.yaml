@@ -1,0 +1,133 @@
+openapi: 3.1.0
+info:
+  title: CthuTool internal API
+  version: 1.0.0
+paths:
+  /health:
+    get:
+      operationId: liveness
+      responses:
+        '200':
+          description: API process is running
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/RequestID' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+  /health/ready:
+    get:
+      operationId: readiness
+      responses:
+        '200':
+          $ref: '#/components/responses/Readiness'
+        '503':
+          $ref: '#/components/responses/Readiness'
+  /metrics:
+    get:
+      operationId: metrics
+      responses:
+        '200':
+          description: Private Prometheus scrape
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/RequestID' }
+          content:
+            text/plain:
+              schema: { type: string }
+  /api/client-events:
+    post:
+      operationId: acceptEvent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClientEvent' }
+      responses:
+        '202':
+          description: Diagnostic recorded
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/RequestID' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accepted, requestId]
+                properties:
+                  accepted: { type: boolean }
+                  requestId: { type: string }
+        '400':
+          $ref: '#/components/responses/EventError'
+        '413':
+          $ref: '#/components/responses/EventError'
+        '429':
+          $ref: '#/components/responses/EventError'
+components:
+  headers:
+    RequestID:
+      required: true
+      schema: { type: string }
+  responses:
+    Readiness:
+      description: Dependency state
+      headers:
+        X-Request-ID: { $ref: '#/components/headers/RequestID' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Ready' }
+    EventError:
+      description: Diagnostic rejected
+      headers:
+        X-Request-ID: { $ref: '#/components/headers/RequestID' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/EventError' }
+  schemas:
+    Health:
+      type: object
+      required: [service, status, timestamp]
+      properties:
+        service: { type: string }
+        status: { type: string, enum: [ok] }
+        timestamp: { type: string, format: date-time }
+    Ready:
+      type: object
+      required: [service, status, timestamp, checks]
+      properties:
+        service: { type: string }
+        status: { type: string, enum: [ready, unavailable] }
+        timestamp: { type: string, format: date-time }
+        checks:
+          type: object
+          properties:
+            database: { $ref: '#/components/schemas/DatabaseCheck' }
+    DatabaseCheck:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [ok, unavailable] }
+    ClientEvent:
+      type: object
+      required: [source, level, event, message]
+      properties:
+        source: { type: string, enum: [cthutool.web, cthutool.cli] }
+        level: { type: string, enum: [debug, info, warn, error] }
+        event: { type: string, minLength: 1 }
+        message: { type: string, minLength: 1 }
+        action: { type: string }
+        backendRequestId: { type: string }
+        details: { type: object, additionalProperties: true }
+        durationMs: { type: number }
+        errorCode: { type: string }
+        requestId: { type: string }
+        route: { type: string }
+        scope: { type: string }
+        status: { type: integer }
+        timestamp: { type: string }
+        traceId: { type: string }
+    EventError:
+      type: object
+      required: [code, message, requestId, timestamp]
+      properties:
+        code: { type: string, enum: [CLIENT_EVENT_INVALID, CLIENT_EVENT_PAYLOAD_TOO_LARGE, CLIENT_EVENT_RATE_LIMITED] }
+        message: { type: string }
+        requestId: { type: string }
+        timestamp: { type: string, format: date-time }

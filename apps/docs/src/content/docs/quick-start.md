@@ -7,7 +7,7 @@ Use this path when you want the current CthuTool pieces running without reading 
 
 ## 1. Prepare the Homelab Cluster
 
-CthuTool server-side services deploy through Kubernetes/GitOps managed by the separate **CthuOps** repository. CthuTool is the image-producing source repository: it builds `apps/backend/Dockerfile` and publishes GHCR tags.
+CthuTool server-side services deploy through Kubernetes/GitOps managed by the separate **CthuOps** repository. CthuTool produces separate API and Web images. See the [deployment overview](/deployment/) before changing existing resources.
 
 You need:
 
@@ -18,32 +18,13 @@ You need:
 If the cluster does not already have Argo CD, follow the pinned installation
 and root-Application procedure in the [CthuOps Argo CD bootstrap guide](https://github.com/mickmetalholic/CthuOps/blob/main/bootstrap/argocd/README.md).
 
-## 2. Deploy the Backend from CthuOps
+## 2. Prepare the service rollout
 
-The CthuOps repository owns the Backend Deployment, Service, Ingress, and Argo CD Application:
+Follow [Homelab setup](/deployment/homelab-setup/). Configure private API access and expose only Web to trusted devices. Confirm the CthuOps manifests support both images before promotion.
 
-- `apps/cthutool/` in CthuOps holds the Backend manifests and digest-pinned Kustomize root.
-- `argocd/applications/cthutool.yaml` in CthuOps registers the Argo CD Application.
-- `docs/cthutool-release.md` in CthuOps documents the image promotion workflow.
+## 3. Verify the rollout
 
-CthuTool does not contain Kubernetes or Argo CD manifests.
-
-## 3. Verify the Backend Rollout
-
-Check the Kubernetes resources first:
-
-```bash
-kubectl -n cthutool get deploy,svc,cm
-kubectl -n cthutool rollout status deployment/cthutool-backend
-```
-
-Then verify the backend through the address you expose from your cluster:
-
-```bash
-curl http://<homelab-backend-url>/health
-```
-
-The in-cluster Service is `ClusterIP` on port `3000`. Ingress, TLS, or LAN exposure should be handled by CthuOps or your cluster's existing networking layer.
+Check [health and logs](/operations/health-logs/). Open the Web address and confirm API and database readiness.
 
 ## 4. Install the CLI on a Client Computer
 

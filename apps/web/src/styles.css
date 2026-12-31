@@ -1,0 +1,357 @@
+@import "tailwindcss";
+body {
+  margin: 0;
+}
+.page {
+  --bg: #fcfaf6;
+  --surface: #fffefd;
+  --ink: #181b1a;
+  --muted: #545954;
+  --tile: #f4f0e9;
+  --line: #d6d7d1;
+  --border: #aaafa9;
+  --green: #00845f;
+  --mint: #e0f4e8;
+  --red: #bf482b;
+  --peach: #ffebe3;
+  --blank: #dfe2df;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: Inter, system-ui, "Microsoft YaHei", sans-serif;
+  min-height: 100svh;
+  padding: 0 5vw;
+  font-variant-numeric: tabular-nums;
+}
+.page[data-dark="true"] {
+  --bg: #131917;
+  --surface: #1a221f;
+  --ink: #edf4ef;
+  --muted: #b4c2bc;
+  --tile: #29352f;
+  --line: #38463e;
+  --border: #52645b;
+  --green: #55d3ab;
+  --mint: #193c31;
+  --red: #ffa48b;
+  --peach: #462a22;
+  --blank: #3c4b43;
+}
+header,
+main,
+footer {
+  max-width: 1040px;
+  margin: auto;
+}
+header,
+.logo,
+.indicator,
+.heading,
+.banner,
+.badge,
+.tile,
+.legend,
+.legend span,
+.axis,
+footer {
+  display: flex;
+  align-items: center;
+}
+header,
+footer,
+.axis,
+.heading {
+  justify-content: space-between;
+}
+header {
+  height: 74px;
+  gap: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.logo {
+  font-size: 27px;
+  letter-spacing: -1px;
+  font-weight: 760;
+  gap: 12px;
+}
+.logo svg {
+  color: var(--green);
+}
+.indicator {
+  gap: 10px;
+  font-weight: 600;
+  color: var(--state);
+  min-width: 64px;
+}
+header .indicator {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+  margin-right: 3px;
+}
+i,
+.bars > span {
+  display: inline-block;
+  background: var(--state);
+}
+i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
+.ok {
+  --state: var(--green);
+}
+.failed {
+  --state: var(--red);
+}
+.unknown,
+.disabled {
+  --state: var(--blank);
+  color: var(--muted);
+}
+main {
+  padding: 36px 0 10px;
+}
+.heading {
+  margin-bottom: 20px;
+}
+h1,
+h2,
+strong {
+  font-weight: 700;
+  line-height: 1.4;
+}
+h1 {
+  font-size: clamp(30px, 4vw, 40px);
+  letter-spacing: -1px;
+}
+h2 {
+  font-size: 24px;
+}
+.banner {
+  position: relative;
+  overflow: hidden;
+  gap: 20px;
+  background: var(--mint);
+  --accent: var(--green);
+  padding: 32px 28px;
+  border-radius: 14px;
+}
+.error {
+  background: var(--peach);
+  --accent: var(--red);
+}
+.badge,
+.tile {
+  justify-content: center;
+  flex-shrink: 0;
+}
+.badge {
+  background: var(--accent);
+  color: var(--surface);
+  width: 44px;
+  height: 44px;
+  border-radius: 100%;
+}
+.banner h2 {
+  font-size: clamp(21px, 3vw, 30px);
+}
+.banner p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 17px;
+}
+.contours {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 61%;
+  height: 100%;
+  stroke: var(--accent);
+  stroke-width: 0.85;
+  opacity: 0.68;
+  fill: none;
+}
+section {
+  background: var(--surface);
+  margin-top: 20px;
+  padding: 16px 22px 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+section h2 {
+  margin-bottom: 8px;
+}
+details + details {
+  border-top: 1px solid var(--line);
+}
+summary {
+  cursor: pointer;
+  padding: 12px 0;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary:hover strong {
+  color: var(--green);
+}
+details[open] .arrow {
+  transform: rotate(90deg);
+}
+.tile {
+  background: var(--tile);
+  width: 50px;
+  height: 50px;
+  border-radius: 11px;
+}
+strong {
+  font-size: 19px;
+}
+small {
+  display: block;
+  color: var(--muted);
+  font-size: 15px;
+}
+.details,
+.axis,
+.legend,
+footer {
+  font-size: 14px;
+  color: var(--muted);
+}
+.details {
+  padding: 0 0 14px 70px;
+  display: flex;
+  gap: 8px 30px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.bars {
+  display: flex;
+  justify-content: space-between;
+  gap: 3px;
+  margin: 22px 1px 7px;
+}
+.bars > span {
+  width: 1.28%;
+  height: 42px;
+  border-radius: 3px;
+}
+.legend {
+  gap: 22px;
+  padding: 16px 0 9px;
+}
+.legend span {
+  gap: 8px;
+}
+.legend i {
+  border-radius: 3px;
+  width: 13px;
+  height: 13px;
+}
+footer {
+  border-top: 1px solid var(--border);
+  margin-top: 20px;
+  padding: 14px 0 22px;
+}
+@media (max-width: 640px) {
+  header {
+    height: 64px;
+    gap: 8px;
+  }
+  .logo {
+    font-size: 21px;
+    gap: 6px;
+  }
+  .logo svg {
+    width: 24px;
+  }
+  header .indicator {
+    font-size: 12px;
+    gap: 5px;
+    margin-right: 0;
+    min-width: auto;
+  }
+  i {
+    width: 8px;
+    height: 8px;
+  }
+  header button {
+    width: 31px;
+    height: 32px;
+  }
+  main {
+    padding: 24px 0 4px;
+  }
+  .heading {
+    margin-bottom: 16px;
+  }
+  .heading button {
+    font-size: 14px;
+    height: 36px;
+  }
+  .banner {
+    padding: 24px 14px;
+    gap: 12px;
+  }
+  .banner p {
+    font-size: 14px;
+  }
+  .badge {
+    width: 34px;
+    height: 34px;
+  }
+  .contours {
+    width: 50%;
+    opacity: 0.43;
+    mask-image: linear-gradient(90deg, transparent, black);
+  }
+  section {
+    padding: 14px 14px 4px;
+    margin-top: 16px;
+  }
+  h2 {
+    font-size: 20px;
+  }
+  .tile {
+    width: 39px;
+    height: 42px;
+  }
+  .tile svg {
+    width: 22px;
+  }
+  strong {
+    font-size: 16px;
+  }
+  small,
+  .axis,
+  .legend,
+  .details {
+    font-size: 13px;
+  }
+  .indicator {
+    font-size: 14px;
+    gap: 7px;
+    min-width: 47px;
+  }
+  .details {
+    padding-left: 0;
+  }
+  .bars > span {
+    width: 1.65%;
+    height: 36px;
+  }
+  footer {
+    font-size: 12px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 360px) {
+  header .indicator {
+    display: none;
+  }
+  .logo {
+    margin-right: auto;
+  }
+}

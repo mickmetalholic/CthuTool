@@ -8,7 +8,7 @@ Application-oriented documentation has moved into user-facing module pages.
 | Application | Current docs | Source |
 | --- | --- | --- |
 | CLI | [CLI module](/modules/cli/) | `apps/cli/README.md` |
-| Backend | [Homelab deployment](/deployment/) and [Backend and Web](/architecture/backend-web/) | `apps/backend/README.md` |
+| Backend | [Homelab deployment](/deployment/) and [Backend and Web](/architecture/backend-web/) | `apps/api/README.md` |
 | Web | [Backend and Web](/architecture/backend-web/) | `apps/web/README.md` |
 | Docs | [System Overview](/architecture/) | `apps/docs/README.md` |
 

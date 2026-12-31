@@ -20,7 +20,7 @@ The docs site is the primary user and operator reading surface. It should reduce
 
 Homelab deployment is owned by the separate CthuOps repository, which keeps the Backend Deployment, Service, Ingress, Argo CD Application, and digest pinning. Cluster observability is an external deployment platform responsibility that CthuOps may take over later. This docs site explains the boundary and points operators at CthuOps paths.
 
-Local commands such as `pnpm --filter @cthutool/backend run dev` are development or debugging commands. They may appear in package README files or clearly labeled development/reference pages, but they should not be presented as the official homelab deployment path.
+Local commands such as `pnpm --filter @cthutool/api run dev` are development or debugging commands. They may appear in package README files or clearly labeled development/reference pages, but they should not be presented as the official homelab deployment path.
 
 ## Docs-Site Pages
 

@@ -19,6 +19,7 @@ and reference reading paths.
 | [AI tooling](ai-tooling.md) | Optional engineering skills, project workflows and ownership. |
 | [Issue tracker](agents/issue-tracker.md) | GitHub Issues, acceptance criteria and handoffs. |
 | [Domain docs](agents/domain.md) | [Glossary](../GLOSSARY.md) and [architecture decision records](adr/). |
+| [Web and API roadmap](roadmap/README.md) | Planned console rebuild, prerequisites, architecture decisions and future work. |
 | [OpenSpec handoff](openspec-handoff.md) | One-time audit of historical requirements, regression checks and remaining manual verification. |
 | `assets/cthutool-logo.png` | Repository logo used by the root README. |
 
@@ -26,8 +27,8 @@ and reference reading paths.
 
 - `../apps/cli/README.md` documents package-local CLI development and command
   reference details.
-- `../apps/backend/README.md` documents backend package startup and simple
-  health checks.
+- `../apps/api/README.md` documents Go startup, migrations and health checks.
+- `../apps/web/README.md` documents the console and browser tests.
 - `../cthuagent/README.md` documents CthuAgent distribution.
 
 ## Reading Routes
