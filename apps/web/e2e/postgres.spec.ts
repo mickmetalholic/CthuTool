@@ -31,10 +31,15 @@ test('PostgreSQL disconnect and recovery through the live Go API', async ({
   );
   const api = 'http://127.0.0.1:34762';
   try {
-    await page.goto('/');
-    const banner = page.getByRole('status');
+    await page.goto('/?panel=status');
+    const banner = page
+      .getByRole('region', { name: '服务状态' })
+      .getByRole('status');
     await expect(banner).toContainText('所有服务运行正常');
-    await page.screenshot({ path: 'test-results/healthy.png', fullPage: true });
+    await page.screenshot({
+      path: test.info().outputPath('healthy.png'),
+      fullPage: true,
+    });
     online = false;
     for (const socket of sockets) socket.destroy();
     expect((await request.get(api + '/health')).status()).toBe(200);

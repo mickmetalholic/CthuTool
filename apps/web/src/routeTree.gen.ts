@@ -10,11 +10,23 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as MonitorRouteImport } from './routes/monitor'
+import { Route as StatusRouteImport } from './routes/status'
 import { Route as ApiDiagnosticsRouteImport } from './routes/api.diagnostics'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MonitorRoute = MonitorRouteImport.update({
+  id: '/monitor',
+  path: '/monitor',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StatusRoute = StatusRouteImport.update({
+  id: '/status',
+  path: '/status',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiDiagnosticsRoute = ApiDiagnosticsRouteImport.update({
@@ -25,27 +37,35 @@ const ApiDiagnosticsRoute = ApiDiagnosticsRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/monitor': typeof MonitorRoute
+  '/status': typeof StatusRoute
   '/api/diagnostics': typeof ApiDiagnosticsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/monitor': typeof MonitorRoute
+  '/status': typeof StatusRoute
   '/api/diagnostics': typeof ApiDiagnosticsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/monitor': typeof MonitorRoute
+  '/status': typeof StatusRoute
   '/api/diagnostics': typeof ApiDiagnosticsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/diagnostics'
+  fullPaths: '/' | '/monitor' | '/status' | '/api/diagnostics'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/diagnostics'
-  id: '__root__' | '/' | '/api/diagnostics'
+  to: '/' | '/monitor' | '/status' | '/api/diagnostics'
+  id: '__root__' | '/' | '/monitor' | '/status' | '/api/diagnostics'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  MonitorRoute: typeof MonitorRoute
+  StatusRoute: typeof StatusRoute
   ApiDiagnosticsRoute: typeof ApiDiagnosticsRoute
 }
 
@@ -56,6 +76,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/monitor': {
+      id: '/monitor'
+      path: '/monitor'
+      fullPath: '/monitor'
+      preLoaderRoute: typeof MonitorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/status': {
+      id: '/status'
+      path: '/status'
+      fullPath: '/status'
+      preLoaderRoute: typeof StatusRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/diagnostics': {
@@ -70,6 +104,8 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  MonitorRoute: MonitorRoute,
+  StatusRoute: StatusRoute,
   ApiDiagnosticsRoute: ApiDiagnosticsRoute,
 }
 export const routeTree = rootRouteImport

@@ -89,3 +89,5 @@ Thumbs.db
 .reasonix/
 
 .pnpm-store
+
+/apps/api/homepage.local.json

@@ -1,13 +1,13 @@
 # Future work
 
-These are candidates beyond the [initial platform](README.md). Choose the
-first user workflow before building reusable UI or scheduling infrastructure.
+These are candidates beyond the [initial platform](README.md). The [directory and monitor](../../apps/web/HOMEPAGE.md) implement the first
+workflow. Add shared UI or scheduling infrastructure as new workflows require it.
 Capture the user's action, the expected result and a recoverable failure
 in the corresponding issue.
 
 | Candidate | Decision that would justify starting |
 | --- | --- |
-| Navigation, themes and preferences | A first workflow establishes what needs navigation or persistence |
+| Shared preferences | Multiple screens need to persist settings across devices |
 | Shared tables, forms and dialogs | Two screens repeat the same interaction |
 | Learning dashboard, Anki, Logseq or Notion | Select one concrete workflow and identify where its data lives |
 | NAS browsing and file management | Define reachable shares and which operations may change files |

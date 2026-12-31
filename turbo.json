@@ -62,7 +62,7 @@
       "dependsOn": ["^build"],
       "cache": false,
       "persistent": true,
-      "passThroughEnv": ["API_ADDR", "DATABASE_URL", "OTEL_*"]
+      "passThroughEnv": ["API_ADDR", "HOMEPAGE_*", "DATABASE_URL", "OTEL_*"]
     },
     "@cthutool/web#dev": {
       "dependsOn": ["^build"],
@@ -74,7 +74,7 @@
       "dependsOn": ["^build"],
       "cache": false,
       "persistent": true,
-      "passThroughEnv": ["API_ADDR", "DATABASE_URL", "OTEL_*"]
+      "passThroughEnv": ["API_ADDR", "HOMEPAGE_*", "DATABASE_URL", "OTEL_*"]
     },
     "@cthutool/web#start": {
       "dependsOn": ["^build"],

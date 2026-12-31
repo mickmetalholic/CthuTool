@@ -21,4 +21,5 @@
 **/dist
 **/test-results
 **/.env*
+**/homepage.local.json
 **/*.log

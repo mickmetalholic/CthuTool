@@ -48,6 +48,10 @@ func (m *metrics) record(r *http.Request, result httpsnoop.Metrics) string {
 		route = "health"
 	case "/health/ready":
 		route = "health_ready"
+	case "/api/v1/home":
+		route = "home"
+	case "/api/v1/monitor":
+		route = "monitor"
 	case "/metrics":
 		route = "metrics"
 	}

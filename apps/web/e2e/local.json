@@ -1,0 +1,10 @@
+{
+  "services": [
+    {
+      "name": "Local health",
+      "group": "LOCAL",
+      "href": "http://127.0.0.1:34761/status",
+      "monitor": "http://127.0.0.1:34762/health"
+    }
+  ]
+}

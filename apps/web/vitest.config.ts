@@ -5,7 +5,12 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov', 'json-summary'],
-      include: ['src/lib/status.ts', 'src/lib/api.server.ts'],
+      include: [
+        'src/lib/status.ts',
+        'src/lib/api.server.ts',
+        'src/lib/home.server.ts',
+        'src/lib/catalog.ts',
+      ],
     },
   },
 });
