@@ -93,26 +93,18 @@ describe('tracked repository hooks', () => {
     expect(existsSync(join(root, '.githooks', 'post-checkout'))).toBe(false);
   });
 
-  it('ships authored workflows and keeps optional skill copies local', () => {
+  it('ships authored workflows and leaves shared skills to the workspace', () => {
     for (const skill of ['codex-skill-promoter', 'chatgpt-plugin-exporter']) {
       const path = `.agents/skills/${skill}/SKILL.md`;
       expect(git(root, ['ls-files', '--', path])).toBe(path);
       expect(readFileSync(join(root, path), 'utf8')).toContain(`name: ${skill}`);
     }
-    const lock = JSON.parse(readFileSync(join(root, 'skills-lock.json'), 'utf8')) as {
-      skills: Record<string, { commit: string }>;
-    };
-    expect(Object.keys(lock.skills).length).toBeGreaterThan(0);
-    for (const [name, entry] of Object.entries(lock.skills)) {
-      expect(entry.commit).toMatch(/^[a-f0-9]{40}$/);
-      const path = `.agents/skills/${name}/SKILL.md`;
-      expect(git(root, ['check-ignore', '--', path])).toBe(path);
-    }
+    expect(git(root, ['ls-files', '--', 'skills-lock.json'])).toBe('');
     expect(existsSync(join(root, 'scripts', 'setup-ai-tooling.mjs'))).toBe(false);
     expect(existsSync(join(root, 'scripts', 'ensure-ai-tooling.mjs'))).toBe(false);
   });
 
-  it('documents optional skill restoration and separate hook installation', () => {
+  it('documents workspace ownership and separate hook installation', () => {
     const docs = readFileSync(join(root, 'docs', 'ai-tooling.md'), 'utf8');
     const codexNotes = readFileSync(join(root, '.codex', 'README.md'), 'utf8');
     const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as {
@@ -121,7 +113,8 @@ describe('tracked repository hooks', () => {
 
     expect(pkg.scripts?.['setup:git-hooks']).toBe('node scripts/install-git-hooks.mjs');
     expect(pkg.scripts?.['setup:ai-tooling']).toBeUndefined();
-    expect(docs).toContain('install --agent codex --copy');
+    expect(docs).toContain('parent workspace');
+    expect(docs).not.toContain('install --agent codex --copy');
     expect(docs).toContain('pnpm setup:git-hooks');
     expect(codexNotes).toContain('pnpm setup:git-hooks');
   });

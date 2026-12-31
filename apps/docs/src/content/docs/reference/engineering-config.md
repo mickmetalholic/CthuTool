@@ -41,10 +41,10 @@ Biome checks root-managed source under `apps/**` and `packages/**`, excluding ge
 
 ## AI Tooling
 
-Follow `AGENTS.md` for new work. The optional engineering skills are restored
-from `skills-lock.json` per worktree. Reasonix discovers project skills under
+Follow `AGENTS.md` for new work. The parent workspace manages shared
+engineering skills. Reasonix discovers project skills under
 `.agents/skills` without the legacy `reasonix.toml`.
 
 The repository includes the project maintenance skills in `.agents/skills/`.
 Git hooks run commit checks independently of skill installation. See
-`docs/ai-tooling.md` for ownership and installation commands.
+`docs/ai-tooling.md` for ownership and hook setup.

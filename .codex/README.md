@@ -7,8 +7,8 @@ This directory holds low-risk, portable Codex-facing notes for the repository.
 - `README.md` (this file)
 - Intentionally shared, portable Codex instructions when they are not generated adapters
 
-Follow [AGENTS.md](../AGENTS.md) for new work. Restore optional project skills
-using the [AI tooling guide](../docs/ai-tooling.md#optional-matt-pocock-skills).
+Follow [AGENTS.md](../AGENTS.md) for new work. See the
+[AI tooling guide](../docs/ai-tooling.md) for workspace integration.
 
 Repository-authored skills are available directly from `.agents/skills/`.
 

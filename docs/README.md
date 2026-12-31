@@ -16,7 +16,7 @@ and reference reading paths.
 | --- | --- |
 | `../README.md` | Repository entry point: prerequisites, common commands, workspace layout, and documentation routing. |
 | `../apps/docs/` | Astro Starlight documentation site for users, operators and architecture readers. |
-| [AI tooling](ai-tooling.md) | Optional engineering skills, project workflows and ownership. |
+| [AI tooling](ai-tooling.md) | Repository workflows and workspace integration. |
 | [Issue tracker](agents/issue-tracker.md) | GitHub Issues, acceptance criteria and handoffs. |
 | [Domain docs](agents/domain.md) | [Glossary](../GLOSSARY.md) and [architecture decision records](adr/). |
 | [OpenSpec handoff](openspec-handoff.md) | One-time audit of historical requirements, regression checks and remaining manual verification. |

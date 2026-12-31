@@ -8,40 +8,15 @@ regression test. For a feature that spans sessions, capture the outcome in
 [glossary and ADR conventions](agents/domain.md) for shared terminology and
 long-lived design decisions.
 
-## Optional Matt Pocock skills
+## Workspace skills
 
-From the repository root, restore the selection from [skills-lock.json](../skills-lock.json)
-once in each worktree where you want it. This requires network access.
+The parent workspace owns the shared engineering skills, version pins and
+installation. Start the agent there to use them. For a standalone checkout,
+follow [AGENTS.md](../AGENTS.md) directly. Keep issue drafts local unless
+publication is authorized, including when using a workspace skill.
 
-```bash
-npx --yes skills@1.12.2 install --agent codex --copy
-```
-
-The installer restores the pinned [upstream skills](https://github.com/mattpocock/skills)
-into the shared `.agents/skills/` directory. Git ignores only the installed
-third-party directories listed in the managed block in `.gitignore`. Keep the
-lockfile in Git. No global installation or Git hook is involved.
-
-| Need | Skills |
-| --- | --- |
-| Clarify requirements and vocabulary | `grill-with-docs` calls `grilling` and `domain-modeling` |
-| Reproduce a bug or test a behavior | `diagnosing-bugs`, `tdd` |
-| Review a change or a module boundary | `code-review`, `improve-codebase-architecture`, `codebase-design` |
-| Draft a feature or split it into independently testable issues | `to-spec`, `to-tickets` |
-| Reconfigure the tracker or domain layout | `setup-matt-pocock-skills` |
-
-The tracker and domain settings already live in `docs/agents/`. Skip setup on
-new checkouts. In Codex, try `$diagnosing-bugs` with a failing command or
-`$tdd` with a concrete outcome. The publication and label rules in
-[the tracker guide](agents/issue-tracker.md) also apply to third-party skills.
-
-To refresh, use `npx skills` with a reviewed upstream commit. Replace `<sha>`
-with its full hash, run from the repository root, and review the lockfile and
-ignore rules before committing.
-
-```bash
-npx --yes skills@1.12.2 add "https://github.com/mattpocock/skills/tree/<sha>/skills" --project --agent codex --skill grill-with-docs grilling domain-modeling tdd diagnosing-bugs code-review to-spec to-tickets improve-codebase-architecture setup-matt-pocock-skills codebase-design --copy --gitignore --yes
-```
+Older checkouts can have untracked third-party copies in `.agents/skills/`.
+Review them before staging changes. Keep those copies out of commits.
 
 ## Skill ownership
 
@@ -50,7 +25,6 @@ npx --yes skills@1.12.2 add "https://github.com/mattpocock/skills/tree/<sha>/ski
 | Repository authors | `.agents/skills/codex-skill-promoter` | Codex, Cursor, OpenCode, Pi |
 | Repository authors | `.agents/skills/chatgpt-plugin-exporter` | Codex and compatible local agents with Plugin Creator tools |
 | Repository authors | `.cursor/skills/commit`, `.cursor/skills/create-pull-request` | Cursor |
-| `npx skills` | `skills-lock.json` and local third-party installations | Selected agents |
 | `chc codex skills` | `codex/skills.manifest.json` | Codex user scope |
 | Business plugin | `codex/plugins/cthu-codex` | CthuCodex plugin |
 

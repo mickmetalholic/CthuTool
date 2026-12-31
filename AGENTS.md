@@ -26,26 +26,16 @@ Use [GitHub Issues](docs/agents/issue-tracker.md) for CthuTool. Draft locally un
 
 Use the shared [glossary](GLOSSARY.md) and relevant [architecture decisions](docs/adr/). See [domain conventions](docs/agents/domain.md).
 
-### Optional tools
+### Workspace tools
 
-Select skills from the task when available. Use `diagnosing-bugs` for tricky
-failures, `tdd` for test-first work and `code-review` for a requested review.
-Consider `codebase-design` for module boundaries, `domain-modeling` for terms
-and decisions, and `grilling` when the user asks to stress-test an idea.
-
-Respect explicit-only skills. For complex work, suggest `$grill-with-docs`
-to clarify a design, `$to-spec` to capture an agreed outcome or `$to-tickets`
-to split it. Invoke these, `$improve-codebase-architecture` and
-`$setup-matt-pocock-skills` only when explicitly requested. Keep issue drafts
-local until publication is authorized.
-
-If a skill is unavailable, follow the workflow directly. See [AI tooling](docs/ai-tooling.md)
-for optional installation and ownership.
+Use the [AI tooling guide](docs/ai-tooling.md) for local workflows. Shared
+engineering skills belong to the parent workspace. Follow the development
+workflow above directly when working from a standalone checkout.
 
 ## Agent Adapter Policy
 
 - Keep intentionally shared, portable project instructions (for example `AGENTS.md` and authored Cursor skills such as `commit` / `create-pull-request`).
-- Keep repository-authored skills in `.agents/skills/`. Pin optional project skills in `skills-lock.json` and leave their installed copies untracked.
+- Keep repository-authored skills in `.agents/skills/`. Keep shared engineering skills and their lockfile in the parent workspace.
 - Git hooks handle commit checks only. After `pnpm install --ignore-scripts`, run `pnpm setup:git-hooks` if hooks are wanted.
 
 ## Protected Business Plugin

@@ -2,7 +2,8 @@
 
 A fresh worktree needs shared project instructions while a developer's personal
 skills follow them across repositories. Keep repository-authored workflows in
-Git and pin optional third-party project skills in the [project lockfile](../../skills-lock.json).
+Git. The original local lockfile for third-party skills moved to the parent
+workspace under [ADR 0005](0005-workspace-skills.md).
 Use `chc codex skills` only for the user inventory and its separate
 [manifest](../../codex/skills.manifest.json). A project restore must leave that
 inventory and CthuCodex alone.
