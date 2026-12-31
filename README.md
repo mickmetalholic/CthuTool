@@ -75,20 +75,11 @@ pnpm run test
 pnpm run build
 ```
 
-### Optional agent skills
+### Agent skills
 
-After [restoring the optional Matt Pocock skills](docs/ai-tooling.md#optional-matt-pocock-skills)
-in a worktree, Codex can select a matching skill or you can name it directly.
-
-| Invocation | Skills |
-| --- | --- |
-| Codex can choose based on the task | `$diagnosing-bugs`, `$tdd`, `$code-review`, `$codebase-design`, `$domain-modeling`, `$grilling` |
-| Request explicitly for design and planning | `$grill-with-docs` to refine a design, `$to-spec` to capture an agreed outcome, `$to-tickets` to split the work |
-| Request explicitly for maintenance | `$improve-codebase-architecture` for an architecture review, `$setup-matt-pocock-skills` to reconfigure the project |
-
-For example, ask “`$to-tickets` Split this plan into draft issues.” Agents
-keep drafts local until you authorize publication. Specify whether you want
-a commit, push or pull request when the work is ready.
+This checkout includes [repository maintenance skills](docs/ai-tooling.md).
+Open the parent workspace for shared engineering skills. Standalone development
+needs no skill installation.
 
 ## Personal CLI Install
 

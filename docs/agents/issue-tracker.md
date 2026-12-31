@@ -8,7 +8,7 @@ criteria. Include a reproducer for bugs.
 - Check the target with `gh repo view --json nameWithOwner`. Search open issues
   with `gh issue list --search "<keywords>"`. Read the issue and discussion with
   `gh issue view <number> --comments`.
-- For `to-spec` and `to-tickets`, keep drafts in the conversation until publishing
+- Keep issue and spec drafts in the conversation until publishing
   is authorized. Use the repository's `bug` or `enhancement` label when applicable.
   Skip `ready-for-agent` and other triage labels. PRs as a request surface: no.
 - Publish an approved draft through GitHub or `gh issue create --title "<title>" --body-file <file>`.
