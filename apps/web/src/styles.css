@@ -1,357 +1,162 @@
 @import "tailwindcss";
-body {
-  margin: 0;
+@import "./home.css";
+
+.health {
+  border-bottom: 1px solid var(--line);
+  padding: 1rem 0 1.4rem;
 }
-.page {
-  --bg: #fcfaf6;
-  --surface: #fffefd;
-  --ink: #181b1a;
-  --muted: #545954;
-  --tile: #f4f0e9;
-  --line: #d6d7d1;
-  --border: #aaafa9;
-  --green: #00845f;
-  --mint: #e0f4e8;
-  --red: #bf482b;
-  --peach: #ffebe3;
-  --blank: #dfe2df;
-  background: var(--bg);
-  color: var(--ink);
-  font-family: Inter, system-ui, "Microsoft YaHei", sans-serif;
-  min-height: 100svh;
-  padding: 0 5vw;
-  font-variant-numeric: tabular-nums;
-}
-.page[data-dark="true"] {
-  --bg: #131917;
-  --surface: #1a221f;
-  --ink: #edf4ef;
-  --muted: #b4c2bc;
-  --tile: #29352f;
-  --line: #38463e;
-  --border: #52645b;
-  --green: #55d3ab;
-  --mint: #193c31;
-  --red: #ffa48b;
-  --peach: #462a22;
-  --blank: #3c4b43;
-}
-header,
-main,
-footer {
-  max-width: 1040px;
-  margin: auto;
-}
-header,
-.logo,
-.indicator,
-.heading,
-.banner,
-.badge,
-.tile,
-.legend,
-.legend span,
-.axis,
-footer {
+.health-tools,
+.health-tools button,
+.health-summary,
+.health .indicator,
+.health .axis,
+.health .legend,
+:where(.health) .legend span {
   display: flex;
   align-items: center;
+  gap: 0.5em;
 }
-header,
-footer,
-.axis,
-.heading {
-  justify-content: space-between;
+.health-tools {
+  gap: clamp(12px, 2vw, 32px);
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--line);
 }
-header {
-  height: 74px;
-  gap: 14px;
-  border-bottom: 1px solid var(--border);
+.health .health-tools h2 {
+  margin: 0 auto 0 0;
+  font-size: clamp(19px, 1.6vw, 26px);
 }
-.logo {
-  font-size: 27px;
-  letter-spacing: -1px;
-  font-weight: 760;
-  gap: 12px;
+.health-tools > span,
+.health small,
+.health p,
+.health .details,
+.health .axis,
+.health .legend {
+  color: var(--muted);
+  font-size: 0.875rem;
 }
-.logo svg {
-  color: var(--green);
+.health-body {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr 1.35fr;
+  align-items: center;
+  margin-top: 1.25rem;
 }
-.indicator {
-  gap: 10px;
+.health-body > div,
+.health-body > section {
+  padding: 0 2vw;
+  min-width: 0;
+}
+.health-body > div:first-child {
+  padding-left: 0;
+}
+.health-body > div + div {
+  border-inline: 1px solid var(--line);
+}
+.health .check-history {
+  padding-right: 0;
+}
+.health-summary {
+  font-size: clamp(18px, 1.5vw, 24px);
   font-weight: 600;
-  color: var(--state);
-  min-width: 64px;
+  margin-bottom: 6px;
 }
-header .indicator {
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--ink);
-  margin-right: 3px;
+.health .ok {
+  color: var(--good);
 }
-i,
-.bars > span {
-  display: inline-block;
-  background: var(--state);
+.health .failed {
+  color: var(--danger);
 }
-i {
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-}
-.ok {
-  --state: var(--green);
-}
-.failed {
-  --state: var(--red);
-}
-.unknown,
-.disabled {
-  --state: var(--blank);
+.health .unknown,
+.health .disabled {
   color: var(--muted);
 }
-main {
-  padding: 36px 0 10px;
-}
-.heading {
-  margin-bottom: 20px;
-}
-h1,
-h2,
-strong {
-  font-weight: 700;
-  line-height: 1.4;
-}
-h1 {
-  font-size: clamp(30px, 4vw, 40px);
-  letter-spacing: -1px;
-}
-h2 {
-  font-size: 24px;
-}
-.banner {
-  position: relative;
-  overflow: hidden;
-  gap: 20px;
-  background: var(--mint);
-  --accent: var(--green);
-  padding: 32px 28px;
-  border-radius: 14px;
-}
-.error {
-  background: var(--peach);
-  --accent: var(--red);
-}
-.badge,
-.tile {
-  justify-content: center;
-  flex-shrink: 0;
-}
-.badge {
-  background: var(--accent);
-  color: var(--surface);
-  width: 44px;
-  height: 44px;
-  border-radius: 100%;
-}
-.banner h2 {
-  font-size: clamp(21px, 3vw, 30px);
-}
-.banner p {
-  margin-top: 4px;
-  color: var(--muted);
-  font-size: 17px;
-}
-.contours {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 61%;
-  height: 100%;
-  stroke: var(--accent);
-  stroke-width: 0.85;
-  opacity: 0.68;
-  fill: none;
-}
-section {
-  background: var(--surface);
-  margin-top: 20px;
-  padding: 16px 22px 6px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-}
-section h2 {
-  margin-bottom: 8px;
-}
-details + details {
-  border-top: 1px solid var(--line);
-}
-summary {
+.health summary {
   cursor: pointer;
-  padding: 12px 0;
+  list-style: none;
+  padding: 0.55em 0;
 }
-summary::-webkit-details-marker {
+.health summary::-webkit-details-marker {
   display: none;
 }
-summary:hover strong {
-  color: var(--green);
+.health details + details {
+  border-top: 1px solid var(--line);
 }
-details[open] .arrow {
+.health details[open] .arrow {
   transform: rotate(90deg);
 }
-.tile {
-  background: var(--tile);
-  width: 50px;
-  height: 50px;
-  border-radius: 11px;
+.health summary:hover strong {
+  color: var(--accent);
 }
-strong {
-  font-size: 19px;
-}
-small {
+.health small,
+.health .details span {
   display: block;
-  color: var(--muted);
-  font-size: 15px;
 }
-.details,
-.axis,
-.legend,
-footer {
-  font-size: 14px;
-  color: var(--muted);
-}
-.details {
-  padding: 0 0 14px 70px;
-  display: flex;
-  gap: 8px 30px;
-  flex-wrap: wrap;
+.health .details {
+  padding-bottom: 1em;
   overflow-wrap: anywhere;
 }
-.bars {
+.health i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+.health .bars {
   display: flex;
-  justify-content: space-between;
   gap: 3px;
-  margin: 22px 1px 7px;
+  margin: 10px 0 4px;
 }
-.bars > span {
-  width: 1.28%;
-  height: 42px;
-  border-radius: 3px;
+.health .bars > span {
+  height: 1.7rem;
+  flex: 1;
+  background: currentColor;
 }
-.legend {
-  gap: 22px;
-  padding: 16px 0 9px;
+.health .bars .unknown {
+  color: var(--track);
 }
-.legend span {
-  gap: 8px;
+.health .axis {
+  justify-content: space-between;
+  font-family: var(--mono);
 }
-.legend i {
-  border-radius: 3px;
-  width: 13px;
-  height: 13px;
+.health .legend {
+  gap: 1rem;
+  margin-top: 8px;
 }
-footer {
-  border-top: 1px solid var(--border);
-  margin-top: 20px;
-  padding: 14px 0 22px;
-}
-@media (max-width: 640px) {
-  header {
-    height: 64px;
-    gap: 8px;
+@media (max-width: 880px) {
+  .health-body {
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
   }
-  .logo {
-    font-size: 21px;
-    gap: 6px;
+  .health-body > div,
+  .health-body > div + div,
+  .health .check-history {
+    padding: 0;
+    border: 0;
   }
-  .logo svg {
-    width: 24px;
-  }
-  header .indicator {
-    font-size: 12px;
-    gap: 5px;
-    margin-right: 0;
-    min-width: auto;
-  }
-  i {
-    width: 8px;
-    height: 8px;
-  }
-  header button {
-    width: 31px;
-    height: 32px;
-  }
-  main {
-    padding: 24px 0 4px;
-  }
-  .heading {
-    margin-bottom: 16px;
-  }
-  .heading button {
-    font-size: 14px;
-    height: 36px;
-  }
-  .banner {
-    padding: 24px 14px;
-    gap: 12px;
-  }
-  .banner p {
-    font-size: 14px;
-  }
-  .badge {
-    width: 34px;
-    height: 34px;
-  }
-  .contours {
-    width: 50%;
-    opacity: 0.43;
-    mask-image: linear-gradient(90deg, transparent, black);
-  }
-  section {
-    padding: 14px 14px 4px;
-    margin-top: 16px;
-  }
-  h2 {
-    font-size: 20px;
-  }
-  .tile {
-    width: 39px;
-    height: 42px;
-  }
-  .tile svg {
-    width: 22px;
-  }
-  strong {
-    font-size: 16px;
-  }
-  small,
-  .axis,
-  .legend,
-  .details {
-    font-size: 13px;
-  }
-  .indicator {
-    font-size: 14px;
-    gap: 7px;
-    min-width: 47px;
-  }
-  .details {
-    padding-left: 0;
-  }
-  .bars > span {
-    width: 1.65%;
-    height: 36px;
-  }
-  footer {
-    font-size: 12px;
-    gap: 12px;
-    flex-wrap: wrap;
+  .health .check-history {
+    grid-column: 1 / -1;
   }
 }
-@media (max-width: 360px) {
-  header .indicator {
+@media (max-width: 600px) {
+  .health-tools .interval {
     display: none;
   }
-  .logo {
-    margin-right: auto;
+  .health-body {
+    grid-template-columns: 1fr;
+  }
+  .health-tools {
+    flex-wrap: wrap;
+    font-size: 0.88rem;
+    gap: 0.8em;
+  }
+  .health .health-tools h2 {
+    font-size: 1.22em;
+  }
+  .health-tools button {
+    gap: 0.28em;
+  }
+  .health .legend,
+  .health .axis,
+  .health small {
+    font-size: 0.8rem;
   }
 }

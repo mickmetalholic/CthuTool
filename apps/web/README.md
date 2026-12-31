@@ -5,13 +5,17 @@ the root. Run `pnpm dev:web` for both services and open http://localhost:3000.
 Use `pnpm --filter @cthutool/web dev` for Web alone if the [Go API](../api/README.md)
 is already running. Keep database settings in `apps/api/.env`.
 
+See the [Shadowsnexus setup guide](HOMEPAGE.md) to import service links and
+configure the resource monitor. The directory at `/` includes the resource monitor
+and readiness checks as collapsible panels.
+
 The TanStack Start server reads `API_BASE_URL` (default
 `http://127.0.0.1:8080`). Its server function checks liveness and readiness
 concurrently within a 2.5 second budget and returns a limited status snapshot.
 Only the API needs database access. There is no login. Restrict ingress to
 trusted devices and use TLS. Keep the API private.
 
-The page shows Beijing time, the last 36 checks in this tab, and the duration
+The readiness panel shows Beijing time, the last 36 checks in this tab, and the duration
 of the latest check. Expand a row for the request ID. Pause polling or retry
 without navigation. Refreshing the document resets the in-memory history.
 With `WEB_DIAGNOSTICS=1` the BFF forwards a fixed manual-refresh event on

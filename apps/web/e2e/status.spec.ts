@@ -4,6 +4,19 @@ import { expect, test } from '@playwright/test';
 let online = false;
 const api = createServer((req, res) => {
   res.setHeader('Content-Type', 'application/json');
+  if (req.url === '/api/v1/home') {
+    res.end(
+      JSON.stringify([
+        {
+          name: 'Emby',
+          group: 'Media',
+          state: 'unchecked',
+          href: 'https://example.invalid/',
+        },
+      ]),
+    );
+    return;
+  }
   if (req.url === '/api/client-events') {
     res.writeHead(202).end('{"accepted":true}');
     return;
@@ -32,7 +45,7 @@ test('SSR and retry without navigation', async ({ page, request, baseURL }) => {
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text());
   });
-  const html = await (await request.get('/')).text();
+  const html = await (await request.get('/status')).text();
   expect(html).toContain('数据库不可用');
   expect(html).not.toContain('34762');
   const foreign = await request.post('/api/diagnostics', {
@@ -46,7 +59,9 @@ test('SSR and retry without navigation', async ({ page, request, baseURL }) => {
     headers: { origin: String(baseURL), 'x-cthutool-event': 'refresh' },
   });
   expect(trusted.status()).toBe(202);
-  await page.goto('/');
+  await page.goto('/status');
+  await expect(page).toHaveURL('/?panel=status');
+  await expect(page.getByRole('link', { name: /Emby/ })).toBeVisible();
   await expect(page.getByRole('button', { name: '暂停自动刷新' }))
     .toBeEnabled({ timeout: 12000 })
     .catch((e) => {
@@ -61,11 +76,23 @@ test('SSR and retry without navigation', async ({ page, request, baseURL }) => {
   await page.getByText('API 服务', { exact: true }).click();
   await expect(page.getByText(/请求 ID/).first()).toBeVisible();
   await page.getByText('API 服务', { exact: true }).click();
-  await page.screenshot({ path: 'test-results/desktop.png', fullPage: true });
+  await page.screenshot({
+    path: test.info().outputPath('desktop.png'),
+    fullPage: true,
+  });
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.screenshot({ path: 'test-results/mobile.png', fullPage: true });
+  await page.screenshot({
+    path: test.info().outputPath('mobile.png'),
+    fullPage: true,
+  });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     375,
   );
+  await page.getByRole('button', { name: '收起', exact: true }).click();
+  await expect(page).toHaveURL('/');
+  await expect(page.getByRole('region', { name: '服务状态' })).toBeHidden();
+  await page.getByRole('button', { name: '服务状态' }).click();
+  await expect(page.getByText('已暂停')).toBeVisible();
+  await expect(page.locator('.bars > span.failed')).toHaveCount(1);
   expect(errors).toEqual([]);
 });

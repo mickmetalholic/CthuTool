@@ -3,6 +3,40 @@ info:
   title: CthuTool internal API
   version: 1.0.0
 paths:
+  /api/v1/home:
+    get:
+      operationId: home
+      responses:
+        '200':
+          description: Configured links and latest reachability from the API network
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/RequestID' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ServiceLink' }
+  /api/v1/monitor:
+    get:
+      operationId: monitor
+      parameters:
+        - in: query
+          name: host
+          schema: { type: string }
+        - in: query
+          name: minutes
+          description: Omit for the latest sample only
+          schema: { type: integer, enum: [5, 15, 60, 1440] }
+      responses:
+        '200':
+          description: Host samples in chronological order. Missing measurements are omitted.
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/RequestID' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResourceReport' }
+        '400':
+          description: Unknown host or time window
   /health:
     get:
       operationId: liveness
@@ -81,6 +115,56 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/EventError' }
   schemas:
+    ServiceLink:
+      type: object
+      required: [group, name, href, state]
+      properties:
+        group: { type: string }
+        name: { type: string }
+        href: { type: string }
+        state: { type: string, enum: [unchecked, pending, reachable, unreachable] }
+        latencyMs: { type: integer }
+    ResourceReport:
+      type: object
+      required: [hosts, host, history, cores, pods]
+      properties:
+        hosts: { type: array, items: { type: string } }
+        host: { type: string }
+        current: { $ref: '#/components/schemas/Sample' }
+        history: { type: array, items: { $ref: '#/components/schemas/Sample' } }
+        cores: { type: array, items: { type: number, format: double } }
+        pods: { type: array, items: { $ref: '#/components/schemas/PodUsage' } }
+    Sample:
+      description: Unix seconds, CPU percentage, capacities in bytes and throughput in bytes per second
+      type: object
+      required: [time]
+      properties:
+        time: { type: integer, format: int64 }
+        cpu: { type: number, format: double }
+        memoryUsed: { type: number, format: double }
+        memoryTotal: { type: number, format: double }
+        diskUsed: { type: number, format: double }
+        diskTotal: { type: number, format: double }
+        read: { type: number, format: double }
+        write: { type: number, format: double }
+        rx: { type: number, format: double }
+        tx: { type: number, format: double }
+    PodUsage:
+      type: object
+      required: [name, namespace]
+      properties:
+        name: { type: string }
+        namespace: { type: string }
+        milliCores: { type: number, format: double }
+        memoryBytes: { type: number, format: double }
+        history: { type: array, items: { $ref: '#/components/schemas/PodSample' } }
+    PodSample:
+      type: object
+      required: [time]
+      properties:
+        time: { type: integer, format: int64 }
+        milliCores: { type: number, format: double }
+        memoryBytes: { type: number, format: double }
     Health:
       type: object
       required: [service, status, timestamp]

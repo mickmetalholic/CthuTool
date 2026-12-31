@@ -3,7 +3,9 @@
 The first release targets one person using a management console on a trusted
 home network. The browser talks to TanStack Start. A Go service owns business
 rules and persistence. The first five work items establish the platform.
-The first user workflow still needs a product decision.
+The first user workflow is the [Shadowsnexus directory and resource monitor](../../apps/web/HOMEPAGE.md).
+The implementation is local to CthuTool. Connecting the remote collectors
+and switching traffic remain CthuOps deployment tasks.
 
 ## Implementation baseline
 

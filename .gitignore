@@ -90,6 +90,8 @@ Thumbs.db
 
 .pnpm-store
 
+/apps/api/homepage.local.json
+
 # skills:start
 /.agents/skills/code-review
 /.agents/skills/codebase-design

@@ -1,0 +1,23 @@
+{
+  "services": [
+    {
+      "group": "Media",
+      "name": "Emby",
+      "href": "https://media.example.invalid/",
+      "monitor": "https://media.example.invalid/health"
+    },
+    {
+      "group": "AI",
+      "name": "Ollama",
+      "href": "https://models.example.invalid/"
+    }
+  ],
+  "hosts": [
+    {
+      "name": "CTHULHU",
+      "prometheus": "http://prometheus.example.invalid:9090",
+      "instance": "server.example.invalid:9100",
+      "node": "cthulhu"
+    }
+  ]
+}
