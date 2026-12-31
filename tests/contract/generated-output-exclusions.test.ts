@@ -79,7 +79,7 @@ describe("generated output validation exclusions", () => {
 
     for (const generatedDir of [
       ...generatedValidationExcludes,
-      ".next",
+      ".output",
       ".astro",
     ]) {
       expect(includes).toContain(`!**/${generatedDir}`);

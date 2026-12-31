@@ -1,11 +1,11 @@
 ---
 title: Topology
-description: Topology for the homelab Backend, Web shell, and client tools.
+description: Topology for the homelab Backend, Web console, and client tools.
 ---
 
 ```text
 Client machine -> chc CLI -> installed CthuAgent plugins
-Web shell -> Backend health endpoint
+Browser -> TanStack Start BFF -> Go API -> PostgreSQL
 Backend -> external metrics, logs, and optional traces
 GitHub Actions -> GHCR -> CthuOps + Argo CD -> Backend rollout
 ```

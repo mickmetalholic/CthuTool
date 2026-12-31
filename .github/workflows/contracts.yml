@@ -1,0 +1,66 @@
+name: API contract and browser
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18
+        ports: ['5432:5432']
+        env:
+          POSTGRES_PASSWORD: test
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: apps/api/go.mod
+          cache-dependency-path: apps/api/go.sum
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26.15.1"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Validate local PostgreSQL settings
+        run: docker compose --env-file apps/api/.env.example -f apps/api/compose.yaml config --quiet
+      - name: Reject incompatible contract changes
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          file=contracts/openapi/openapi.yaml
+          if git cat-file -e "$BASE:$file"; then
+            git show "$BASE:$file" > "$RUNNER_TEMP/base.yaml"
+            go run github.com/oasdiff/oasdiff@v1.46.0 breaking "$RUNNER_TEMP/base.yaml" "$file" --fail-on ERR
+          fi
+      - run: pnpm --filter @cthutool/api-client check:generated
+      - run: pnpm --filter @cthutool/api generate
+      - name: Check generated handlers and SQL queries
+        run: test -z "$(git status --porcelain -- apps/api/internal)"
+      - run: pnpm --filter @cthutool/web build
+      - run: pnpm --filter @cthutool/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @cthutool/web e2e
+      - name: Test migrations, transactions and database recovery
+        env:
+          TEST_DATABASE_URL: postgres://postgres:test@127.0.0.1:5432/postgres?sslmode=disable
+        run: |
+          pnpm --filter @cthutool/api test:integration
+          pnpm --filter @cthutool/web e2e

@@ -3,38 +3,17 @@ title: Deployment Overview
 description: Image-producing repository and CthuOps-managed homelab deployment model.
 ---
 
-CthuTool is the image-producing source repository for the Backend. It builds and publishes the Backend container image to GHCR; the separate **CthuOps** repository owns the homelab cluster desired state, including the Backend Deployment, Service, Ingress, TLS, Secrets, image digest promotion, and Argo CD. Cluster observability is an external deployment platform responsibility that CthuOps may take over later.
+[CthuOps](https://github.com/mickmetalholic/CthuOps) owns cluster resources, TLS, network policy, backups and Argo CD. This repository produces two images. Publishing an image does not switch existing deployments.
 
-Local repository commands are useful for development and debugging, but they are not the official homelab deployment path.
+| Image under ghcr.io/mickmetalholic | Dockerfile | Container port | Access |
+| --- | --- | --- | --- |
+| cthutool-web | apps/web/Dockerfile | 3000 | Trusted devices via HTTPS |
+| cthutool-api | apps/api/Dockerfile | 8080 | Private workloads and probes |
 
-## Runtime Placement
+The Service Images workflow in `.github/workflows/services.yml` validates affected images on pull requests. On main it publishes main and commit SHA tags. Pin verified digests in CthuOps.
 
-| Runtime | Where it runs | Deployment owner |
-| --- | --- | --- |
-| Backend service | Kubernetes namespace `cthutool` | [CthuOps](https://github.com/mickmetalholic/CthuOps) (`apps/cthutool/`) |
-| Backend image | GHCR | `.github/workflows/backend.yml` (CthuTool) |
-| `chc` CLI | Client computers | `scripts/install-chc.sh`, `scripts/install-chc.ps1`, and CLI update commands |
-| Web console | Browser/client surface | `apps/web` project shell; deployment is not yet the primary path |
+## First rollout
 
-## Deployment Ownership Boundary
+There is no application login. Anyone with access to Web can use the console. Check [configuration](/deployment/configuration/) and [homelab setup](/deployment/homelab-setup/) before switching traffic. Keep the Go service, diagnostic routes and PostgreSQL off the public network.
 
-- CthuTool builds `apps/backend/Dockerfile` and publishes `ghcr.io/mickmetalholic/cthutool-backend:main` plus immutable commit-SHA tags.
-- CthuOps pins a verified GHCR digest in its `apps/cthutool/kustomization.yaml` and lets Argo CD reconcile the Backend Deployment through `argocd/applications/cthutool.yaml`.
-- CthuTool contains no authoritative Kubernetes Deployment manifest, Service, Ingress, namespace, or cluster observability Application.
-
-## Backend Image Flow
-
-1. A backend-relevant change lands on `main`.
-2. GitHub Actions builds `apps/backend/Dockerfile`.
-3. The workflow pushes `ghcr.io/mickmetalholic/cthutool-backend:main` and `ghcr.io/mickmetalholic/cthutool-backend:<commit-sha>`.
-4. An operator captures the digest and opens a digest-pin pull request in CthuOps.
-5. After the CthuOps pull request merges, Argo CD reconciles the new digest and rolls out the Backend.
-
-## Deployment Path
-
-1. Use the CthuOps repository as the deployment entry point.
-2. See `apps/cthutool/` in CthuOps for the Backend Deployment, Service, and Ingress.
-3. See `docs/cthutool-release.md` in CthuOps for the image-promotion workflow.
-4. See `argocd/applications/cthutool.yaml` in CthuOps for the Argo CD Application.
-
-Start with [Homelab Setup](/deployment/homelab-setup/), then use [GitOps Rollouts](/operations/gitops-rollouts/) for ongoing operations.
+For ongoing operations see [GitOps rollouts](/operations/gitops-rollouts/) and [troubleshooting](/deployment/upgrade-troubleshooting/).

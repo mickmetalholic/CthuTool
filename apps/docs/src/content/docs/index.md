@@ -25,9 +25,9 @@ description: Start here for CthuTool homelab deployment, client installation, mo
       </div>
       <pre><code># Deploy via CthuOps (cluster desired state)
 #  https://github.com/mickmetalholic/CthuOps
-# CthuTool publishes the backend image via GHCR
+# CthuTool publishes API and Web images via GHCR
 
-curl http://&lt;homelab-backend-url&gt;/health
+# Open the trusted Web address to check API and database health
 
 curl -fsSL https://raw.githubusercontent.com/mickmetalholic/CthuTool/main/scripts/install-chc.sh | bash
 # Windows PowerShell: irm https://raw.githubusercontent.com/mickmetalholic/CthuTool/main/scripts/install-chc.ps1 | iex

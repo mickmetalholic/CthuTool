@@ -63,8 +63,8 @@ describe('tracked repository hooks', () => {
     }
   });
 
-  it('keeps the prepare script available to the backend image install layer', () => {
-    const dockerfile = readFileSync(join(root, 'apps', 'backend', 'Dockerfile'), 'utf8');
+  it('keeps the prepare script available to the web image install layer', () => {
+    const dockerfile = readFileSync(join(root, 'apps', 'web', 'Dockerfile'), 'utf8');
     const scriptsCopy = 'COPY scripts/install-git-hooks.mjs scripts/';
     const dependencyInstall = 'RUN CTHUTOOL_DISABLE_GIT_HOOKS=1 pnpm install --frozen-lockfile';
     const directory = temporaryDirectory('cthutool-hooks-image');

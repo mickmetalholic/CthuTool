@@ -26,7 +26,11 @@ coverage
 
 # Build Outputs
 .astro/
-.next/
+.output/
+.tanstack/
+apps/api/.air/
+test-results/
+playwright-report/
 out/
 build
 dist
@@ -37,7 +41,6 @@ dist
 data/browser/
 data/browser-diagnostics/
 data/secrets/browser-auth/
-apps/backend/data/
 apps/cli/data/
 output/
 

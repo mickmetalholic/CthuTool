@@ -9,10 +9,13 @@
       "!packages/obsidian-enhancer/main.bundle.cjs",
       "!**/build",
       "!**/out",
-      "!**/.next",
+      "!**/.output",
       "!**/.astro",
       "!**/release",
-      "!**/next-env.d.ts",
+      "!**/.tanstack",
+      "!**/routeTree.gen.ts",
+      "!**/schema.d.ts",
+      "!**/test-results",
       "!**/coverage"
     ]
   },

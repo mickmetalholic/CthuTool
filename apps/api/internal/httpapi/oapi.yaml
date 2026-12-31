@@ -1,0 +1,9 @@
+package: httpapi
+output: api.gen.go
+generate:
+  models: true
+  std-http-server: true
+  strict-server: true
+output-options:
+  exclude-operation-ids:
+    - metrics
