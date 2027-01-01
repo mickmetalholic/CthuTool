@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -29,16 +31,78 @@ async function runCli(
 }
 
 describe('source command', () => {
+  test('config get and set expose the actual CLI source using the existing selector workflow', async () => {
+    const home = await mkdtemp(join(tmpdir(), 'chc-source-config-'));
+    const env = { HOME: home, USERPROFILE: home };
+    try {
+      const current = await runCli(
+        ['config', 'get', 'chc.source', '--json'],
+        env,
+      );
+      expect(current.code).toBe(0);
+      const entry = JSON.parse(current.out).result;
+      expect(entry).toMatchObject({
+        key: 'chc.source',
+        source: 'System',
+        value: entry.sourceInventory.active.id,
+        location: entry.sourceInventory.active.path,
+        installationStatus: { bundlePresent: true },
+      });
+      const selected = await runCli(
+        ['config', 'set', 'chc.source', '.', '--json'],
+        env,
+      );
+      expect(selected.code).toBe(0);
+      expect(JSON.parse(selected.out)).toMatchObject({
+        ok: true,
+        command: 'config set',
+        result: {
+          key: 'chc.source',
+          updated: true,
+          status: 'already_active',
+          selected: { id: entry.value },
+        },
+      });
+      expect(
+        JSON.parse(
+          (
+            await runCli(
+              [
+                'config',
+                'set',
+                'chc.source',
+                'worktree:does-not-exist',
+                '--json',
+              ],
+              env,
+            )
+          ).out,
+        ),
+      ).toMatchObject({ ok: false, error: { code: 'source_unavailable' } });
+      expect(
+        JSON.parse(
+          (await runCli(['config', 'set', 'chc.source', '--json'], env)).out,
+        ),
+      ).toMatchObject({
+        ok: false,
+        error: { code: 'missing_required_argument' },
+      });
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  });
   test('prints the registered source operations for a bare group', async () => {
-    const bare = await runCli(['source']);
-    const explicit = await runCli(['source', '--help']);
+    const bare = await runCli(['config', 'source']);
+    const explicit = await runCli(['config', 'source', '--help']);
+    expect(bare.out).toContain('USAGE chc config source');
 
     expect(bare).toEqual(explicit);
     expect(bare.code).toBe(0);
     expect(bare.err).toBe('');
-    for (const operation of ['list', 'status', 'use', 'update']) {
+    for (const operation of ['status', 'use', 'update']) {
       expect(bare.out).toContain(operation);
     }
+    expect(bare.out).not.toContain('list');
     expect(bare.out).not.toContain('current');
     expect(bare.out).not.toContain('register');
   });
@@ -86,15 +150,9 @@ describe('source command', () => {
     expect(`${bootstrap.out}\n${bootstrap.err}`).toContain('bootstrap');
   });
 
-  test('keeps source inventory separate from canonical lifecycle status', async () => {
+  test('includes source inventory in the canonical status', async () => {
     const list = await runCli(['source', 'list', '--json']);
-    const result = await runCli([
-      'source',
-      'status',
-      '--install-dir',
-      repoRoot,
-      '--json',
-    ]);
+    const result = await runCli(['source', 'status', '--json']);
 
     expect(result.code).toBe(0);
     expect(result.err).toBe('');
@@ -103,29 +161,50 @@ describe('source command', () => {
         readonly sourceKind: string;
         readonly sourceId: string;
       };
+      readonly candidates: readonly unknown[];
     };
     expect(output).toMatchObject({
       ok: true,
       command: 'source status',
       status: {
         mode: 'local',
-        installDir: repoRoot,
       },
+      candidates: expect.arrayContaining([
+        expect.objectContaining({ id: 'local', kind: 'main' }),
+        expect.objectContaining({ id: 'remote', kind: 'managed' }),
+      ]),
     });
-    expect(output).not.toHaveProperty('candidates');
-    expect(JSON.parse(list.out)).toHaveProperty('candidates');
+    expect(output.candidates).toEqual(JSON.parse(list.out).candidates);
     expect(['main', 'worktree']).toContain(output.status.sourceKind);
     if (output.status.sourceKind === 'main') {
       expect(output.status.sourceId).toBe('local');
     } else {
       expect(output.status.sourceId).toMatch(/^worktree:/);
     }
+    const explicit = await runCli([
+      'source',
+      'status',
+      '--install-dir',
+      repoRoot,
+      '--json',
+    ]);
+    expect(JSON.parse(explicit.out)).toMatchObject({
+      status: { installDir: repoRoot },
+    });
+    expect(JSON.parse(explicit.out)).not.toHaveProperty('candidates');
   });
 
   test('preserves legacy status JSON and canonical human, quiet, and error behavior', async () => {
-    const canonical = await runCli(['source', 'status', '--json']);
+    const canonical = await runCli(['config', 'source', 'status', '--json']);
+    expect(await runCli(['source', 'status', '--json'])).toEqual(canonical);
     const legacy = await runCli(['status', '--json']);
     const human = await runCli(['source', 'status']);
+    const selected = await runCli([
+      'source',
+      'status',
+      '--install-dir',
+      repoRoot,
+    ]);
     const quiet = await runCli(['source', 'status', '--quiet']);
     const failure = await runCli(
       ['source', 'status', '--install-dir', repoRoot, '--json'],
@@ -145,7 +224,13 @@ describe('source command', () => {
     });
     expect(human.code).toBe(0);
     expect(human.out).toContain('CthuTool');
+    expect(human.out).toContain('Other sources');
+    expect(human.out).toContain('Switch: chc config set chc.source <selector>');
     expect(human.out).not.toContain('CthuTool sources');
+    const sourceId = JSON.parse(canonical.out).status.sourceId as string;
+    expect(human.out.split(sourceId)).toHaveLength(2);
+    expect(selected.out).toContain('● Selected');
+    expect(selected.out).not.toContain('Other sources');
     expect(quiet).toMatchObject({ code: 0, out: '', err: '' });
     expect(failure.code).not.toBe(0);
     expect(JSON.parse(failure.out)).toMatchObject({

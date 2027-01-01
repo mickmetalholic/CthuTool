@@ -1,0 +1,14 @@
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
+!.env.example
+!.env.sample
+**/.claude/settings.local.json
+node_modules/
+dist/
+coverage/
+.turbo/
+.next/
+tmp/

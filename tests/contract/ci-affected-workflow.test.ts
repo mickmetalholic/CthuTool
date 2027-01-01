@@ -27,10 +27,8 @@ function expectUnchanged(target: string, changedFiles: string[]) {
 }
 
 describe("CI affected workflow detector", () => {
-  it("marks backend images affected by backend and recursive workspace dependencies", () => {
+  it("marks backend images affected by backend and shared build inputs", () => {
     expectChanged("backend-image", ["apps/backend/src/main.ts"]);
-    expectChanged("backend-image", ["packages/agent-protocol/src/index.ts"]);
-    expectChanged("backend-image", ["packages/config/src/index.ts"]);
     expectChanged("backend-image", ["scripts/install-git-hooks.mjs"]);
     expectChanged("backend-image", [".github/workflows/backend.yml"]);
     expectUnchanged("backend-image", ["k8s/deployment.yaml"]);

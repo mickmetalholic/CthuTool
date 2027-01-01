@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, readFile, stat, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  stat,
+  utimes,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import {
@@ -176,7 +183,11 @@ describe('codex plugin manager', () => {
       'cthu-codex',
       '0.0.9',
     );
-    await mkdir(staleCache, { recursive: true });
+    await mkdir(join(staleCache, '.codex-plugin'), { recursive: true });
+    await writeFile(
+      join(staleCache, '.codex-plugin/plugin.json'),
+      JSON.stringify({ name: 'cthu-codex', version: '0.0.9' }),
+    );
     await writeFile(join(staleCache, 'stale.txt'), 'old', 'utf8');
 
     const result = await syncCodexPluginCache({
@@ -222,7 +233,7 @@ describe('codex plugin manager', () => {
     expect(syncedHooks).not.toContain('packages/codex-plugins');
   });
 
-  test('explains a busy cache path without mislabeling other filesystem errors', async () => {
+  test('defers busy old versions until the next sync without rewriting the active version', async () => {
     const homeRoot = await mkdtemp(join(tmpdir(), 'cthutool-home-'));
     const pluginRoot = await writeCodexPlugin(
       join(homeRoot, 'repo', 'codex', 'plugins'),
@@ -240,35 +251,82 @@ describe('codex plugin manager', () => {
         marketplacePath: '',
       },
     };
-    const busy = Object.assign(new Error('resource busy or locked'), {
-      code: 'EBUSY',
-      path: lockedPath,
-    });
-
-    await expect(
-      syncCodexPluginCache(options, {
-        async removeExistingCache() {
-          throw busy;
+    await syncCodexPluginCache(options);
+    const cache = join(cacheRoot, options.plugin.name);
+    const manifest = '.codex-plugin/plugin.json';
+    const next = join(cache, '0.1.1', manifest);
+    const oldHooks = await readFile(join(lockedPath, 'hooks/hooks.json'));
+    const empty = join(cache, '0.0.8');
+    await mkdir(empty);
+    const visited: string[] = [];
+    const result = await syncCodexPluginCache(
+      { ...options, bumpPatch: true },
+      {
+        async retireVersion(path) {
+          await stat(next);
+          visited.push(String(path));
+          throw Object.assign(new Error('resource busy or locked'), {
+            code: 'EBUSY',
+          });
         },
-      }),
-    ).rejects.toMatchObject({
-      name: 'CodexPluginCacheBusyError',
-      cachePath: lockedPath,
-      message: expect.stringContaining(
-        "Exit Codex completely, then run 'chc codex install' again",
-      ),
+      },
+    );
+    expect(visited).toEqual([lockedPath]);
+    expect(result).toMatchObject({
+      version: '0.1.1',
+      action: 'synced',
+      deferredVersions: ['0.1.0'],
     });
+    expect(await readFile(join(lockedPath, 'hooks/hooks.json'))).toEqual(
+      oldHooks,
+    );
+    await expect(stat(empty)).rejects.toThrow();
+    const time = new Date('2000-01-01T00:00:00Z');
+    await utimes(next, time, time);
+    expect(
+      (await syncCodexPluginCache(options)).deferredVersions,
+    ).toBeUndefined();
+    await expect(stat(lockedPath)).rejects.toThrow();
+    expect((await stat(next)).mtimeMs).toBe(time.getTime());
+  });
 
-    const unrelated = Object.assign(new Error('access denied'), {
-      code: 'EACCES',
-    });
+  test('leaves the last good cache intact on staging failure and skips unowned or newer versions', async () => {
+    const home = await mkdtemp(join(tmpdir(), 'cthutool-home-'));
+    const root = await writeCodexPlugin(
+      join(home, 'repo'),
+      'cthuagent',
+      'CthuAgent',
+    );
+    const options = {
+      cacheRoot: join(home, 'cache'),
+      plugin: {
+        name: 'cthuagent',
+        displayName: 'CthuAgent',
+        root,
+        marketplacePath: '',
+      },
+    };
+    const cache = join(options.cacheRoot, options.plugin.name);
+    const manifest = '.codex-plugin/plugin.json';
+    for (const [version, name] of [
+      ['0.0.9', 'unrelated'],
+      ['0.1.2', 'cthuagent'],
+    ]) {
+      await mkdir(join(cache, version, '.codex-plugin'), { recursive: true });
+      await writeFile(
+        join(cache, version, manifest),
+        JSON.stringify({ version, name }),
+      );
+    }
+    await syncCodexPluginCache(options);
+    await stat(join(cache, '0.0.9', manifest));
+    await stat(join(cache, '0.1.2', manifest));
+    await writeFile(join(root, 'hooks/hooks.json'), '{');
     await expect(
-      syncCodexPluginCache(options, {
-        async removeExistingCache() {
-          throw unrelated;
-        },
-      }),
-    ).rejects.toBe(unrelated);
+      syncCodexPluginCache({ ...options, bumpPatch: true }),
+    ).rejects.toThrow();
+    await stat(join(cache, '0.1.0', manifest));
+    await expect(stat(join(cache, '0.1.1'))).rejects.toThrow();
   });
 
   test('preserves bundled MCP server metadata during install and cache sync', async () => {

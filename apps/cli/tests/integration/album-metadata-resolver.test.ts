@@ -5,14 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../../../..');
-const skillRoot = join(
-  repoRoot,
-  'codex',
-  'plugins',
-  'cthu-codex',
-  'skills',
-  'notion-manage',
-);
+const skillRoot = join(repoRoot, 'cthuagent', 'skills', 'notion-manage');
 const resolverPath = join(skillRoot, 'scripts', 'resolve-album.mjs');
 const fixtureRoot = join(
   repoRoot,
@@ -289,6 +282,154 @@ describe('Notion album metadata resolver', () => {
     expect(sleeps).toEqual([2000, 3000]);
   });
 
+  test('backs off on missing retry headers and spaces every MusicBrainz attempt', async () => {
+    const { createAlbumMetadataResolver } = await loadResolver();
+    const waits: number[] = [];
+    let calls = 0;
+    const client = createAlbumMetadataResolver({
+      musicBrainzIntervalMs: 0,
+      sleepFn: async (ms: number) => {
+        waits.push(ms);
+      },
+      fetchFn: async () => {
+        calls++;
+        if (calls === 1) throw new TypeError('connection reset');
+        if (calls === 2) return response({}, { status: 503 });
+        return response({ 'release-groups': [] });
+      },
+    });
+    expect(
+      await client.searchReleaseGroups({ artist: 'Artist', title: 'Album' }),
+    ).toEqual([]);
+    expect(waits).toEqual([500, 1000]);
+    const starts: number[] = [];
+    let clock = 0;
+    const spaced = createAlbumMetadataResolver({
+      nowFn: () => clock,
+      sleepFn: async (ms: number) => {
+        clock += ms;
+      },
+      fetchFn: async () => {
+        starts.push(clock);
+        return starts.length === 1
+          ? response({}, { status: 429 })
+          : response({ 'release-groups': [] });
+      },
+    });
+    await Promise.all(
+      [1, 2].map(() =>
+        spaced.searchReleaseGroups({ artist: 'Artist', title: 'Album' }),
+      ),
+    );
+    expect(starts).toEqual([0, 1100, 2200]);
+  });
+
+  test('flags a mismatched Master ID or title even for a direct link', async () => {
+    const { createAlbumMetadataResolver } = await loadResolver();
+    const group = await fixture('musicbrainz-release-group.json');
+    const master = await fixture('discogs-master.json');
+    const client = createAlbumMetadataResolver({
+      fetchFn: async () => response({ ...master, title: 'Different album' }),
+    });
+    const query = { artist: 'Black Sabbath', title: 'Paranoid', year: 1970 };
+    expect(
+      await client.resolveDiscogs(group, query, {
+        kind: 'discogs-master',
+        id: 999,
+      }),
+    ).toMatchObject({ status: 'conflict' });
+    expect(await client.resolveDiscogs(group, query)).toMatchObject({
+      status: 'conflict',
+      conflicts: ['title mismatch: Different album'],
+    });
+  });
+
+  test('does not retry too soon for a long Retry-After or leak rejected response bodies', async () => {
+    const { createAlbumMetadataResolver } = await loadResolver();
+    for (const retryAfter of [
+      '90',
+      new Date(Date.now() + 90000).toUTCString(),
+    ]) {
+      let calls = 0;
+      const client = createAlbumMetadataResolver({
+        fetchFn: async () => {
+          calls++;
+          return response(
+            { error: 'private payload' },
+            { status: 429, headers: { 'retry-after': retryAfter } },
+          );
+        },
+      });
+      await expect(client.lookupDiscogsMaster(302)).rejects.toThrow(
+        /^discogs request failed \(429\)$/,
+      );
+      expect(calls).toBe(1);
+    }
+  });
+
+  test('keeps a verified group when Discogs is blocked, times out or returns invalid content', async () => {
+    const { createAlbumMetadataResolver, parseOperationInput } =
+      await loadResolver();
+    const group = await fixture('musicbrainz-release-group.json');
+    const input = parseOperationInput(
+      `https://musicbrainz.org/release-group/${group.id} https://www.discogs.com/master/302`,
+    );
+    for (const mode of ['blocked', 'timeout', 'html', 'wrong-id']) {
+      const hosts: string[] = [];
+      const client = createAlbumMetadataResolver({
+        maxRetries: 0,
+        timeoutMs: 30,
+        fetchFn: async (url: URL, init: RequestInit) => {
+          const host = new URL(url).hostname;
+          hosts.push(host);
+          if (host === 'musicbrainz.org') return response(group);
+          if (mode === 'blocked')
+            return response({ message: 'sensitive' }, { status: 401 });
+          if (mode === 'html') return new Response('<html>challenge</html>');
+          if (mode === 'wrong-id')
+            return response({ id: 303, title: 'Another record' });
+          return new Promise((_, reject) =>
+            init.signal?.addEventListener('abort', () =>
+              reject(init.signal?.reason),
+            ),
+          );
+        },
+      });
+      const result = await client.resolve(input);
+      expect(hosts).toEqual(['musicbrainz.org', 'api.discogs.com']);
+      expect(result.musicBrainz.releaseGroup).toEqual(group);
+      expect(result.discogs.status).toBe(
+        mode === 'blocked' ? 'blocked' : 'unavailable',
+      );
+      if (mode === 'timeout')
+        expect(result.discogs.conflicts[0]).toContain('timeout');
+      expect(result.discogs.master).toBeUndefined();
+      expect(JSON.stringify(result)).not.toContain('sensitive');
+    }
+  });
+
+  test('unavailable MusicBrainz leaves a direct Master as unverified evidence', async () => {
+    const { createAlbumMetadataResolver, parseOperationInput } =
+      await loadResolver();
+    const master = await fixture('discogs-master.json');
+    let discogsCalls = 0;
+    const client = createAlbumMetadataResolver({
+      maxRetries: 0,
+      fetchFn: async (url: URL) => {
+        if (String(url).includes('musicbrainz.org'))
+          return response({}, { status: 503 });
+        discogsCalls++;
+        return response(master);
+      },
+    });
+    const result = await client.resolve(
+      parseOperationInput('https://www.discogs.com/master/302'),
+    );
+    expect(result.musicBrainz.status).toBe('unavailable');
+    expect(result.discogs).toMatchObject({ status: 'unverified', master });
+    expect(discogsCalls).toBe(1);
+  });
+
   test('resolves Album duplicates, Artist identities, previews, and stale plans', async () => {
     const {
       buildFieldPreview,
@@ -382,9 +523,9 @@ describe('Notion album metadata resolver', () => {
     ).toEqual({ Name: 'Paranoid', 'Release Type': 'Album' });
   });
 
-  test('runs from an installed plugin path with skill-local references intact', async () => {
+  test('runs from an installed CthuAgent path with skill-local references intact', async () => {
     const installRoot = await mkdtemp(join(tmpdir(), 'cthu-album-plugin-'));
-    await cp(join(repoRoot, 'codex', 'plugins', 'cthu-codex'), installRoot, {
+    await cp(join(repoRoot, 'cthuagent'), installRoot, {
       recursive: true,
     });
     const installedSkill = join(installRoot, 'skills', 'notion-manage');
@@ -399,7 +540,7 @@ describe('Notion album metadata resolver', () => {
     );
     expect(
       await readFile(
-        join(installedSkill, 'references', 'music-resolver.md'),
+        join(installedSkill, 'references', 'libraries', 'music-resolver.md'),
         'utf8',
       ),
     ).toContain('MusicBrainz Release Group');

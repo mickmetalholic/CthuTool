@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "node --env-file-if-exists=.env esbuild.config.mjs --watch",
     "build": "tsc --noEmit && node --env-file-if-exists=.env esbuild.config.mjs --production",
+    "build:release": "node esbuild.config.mjs --production --release",
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
     "typecheck": "tsc --noEmit",

@@ -38,7 +38,7 @@ function createFixture() {
   };
 }
 
-function commandMocks(logPath: string, nodeVersion = "24.14.1"): string {
+function commandMocks(logPath: string, nodeVersion = "26.15.1"): string {
   return `
 function git { $global:LASTEXITCODE = 0 }
 function node { Write-Output ${quotePowerShell(nodeVersion)}; $global:LASTEXITCODE = 0 }
@@ -233,11 +233,11 @@ ${gitMock}
     }
   });
 
-  it("enforces Node 24 before global install", () => {
+  it.each(["24.14.1", "26.3.0", "27.0.0"])("rejects Node %s before global install", (nodeVersion) => {
     const fixture = createFixture();
     try {
       const result = runPowerShell(
-        `${commandMocks(fixture.logPath, "23.11.0")}
+        `${commandMocks(fixture.logPath, nodeVersion)}
 & ${quotePowerShell(installerPath)}
 `,
         {
@@ -247,7 +247,7 @@ ${gitMock}
       );
 
       expect(result.status).not.toBe(0);
-      expect(result.stderr).toContain("Node 24 is required");
+      expect(result.stderr).toContain("Node 26.4 or later in the 26.x release line is required");
       expect(fixture.readLog()).not.toContain("npm\tinstall");
     } finally {
       fixture.cleanup();

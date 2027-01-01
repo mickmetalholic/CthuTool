@@ -15,7 +15,6 @@ export {
   ACCEPTED_REQUEST_ID_HEADERS,
   type BackendRequestContext,
   createRequestContext,
-  currentObservabilityMetadata,
   getCurrentRequestContext,
   isValidObservabilityId,
   PARENT_ID_HEADER,

@@ -10,15 +10,19 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
+import { parse } from 'yaml';
 import {
   adoptFiles,
-  applyConfiguration,
-  type ConfigInteraction,
-  saveBinding,
+  applyTarget,
+  editMerge,
+  fileChanges,
+  fileChoices,
+  prepareDraft,
+  templateProfile,
 } from '../../src/domain/dotfiles/configuration';
-import { loadSnapshot, readBinding } from '../../src/infra/dotfiles/source';
+
 import {
   createDotfilesSystem,
   type DotfilesSystem,
@@ -40,8 +44,6 @@ const host =
       : machine.wsl
         ? 'linux-wsl'
         : 'linux-ubuntu-server';
-const otherHost = machine.os === 'darwin' ? 'darwin-mac-mini' : host;
-const shell = machine.os === 'darwin' || machine.wsl ? 'zsh' : 'bash';
 const dirs: string[] = [];
 async function temporary() {
   const p = await mkdtemp(join(tmpdir(), 'chc-config-integration-'));
@@ -74,51 +76,53 @@ async function cli(args: string[], home: string) {
     return r;
   }
 }
-test('bare groups/help/completion and offline validate work from another cwd without auth or writes', async () => {
+
+test('flat commands from another cwd, scoped JSON, old trees and unconfirmed apply fail closed', async () => {
   const home = await temporary();
-  for (const path of [[], ['env'], ['config'], ['notion']]) {
-    const r = await cli(['dotfiles', ...path], home);
-    expect({ code: r.code, stderr: r.stderr }).toEqual({ code: 0, stderr: '' });
-    expect(r.stdout).toContain('USAGE');
-    expect(r.stdout).not.toContain('Token missing');
-  }
-  const r = await cli(
-    ['dotfiles', 'notion', 'validate', '--source', root, '--json'],
-    home,
-  );
-  expect(r.code).toBe(0);
-  expect(JSON.parse(r.stdout).result.hosts).toHaveLength(5);
-  const dry = await cli(
-    ['dotfiles', 'env', 'setup', '--host', host, '--dry-run', '--json'],
-    home,
-  );
-  expect(dry.code).toBe(0);
-  expect(JSON.parse(dry.stdout).result.dryRun).toBe(true);
-  const missing = await cli(
-    ['dotfiles', 'notion', 'diff', '--source', root, '--json'],
-    home,
-  );
-  expect(missing.code).not.toBe(0);
-  expect(JSON.parse(missing.stdout).error.code).toBe('notion_auth_required');
-  expect(missing.stdout.trim().split('\n')).toHaveLength(1);
-  for (const obsolete of [
-    '--snapshot=x',
-    '--direct-api',
-    '--token=SHOULD_NOT_APPEAR',
+  const help = await cli(['dotfiles', '--help'], home);
+  expect(help.code).toBe(0);
+  for (const leaf of ['diff', 'apply', 'add'])
+    expect(help.stdout).toContain(leaf);
+  const completion = await cli(['__complete', 'dotfiles', ''], home);
+  expect(completion.stdout.trim().split(/\r?\n/).sort()).toEqual([
+    'add',
+    'apply',
+    'diff',
+  ]);
+  for (const args of [
+    ['dotfiles', 'notion', 'pull'],
+    ['dotfiles', 'config', 'apply'],
+    ['dotfiles', 'env', 'setup'],
+    ['dotfiles', 'diff', '--source', home],
+    ['dotfiles', 'apply', '--only', 'config'],
+    ['dotfiles', 'diff', '--only', 'other'],
+    ['config', 'set', 'dotfiles.host', host],
+    ['config', 'set', 'dotfiles.source', home],
   ]) {
-    const r = await cli(
-      ['dotfiles', 'notion', 'diff', '--source', root, '--json', obsolete],
-      home,
-    );
-    expect(r.code).not.toBe(0);
-    expect(r.stdout).not.toContain('SHOULD_NOT_APPEAR');
+    expect((await cli([...args, '--json'], home)).code).not.toBe(0);
   }
-  const complete = await cli(['__complete', 'dotfiles', ''], home);
-  expect(complete.stdout).toContain('notion');
-  const { readdir } = await import('node:fs/promises');
-  expect(await readdir(home)).toEqual([]);
+  const noDevice = await cli(
+    ['dotfiles', 'diff', '--only', 'tools', '--json'],
+    home,
+  );
+  expect(noDevice.code).not.toBe(0);
+  expect(JSON.parse(noDevice.stdout).result.errors.tools).toContain(
+    'dotfiles.device',
+  );
+  const diff = await cli(
+    ['dotfiles', 'diff', '--only', 'config', '--json'],
+    home,
+  );
+  const data = JSON.parse(diff.stdout);
+  expect(data.result.source).toBe(root);
+  expect(data.result.errors.tools).toBeUndefined();
+  expect(diff.stdout).not.toContain('NOTION_TOKEN');
+  expect(
+    await readFile(join(home, '.cthutool/config.json'), 'utf8').catch(
+      () => undefined,
+    ),
+  ).toBeUndefined();
 });
-// Optional real renderer: CI can provide a verified temporary binary. Never install a tool globally.
 const binary = process.env.CHC_TEST_CHEZMOI;
 const rendererTest = binary ? test : test.skip;
 async function renderer() {
@@ -137,7 +141,15 @@ async function renderer() {
     home,
     environment: env(home),
     run: async (command, args, options) => {
-      if (command !== 'chezmoi')
+      if (command === 'powershell.exe' && options?.env) {
+        const folder = Object.values(options.env).find(
+          (v) => typeof v === 'string' && v.startsWith(join(home, '.cthutool')),
+        );
+        if (!folder) throw new Error('ACL path escaped isolated home');
+        return base.run(command, args, options);
+      }
+      if (command === 'git') return base.run(command, args, options);
+      if (command !== 'chezmoi' && command !== binary)
         throw new Error(`Unexpected side-effect command ${command}`);
       calls.push(args);
       try {
@@ -160,127 +172,24 @@ async function renderer() {
         return r;
       }
     },
-    which: async (c) => (c === 'chezmoi' ? binary : undefined),
+    which: async (c) =>
+      c === 'chezmoi' ? binary : ['git', 'mise'].includes(c) ? c : undefined,
     fetch: async () => {
       throw new Error('Unexpected network');
     },
   };
-  const interaction: ConfigInteraction = {
-    selectHost: async () => undefined,
-    chooseFiles: async () => [],
-  };
-  return { home, source, system, interaction, calls, configFile };
+  return { home, source, system, calls, configFile };
 }
-rendererTest(
-  'native add/merge preserve templates and home, apply uses chezmoi state without receipts',
-  async () => {
-    const { home, source, system, interaction, calls, configFile } =
-      await renderer();
-    const { catalog } = await loadSnapshot(source);
-    await saveBinding(system, {
-      source,
-      host,
-      interactive: false,
-      interaction,
-      catalog,
-    });
-    await writeFile(
-      join(home, '.gitconfig'),
-      '[user]\n name = Existing User\n email = existing@example.invalid\n[include]\n path = custom\n',
-    );
-    const file = join(home, '.example');
-    await writeFile(file, 'local content');
-    await adoptFiles(system, source, host, [file], false);
-    expect(
-      await readFile(join(source, 'dotfiles/home/dot_example'), 'utf8'),
-    ).toBe('local content');
-    const profile = join(home, `.${shell}rc`);
-    const completion = `# >>> cthutool chc completion >>>\nsource <(chc completion ${shell})\n# <<< cthutool chc completion <<<`;
-    const bootstrap =
-      '# >>> cthutool bootstrap PATH >>>\nexport PATH="$HOME/.cthutool/bin:$PATH"\n# <<< cthutool bootstrap PATH <<<';
-    await writeFile(
-      profile,
-      `# local customization\n${completion}\n${bootstrap}\n`,
-    );
-    await expect(applyConfiguration(system, source, host)).rejects.toThrow(
-      'chezmoi preflight',
-    );
-    await expect(readFile(join(home, '.editorconfig'))).rejects.toThrow();
-    await expect(
-      adoptFiles(system, source, host, [profile], false),
-    ).rejects.toThrow('interactive terminal');
-    const merger = join(home, 'merge fixture.mjs');
-    await writeFile(
-      merger,
-      "import {readFileSync,appendFileSync} from 'node:fs';if(!readFileSync(process.argv[3],'utf8').includes('local customization'))appendFileSync(process.argv[3],'\\n# local customization\\n');",
-    );
-    await writeFile(
-      configFile,
-      (await readFile(configFile, 'utf8')) +
-        `\n[merge]\ncommand = ${JSON.stringify(node)}\nargs = [${JSON.stringify(merger)}, "{{ .Destination }}", "{{ .Source }}", "{{ .Target }}"]\n`,
-    );
-    const before = await readFile(profile, 'utf8');
-    await adoptFiles(system, source, host, [profile], true);
-    expect(await readFile(profile, 'utf8')).toBe(before);
-    const template = await readFile(
-      join(source, `dotfiles/home/dot_${shell}rc.tmpl`),
-      'utf8',
-    );
-    expect(template).toContain('{{');
-    expect(template).toContain('local customization');
-    // The native merge reconciles content; apply remains an explicit separate step.
-    const desired = await system.run('chezmoi', [
-      '--source',
-      source,
-      '--destination',
-      home,
-      '--override-data',
-      JSON.stringify({ local: { host } }),
-      'cat',
-      profile,
-    ]);
-    await writeFile(profile, desired.stdout);
-    await applyConfiguration(system, source, host, true);
-    await applyConfiguration(system, source, host);
-    expect(
-      (await readFile(profile, 'utf8')).match(
-        /# >>> cthutool chc completion >>>/g,
-      ),
-    ).toHaveLength(1);
-    expect(
-      (await readFile(profile, 'utf8')).match(
-        /# >>> cthutool bootstrap PATH >>>/g,
-      ),
-    ).toHaveLength(1);
-    expect(await readFile(join(home, '.gitconfig'), 'utf8')).toContain(
-      'Existing User',
-    );
-    await writeFile(
-      join(source, 'dotfiles/home/dot_example'),
-      'repository update',
-    );
-    await applyConfiguration(system, source, host);
-    expect(await readFile(file, 'utf8')).toBe('repository update');
-    await writeFile(file, 'later local edit');
-    await expect(applyConfiguration(system, source, host)).rejects.toThrow(
-      'chezmoi preflight',
-    );
-    expect(await readFile(file, 'utf8')).toBe('later local edit');
-    expect(calls.some((a) => a.includes('merge'))).toBe(true);
-    expect(calls.some((a) => a.includes('add'))).toBe(true);
-    expect(calls.some((a) => a.includes('state'))).toBe(false);
-    expect(calls.some((a) => a.includes('--force'))).toBe(false);
-    const { readdir } = await import('node:fs/promises');
-    const states = join(home, '.cthutool/state/dotfiles');
-    for (const dir of await readdir(states))
-      expect(await readdir(join(states, dir))).not.toContain('receipts.json');
-  },
-);
 rendererTest(
   'all five host templates use target OS/shell/terminal without old identity overrides',
   async () => {
     const { home, source, system } = await renderer();
-    const { catalog } = await loadSnapshot(source);
+    const catalog = parse(
+      await readFile(
+        join(source, 'dotfiles/home/.chezmoidata/hosts.yaml'),
+        'utf8',
+      ),
+    ) as { hosts: Record<string, { os: string; shell: string }> };
     for (const [id, h] of Object.entries(catalog.hosts)) {
       const raw = await system.run('chezmoi', [
         '--source',
@@ -299,6 +208,10 @@ rendererTest(
       expect(raw.code).toBe(0);
       const targets = raw.stdout.split('\0').filter(Boolean);
       expect(targets.some((t) => t.endsWith('.gitconfig'))).toBe(false);
+      expect(targets.some((t) => t.endsWith('.editorconfig'))).toBe(true);
+      expect(
+        targets.some((t) => t.replaceAll('\\', '/').includes('/.config/mise/')),
+      ).toBe(false);
       expect(targets.some((t) => t.endsWith('.zshrc'))).toBe(h.shell === 'zsh');
       expect(targets.some((t) => t.endsWith('.bashrc'))).toBe(
         h.shell === 'bash',
@@ -319,119 +232,99 @@ rendererTest(
         ]);
         expect(r.code).toBe(0);
         expect(r.stdout).not.toContain('yuanshenmick@gmail.com');
+        for (const [suffix, local] of [
+          ['Microsoft.PowerShell_profile.ps1', 'profile.local.ps1'],
+          ['.zshrc', '.zshrc.local'],
+          ['.bashrc', '.bashrc.local'],
+          ['.profile', '.profile.local'],
+        ]) {
+          if (target.endsWith(suffix)) expect(r.stdout).toContain(local);
+        }
       }
     }
   },
 );
 
-rendererTest(
-  'explicit source migration preserves backup and binding; relocated CLI keeps fixed source and fails without fallback',
-  async () => {
-    const { home, source, system, interaction, configFile } = await renderer();
-    const { catalog } = await loadSnapshot(source);
-    await saveBinding(system, {
-      source,
-      host,
-      interactive: false,
-      interaction,
-      catalog,
-    });
-    const before = await readFile(configFile, 'utf8');
-    const other = await temporary();
-    await cp(join(source, 'dotfiles'), join(other, 'dotfiles'), {
-      recursive: true,
-    });
-    for (const f of ['.chezmoiroot', '.chezmoiversion', 'package.json'])
-      await cp(join(root, f), join(other, f));
-    await expect(
-      saveBinding(system, {
-        source: other,
-        host,
-        interactive: false,
-        interaction,
-        catalog,
-      }),
-    ).rejects.toThrow('--migrate-from');
-    expect(await readFile(configFile, 'utf8')).toBe(before);
-    await expect(
-      saveBinding(system, {
-        source: other,
-        host:
-          machine.os === 'windows' ? 'darwin-macbook-pro' : 'windows-desktop',
-        migrateFrom: source,
-        interactive: false,
-        interaction,
-        catalog,
-      }),
-    ).rejects.toThrow('incompatible');
-    expect(await readFile(configFile, 'utf8')).toBe(before);
-    const moved = await saveBinding(system, {
-      source: other,
-      host: otherHost,
-      migrateFrom: source,
-      interactive: false,
-      interaction,
-      catalog,
-    });
-    expect(await readFile(moved.previousConfigBackup as string, 'utf8')).toBe(
-      before,
-    );
-    expect((await readBinding(system)).source).toBe(other);
-    await saveBinding(system, {
-      source,
-      host,
-      migrateFrom: other,
-      interactive: false,
-      interaction,
-      catalog,
-    });
-    await mkdir(join(other, 'apps/cli/bin'), { recursive: true });
-    await mkdir(join(other, 'apps/cli/dist'), { recursive: true });
-    await cp(
-      join(root, 'apps/cli/bin/chc.mjs'),
-      join(other, 'apps/cli/bin/chc.mjs'),
-    );
-    await cp(
-      join(root, 'apps/cli/dist/index.js'),
-      join(other, 'apps/cli/dist/index.js'),
-    );
-    const path = join(other, 'apps/cli/bin/chc.mjs');
-    const executionEnv = {
-      ...env(home),
-      PATH: `${resolve(binary as string, '..')}:${process.env.PATH}`,
-    };
-    const result = await exec(
-      node,
-      [path, 'dotfiles', 'env', 'setup', '--dry-run', '--json'],
-      { cwd: other, env: executionEnv },
-    );
-    expect(JSON.parse(result.stdout).result.source).toBe(source);
-    const { rename } = await import('node:fs/promises');
-    await rename(source, `${source}-away`);
-    try {
-      await expect(
-        exec(node, [path, 'dotfiles', 'env', 'setup', '--dry-run', '--json'], {
-          cwd: other,
-          env: executionEnv,
-        }),
-      ).rejects.toThrow();
-    } finally {
-      await rename(`${source}-away`, source);
-    }
-  },
-);
+if (process.platform === 'win32') {
+  rendererTest(
+    'PowerShell shares Git and SSH helpers, loads optional overrides once and stays quiet in scripts',
+    async () => {
+      const { home, source, system } = await renderer();
+      const dir = join(home, 'Documents/PowerShell');
+      await mkdir(dir, { recursive: true });
+      const main = join(dir, 'Microsoft.PowerShell_profile.ps1');
+      const local = join(dir, 'profile.local.ps1');
+      const marker =
+        '# >>> cthutool chc completion >>>\n$global:completionCount += 1\n# <<< cthutool chc completion <<<\n';
+      await writeFile(main, marker);
+      await writeFile(local, '$global:overrideCount += 1\n');
+      const files = await fileChanges(system, source, host, true);
+      expect(files.some((f) => f.target === local)).toBe(false);
+      const row = files.find((f) => f.target === main);
+      if (!row) throw new Error('Missing PowerShell profile diff');
+      expect(row.repositoryDetail).toContain('-{{- $profile :=');
+      expect(row.repositoryDetail).not.toContain('overrideCount');
+      await applyTarget(system, source, host, row, 'apply');
+      const script = join(home, 'check.ps1');
+      await mkdir(join(home, '.ssh'), { recursive: true });
+      await writeFile(
+        join(home, '.ssh/config'),
+        'Host chc-test-one chc-test-two chc-test-* !chc-test-ignore # example\nHost chc-test-one\n',
+      );
+      await writeFile(
+        script,
+        [
+          '$ErrorActionPreference="Stop"',
+          "function mise { '$global:activated = 1' }",
+          'function starship { throw "Unexpected Starship initialization" }',
+          'function oh-my-posh { throw "Unexpected prompt initialization" }',
+          'function fastfetch { throw "Unexpected banner" }',
+          'function zoxide { "# stub" }',
+          '. (Join-Path $PSScriptRoot "Documents/PowerShell/Microsoft.PowerShell_profile.ps1")',
+          'if($global:activated -ne 1 -or $global:completionCount -ne 1){ throw "Profile setup failed" }',
+          'if([int]$global:overrideCount -ne [int]$env:EXPECT_OVERRIDE){ throw "Unexpected override count" }',
+          'if((Get-Alias gfp).Definition -ne "Remove-StaleLocalBranches-Confirm"){ throw "Missing gfp" }',
+          '$sshMatches=(TabExpansion2 "ssh chc-test-" 13).CompletionMatches.CompletionText',
+          'if(($sshMatches -join ",") -ne "chc-test-one,chc-test-two"){ throw "SSH host completion failed" }',
+          'function git {',
+          '  $global:LASTEXITCODE=0',
+          '  if($args[0] -eq "for-each-ref"){ "inactive`tgone`t"; "active`tgone`tC:/work"; "current`t`t"; return }',
+          '  $global:gitCalls += @($args -join " ")',
+          '}',
+          'function Read-Host { $global:reply }',
+          '$global:gitCalls=@()',
+          '$global:reply="n"',
+          'gfp',
+          'if($gitCalls.Count){ throw "Cancelled deletion ran" }',
+          '$global:reply="y"',
+          'gfp',
+          'if(($gitCalls -join ",") -ne "branch -d -- inactive"){ throw "Unexpected branch selection" }',
+        ].join('\n'),
+      );
+      const check = (override: string) =>
+        exec('pwsh', ['-NoProfile', '-NonInteractive', '-File', script], {
+          env: { ...env(home), EXPECT_OVERRIDE: override },
+        });
+      await check('1');
+      await rm(local);
+      await check('0');
+      expect(
+        (await fileChanges(system, source, host)).some(
+          (f) => f.target === main,
+        ),
+      ).toBe(false);
+    },
+  );
+}
+
 rendererTest(
   'native adoption validates all paths and backup/Git policy before source mutation',
   async () => {
-    const { home, source, system, interaction, configFile } = await renderer();
-    const { catalog } = await loadSnapshot(source);
-    await saveBinding(system, {
-      source,
-      host,
-      interactive: false,
-      interaction,
-      catalog,
-    });
+    const { home, source, system, configFile } = await renderer();
+    await exec('git', ['init', source]);
+    await mkdir(join(home, '.cthutool/state'), { recursive: true });
+    await mkdir(dirname(configFile), { recursive: true });
+    await writeFile(configFile, `[data.local]\nhost = "${host}"\n`);
     await expect(adoptFiles(system, source, host, [], true)).rejects.toThrow(
       'Usage',
     );
@@ -477,51 +370,8 @@ rendererTest(
     ).rejects.toThrow();
   },
 );
-
-rendererTest(
-  'missing host, cancelled selection and candidate-save failure preserve original configuration',
-  async () => {
-    const { source, system, interaction, configFile } = await renderer();
-    const { catalog } = await loadSnapshot(source);
-    await expect(
-      saveBinding(system, { source, interactive: false, interaction, catalog }),
-    ).rejects.toThrow('Missing host');
-    await expect(
-      saveBinding(system, {
-        source,
-        interactive: true,
-        interaction: { ...interaction, selectHost: async () => undefined },
-        catalog,
-      }),
-    ).rejects.toThrow('Missing host');
-    await saveBinding(system, {
-      source,
-      host,
-      interactive: false,
-      interaction,
-      catalog,
-    });
-    const before = await readFile(configFile, 'utf8');
-    const original = system.run;
-    system.run = async (command, args, options) =>
-      args.includes('--config')
-        ? { code: 1, stdout: '', stderr: 'Injected candidate error' }
-        : original(command, args, options);
-    await expect(
-      saveBinding(system, {
-        source,
-        host: otherHost,
-        interactive: false,
-        interaction,
-        catalog,
-      }),
-    ).rejects.toThrow('did not validate');
-    expect(await readFile(configFile, 'utf8')).toBe(before);
-  },
-);
-
-rendererTest(
-  'real npm bootstrap launcher retains its Node/prefix, SSH origin and fixed binding across source use and update check',
+(process.platform === 'win32' ? test.skip : rendererTest)(
+  'real npm bootstrap launcher retains its Node/prefix, SSH origin and active templates across source use and update check',
   async () => {
     const { home } = await renderer();
     const { chmod, stat } = await import('node:fs/promises');
@@ -611,7 +461,7 @@ rendererTest(
     const preload = join(home, 'notion-fixture.mjs');
     await writeFile(
       preload,
-      "globalThis.fetch=async(url)=>{if(String(url).startsWith('https://api.notion.com/v1/'))return Response.json({properties:{}});throw new Error('Unexpected network');};",
+      "globalThis.fetch=async(url)=>{if(String(url).startsWith('https://api.notion.com/v1/'))return Response.json({results:[{id:'1'.repeat(32),properties:{Name:{type:'title',title:[{plain_text:'CI'}]},OS:{type:'select',select:{name:'Linux'}},'Dev Tools':{type:'relation',relation:[]}}}],has_more:false});throw new Error('Unexpected network');};",
     );
     const childEnv = {
       ...isolated,
@@ -623,7 +473,12 @@ rendererTest(
     };
     await exec(
       'bash',
-      [join(root, 'scripts/bootstrap.sh'), '--no-interactive', '--host', host],
+      [
+        join(root, 'scripts/bootstrap.sh'),
+        '--no-interactive',
+        '--device',
+        '1'.repeat(32),
+      ],
       { env: childEnv, timeout: 120000 },
     );
     const launcher = join(home, '.cthutool/bin/chc');
@@ -636,9 +491,9 @@ rendererTest(
     );
     await run(['source', 'use', alternate, '--json', '--no-interactive']);
     const plan = JSON.parse(
-      (await run(['dotfiles', 'env', 'setup', '--dry-run', '--json'])).stdout,
+      (await run(['dotfiles', 'diff', '--only', 'config', '--json'])).stdout,
     );
-    expect(plan.result.source).toBe(primary);
+    expect(plan.result.source).toBe(alternate);
     const prefix = join(home, '.cthutool/npm');
     const linked = await realpath(join(prefix, 'lib/node_modules/cthutool'));
     expect(linked).toBe(alternate);
@@ -686,170 +541,284 @@ rendererTest(
   },
 );
 
-// Exercise the real process adapter: native editors/prompts require all three TTY streams.
-async function terminalCli(args: string[], home: string, response = 'skip\r') {
-  const python = `import os,pty,sys,signal
-pid,fd=pty.fork()
-if pid==0: os.execvp(sys.argv[1],sys.argv[1:])
-signal.signal(signal.SIGTERM, lambda *_: os.kill(pid,signal.SIGHUP))
-pending=b''
-while True:
- try: data=os.read(fd,4096)
- except OSError: break
- if not data: break
- sys.stdout.buffer.write(data);sys.stdout.buffer.flush()
- pending+=data
- if b'?2004h' in pending and b'overwrite/all-overwrite/skip/quit' in pending:
-  os.write(fd,os.environ['FIXTURE_RESPONSE'].encode());pending=b''
-_,status=os.waitpid(pid,0)
-sys.exit(os.waitstatus_to_exitcode(status))
-`;
-  return exec(
-    'python3',
-    ['-c', python, node, entry, 'dotfiles', 'config', ...args],
-    {
-      env: {
-        ...env(home),
-        PATH: `${resolve(binary as string, '..')}:${process.env.PATH}`,
-        FIXTURE_RESPONSE: response,
-        NO_COLOR: '1',
-      },
-      timeout: 30000,
-    },
-  );
-}
 rendererTest(
-  'configured native merge receives a real terminal and JSON never opens an editor',
+  'selective apply verifies targets, leaves unchecked files alone, rejects stale previews and preserves an existing file',
   async () => {
-    const { home, source, system, configFile, interaction } = await renderer();
-    const { catalog } = await loadSnapshot(source);
-    await saveBinding(system, {
-      source,
-      host,
-      interactive: false,
-      interaction,
-      catalog,
-    });
-    const target = join(home, `.${shell}rc`);
-    await writeFile(target, '# local');
-    const record = join(home, 'merge-record.json');
-    const merger = join(home, 'native merge.mjs');
-    await writeFile(
-      merger,
-      `import fs from 'node:fs';fs.writeFileSync(${JSON.stringify(record)},JSON.stringify({tty:[process.stdin.isTTY,process.stdout.isTTY,process.stderr.isTTY],args:process.argv.slice(2)}));fs.appendFileSync(process.argv[3],'\\n# native merge kept this\\n');`,
+    const { source, system } = await renderer();
+    const profile = await templateProfile(system, source, host);
+    const rows = await fileChanges(system, source, profile);
+    const editor = rows.find((r) => r.name === '.editorconfig');
+    const ignore = rows.find((r) => r.name === '.config/git/ignore');
+    if (!editor || !ignore) throw new Error('Missing shared configuration');
+    await applyTarget(system, source, profile, editor);
+    const sourceFile = join(source, 'dotfiles/home/dot_editorconfig');
+    const original = await readFile(editor.target, 'utf8');
+    await writeFile(sourceFile, `${original}\n# Reviewed change\n`);
+    const modified = (await fileChanges(system, source, profile)).find(
+      (r) => r.id === editor.id,
     );
-    await writeFile(
-      configFile,
-      `${await readFile(configFile, 'utf8')}\n[merge]\ncommand = ${JSON.stringify(node)}\nargs = [${JSON.stringify(merger)}, "{{ .Destination }}", "{{ .Source }}", "{{ .Target }}"]\n`,
+    if (!modified) throw new Error('Missing template update');
+    expect(modified.status).toBe('modify');
+    const backup = await applyTarget(system, source, profile, modified);
+    expect(JSON.parse(await readFile(backup as string, 'utf8')).text).toBe(
+      original,
     );
-    const denied = await cli(
-      ['dotfiles', 'config', 'add', target, '--json'],
-      home,
-    );
-    expect(denied.code).not.toBe(0);
-    expect(denied.stdout.trim().split('\n')).toHaveLength(1);
-    await expect(readFile(record)).rejects.toThrow();
-    await terminalCli(['add', target], home);
-    const captured = JSON.parse(await readFile(record, 'utf8'));
-    expect(captured.tty).toEqual([true, true, true]);
-    expect(captured.args[0]).toBe(target);
-    expect(captured.args[1]).toBe(
-      join(source, `dotfiles/home/dot_${shell}rc.tmpl`),
-    );
-    expect(await readFile(target, 'utf8')).toBe('# local');
-    expect(await readFile(captured.args[1], 'utf8')).toContain(
-      'native merge kept this',
-    );
-  },
-);
-rendererTest(
-  'interactive native apply supports skip then explicit overwrite without approval receipts',
-  async () => {
-    const { home, source, system, interaction } = await renderer();
-    const { catalog } = await loadSnapshot(source);
-    await saveBinding(system, {
-      source,
-      host,
-      interactive: false,
-      interaction,
-      catalog,
-    });
-    const target = join(home, `.${shell}rc`);
-    await writeFile(target, '# preserve local');
-    const skipped = await terminalCli(['apply'], home);
-    expect(skipped.stdout).toContain('already exists');
-    expect(await readFile(target, 'utf8')).toBe('# preserve local');
-    await terminalCli(['apply'], home, 'all-overwrite\r');
-    expect(await readFile(target, 'utf8')).not.toBe('# preserve local');
-    expect(await readFile(target, 'utf8')).toContain('mise activate');
-    await writeFile(target, '# another local edit');
-    const checked = await exec(
-      node,
-      [entry, 'dotfiles', 'config', 'apply', '--json'],
-      {
-        env: {
-          ...env(home),
-          PATH: `${resolve(binary as string, '..')}:${process.env.PATH}`,
-        },
-      },
-    ).catch((e) => e);
-    expect(checked.code).not.toBe(0);
-    expect(checked.stdout.trim().split('\n')).toHaveLength(1);
-    expect(await readFile(target, 'utf8')).toBe('# another local edit');
+    expect(await readFile(editor.target, 'utf8')).toContain('Reviewed change');
+    expect(await readFile(editor.target, 'utf8')).toContain('root');
+    expect(
+      await readFile(ignore.target, 'utf8').catch(() => undefined),
+    ).toBeUndefined();
+    await mkdir(dirname(ignore.target), { recursive: true });
+    await writeFile(ignore.target, 'unreviewed edit');
+    await expect(
+      applyTarget(system, source, profile, ignore),
+    ).rejects.toThrow();
+    expect(await readFile(ignore.target, 'utf8')).toBe('unreviewed edit');
+    expect(
+      (await fileChanges(system, source, profile)).some(
+        (r) => r.id === editor.id,
+      ),
+    ).toBeFalse();
   },
 );
 
 rendererTest(
-  'init prints environment checks, returns structured JSON and honors quiet output',
+  'resolve local drift only after selecting an explicit direction, and reject stale overwrite',
   async () => {
-    const { home, source } = await renderer();
-    const bin = join(home, 'fixture-bin');
-    await mkdir(bin);
-    const mise = join(bin, 'mise');
-    await writeFile(mise, '#!/bin/sh\necho "mise fixture-version"\n');
-    const { chmod } = await import('node:fs/promises');
-    await chmod(mise, 0o755);
-    const executionEnv = {
-      ...env(home),
-      PATH: `${bin}:${resolve(binary as string, '..')}:${process.env.PATH}`,
+    const { home, system, source } = await renderer();
+    const target = join(home, '.editorconfig');
+    const preview = async () => {
+      const row = (await fileChanges(system, source, host)).find(
+        (r) => r.target === target,
+      );
+      if (!row) throw new Error('No editorconfig changes');
+      return row;
     };
-    const base = [
-      entry,
-      'dotfiles',
-      'init',
-      '--source',
+    const initial = await preview();
+    await applyTarget(system, source, host, initial);
+    const original = await readFile(target, 'utf8');
+    await writeFile(target, 'uncommitted local change\n');
+    const conflict = await preview();
+    expect(conflict.status).toBe('conflict');
+    expect(fileChoices(conflict)).toEqual(['merge', 'apply', 'import']);
+    await expect(applyTarget(system, source, host, conflict)).rejects.toThrow();
+    await writeFile(target, 'changed since review\n');
+    await expect(
+      applyTarget(system, source, host, conflict, 'apply'),
+    ).rejects.toThrow('changed');
+    const fresh = await preview();
+    const path = await applyTarget(system, source, host, fresh, 'apply');
+    expect(JSON.parse(await readFile(path as string, 'utf8')).text).toBe(
+      'changed since review\n',
+    );
+    expect(await readFile(target, 'utf8')).toBe(original);
+  },
+);
+// Exercise an explicitly adopted fragment without shipping global mise settings.
+async function rendererWithFragment() {
+  const fixture = await renderer();
+  const target = join(fixture.home, '.config/mise/conf.d/example.toml');
+  const repositoryPath = 'dotfiles/home/dot_config/mise/conf.d/example.toml';
+  const path = join(fixture.source, repositoryPath);
+  await mkdir(dirname(path), { recursive: true });
+  await mkdir(dirname(target), { recursive: true });
+  await writeFile(path, '[settings]\nverbose = true\n');
+  return { ...fixture, target, repositoryPath, path };
+}
+
+rendererTest(
+  'manual merge previews a private draft, rejects stale changes and only applies after review',
+  async () => {
+    const { source, system, target } = await rendererWithFragment();
+    const local = '[tools]\r\nnode = "20" # keep\r\n';
+    await writeFile(target, local);
+    const row = (await fileChanges(system, source, host)).find(
+      (f) => f.target === target,
+    );
+    if (!row) throw new Error('Missing mise preview');
+    expect(fileChoices(row).sort()).toEqual(['apply', 'import', 'merge']);
+    await expect(
+      applyTarget(system, source, host, row, 'merge'),
+    ).rejects.toThrow('draft');
+    const run = system.run;
+    const which = system.which;
+    system.which = async (name) =>
+      name === 'code' || name === 'code.cmd' ? '/mock-editor' : which(name);
+    let right = '';
+    const edited = `${local}\r\n[settings]\r\nverbose = true # manual\r\n`;
+    let save = false;
+    system.run = async (cmd, args, options) => {
+      if (cmd !== '/mock-editor' && !options?.env?.CHC_DIFF_EDITOR)
+        return run(cmd, args, options);
+      expect(args.join(' ')).toContain('--wait --diff');
+      const left = options?.env?.CHC_DIFF_LEFT ?? (args.at(-2) as string);
+      right = options?.env?.CHC_DIFF_RIGHT ?? (args.at(-1) as string);
+      expect(await readFile(left, 'utf8')).toContain('verbose = true');
+      expect(await readFile(right, 'utf8')).toBe(row.draft?.content ?? local);
+      expect(right).not.toBe(target);
+      if (save) await writeFile(right, edited.replaceAll('\r\n', '\n'));
+      return { code: 0, stdout: '', stderr: '' };
+    };
+    expect(await editMerge(system, source, host, row)).toBeUndefined();
+    await expect(readFile(right)).rejects.toThrow();
+    save = true;
+    row.draft = await editMerge(system, source, host, row);
+    expect(row.draft?.detail).toContain('+verbose = true # manual');
+    expect(row.draft?.detail).not.toContain('-[tools]');
+    expect(await readFile(target, 'utf8')).toBe(local);
+    await expect(readFile(right)).rejects.toThrow();
+    save = false;
+    expect(await editMerge(system, source, host, row)).toBe(row.draft);
+    await writeFile(target, `${local}# external edit`);
+    await expect(
+      applyTarget(system, source, host, row, 'merge'),
+    ).rejects.toThrow('changed after preview');
+    await writeFile(target, local);
+    const backup = await applyTarget(system, source, host, row, 'merge');
+    expect(JSON.parse(await readFile(backup as string, 'utf8')).text).toBe(
+      local,
+    );
+    expect(await readFile(target, 'utf8')).toBe(edited);
+  },
+);
+
+rendererTest(
+  'saving a plain local change updates only its Git source',
+  async () => {
+    const { source, home, system } = await renderer();
+    await exec('git', ['init', source]);
+    const targets = await fileChanges(system, source, host);
+    const editor = targets.find((r) => r.name === '.editorconfig');
+    if (!editor) throw new Error('Missing editorconfig');
+    await applyTarget(system, source, host, editor);
+    const local = 'root = true\n# selected local version\n';
+    await writeFile(editor.target, local);
+    const row = (await fileChanges(system, source, host)).find(
+      (r) => r.id === editor.id,
+    );
+    if (!row) throw new Error('Missing editorconfig drift');
+    expect(fileChoices(row)).toContain('import');
+    await applyTarget(system, source, host, row, 'import');
+    expect(await readFile(join(home, '.editorconfig'), 'utf8')).toBe(local);
+    expect(
+      await readFile(join(source, 'dotfiles/home/dot_editorconfig'), 'utf8'),
+    ).toBe(local);
+    expect(
+      (await fileChanges(system, source, host)).some((t) => t.id === row.id),
+    ).toBe(false);
+  },
+);
+
+rendererTest(
+  'mise supports both directions, backs up the overwritten copy and rejects stale source changes',
+  async () => {
+    const { home, source, system, target, path, repositoryPath } =
+      await rendererWithFragment();
+    await exec('git', ['init', source]);
+    const original = await readFile(path, 'utf8');
+    const preview = async () => {
+      const row = (await fileChanges(system, source, host)).find(
+        (f) => f.target === target,
+      );
+      if (!row) throw new Error('Missing mise diff');
+      expect(fileChoices(row).sort()).toEqual(['apply', 'import', 'merge']);
+      expect(row.repositoryPath).toBe(repositoryPath);
+      return row;
+    };
+    const runtime = join(home, '.config/mise/config.toml');
+    const runtimeContent = '[tools]\nnode = "22"\n';
+    await writeFile(runtime, runtimeContent);
+    const local = '[settings]\nverbose = false\n# {{ literal }}\n';
+    await writeFile(target, local);
+    const first = await preview();
+    const backup = await applyTarget(system, source, host, first, 'apply');
+    expect(JSON.parse(await readFile(backup as string, 'utf8')).text).toBe(
+      local,
+    );
+    expect(await readFile(target, 'utf8')).toContain('verbose = true');
+    expect(await readFile(target, 'utf8')).not.toContain('[tools]');
+    expect(await readFile(path, 'utf8')).toBe(original);
+    await writeFile(target, local);
+    const incoming = await preview();
+    const changed = `# refreshed\n${original}`;
+    await writeFile(path, changed);
+    await expect(
+      applyTarget(system, source, host, incoming, 'import'),
+    ).rejects.toThrow('changed after preview');
+    expect(await readFile(path, 'utf8')).toBe(changed);
+    const saved = await applyTarget(
+      system,
       source,
-      '--host',
       host,
-      '--no-interactive',
-    ];
-    const human = await exec(node, base, { env: executionEnv });
-    expect(human.stdout).toContain('◆ CthuTool  dotfiles › init');
-    expect(human.stdout).toContain('◇ Environment');
-    expect(human.stdout).toContain('chezmoi  checking…');
-    expect(human.stdout).toContain('mise  checking…');
-    expect(human.stdout).toContain('mise fixture-version');
-    expect(human.stdout).toContain('mise  reused');
-    expect(human.stdout).toContain('◇ Host binding');
-    expect(human.stdout).toContain('◇ Host profile');
-    expect(human.stdout).toContain('◇ Next steps');
-    expect(human.stdout).toContain('└ ✓ Host binding saved');
-    expect(human.stdout).not.toContain('"environment":');
-    const json = await exec(node, [...base, '--json'], { env: executionEnv });
-    expect(json.stdout.trim().split('\n')).toHaveLength(1);
-    const report = JSON.parse(json.stdout);
-    expect(report.ok).toBe(true);
-    expect(report.result.environment.node).toMatch(/^v24\./);
-    expect(report.result.environment.tools).toContainEqual({
-      tool: 'mise',
-      path: mise,
-      status: 'reused',
-      version: 'mise fixture-version',
-    });
-    expect(json.stdout).not.toContain('[init]');
-    expect(json.stderr).toBe('');
-    const quiet = await exec(node, [...base, '--quiet'], { env: executionEnv });
-    expect(quiet.stdout).toBe('');
-    expect(quiet.stderr).toBe('');
+      await preview(),
+      'import',
+    );
+    expect(JSON.parse(await readFile(saved as string, 'utf8')).text).toBe(
+      changed,
+    );
+    expect(await readFile(target, 'utf8')).toBe(local);
+    expect(await readFile(path, 'utf8')).toBe(local);
+    expect(await readFile(runtime, 'utf8')).toBe(runtimeContent);
+    expect(
+      (await fileChanges(system, source, host)).some(
+        (f) => f.target === target,
+      ),
+    ).toBe(false);
+  },
+);
+
+rendererTest(
+  'manual drafts can update the repository alone or both copies and roll back on failure',
+  async () => {
+    const { home, source, system } = await renderer();
+    await exec('git', ['init', source]);
+    const target = join(home, '.editorconfig');
+    const path = join(source, 'dotfiles/home/dot_editorconfig');
+    const local = 'root = false\n';
+    await writeFile(target, local);
+    const preview = async (
+      content: string,
+      destination: 'both' | 'repository',
+    ) => {
+      const row = (await fileChanges(system, source, host, true)).find(
+        (r) => r.target === target,
+      );
+      if (!row) throw new Error('Missing editorconfig');
+      expect(row.repositoryDetail).toContain('+root = false');
+      row.draft = prepareDraft(
+        row,
+        local,
+        content,
+        await readFile(path, 'utf8'),
+      );
+      row.draft.destination = destination;
+      return row;
+    };
+    const one = 'root = true\n# repository\n';
+    await applyTarget(
+      system,
+      source,
+      host,
+      await preview(one, 'repository'),
+      'merge',
+    );
+    expect(await readFile(path, 'utf8')).toBe(one);
+    expect(await readFile(target, 'utf8')).toBe(local);
+    const two = 'root = true\n# both\n';
+    const row = await preview(two, 'both');
+    const run = system.run;
+    system.run = async (cmd, args, opts) =>
+      args.includes('cat')
+        ? { code: 1, stdout: '', stderr: 'simulated verification failure' }
+        : run(cmd, args, opts);
+    await expect(
+      applyTarget(system, source, host, row, 'merge'),
+    ).rejects.toThrow('simulated verification failure');
+    expect(await readFile(path, 'utf8')).toBe(one);
+    expect(await readFile(target, 'utf8')).toBe(local);
+    system.run = run;
+    await applyTarget(system, source, host, row, 'merge');
+    expect(await readFile(path, 'utf8')).toBe(two);
+    expect(await readFile(target, 'utf8')).toBe(two);
   },
 );

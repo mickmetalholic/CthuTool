@@ -15,7 +15,6 @@ describe('bootstrap', () => {
       shutdown: vi.fn(),
     });
     const config: ServiceConfiguration = {
-      environmentId: 'local',
       logLevel: 'info',
       nodeEnv: 'development',
       port: 3000,

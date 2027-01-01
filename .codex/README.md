@@ -21,8 +21,7 @@ directory for commit checks. If package scripts were suppressed, run
 | Path | Role |
 | --- | --- |
 | `../docs/ai-tooling.md` | Full AI tooling ownership and invocation reference |
-| `../codex/skills.manifest.json` | `chc codex skills` user-scope GitHub skill lifecycle |
-| `../codex/plugins/cthu-codex` | Business plugin (protected; out of AI tooling setup scope) |
+| `../cthuagent` | CthuAgent distribution source |
 
 ## Explicit Git workflows
 
@@ -35,7 +34,3 @@ Keep personal Codex runtime state outside the repository (or untracked), for exa
 - `auth.json`
 - session databases / caches / logs
 - personal `config.toml`
-
-Use `chc codex skills --json` for a read-only snapshot of the Codex
-user-scope skill manifest before committing intentionally tracked Codex config
-changes under `codex/`.

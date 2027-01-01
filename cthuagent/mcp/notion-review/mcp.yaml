@@ -1,0 +1,7 @@
+transport: stdio
+entry: server.mjs
+tool: cthu_notion_review_present
+resources: [v1.html]
+appMessages: approve
+claudeCode: false
+antigravityName: review

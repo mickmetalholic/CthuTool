@@ -1,0 +1,52 @@
+{
+  "workbench.colorTheme": "One Dark Pro",
+  "workbench.iconTheme": "material-icon-theme",
+  "workbench.sideBar.location": "right",
+  "workbench.editor.empty.hint": "hidden",
+  "editor.fontSize": 24,
+  "editor.inlayHints.fontFamily": "'Fira Code', 'Cascadia Code', 'Source Code Pro', Consolas, monospace",
+  "editor.suggestSelection": "first",
+  "editor.fontLigatures": true,
+  "editor.tabSize": 2,
+  "editor.fontFamily": "'Fira Code', 'Cascadia Code', 'Source Code Pro', Consolas, monospace",
+  "editor.suggest.snippetsPreventQuickSuggestions": false,
+  "[css]": {
+    "editor.defaultFormatter": "vscode.css-language-features"
+  },
+  "[json]": {
+    "editor.defaultFormatter": "vscode.json-language-features"
+  },
+  "[html]": {
+    "editor.defaultFormatter": "vscode.html-language-features"
+  },
+  "explorer.compactFolders": false,
+  "files.exclude": {
+    "**/.classpath": true,
+    "**/.project": true,
+    "**/.settings": true,
+    "**/.factorypath": true
+  },
+  "eslint.format.enable": true,
+  "eslint.codeActionsOnSave.rules": null,
+  "terminal.integrated.fontFamily": "'CaskaydiaMono Nerd Font', 'MesloLGS NFM', 'MesloLGS NF'",
+  "terminal.integrated.fontSize": 18,
+  "debug.console.fontFamily": "'MesloLGS NFM', 'MesloLGS NF'",
+  "diffEditor.ignoreTrimWhitespace": false,
+  "diffEditor.maxComputationTime": 0,
+  "search.exclude": {
+    "**/node_modules": false
+  },
+  "git.confirmSync": false,
+  "material-icon-theme.activeIconPack": "react",
+  "editor.accessibilitySupport": "off",
+  "[javascript]": {
+    "editor.defaultFormatter": "vscode.typescript-language-features"
+  },
+  "[yaml]": {
+    "diffEditor.ignoreTrimWhitespace": true
+  },
+  "diffEditor.hideUnchangedRegions.enabled": true,
+  "[typescript]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  }
+}

@@ -5,7 +5,7 @@ description: Backend service and web console architecture boundary.
 
 ## Backend
 
-The backend owns service APIs, browser orchestration, site configuration, agent registry, public agent state, public browser status, public browser sessions, health/readiness checks, metrics, and client-event ingestion.
+The backend serves health and readiness checks, metrics, and client-event ingestion.
 
 In homelab deployment, the backend runs as `Deployment/cthutool-backend` in the `cthutool` Kubernetes namespace. The Deployment is owned by the separate **CthuOps** repository: it consumes environment values from `ConfigMap/cthutool-backend`, exposes container port `3000`, and is reached in-cluster through `Service/cthutool-backend`.
 
@@ -27,36 +27,14 @@ GET /metrics
 POST /api/client-events
 ```
 
-`/health` is liveness, `/health/ready` is dependency readiness, and `/metrics` is Prometheus scrape output.
+`/health` is liveness, `/health/ready` is service readiness, and `/metrics` is Prometheus scrape output.
 
-Important public checks and APIs include:
+## Web
 
-```text
-GET /health
-GET /health/ready
-GET /metrics
-GET /api/agents
-GET /api/browser/sites
-GET /api/browser/profiles
-GET /api/browser/pending-auth-tasks
-POST /api/browser/sessions
-POST /api/browser/sessions/{sessionId}/actions
-DELETE /api/browser/sessions/{sessionId}
-```
-
-The public browser session API is intended for trusted private-network
-deployments. It routes bounded browser action lists through an online local
-Agent. Backend state is routing metadata; Playwright runtime state remains
-Agent-owned. External entry must use Cloudflare Access/Tunnel; a direct public
-Backend port is unsupported.
-
-## Web Console
-
-`apps/web` is the independently deployed management console. Local machine
-controls cross only the authenticated, versioned loopback Agent bridge.
+`apps/web` is the independently deployed Web shell. Its home page reads the Backend’s `/health` endpoint.
 
 ## Verification
 
-`apps/backend/e2e/agent-registry.e2e-spec.ts` checks Agent registration and
-disconnects. `apps/web/tests/shell.test.ts` covers the console's backend
-health state. See [Backend APIs](/reference/backend-apis/) for the endpoints.
+`apps/backend/e2e/health.e2e-spec.ts` and `apps/backend/e2e/metrics.e2e-spec.ts`
+cover health checks and metrics. `apps/web/tests/shell.test.ts` checks the Web
+shell's backend health state. See [Backend APIs](/reference/backend-apis/).

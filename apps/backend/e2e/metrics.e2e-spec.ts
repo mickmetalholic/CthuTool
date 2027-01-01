@@ -34,9 +34,9 @@ describe('GET /metrics (e2e)', () => {
         status_class: '2xx',
       }),
     );
-    expect(res.text).toContain('cthutool_backend_readiness_dependency_status');
-    expect(res.text).toContain('cthutool_backend_browser_task_queue_length');
-    expect(res.text).toContain('cthutool_backend_agent_command_total');
+    expect(res.text).toMatch(
+      metricLine('cthutool_backend_readiness_status', { status: 'ready' }),
+    );
     expect(res.text).not.toContain('x-request-id');
     expect(res.text).not.toContain('x-trace-id');
   });

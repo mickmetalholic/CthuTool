@@ -6,7 +6,7 @@ homelab deployment and operations documentation, see the docs site under
 
 ## Prerequisites
 
-- Node.js 24.x
+- Node.js 26.x (26.4 or later)
 - pnpm 9.15.4
 
 ## Install

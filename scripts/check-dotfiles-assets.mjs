@@ -14,9 +14,9 @@ const npm=spawnSync('npm',['pack','--dry-run','--json','--ignore-scripts'],{cwd:
 if(npm.status!==0)throw new Error('Unable to inspect installable package inventory');
 const packed=new Set(JSON.parse(npm.stdout)[0].files.map(f=>f.path));
 for(const p of [...actual,'dotfiles/asset-inventory.json'])if(!packed.has(p))throw new Error(`Required packaged dotfiles asset missing: ${p}`);
-const validate=spawnSync(process.execPath,[join(root,'apps/cli/bin/chc.mjs'),'dotfiles','notion','validate','--source',root,'--json','--no-interactive'],{cwd:dirname(root),encoding:'utf8',env:{...process.env,NOTION_TOKEN:''}});
-if(validate.status!==0)throw new Error(`Offline snapshot validation failed: ${validate.stdout}${validate.stderr}`);
+const {sources,apiVersion}=JSON.parse(readFileSync(join(root,'dotfiles/notion/live.json'),'utf8'));
+if(!apiVersion||![sources.software,sources.devices].every(id=>/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))||sources.software===sources.devices)throw new Error('Invalid live Dev Tools sources');
 const version=JSON.parse(readFileSync(join(root,'package.json'),'utf8')).volta.node;
 const rows=readFileSync(join(root,'scripts/bootstrap-node-runtime.tsv'),'utf8').split(/\r?\n/).filter(l=>l&&!l.startsWith('#')).map(l=>l.split('\t'));
-if(rows.length!==6||rows.some(([v,target,url,hash])=>v!==version||!/^https:\/\/nodejs.org\/dist\/v24\./.test(url)||!/[a-f0-9]{64}/.test(hash)||!['darwin-x64','darwin-arm64','linux-x64','linux-arm64','win-x64','win-arm64'].includes(target)))throw new Error('Invalid complete Node/npm runtime lock');
-console.log(`Dotfiles snapshot valid; ${actual.length} required assets present in npm package; six Node/npm targets verified.`);
+if(rows.length!==6||rows.some(([v,target,url,hash])=>v!==version||!/^https:\/\/nodejs.org\/dist\/v26\./.test(url)||!/[a-f0-9]{64}/.test(hash)||!['darwin-x64','darwin-arm64','linux-x64','linux-arm64','win-x64','win-arm64'].includes(target)))throw new Error('Invalid complete Node/npm runtime lock');
+console.log(`Dotfiles sources valid; ${actual.length} required assets present in npm package; six Node/npm targets verified.`);

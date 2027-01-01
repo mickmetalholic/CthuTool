@@ -23,6 +23,18 @@ Obsidian client.
 pnpm --filter @cthutool/obsidian-enhancer build
 ```
 
+## Install with CHC
+
+```powershell
+chc config set obsidian.vaultPath "D:\Vault"
+chc obsidian install
+chc obsidian status
+```
+
+Installation preserves the plugin's `data.json`. Enable Obsidian Enhancer in
+Obsidian's Community plugins settings after installation. Run the install
+command again to update from the active CHC checkout.
+
 ## Authoritative Sources
 
 - Package README: `packages/obsidian-enhancer/README.md`

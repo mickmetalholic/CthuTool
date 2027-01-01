@@ -4,6 +4,7 @@ import {
   committedCliBundlePath,
   defaultSelfUpdateRepo,
   getCliInstallationStatus,
+  getCliVersion,
   planSelfUpdate,
   resolveSelfUpdateSource,
   runSelfUpdate,
@@ -679,7 +680,7 @@ describe('self-update manager', () => {
     await expect(
       getCliInstallationStatus({ installDir }, deps),
     ).resolves.toMatchObject({
-      version: '0.0.0',
+      version: getCliVersion(),
       mode: 'local',
       sourceKind: 'main',
       sourceId: 'local',

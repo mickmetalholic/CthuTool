@@ -1,22 +1,124 @@
-$env:EDITOR = "{{ .defaults.editor }}"
+if (Get-Command "{{ .defaults.editor }}" -ErrorAction Ignore) {
+    $env:EDITOR = "{{ .defaults.editor }}"
+}
 $localBin = Join-Path $HOME ".local\bin"
 if (Test-Path -LiteralPath $localBin) {
-  $paths = $env:PATH -split [IO.Path]::PathSeparator
-  if ($paths -notcontains $localBin) {
-    $env:PATH = "$localBin$([IO.Path]::PathSeparator)$env:PATH"
-  }
+    $paths = $env:PATH -split [IO.Path]::PathSeparator
+    if ($paths -notcontains $localBin) {
+        $env:PATH = "$localBin$([IO.Path]::PathSeparator)$env:PATH"
+    }
 }
 
-if (Get-Command starship -ErrorAction SilentlyContinue) {
-  Invoke-Expression (&starship init powershell)
+$profileIsInteractiveTerminal = $Host.Name -eq 'ConsoleHost' -and
+    -not [Console]::IsInputRedirected -and
+    -not [Console]::IsOutputRedirected -and
+    (-not $env:SSH_CONNECTION -or $env:SSH_TTY) -and
+    -not ([Environment]::GetCommandLineArgs() -match '^-(?:Command|c|CommandWithArgs|cwa|EncodedCommand|e|ec|File|f|NonInteractive|NonI)$')
+
+if ($profileIsInteractiveTerminal) {
+    if ($env:CODEX_SHELL) {
+        & {
+            # Windows Terminal's built-in One Half Dark palette, plus a block cursor.
+            $palette = @(
+                '#282C34', '#E06C75', '#98C379', '#E5C07B',
+                '#61AFEF', '#C678DD', '#56B6C2', '#DCDFE4',
+                '#5A6374', '#E06C75', '#98C379', '#E5C07B',
+                '#61AFEF', '#C678DD', '#56B6C2', '#DCDFE4'
+            )
+            $escape = [char]27
+            $bell = [char]7
+            $colors = for ($colorIndex = 0; $colorIndex -lt $palette.Count; $colorIndex++) {
+                "${escape}]4;${colorIndex};$($palette[$colorIndex])${bell}"
+            }
+            [Console]::Write(($colors -join '') +
+                "${escape}]10;#DCDFE4${bell}${escape}]11;#282C34${bell}" +
+                "${escape}]12;#FFFFFF${bell}${escape}[2 q")
+        }
+    }
+
+    if (Get-Command oh-my-posh -ErrorAction Ignore) {
+        (& oh-my-posh init pwsh --config 'amro') | Out-String | Invoke-Expression
+    } elseif (Get-Command starship -ErrorAction Ignore) {
+        (& starship init powershell) | Out-String | Invoke-Expression
+    }
+
+    if (Get-Module -ListAvailable -Name Terminal-Icons) {
+        Import-Module -Name Terminal-Icons
+    }
 }
 
-if (Get-Command zoxide -ErrorAction SilentlyContinue) {
-  Invoke-Expression (&zoxide init powershell)
+if (Get-Command zoxide -ErrorAction Ignore) {
+    (& zoxide init powershell) | Out-String | Invoke-Expression
 }
 
-if (Get-Command mise -ErrorAction SilentlyContinue) {
-  Invoke-Expression (&mise activate pwsh)
+if (Get-Command mise -ErrorAction Ignore) {
+    (& mise activate pwsh) | Out-String | Invoke-Expression
+}
+
+function Remove-StaleLocalBranches-Confirm {
+    $refs = git for-each-ref '--format=%(refname:lstrip=2)%09%(upstream:track,nobracket)%09%(worktreepath)' refs/heads
+    if ($LASTEXITCODE -ne 0) { return }
+
+    $stale = @(
+        foreach ($ref in $refs) {
+            $branch, $tracking, $worktree = $ref -split "`t", 3
+            if ($tracking -eq 'gone' -and -not $worktree) { $branch }
+        }
+    )
+    if (!$stale.Count) {
+        Write-Host 'No stale local branches found.'
+        return
+    }
+
+    Write-Host 'Local branches with missing upstreams' -ForegroundColor Yellow
+    $stale | ForEach-Object { Write-Host "  $_" }
+    if ((Read-Host 'Delete the listed branches? [y/N]') -ne 'y') { return }
+    foreach ($branch in $stale) {
+        git branch -d '--' $branch
+    }
+}
+Set-Alias -Name gfp -Value Remove-StaleLocalBranches-Confirm
+
+if ($profileIsInteractiveTerminal -and -not $env:CODEX_SHELL -and (Get-Command fastfetch -ErrorAction Ignore)) {
+    fastfetch
+}
+
+# >>> ssh host completion >>>
+Register-ArgumentCompleter -Native -CommandName ssh,ssh.exe -ScriptBlock {
+    param($wordToComplete, $commandAst, $cursorPosition)
+
+    $sshConfig = Join-Path $HOME '.ssh\config'
+    if (-not (Test-Path -LiteralPath $sshConfig)) {
+        return
+    }
+
+    $hostNames = @(
+        Get-Content -LiteralPath $sshConfig -ErrorAction Ignore |
+            ForEach-Object {
+                $line = ($_ -replace '\s+#.*$', '').Trim()
+                if ($line -match '^Host\s+(.+)$') {
+                    $Matches[1] -split '\s+' |
+                        Where-Object { $_ -match '^[\p{L}\p{N}_][\p{L}\p{N}._:-]*$' }
+                }
+            } |
+            Sort-Object -Unique
+    )
+
+    foreach ($hostName in $hostNames) {
+        if ($hostName.StartsWith($wordToComplete, [System.StringComparison]::OrdinalIgnoreCase)) {
+            [System.Management.Automation.CompletionResult]::new(
+                $hostName,
+                $hostName,
+                [System.Management.Automation.CompletionResultType]::ParameterValue,
+                $hostName
+            )
+        }
+    }
+}
+# <<< ssh host completion <<<
+
+if (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'profile.local.ps1') -PathType Leaf) {
+    . (Join-Path $PSScriptRoot 'profile.local.ps1')
 }
 
 {{- $profile := joinPath .chezmoi.destDir "Documents/PowerShell/Microsoft.PowerShell_profile.ps1" -}}

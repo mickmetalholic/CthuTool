@@ -1,0 +1,7 @@
+interface:
+  display_name: "English · General"
+  short_description: "Practice English speaking and writing with IELTS Band 7 as a guide"
+  default_prompt: "Use $english-coach to resume my English practice from my current progress."
+
+policy:
+  allow_implicit_invocation: false

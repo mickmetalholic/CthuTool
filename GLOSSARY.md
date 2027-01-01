@@ -1,20 +1,15 @@
 # CthuTool
 
-CthuTool connects a local command-line tool and desktop runtime to a backend
-and browser-based console.
+CthuTool includes a local command-line tool, integrations for AI hosts, a backend
+and a web shell.
 
 ## Language
 
 ### Runtime
 
-**CthuTool Agent** — The local runtime that provides capabilities on a user's
-machine. A coding assistant working on this repository is a **coding agent**.
+**Backend** — The service that exposes health, readiness and metrics endpoints.
 
-**Backend** — The service that registers **CthuTool Agents** and coordinates
-commands and browser sessions.
-
-**Web console** — The interface for viewing agents and managing sessions
-through the **Backend**.
+**Web shell** — The web application that displays the backend's health state.
 
 ### CLI
 
@@ -23,7 +18,7 @@ be a main checkout, a linked Git worktree, or a **managed checkout**.
 
 **Managed checkout** — A checkout maintained by `chc` for the remote source.
 
-**Local anchor** — The remembered main checkout that `chc source use local`
+**Local anchor** — The remembered main checkout that `chc config set chc.source local`
 returns to after a source switch.
 
 ### AI tooling
@@ -33,5 +28,5 @@ returns to after a source switch.
 **Project skill** — A workflow available to a **coding agent** in a particular
 checkout. Its scope differs from a skill installed for a user across projects.
 
-**CthuCodex** — The business plugin that distributes user-facing skills and
+**CthuAgent** — The business plugin that distributes user-facing skills and
 integrations independently of the repository's **project skills**.

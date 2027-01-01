@@ -1,0 +1,10 @@
+targets:
+  chatgpt-desktop: true
+  chatgpt-web: true
+  antigravity: true
+  hermes: true
+  claude-3p: true
+  deepseek-harness: true
+requiresSkills: [notion, notion-manage]
+resources:
+  - agents/openai.yaml

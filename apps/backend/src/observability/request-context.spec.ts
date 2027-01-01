@@ -1,11 +1,6 @@
 import type { Request } from 'express';
 import { redactDetails } from './redaction';
-import {
-  createRequestContext,
-  currentObservabilityMetadata,
-  REQUEST_ID_HEADER,
-  runWithRequestContext,
-} from './request-context';
+import { createRequestContext, REQUEST_ID_HEADER } from './request-context';
 
 describe('backend request context', () => {
   it('preserves a valid request id header', () => {
@@ -29,24 +24,6 @@ describe('backend request context', () => {
 
     expect(context.requestId).toEqual(expect.any(String));
     expect(context.requestId).not.toBe('../bad');
-  });
-
-  it('builds agent observability metadata from current context', () => {
-    const request = createRequest({ [REQUEST_ID_HEADER]: 'req-123' });
-    const context = createRequestContext(request);
-
-    const metadata = runWithRequestContext(context, () =>
-      currentObservabilityMetadata({
-        commandId: 'cmd-1',
-        operation: 'browser.capturePage',
-      }),
-    );
-
-    expect(metadata).toEqual({
-      commandId: 'cmd-1',
-      operation: 'browser.capturePage',
-      requestId: 'req-123',
-    });
   });
 });
 

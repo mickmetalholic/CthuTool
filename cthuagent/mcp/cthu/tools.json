@@ -1,0 +1,1968 @@
+[
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Get the AnkiConnect API version.",
+    "inputSchema": {
+      "properties": {},
+      "type": "object",
+      "additionalProperties": false
+    },
+    "name": "anki_get_api_version",
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "type": "object",
+      "x-fastmcp-wrap-result": true
+    },
+    "title": "Anki Get Api Version"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Get sync status from AnkiWeb.",
+    "inputSchema": {
+      "properties": {},
+      "type": "object",
+      "additionalProperties": false
+    },
+    "name": "anki_get_sync_status",
+    "outputSchema": {
+      "type": "object",
+      "$defs": {
+        "JsonPrimitive": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "JsonValue": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JsonPrimitive"
+            },
+            {
+              "items": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "type": "array"
+            },
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/JsonValue"
+      }
+    },
+    "title": "Anki Get Sync Status"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "description": "Sync collection with AnkiWeb.\n\nReturns a structured SyncResult describing the collection outcome —\n\"no_changes\" means both sides were already in step, \"merged\" means\nthe sync actually transferred/reconciled changes locally and/or on\nAnkiWeb, and \"uploaded\"/\"downloaded\" are full one-way syncs — plus\nthe download reason if any, the media sync counters, and any server\nmessage. A full upload is only performed when the remote collection\nis empty (anki's FULL_UPLOAD requirement, which by protocol\nconstruction never has remote data to lose) — this seeds a fresh\nsync account with the local collection.",
+    "inputSchema": {
+      "properties": {},
+      "type": "object",
+      "additionalProperties": false
+    },
+    "name": "anki_sync",
+    "outputSchema": {
+      "properties": {
+        "status": {
+          "const": "completed",
+          "default": "completed",
+          "type": "string"
+        },
+        "collection": {
+          "additionalProperties": false,
+          "properties": {
+            "outcome": {
+              "enum": [
+                "no_changes",
+                "merged",
+                "uploaded",
+                "downloaded"
+              ],
+              "type": "string"
+            },
+            "download_reason": {
+              "anyOf": [
+                {
+                  "description": "Why a full download was performed.",
+                  "enum": [
+                    "conflict",
+                    "remote_only"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "local_data_replaced": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "outcome",
+            "local_data_replaced"
+          ],
+          "type": "object"
+        },
+        "media": {
+          "additionalProperties": false,
+          "properties": {
+            "outcome": {
+              "const": "completed",
+              "default": "completed",
+              "type": "string"
+            },
+            "checked": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "added": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "removed": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "type": "object"
+        },
+        "server_message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "collection",
+        "media"
+      ],
+      "type": "object",
+      "additionalProperties": false
+    },
+    "title": "Anki Sync"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Get all deck names in the collection.",
+    "inputSchema": {
+      "properties": {},
+      "type": "object",
+      "additionalProperties": false
+    },
+    "name": "anki_get_deck_names",
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "type": "object",
+      "x-fastmcp-wrap-result": true
+    },
+    "title": "Anki Get Deck Names"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Get all note model names.",
+    "inputSchema": {
+      "properties": {},
+      "type": "object",
+      "additionalProperties": false
+    },
+    "name": "anki_get_model_names",
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "type": "object",
+      "x-fastmcp-wrap-result": true
+    },
+    "title": "Anki Get Model Names"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Get all field names for a specific model.",
+    "inputSchema": {
+      "properties": {
+        "model_name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "model_name"
+      ],
+      "type": "object",
+      "additionalProperties": false
+    },
+    "name": "anki_get_model_field_names",
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "type": "object",
+      "x-fastmcp-wrap-result": true
+    },
+    "title": "Anki Get Model Field Names"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Find notes matching the given search query.",
+    "inputSchema": {
+      "properties": {
+        "query": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object",
+      "additionalProperties": false
+    },
+    "name": "anki_find_notes",
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "type": "object",
+      "x-fastmcp-wrap-result": true
+    },
+    "title": "Anki Find Notes"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Get detailed information about specific notes.",
+    "inputSchema": {
+      "properties": {
+        "notes": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "notes"
+      ],
+      "type": "object",
+      "additionalProperties": false
+    },
+    "name": "anki_get_notes_info",
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "items": {
+            "$ref": "#/$defs/JsonObject"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "type": "object",
+      "$defs": {
+        "JsonObject": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "type": "object"
+        },
+        "JsonPrimitive": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "JsonValue": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JsonPrimitive"
+            },
+            {
+              "items": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "type": "array"
+            },
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "x-fastmcp-wrap-result": true
+    },
+    "title": "Anki Get Notes Info"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Find cards matching the given search query.",
+    "inputSchema": {
+      "properties": {
+        "query": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object",
+      "additionalProperties": false
+    },
+    "name": "anki_find_cards",
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "type": "object",
+      "x-fastmcp-wrap-result": true
+    },
+    "title": "Anki Find Cards"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Get detailed information about specific cards.",
+    "inputSchema": {
+      "properties": {
+        "cards": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "cards"
+      ],
+      "type": "object",
+      "additionalProperties": false
+    },
+    "name": "anki_get_cards_info",
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "items": {
+            "$ref": "#/$defs/JsonObject"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "type": "object",
+      "$defs": {
+        "JsonObject": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "type": "object"
+        },
+        "JsonPrimitive": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "JsonValue": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JsonPrimitive"
+            },
+            {
+              "items": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "type": "array"
+            },
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "x-fastmcp-wrap-result": true
+    },
+    "title": "Anki Get Cards Info"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Convert card IDs to note IDs.",
+    "inputSchema": {
+      "properties": {
+        "cards": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "cards"
+      ],
+      "type": "object",
+      "additionalProperties": false
+    },
+    "name": "anki_cards_to_notes",
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "type": "object",
+      "x-fastmcp-wrap-result": true
+    },
+    "title": "Anki Cards To Notes"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Check if cards are due for review.",
+    "inputSchema": {
+      "properties": {
+        "cards": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "cards"
+      ],
+      "type": "object",
+      "additionalProperties": false
+    },
+    "name": "anki_are_due",
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "items": {
+            "type": "boolean"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "type": "object",
+      "x-fastmcp-wrap-result": true
+    },
+    "title": "Anki Are Due"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Check if cards are suspended.",
+    "inputSchema": {
+      "properties": {
+        "cards": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "cards"
+      ],
+      "type": "object",
+      "additionalProperties": false
+    },
+    "name": "anki_are_suspended",
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "items": {
+            "type": "boolean"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "type": "object",
+      "x-fastmcp-wrap-result": true
+    },
+    "title": "Anki Are Suspended"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Get all tags in the collection.",
+    "inputSchema": {
+      "properties": {},
+      "type": "object",
+      "additionalProperties": false
+    },
+    "name": "anki_get_all_tags",
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "type": "object",
+      "x-fastmcp-wrap-result": true
+    },
+    "title": "Anki Get All Tags"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "description": "Add a new note to the collection.",
+    "inputSchema": {
+      "properties": {
+        "deck_name": {
+          "type": "string"
+        },
+        "model_name": {
+          "type": "string"
+        },
+        "fields": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "deck_name",
+        "model_name",
+        "fields"
+      ],
+      "type": "object",
+      "additionalProperties": false
+    },
+    "name": "anki_add_note",
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "type": "object",
+      "x-fastmcp-wrap-result": true
+    },
+    "title": "Anki Add Note"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "description": "Update fields of an existing note (get the note ID via find_notes /\nget_notes_info). Only the given fields are changed; text and HTML are\nstored verbatim. Edits affect all sibling cards of the note.",
+    "inputSchema": {
+      "properties": {
+        "note_id": {
+          "type": "integer"
+        },
+        "fields": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "note_id",
+        "fields"
+      ],
+      "type": "object",
+      "additionalProperties": false
+    },
+    "name": "anki_update_note_fields",
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "type": "object",
+      "x-fastmcp-wrap-result": true
+    },
+    "title": "Anki Update Note Fields"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "description": "Add tags to notes.",
+    "inputSchema": {
+      "properties": {
+        "notes": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "tags": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "notes",
+        "tags"
+      ],
+      "type": "object",
+      "additionalProperties": false
+    },
+    "name": "anki_add_tags",
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "type": "object",
+      "x-fastmcp-wrap-result": true
+    },
+    "title": "Anki Add Tags"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "description": "Remove tags from notes.",
+    "inputSchema": {
+      "properties": {
+        "notes": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "tags": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "notes",
+        "tags"
+      ],
+      "type": "object",
+      "additionalProperties": false
+    },
+    "name": "anki_remove_tags",
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "type": "object",
+      "x-fastmcp-wrap-result": true
+    },
+    "title": "Anki Remove Tags"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "description": "Move cards to a different deck.",
+    "inputSchema": {
+      "properties": {
+        "cards": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "deck": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "cards",
+        "deck"
+      ],
+      "type": "object",
+      "additionalProperties": false
+    },
+    "name": "anki_change_deck",
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "type": "object",
+      "x-fastmcp-wrap-result": true
+    },
+    "title": "Anki Change Deck"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "List files and subdirectories inside a vault directory. Returns an array of names; directory entries end with '/'. Omit path or pass an empty string to list the vault root.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Directory path relative to vault root (default: root)"
+        }
+      },
+      "type": "object",
+      "additionalProperties": false
+    },
+    "name": "obsidian_vault_list",
+    "title": "Obsidian Vault List"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Read a vault file's content and metadata. Returns a JSON object with: content (full markdown text), path, tags (array of tag strings), frontmatter (parsed YAML front-matter as an object), stat ({ctime, mtime, size}), links (array of vault-relative paths this file links to), backlinks (array of vault-relative paths of files that link here), unresolvedLinks (array of link text in this file that does not resolve to an existing vault file), and version (the file's version token -- pass it back as ifMatch to vault_write, vault_append, vault_patch, vault_delete, vault_move or vault_copy so that write fails, rather than overwriting someone else's change, if the file has changed in between). Throws if the file does not exist. The three link fields reflect Obsidian's metadata cache as it stands and may be incomplete while Obsidian is still indexing the vault after startup; the server-status resource (obsidian://local-rest-api/status) reports, under state.metadataCache, when the plugin last heard the cache resolve and when it last heard any indexing activity.\n\nWhen targetType and target are both provided, returns only the matched section as a plain string (markdown) or JSON value (frontmatter) instead of the full object. To save context, call vault_get_document_map first to identify headings, block IDs, or frontmatter keys, and prefer targeted reads over full reads for anything but short files.\n\nThis tool reads text. A file whose bytes are not valid UTF-8 — an image, a PDF, any attachment — is refused rather than returned as the lossy string decoding it would produce; read those with vault_read_binary instead.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "File path relative to vault root"
+        },
+        "targetType": {
+          "type": "string",
+          "enum": [
+            "heading",
+            "block",
+            "frontmatter"
+          ],
+          "description": "Type of section to extract: 'heading', 'block' reference, or 'frontmatter' key"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "description": "Section to extract. For a heading: an array of heading texts naming the path from the top level down to the target (e.g. [\"Heading 1\",\"Subheading\"]) — a bare string is rejected, even for a single top-level heading. If a heading is a duplicate of an earlier sibling, its map key carries an extra non-printable marker suffix; copy that key verbatim from vault_get_document_map, don't retype it. For a block: the bare block id without '^' — likewise, a duplicate block id's later occurrence carries the same kind of marker suffix in vault_get_document_map's blocks list. For a frontmatter field: the key name. Use vault_get_document_map to discover valid heading paths and block ids."
+        },
+        "scope": {
+          "type": "string",
+          "enum": [
+            "content",
+            "marker",
+            "markerAndContent"
+          ],
+          "description": "Which part of the target to read (default 'content'), mirroring vault_patch's scopes: what a scope returns is exactly what a 'replace' at that scope consumes. 'content': the node's body — a heading's body with levels made relative to it, a block's text, a frontmatter value. 'marker': the label — a heading's raw text (no '#'s, no duplicate-marker suffix), a block's bare id, a frontmatter key. 'markerAndContent': the whole node — a heading's subtree with its own line as '# Title' (levels relative to its parent), a block's full span including its '^id', a frontmatter entry as a {key: value} object. Requires targetType and target."
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "type": "object",
+      "additionalProperties": false
+    },
+    "name": "obsidian_vault_read",
+    "title": "Obsidian Vault Read"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "description": "Create or overwrite a vault file with the given content. Text only: a path whose extension names an image, audio, video, font, PDF or archive type is refused, as is content containing a NUL byte, because writing text there would corrupt the file -- upload those bytes with vault_get_upload_url, or PUT /vault/<path> over the REST API. Creates any missing parent directories automatically. Overwrites without warning if the file already exists, unless you pass ifMatch (overwrite only the version you read) or ifNoneMatch '*' (create only). Returns the written file's new version token.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "File path relative to vault root"
+        },
+        "content": {
+          "type": "string",
+          "description": "Full file content (markdown text)"
+        },
+        "ifMatch": {
+          "type": "string",
+          "description": "Make this call conditional on the file being unchanged: pass the version token from vault_read's or vault_get_document_map's 'version', or from the 'version' a previous write returned. If the file has changed since, or no longer exists, the call fails and nothing is written -- read the file again and redo your edit against what is there now. '*' instead means \"only if the file exists\"."
+        },
+        "ifNoneMatch": {
+          "type": "string",
+          "const": "*",
+          "description": "Pass '*' to make this call create-only: it fails, writing nothing, if the file already exists."
+        }
+      },
+      "required": [
+        "path",
+        "content"
+      ],
+      "type": "object",
+      "additionalProperties": false
+    },
+    "name": "obsidian_vault_write",
+    "title": "Obsidian Vault Write"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "description": "Append content to the end of a vault file. Creates the file if it does not already exist. Text only, on the same terms as vault_write: a path whose extension names a binary type is refused, as is content containing a NUL byte. ifMatch and ifNoneMatch make the append conditional, as for vault_write. Returns the file's new version token.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "File path relative to vault root"
+        },
+        "content": {
+          "type": "string",
+          "description": "Content to append"
+        },
+        "ifMatch": {
+          "type": "string",
+          "description": "Make this call conditional on the file being unchanged: pass the version token from vault_read's or vault_get_document_map's 'version', or from the 'version' a previous write returned. If the file has changed since, or no longer exists, the call fails and nothing is written -- read the file again and redo your edit against what is there now. '*' instead means \"only if the file exists\"."
+        },
+        "ifNoneMatch": {
+          "type": "string",
+          "const": "*",
+          "description": "Pass '*' to make this call create-only: it fails, writing nothing, if the file already exists."
+        }
+      },
+      "required": [
+        "path",
+        "content"
+      ],
+      "type": "object",
+      "additionalProperties": false
+    },
+    "name": "obsidian_vault_append",
+    "title": "Obsidian Vault Append"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "description": "Edit a vault file with a single structured instruction: an operation applied to a scope of a target node.\n\n- operation: 'replace', 'prepend', 'append', or 'delete'.\n- scope (default 'content'): 'content' = the node's body; 'marker' = its label (heading line / block '^id' / frontmatter key); 'markerAndContent' = the whole node/subtree; 'parent' = the node's place in the tree (heading move only).\n- The payload rides in exactly one field, chosen by what it is: 'content' (a markdown/text string), 'value' (arbitrary JSON — a frontmatter value, or a 2-D array of row cells to write table rows on a block target's 'content' cell), or 'destination' (where a moved heading lands).\n\nHeading levels inside a 'content' string are relative to the target (a leading '#' becomes a direct child), so you never count '#'s. To discover valid heading paths and block IDs first, call vault_get_document_map.\n\nTo continue an existing block instead of starting a new one, add 'within' (heading targets only): an index picking one of the section's top-level body blocks (0-based, negative from the end; isolated '^id' lines are not counted). 'content'-scope edits then splice literally into that block — append with '\\n- item' extends a list — and 'markerAndContent' prepend/append insert a new block beside it. Read the file first to count blocks, and pair with 'ifMatch'.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "File path relative to vault root"
+        },
+        "targetType": {
+          "type": "string",
+          "enum": [
+            "heading",
+            "block",
+            "frontmatter"
+          ],
+          "description": "The kind of node to edit."
+        },
+        "target": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The node to edit. For a heading: an array of heading texts from the top level down to the target (e.g. [\"Overview\",\"Details\"]), or null/[] for the document root. If a heading is a duplicate of an earlier sibling under the same parent, its address carries an extra non-printable marker suffix appended by the server — copy that address verbatim from wherever the document's heading structure was discovered, never retype or reconstruct it. For a block: the bare block id, without the leading `^` (letters, numbers, hyphens, and underscores only) — a duplicate block id's later occurrence carries the same kind of marker suffix, copied verbatim the same way. For a frontmatter field: the key."
+        },
+        "within": {
+          "type": "integer",
+          "description": "Refines a heading target to one of the section's direct-body top-level blocks (a paragraph, list, table, code fence, blockquote, …): 0 is the first block in document order, and a negative index counts from the end (-1 = last). Isolated `^id` lines are not counted, so indices match the rendered blocks. With scope `content`, the edit is a literal splice into that block — you own the joint, so `append` *continues* the block (e.g. content `\\n- item` extends a list) — and `delete` removes the block. With scope `markerAndContent`, `prepend`/`append` insert a new block immediately before/after it, with library-owned blank-line separators. Heading targets only; cannot be combined with `createTargetIfMissing`."
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "replace",
+            "prepend",
+            "append",
+            "delete"
+          ],
+          "description": "What happens to the scoped span: replace it, insert before (`prepend`) or after (`append`), or `delete` it."
+        },
+        "scope": {
+          "type": "string",
+          "enum": [
+            "content",
+            "marker",
+            "markerAndContent",
+            "parent"
+          ],
+          "default": "content",
+          "description": "Which part of the target the operation acts on (default `content`). `content`: the node body — for a heading, its whole subtree below the heading line. `marker`: the label only — a heading line, a block `^id`, or a frontmatter key (`replace` renames it). `markerAndContent`: the whole node/subtree (`prepend`/`append` insert a sibling). `parent`: a heading's place in the tree — only with operation `replace`, carrying a `destination` (a move)."
+        },
+        "content": {
+          "type": "string",
+          "description": "String payload: a heading/block body or label, a new block id for a block `marker` rename (letters, numbers, hyphens, and underscores only), or a new frontmatter key name for a frontmatter `marker` rename. Heading levels are relative to the edited span (a leading `#` becomes a direct child). For heading writes, whitespace is library-owned: leading/trailing blank lines here are ignored, and the engine supplies the blank line that keeps inserted content a separate block — never add newlines to control spacing. (Block-target `content` is the exception: it is spliced literally for inline edits.) A heading `marker` rename may not contain a line break. Provide exactly one of `content`, `value`, or `destination`."
+        },
+        "value": {
+          "description": "Structured JSON payload: a frontmatter value (any JSON — string, number, boolean, array, object, null; for `prepend`/`append` this merges: list concat, dict merge, string concat), or table rows on a `block` target's `content` cell (a 2-D array of strings, one row per entry — `replace` swaps the body rows, `prepend`/`append` insert before/after the existing ones; each row's length must match the table's column count). Table cells are content, not table source: a `|` is escaped for you, and a cell containing a line break is rejected, since a row is a single line. Provide exactly one of `content`, `value`, or `destination`."
+        },
+        "destination": {
+          "type": "object",
+          "properties": {
+            "parent": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The section's new parent heading address, or null/[] for the document root."
+            },
+            "place": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "first",
+                    "last"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "before": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "A heading's containment path: the ancestor heading texts from the top level down (e.g. [\"Overview\",\"Details\"]), or null/[] for the document root."
+                    }
+                  },
+                  "required": [
+                    "before"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "after": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "A heading's containment path: the ancestor heading texts from the top level down (e.g. [\"Overview\",\"Details\"]), or null/[] for the document root."
+                    }
+                  },
+                  "required": [
+                    "after"
+                  ],
+                  "additionalProperties": false
+                }
+              ],
+              "description": "Position among the new parent's children: \"first\", \"last\", or { before } / { after } a sibling heading address."
+            }
+          },
+          "required": [
+            "parent",
+            "place"
+          ],
+          "additionalProperties": false,
+          "description": "For a heading move (operation `replace`, scope `parent`): where the section is re-parented. Provide exactly one of `content`, `value`, or `destination`."
+        },
+        "ifMatch": {
+          "type": "string",
+          "description": "Optimistic-concurrency token (the `version` from a prior document map). If set and the document has changed since, the patch fails with a precondition error without modifying the file."
+        },
+        "createTargetIfMissing": {
+          "type": "boolean",
+          "default": false,
+          "description": "Create the target (heading path, block id, or frontmatter key) if it does not already exist."
+        },
+        "rejectIfContentPreexists": {
+          "type": "boolean",
+          "default": false,
+          "description": "Fail a `prepend`/`append` when the string content already appears in the target span (makes those operations idempotent on retry)."
+        }
+      },
+      "required": [
+        "path",
+        "targetType",
+        "target",
+        "operation"
+      ],
+      "type": "object",
+      "additionalProperties": false
+    },
+    "name": "obsidian_vault_patch",
+    "title": "Obsidian Vault Patch"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Return the structure of a vault file as a document map: its heading tree, block reference IDs, and frontmatter field names, plus a version token. Use this before vault_read or vault_patch with targeting to discover what targets are available without parsing the full markdown content yourself.\n\nheadings is a nested object mirroring the document's heading nesting: each heading's text maps to an object of its child headings, and a leaf heading maps to {} (e.g. {\"Overview\": {\"Details\": {}}}). To target a heading, use the path of keys from the top level down to it (e.g. ['Overview', 'Details']) as a vault_patch or vault_read heading target. Every occurrence of a heading gets its own key, even a duplicate: the first occurrence keeps its plain text, and each later occurrence's key has an opaque, non-printable marker suffix appended by the server — given '## Log' twice, the tree is {\"Log\": {}, \"Log<marker>\": {}}, and both are separately addressable. Always copy such a key verbatim from this response into a vault_read/vault_patch target array; never retype or reconstruct one yourself. blocks are bare reference IDs (no '^'), one entry per block in document order; a duplicate block id gets the same disambiguation treatment as a heading — the first occurrence's entry is the plain id, and each later occurrence's entry carries the same kind of marker suffix, again to be copied verbatim. frontmatterFields are top-level key names. version is a content hash of the file — pass it back as vault_patch's ifMatch to make an edit conditional on the file being unchanged.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "File path relative to vault root"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "type": "object",
+      "additionalProperties": false
+    },
+    "name": "obsidian_vault_get_document_map",
+    "title": "Obsidian Vault Get Document Map"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Search vault files using a JsonLogic query evaluated against each note's metadata.\n\nThe query is a JSON object evaluated against a NoteJson object for each file; files where the result is truthy are returned. Falsy results are false, null, undefined, 0, NaN, \"\", [], and {}. So a query that selects a value rather than testing a condition, like {\"var\": \"frontmatter.aliases\"}, leaves out notes where that field is empty ([], \"\", false, 0) exactly as it leaves out notes without the field: absence from the results does not mean the field is absent. To test for presence use {\"!\": {\"missing\": [\"frontmatter.aliases\"]}}; note that missing also counts a field whose value is \"\" or null as missing.\n\nExample NoteJson shape:\n{\n  \"path\": \"journal/2024-01-15.md\",\n  \"content\": \"# My note\\n\\nSome content here.\",\n  \"tags\": [\"daily\", \"work\"],\n  \"frontmatter\": { \"status\": \"done\", \"url\": \"https://example.com\", \"priority\": 2 },\n  \"stat\": { \"ctime\": 1705276800000, \"mtime\": 1705363200000, \"size\": 1024 },\n  \"links\": [\"projects/foo.md\"],\n  \"backlinks\": [\"index.md\"],\n  \"unresolvedLinks\": [\"not-yet-created.md\"]\n}\n\nCall vault_read on any file (without targeting) to see the exact shape for a real file in this vault, including its actual frontmatter fields.\n\nUseful JsonLogic operators:\n- {\"==\": [a, b]} — equal\n- {\"!=\": [a, b]} — not equal\n- {\"in\": [value, array]} — array contains value\n- {\"<\": [a, b]}, {\">\": [a, b]}, {\"<=\": [a, b]}, {\">=\": [a, b]} — numeric/string comparison\n- {\"and\": [...]}, {\"or\": [...]}, {\"!\": expr} — boolean logic\n- {\"var\": \"path\"} — access a field (use dot notation for nested: \"frontmatter.status\")\n- {\"if\": [cond, then, else]} — conditional\n\nExtra operators beyond standard JsonLogic:\n- {\"glob\": [\"*.foo\", {\"var\": \"path\"}]} — glob pattern match\n- {\"regexp\": [\"^daily/\", {\"var\": \"path\"}]} — regular expression match\n\nReturns an array of {filename, result} objects where result is the truthy value the query produced for that file.\n\nExamples:\n- Find by tag: {\"in\": [\"myTag\", {\"var\": \"tags\"}]}\n- Find by frontmatter field: {\"==\": [{\"var\": \"frontmatter.status\"}, \"done\"]}\n- Find by path glob: {\"glob\": [\"journal/*\", {\"var\": \"path\"}]}\n- Modified after a date: {\">\": [{\"var\": \"stat.mtime\"}, 1704067200000]}\n- Notes without a frontmatter field: {\"missing\": [\"frontmatter.aliases\"]}\n- Multiple conditions: {\"and\": [{\"in\": [\"work\", {\"var\": \"tags\"}]}, {\"==\": [{\"var\": \"frontmatter.status\"}, \"done\"]}]}",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "query": {
+          "type": "object",
+          "additionalProperties": {},
+          "description": "JsonLogic query object to evaluate against each note"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object",
+      "additionalProperties": false
+    },
+    "name": "obsidian_search_query",
+    "title": "Obsidian Search Query"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Search vault files using Obsidian's built-in simple search. Returns an array of {filename, score, matches, totalMatches} objects sorted by relevance score. Each match includes the matched text and surrounding context characters (controlled by contextLength). Obsidian matches each word of the query separately, so common words match nearly everywhere; prefer distinctive terms. Results are limited to the 20 highest-scoring files and the first 10 matches in each unless maxResults or maxMatchesPerFile say otherwise; each file's totalMatches gives how many matches it had in all, and a second text block says how much was left out whenever anything was.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "Search query string"
+        },
+        "contextLength": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 500,
+          "description": "Number of characters of surrounding context to return per match, at most 500 (default: 100)"
+        },
+        "maxResults": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "description": "The most files to return, keeping the highest-scoring ones (default: 20)"
+        },
+        "maxMatchesPerFile": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "description": "The most matches to return for each file, in document order (default: 10)"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object",
+      "additionalProperties": false
+    },
+    "name": "obsidian_search_simple",
+    "title": "Obsidian Search Simple"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Return all tags used across the vault, each with a usage count. Tag names do not include the leading '#'. This tool is read-only. To add a tag to a specific file, use vault_patch with targetType 'frontmatter', target 'tags', operation 'append', and value [\"tag-name\"] (set createTargetIfMissing to true if the file may have no tags yet). To remove a tag, read the current tags list with vault_read, filter client-side, then replace the whole field with vault_patch using operation 'replace' and value set to the filtered list. For full examples, read the OpenAPI spec resource at obsidian://local-rest-api/openapi.yaml.",
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {},
+      "type": "object",
+      "additionalProperties": false
+    },
+    "name": "obsidian_tag_list",
+    "title": "Obsidian Tag List"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "description": "Unified read plane: pages, L1 memory, block excerpts, structural hops, dashboards.\n\n        Pick ``target_type`` first, then set ``query`` exactly as below (ignored where noted).\n\n        **``target_type=page``** — ``query`` = Logseq **page title** (e.g. ``My Project``),\n        not a file path.\n        Returns spatial-parser Markdown: block tree, ``synthetic_id``, ``source_uuid``, ``uuid``.\n        Use before edits; pair with ``mutate_graph`` only when you have a parent block UUID.\n\n        **``target_type=memory``** — ``query`` ignored. Loads L1 fast-context Markdown\n        (``MATRYCA_L1_PATH``, ``memory_path`` in ``matryca-wiki.yml``, or ``matryca-l1/*.md``).\n\n        **``target_type=block_ast``** — ``query`` = ``Page Title|block-uuid`` (pipe-separated).\n        Raw on-disk bullet subtree for that ``id::`` block (headless; no Logseq HTTP API).\n\n        **``target_type=subtree``** — ``query`` = ``Page Title|block-uuid`` or JSON with\n        ``page``, ``block_uuid``, optional ``heading`` to narrow nested bullets\n        (token-saving reads).\n\n        **``target_type=structural_hops``** — ``query`` = comma-separated seed page titles,\n        or JSON ``{\"seeds\":\"A, B\", \"max_depth\": 3, \"max_per_level\": 40}``. BFS over wikilinks,\n        shared tags, and light ``type::`` / ``domain::`` rings (no vectors).\n\n        **``target_type=bootstrap_status``** — ``query`` ignored. Phase 1 semaphore JSON\n        (``bootstrap_complete``, progress, ``soft_gate_active``). Call before the Master Index\n        Soft Gate.\n\n        **``target_type=shadow_status``** — ``query`` ignored. Content-free, versioned\n        read-cache status and compatibility profile. This performs no initialization, mutation,\n        schema migration, or content read.\n\n        **``target_type=dashboard``** — ``query`` ignored. Matryca dashboard Markdown:\n        page counts, ``id::`` tally, block-ref health under ``pages/``.\n\n        **``target_type=xray_page``** — ``query`` = Logseq **page title**. Ultra-dense\n        ``[n]`` outline (X-Ray mode); persists the alias→UUID map at graph root in normal\n        mode or in the per-graph external runtime cache under Strict Read Only. Use ``[n]``\n        in ``target`` / ``target_uuid`` on later operations.\n\n        **Requires:** ``LOGSEQ_GRAPH_PATH`` for every target except ``memory`` (still recommended).\n\n        TIER-2 SOFT GATE: Before first wiki read/search, call ``target_type=bootstrap_status``\n        then ``target_type=page`` ``query=\"Matryca Master Index\"``. If missing or Phase 1\n        incomplete, pause and present 3 fallback options to the operator for authorization:\n        (A) Local Daemon — recommended, run ``matryca plumber start``;\n        (B) Blind Search — proceed without index, less precise;\n        (C) Cloud Indexing — agent scans vault now, high token cost.\n        Wait for explicit user choice before B or C. Do not guess page titles.\n        ",
+    "inputSchema": {
+      "properties": {
+        "target_type": {
+          "enum": [
+            "page",
+            "memory",
+            "block_ast",
+            "subtree",
+            "structural_hops",
+            "dashboard",
+            "xray_page",
+            "bootstrap_status",
+            "shadow_status"
+          ],
+          "title": "Target Type",
+          "type": "string"
+        },
+        "query": {
+          "default": "",
+          "title": "Query",
+          "type": "string"
+        }
+      },
+      "required": [
+        "target_type"
+      ],
+      "type": "object",
+      "title": "read_graph_dataArguments"
+    },
+    "name": "logseq-reading_read_graph_data",
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "type": "object",
+      "title": "read_graph_dataOutput"
+    },
+    "title": "Logseq Reading Read Graph Data"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "description": "Lexical and structural discovery on the on-disk graph (no vector DB).\n\n        **``method=bm25``** — ``query`` = natural-language keywords (e.g. ``redis cache``), or JSON\n        ``{\"keyword\":\"...\", \"limit\":15}``. Ranks ``pages/**/*.md`` by Okapi BM25.\n\n        **``method=semantic``** — Hybrid search over dual block embeddings (content +\n        applicability). Requires ``MATRYCA_DUAL_EMBEDDING_ENABLED=true`` and daemon indexing.\n        ``query`` = natural language or JSON ``{\"query\":\"...\", \"limit\":15}``.\n\n        **``method=regex``** — ``query`` = Python regex pattern (line scan in ``pages/``), or JSON\n        ``{\"pattern\":\"TODO|LATER\", \"limit\":50}``.\n\n        **``method=unlinked_mentions``** — ``query`` empty or JSON\n        ``{\"max_hits_per_file\":80, \"max_titles\":500}``. Plain-text mentions of existing titles.\n\n        **``method=journal_tasks``** — ``query`` = days to scan (default ``7``), or JSON\n        ``{\"days\":14}``. Open ``TODO`` / ``LATER`` / ``WAITING`` in ``journals/`` plus review MD.\n\n        **``method=resolve_entity``** — ``query`` = page title or ``alias::`` name. Resolves\n        collisions, lists existing aliases, and reports whether a new entity page is safe to create.\n\n        **``method=recall``** — gated, provider-free canonical block-reference envelope. ``query``\n        is text or JSON ``{\"query\":\"...\", \"limit\":15, \"filters\":{}}``. Disabled by default;\n        it returns an explicit structured state and never falls back to another search method.\n\n        PREREQUISITE for graph-search methods other than ``recall``: Check ``bootstrap_status``\n        and scan ``[[Matryca Master Index]]`` via ``read_graph_data(page)`` first. If index is\n        unavailable, pause and present fallback options (Local Daemon, Blind Search, Cloud\n        Indexing) to the operator for authorization before blind ``bm25`` discovery. Disabled\n        ``recall`` returns its explicit feature-gate state before graph setup.\n        ",
+    "inputSchema": {
+      "properties": {
+        "method": {
+          "enum": [
+            "bm25",
+            "semantic",
+            "regex",
+            "unlinked_mentions",
+            "journal_tasks",
+            "resolve_entity",
+            "recall"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "query": {
+          "default": "",
+          "title": "Query",
+          "type": "string"
+        }
+      },
+      "required": [
+        "method"
+      ],
+      "type": "object",
+      "title": "search_graphArguments"
+    },
+    "name": "logseq-reading_search_graph",
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "additionalProperties": true,
+              "type": "object"
+            }
+          ],
+          "title": "Result"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "type": "object",
+      "title": "search_graphOutput"
+    },
+    "title": "Logseq Reading Search Graph"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "description": "List editable Markdown paths, including Logseq namespace filenames.",
+    "inputSchema": {
+      "properties": {},
+      "type": "object",
+      "title": "list_notesArguments"
+    },
+    "name": "logseq-reading_list_notes",
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Result",
+          "type": "array"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "type": "object",
+      "title": "list_notesOutput"
+    },
+    "title": "Logseq Reading List Notes"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "description": "Read exact Markdown and version. Missing notes return a create-only version and backup_ids.",
+    "inputSchema": {
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "type": "object",
+      "title": "read_noteArguments"
+    },
+    "name": "logseq-reading_read_note",
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": true,
+      "title": "read_noteDictOutput"
+    },
+    "title": "Logseq Reading Read Note"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "description": "Create or replace one note. Pass the version from read_note, dry_run=false to commit.",
+    "inputSchema": {
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        },
+        "markdown": {
+          "title": "Markdown",
+          "type": "string"
+        },
+        "dry_run": {
+          "default": true,
+          "title": "Dry Run",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "version",
+        "markdown"
+      ],
+      "type": "object",
+      "title": "write_noteArguments"
+    },
+    "name": "logseq-reading_write_note",
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": true,
+      "title": "write_noteDictOutput"
+    },
+    "title": "Logseq Reading Write Note"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "description": "Unified read plane: pages, L1 memory, block excerpts, structural hops, dashboards.\n\n        Pick ``target_type`` first, then set ``query`` exactly as below (ignored where noted).\n\n        **``target_type=page``** — ``query`` = Logseq **page title** (e.g. ``My Project``),\n        not a file path.\n        Returns spatial-parser Markdown: block tree, ``synthetic_id``, ``source_uuid``, ``uuid``.\n        Use before edits; pair with ``mutate_graph`` only when you have a parent block UUID.\n\n        **``target_type=memory``** — ``query`` ignored. Loads L1 fast-context Markdown\n        (``MATRYCA_L1_PATH``, ``memory_path`` in ``matryca-wiki.yml``, or ``matryca-l1/*.md``).\n\n        **``target_type=block_ast``** — ``query`` = ``Page Title|block-uuid`` (pipe-separated).\n        Raw on-disk bullet subtree for that ``id::`` block (headless; no Logseq HTTP API).\n\n        **``target_type=subtree``** — ``query`` = ``Page Title|block-uuid`` or JSON with\n        ``page``, ``block_uuid``, optional ``heading`` to narrow nested bullets\n        (token-saving reads).\n\n        **``target_type=structural_hops``** — ``query`` = comma-separated seed page titles,\n        or JSON ``{\"seeds\":\"A, B\", \"max_depth\": 3, \"max_per_level\": 40}``. BFS over wikilinks,\n        shared tags, and light ``type::`` / ``domain::`` rings (no vectors).\n\n        **``target_type=bootstrap_status``** — ``query`` ignored. Phase 1 semaphore JSON\n        (``bootstrap_complete``, progress, ``soft_gate_active``). Call before the Master Index\n        Soft Gate.\n\n        **``target_type=shadow_status``** — ``query`` ignored. Content-free, versioned\n        read-cache status and compatibility profile. This performs no initialization, mutation,\n        schema migration, or content read.\n\n        **``target_type=dashboard``** — ``query`` ignored. Matryca dashboard Markdown:\n        page counts, ``id::`` tally, block-ref health under ``pages/``.\n\n        **``target_type=xray_page``** — ``query`` = Logseq **page title**. Ultra-dense\n        ``[n]`` outline (X-Ray mode); persists the alias→UUID map at graph root in normal\n        mode or in the per-graph external runtime cache under Strict Read Only. Use ``[n]``\n        in ``target`` / ``target_uuid`` on later operations.\n\n        **Requires:** ``LOGSEQ_GRAPH_PATH`` for every target except ``memory`` (still recommended).\n\n        TIER-2 SOFT GATE: Before first wiki read/search, call ``target_type=bootstrap_status``\n        then ``target_type=page`` ``query=\"Matryca Master Index\"``. If missing or Phase 1\n        incomplete, pause and present 3 fallback options to the operator for authorization:\n        (A) Local Daemon — recommended, run ``matryca plumber start``;\n        (B) Blind Search — proceed without index, less precise;\n        (C) Cloud Indexing — agent scans vault now, high token cost.\n        Wait for explicit user choice before B or C. Do not guess page titles.\n        ",
+    "inputSchema": {
+      "properties": {
+        "target_type": {
+          "enum": [
+            "page",
+            "memory",
+            "block_ast",
+            "subtree",
+            "structural_hops",
+            "dashboard",
+            "xray_page",
+            "bootstrap_status",
+            "shadow_status"
+          ],
+          "title": "Target Type",
+          "type": "string"
+        },
+        "query": {
+          "default": "",
+          "title": "Query",
+          "type": "string"
+        }
+      },
+      "required": [
+        "target_type"
+      ],
+      "type": "object",
+      "title": "read_graph_dataArguments"
+    },
+    "name": "logseq-tech-learning_read_graph_data",
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "type": "object",
+      "title": "read_graph_dataOutput"
+    },
+    "title": "Logseq Tech Learning Read Graph Data"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "description": "Lexical and structural discovery on the on-disk graph (no vector DB).\n\n        **``method=bm25``** — ``query`` = natural-language keywords (e.g. ``redis cache``), or JSON\n        ``{\"keyword\":\"...\", \"limit\":15}``. Ranks ``pages/**/*.md`` by Okapi BM25.\n\n        **``method=semantic``** — Hybrid search over dual block embeddings (content +\n        applicability). Requires ``MATRYCA_DUAL_EMBEDDING_ENABLED=true`` and daemon indexing.\n        ``query`` = natural language or JSON ``{\"query\":\"...\", \"limit\":15}``.\n\n        **``method=regex``** — ``query`` = Python regex pattern (line scan in ``pages/``), or JSON\n        ``{\"pattern\":\"TODO|LATER\", \"limit\":50}``.\n\n        **``method=unlinked_mentions``** — ``query`` empty or JSON\n        ``{\"max_hits_per_file\":80, \"max_titles\":500}``. Plain-text mentions of existing titles.\n\n        **``method=journal_tasks``** — ``query`` = days to scan (default ``7``), or JSON\n        ``{\"days\":14}``. Open ``TODO`` / ``LATER`` / ``WAITING`` in ``journals/`` plus review MD.\n\n        **``method=resolve_entity``** — ``query`` = page title or ``alias::`` name. Resolves\n        collisions, lists existing aliases, and reports whether a new entity page is safe to create.\n\n        **``method=recall``** — gated, provider-free canonical block-reference envelope. ``query``\n        is text or JSON ``{\"query\":\"...\", \"limit\":15, \"filters\":{}}``. Disabled by default;\n        it returns an explicit structured state and never falls back to another search method.\n\n        PREREQUISITE for graph-search methods other than ``recall``: Check ``bootstrap_status``\n        and scan ``[[Matryca Master Index]]`` via ``read_graph_data(page)`` first. If index is\n        unavailable, pause and present fallback options (Local Daemon, Blind Search, Cloud\n        Indexing) to the operator for authorization before blind ``bm25`` discovery. Disabled\n        ``recall`` returns its explicit feature-gate state before graph setup.\n        ",
+    "inputSchema": {
+      "properties": {
+        "method": {
+          "enum": [
+            "bm25",
+            "semantic",
+            "regex",
+            "unlinked_mentions",
+            "journal_tasks",
+            "resolve_entity",
+            "recall"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "query": {
+          "default": "",
+          "title": "Query",
+          "type": "string"
+        }
+      },
+      "required": [
+        "method"
+      ],
+      "type": "object",
+      "title": "search_graphArguments"
+    },
+    "name": "logseq-tech-learning_search_graph",
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "additionalProperties": true,
+              "type": "object"
+            }
+          ],
+          "title": "Result"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "type": "object",
+      "title": "search_graphOutput"
+    },
+    "title": "Logseq Tech Learning Search Graph"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "description": "List editable Markdown paths, including Logseq namespace filenames.",
+    "inputSchema": {
+      "properties": {},
+      "type": "object",
+      "title": "list_notesArguments"
+    },
+    "name": "logseq-tech-learning_list_notes",
+    "outputSchema": {
+      "properties": {
+        "result": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Result",
+          "type": "array"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "type": "object",
+      "title": "list_notesOutput"
+    },
+    "title": "Logseq Tech Learning List Notes"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "description": "Read exact Markdown and version. Missing notes return a create-only version and backup_ids.",
+    "inputSchema": {
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "type": "object",
+      "title": "read_noteArguments"
+    },
+    "name": "logseq-tech-learning_read_note",
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": true,
+      "title": "read_noteDictOutput"
+    },
+    "title": "Logseq Tech Learning Read Note"
+  },
+  {
+    "_meta": {
+      "fastmcp": {
+        "tags": []
+      }
+    },
+    "description": "Create or replace one note. Pass the version from read_note, dry_run=false to commit.",
+    "inputSchema": {
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        },
+        "markdown": {
+          "title": "Markdown",
+          "type": "string"
+        },
+        "dry_run": {
+          "default": true,
+          "title": "Dry Run",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "version",
+        "markdown"
+      ],
+      "type": "object",
+      "title": "write_noteArguments"
+    },
+    "name": "logseq-tech-learning_write_note",
+    "outputSchema": {
+      "type": "object",
+      "additionalProperties": true,
+      "title": "write_noteDictOutput"
+    },
+    "title": "Logseq Tech Learning Write Note"
+  }
+]

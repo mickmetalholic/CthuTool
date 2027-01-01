@@ -1,0 +1,6 @@
+interface:
+  display_name: "English · Story Retelling"
+  short_description: "Create spoken English retelling exercises"
+  default_prompt: "Use $english-story-retelling to turn my material into an English retelling exercise."
+policy:
+  allow_implicit_invocation: false

@@ -1,6 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
-import type { AgentObservabilityMetadata } from '@cthutool/agent-protocol';
 import type { Request } from 'express';
 
 export const REQUEST_ID_HEADER = 'x-request-id';
@@ -49,20 +48,6 @@ export function createRequestContext(request: Request): BackendRequestContext {
     path: request.originalUrl ?? request.url,
     startedAt: new Date().toISOString(),
     startedAtMs: Date.now(),
-  };
-}
-
-export function currentObservabilityMetadata(input: {
-  readonly commandId?: string;
-  readonly operation?: string;
-}): AgentObservabilityMetadata {
-  const context = getCurrentRequestContext();
-  return {
-    ...(context?.requestId ? { requestId: context.requestId } : {}),
-    ...(context?.traceId ? { traceId: context.traceId } : {}),
-    ...(context?.parentId ? { parentId: context.parentId } : {}),
-    ...(input.commandId ? { commandId: input.commandId } : {}),
-    ...(input.operation ? { operation: input.operation } : {}),
   };
 }
 

@@ -1,8 +1,8 @@
-#!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
 export const cliDistPath = 'apps/cli/dist/index.js';
+export const cliWorkDeployPath = 'apps/cli/dist/claude-work-deploy.js';
 
 const exactCliDistInputs = new Set([
   'apps/cli/bun.lock',
@@ -18,6 +18,7 @@ const exactCliDistInputs = new Set([
   'scripts/bootstrap-node-runtime.tsv',
   'scripts/check-dotfiles-assets.mjs',
   'scripts/smoke-cli-dotfiles.mjs',
+  'scripts/build-cli-dist.mjs',
 ]);
 
 export function normalizeGitPath(path) {
@@ -81,6 +82,16 @@ export function runPrecommitCliDistRefresh({
 } = {}) {
   const effectiveStagedPaths =
     stagedPaths ?? getStagedPaths({ cwd, commandRunner });
+  const enhancerInputs = effectiveStagedPaths.map(normalizeGitPath).filter((path) =>
+    path.startsWith('packages/obsidian-enhancer/src/') ||
+    path === 'packages/obsidian-enhancer/esbuild.config.mjs' ||
+    path === 'packages/obsidian-enhancer/package.json'
+  );
+  if (enhancerInputs.length) {
+    logger.log('Obsidian Enhancer: refreshing the bundled plugin.');
+    commandRunner('pnpm', ['--filter', '@cthutool/obsidian-enhancer', 'build:release'], { cwd });
+    commandRunner('git', ['add', 'packages/obsidian-enhancer/main.bundle.cjs'], { cwd });
+  }
   const matchedPaths = getCliDistInputPaths(effectiveStagedPaths);
   if (matchedPaths.length === 0) {
     logger.log('CLI dist refresh: no staged CLI bundle inputs; skipping.');
@@ -95,8 +106,8 @@ export function runPrecommitCliDistRefresh({
   logger.log('CLI dist refresh: building @cthutool/cli...');
   commandRunner('pnpm', ['--filter', '@cthutool/cli', 'build'], { cwd });
 
-  logger.log(`CLI dist refresh: staging ${cliDistPath}...`);
-  commandRunner('git', ['add', cliDistPath], { cwd });
+  logger.log('CLI dist refresh: staging the CLI bundle and elevated deploy helper...');
+  commandRunner('git', ['add', cliDistPath, cliWorkDeployPath], { cwd });
 
   logger.log('CLI dist refresh: verifying committed bundle...');
   commandRunner('pnpm', ['run', 'check:cli-dist'], { cwd });

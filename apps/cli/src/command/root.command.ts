@@ -1,6 +1,4 @@
 import { defineCommand } from 'citty';
-import { agentCommand } from './agent.command';
-import { codexCommand } from './codex.command';
 import {
   type AnyCommandDef,
   buildRegisteredSubCommands,
@@ -8,10 +6,14 @@ import {
   registerCommandGroup,
 } from './command-discovery';
 import {
-  createCompletionCommand,
+  completionCommand,
   createInternalCompleteCommand,
 } from './completion.command';
+import { configCommand } from './config.command';
+import { createAgentCommand } from './cthuagent.command';
+import { doctorCommand } from './doctor.command';
 import { dotfilesCommand } from './dotfiles.command';
+import { logseqCommand } from './logseq.command';
 import { obsidianCommand } from './obsidian.command';
 import { normalizeScriptsArgs, scriptsCommand } from './run-scripts.command';
 import {
@@ -25,26 +27,38 @@ let rootCommand: AnyCommandDef;
 
 const rootCommandRegistrations: readonly CliCommandRegistration[] = [
   {
+    name: 'config',
+    command: configCommand,
+    visibility: 'public',
+    bareBehavior: 'run',
+  },
+  {
+    name: 'doctor',
+    command: doctorCommand,
+    visibility: 'public',
+    bareBehavior: 'run',
+  },
+  {
     name: 'dotfiles',
     command: dotfilesCommand,
     visibility: 'public',
-    bareBehavior: 'help',
+    bareBehavior: 'run',
   },
   {
-    name: 'agent',
-    command: agentCommand,
-    visibility: 'public',
-    bareBehavior: 'help',
-  },
-  {
-    name: 'codex',
-    command: codexCommand,
+    name: 'logseq',
+    command: logseqCommand,
     visibility: 'public',
     bareBehavior: 'help',
   },
   {
     name: 'obsidian',
     command: obsidianCommand,
+    visibility: 'public',
+    bareBehavior: 'help',
+  },
+  {
+    name: 'agent',
+    command: createAgentCommand(),
     visibility: 'public',
     bareBehavior: 'help',
   },
@@ -63,19 +77,19 @@ const rootCommandRegistrations: readonly CliCommandRegistration[] = [
   {
     name: 'update',
     command: updateCommand,
-    visibility: 'compat',
+    visibility: 'public',
     bareBehavior: 'run',
   },
   {
     name: 'source',
     command: sourceCommand,
-    visibility: 'public',
+    visibility: 'compat',
     bareBehavior: 'help',
   },
   {
     name: 'completion',
-    command: createCompletionCommand(),
-    visibility: 'public',
+    command: completionCommand,
+    visibility: 'compat',
     bareBehavior: 'help',
   },
   {

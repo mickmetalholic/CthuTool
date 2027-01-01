@@ -1,10 +1,6 @@
 ---
-title: CthuCodex Plugin
-description: Documentation route for repository-managed CthuCodex plugin assets.
+title: CthuCodex retirement
+description: Switch from CthuCodex to CthuAgent.
 ---
 
-CthuCodex assets live under `codex/plugins/cthu-codex`. The primary user-facing module page is now [Codex Plugin](/modules/codex-plugin/).
-
-Primary source:
-
-- `codex/plugins/cthu-codex/README.md`
+CthuAgent replaces CthuCodex. See [CthuAgent workflows](/modules/codex-plugin/) for installation and Anki setup.

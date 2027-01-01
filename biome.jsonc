@@ -6,6 +6,7 @@
       "packages/**",
       "!**/node_modules",
       "!**/dist",
+      "!packages/obsidian-enhancer/main.bundle.cjs",
       "!**/build",
       "!**/out",
       "!**/.next",

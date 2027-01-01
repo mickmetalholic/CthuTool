@@ -36,8 +36,12 @@ function createHarness(
       isOutputTty: () => options.outputTty ?? false,
       createSpinner: () => ({
         start: (message = '') => spinnerCalls.push(`start:${message}`),
-        stop: (message = '', code) =>
-          spinnerCalls.push(`stop:${code ?? 0}:${message}`),
+        stop: (message = '') => {
+          spinnerCalls.push(`stop:0:${message}`);
+        },
+        error: (message = '') => {
+          spinnerCalls.push(`stop:1:${message}`);
+        },
         message: (message = '') => spinnerCalls.push(`message:${message}`),
       }),
     },
@@ -140,7 +144,7 @@ describe('self-update output', () => {
     harness.renderer.renderCheckResult(relinkPlan);
 
     expect(harness.stdout()).toContain('Global relink required');
-    expect(harness.stdout()).toContain('run chc source update');
+    expect(harness.stdout()).toContain('run chc update');
   });
 
   test('writes bounded verbose command details only to stderr', () => {
