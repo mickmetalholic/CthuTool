@@ -1,4 +1,4 @@
-import type { Sources } from './source';
+import { notionApiVersion } from './source';
 import type { HttpFetch } from './system';
 export class NotionError extends Error {
   constructor(
@@ -36,12 +36,11 @@ export type NotionPage = {
   id: string;
   properties: Record<string, NotionProperty>;
 };
-export type NotionSchema = { properties: Record<string, { type: string }> };
-export class NotionClient {
+export class NotionApi {
   constructor(
     private token: string,
-    readonly config: Sources,
     private requestFetch: HttpFetch = fetch,
+    private apiVersion = notionApiVersion,
     private sleep: (ms: number) => Promise<void> = (ms) =>
       new Promise((r) => setTimeout(r, ms)),
     private now = Date.now,
@@ -60,7 +59,7 @@ export class NotionClient {
             method: body === undefined ? 'GET' : 'POST',
             headers: {
               Authorization: `Bearer ${this.token}`,
-              'Notion-Version': this.config.apiVersion,
+              'Notion-Version': this.apiVersion,
               'Content-Type': 'application/json',
             },
             body: body === undefined ? undefined : JSON.stringify(body),
@@ -72,7 +71,7 @@ export class NotionClient {
       } catch {
         throw new NotionError(
           'notion_transport',
-          'Notion request timed out or could not connect; credentials were preserved.',
+          'Notion request timed out or could not connect.',
         );
       }
       if (response.ok) {
@@ -116,20 +115,15 @@ export class NotionClient {
               : 'notion_response';
       throw new NotionError(
         code,
-        `Notion HTTP ${response.status} reading ${path.split('?')[0]}. ${code === 'notion_permission' ? 'Grant the integration read access to every configured data source.' : code === 'notion_auth_required' ? 'Run chc dotfiles notion auth or set NOTION_TOKEN.' : 'Retry after checking API availability.'}`,
+        `Notion HTTP ${response.status} reading ${path.split('?')[0]}. ${code === 'notion_permission' ? 'Grant the integration read access to every configured data source.' : code === 'notion_auth_required' ? 'Update NOTION_TOKEN in your environment and run the command again.' : 'Retry after checking API availability.'}`,
         response.status,
       );
     }
   }
-  async verify() {
-    await this.request('users/me');
-    for (const id of Object.values(this.config.sources))
-      await this.metadata(id);
+  identity() {
+    return this.request<{ id: string }>('users/me');
   }
-  metadata(id: string) {
-    return this.request<NotionSchema>(`data_sources/${id}`);
-  }
-  async pages(id: string) {
+  async pages(id: string, relationName?: string) {
     const pages: NotionPage[] = [];
     let cursor: string | undefined;
     const cursors = new Set<string>();
@@ -154,8 +148,12 @@ export class NotionClient {
       if (cursor) cursors.add(cursor);
     } while (cursor);
     for (const page of pages)
-      for (const p of Object.values(page.properties))
-        if (p.type === 'relation' && p.has_more) {
+      for (const [property, p] of Object.entries(page.properties))
+        if (
+          (relationName === undefined || property === relationName) &&
+          p.type === 'relation' &&
+          p.has_more
+        ) {
           if (
             !/^[A-Za-z0-9%._~!$&'()*+,;=:@+-]+$/.test(p.id) ||
             p.id === '.' ||

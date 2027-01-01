@@ -1,0 +1,5 @@
+transport: stdio
+entry: server.mjs
+tool: cthu_language_feedback_present
+antigravityName: feedback
+resources: [v1.html]

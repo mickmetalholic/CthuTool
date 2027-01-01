@@ -115,6 +115,10 @@ for plugin in \
   fi
 done
 
+if [ -r "$HOME/.zshrc.local" ]; then
+  . "$HOME/.zshrc.local"
+fi
+
 {{- $profile := joinPath .chezmoi.destDir ".zshrc" -}}
 {{- if stat $profile -}}
 {{- $existing := include $profile -}}

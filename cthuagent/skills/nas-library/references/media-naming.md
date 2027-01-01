@@ -1,0 +1,8 @@
+# Media naming across servers
+
+- Preserve existing folder padding, year and verified IDs. Check actual content and airing order. Do not fill every gap in a year season or anthology. S01E00 is different from S00E01. S2006E04 is a year-season episode.
+- A file named Show S04E01-02.mkv or Show S04E01-E02.mkv covers a range. Show S04E01E03.mkv names two specific numbers. Check covered episodes, versions and subtitle association separately. Half episodes A/B, a combined cut and two singles may coexist. Never split media solely to satisfy a filename rule.
+- Show S01E01 - 4K.mkv is an alternate version. Compare cuts before grouping. Keep incompatible episode orders as independent shows with independent NFOs. Separate audio tracks, bilingual left/right channels and separate video cuts need different checks.
+- Give verified official specials their actual numbers. If a show bonus disappears from extras, test Specials or Season 0 with an unused local number from S00E901 upward. Reserve it per show, check collisions with upcoming specials, preserve the true year, clear only verified wrong IDs and plan an explicit metadata lock. Recheck after online matching and repeat scans. Never globally renumber bonuses.
+- For a film, test featurettes/Making Of.mkv with its NFO and image. A film bonus should not increase the main movie count. For Film (Year)-cd1.rmvb and -cd2.rmvb check order, per-part duration and the playback transition. Preserve all parts.
+- External tracks use the complete version stem followed by verified language and flags, e.g. Show S01E01 - 4K.en.srt or Show S01E01.zh.中英双语.ass. Treat same-language tracks with distinct content as separate.

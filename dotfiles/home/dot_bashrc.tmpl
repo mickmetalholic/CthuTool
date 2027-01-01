@@ -38,6 +38,10 @@ if command -v mise >/dev/null 2>&1; then
   eval "$(mise activate bash)"
 fi
 
+if [ -r "$HOME/.bashrc.local" ]; then
+  . "$HOME/.bashrc.local"
+fi
+
 {{- $profile := joinPath .chezmoi.destDir ".bashrc" -}}
 {{- if stat $profile -}}
 {{- $existing := include $profile -}}

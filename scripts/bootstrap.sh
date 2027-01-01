@@ -5,26 +5,26 @@ repo='git@github.com:mickmetalholic/CthuTool.git'
 destination="$HOME/Documents/GitHub/CthuTool"
 interactive=true
 configure_remote=false
-host=''
+device=''
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --dir) destination="${2:?--dir requires a path}"; shift 2 ;;
-    --host) host="${2:?--host requires a canonical ID}"; shift 2 ;;
+    --device) device="${2:?--device requires a Notion page ID}"; shift 2 ;;
     --no-interactive) interactive=false; shift ;;
     --configure-ssh-remote) configure_remote=true; shift ;;
-    --help) printf '%s\n' 'bootstrap.sh [--dir PATH] [--host ID] [--no-interactive] [--configure-ssh-remote]'; exit 0 ;;
+    --help) printf '%s\n' 'bootstrap.sh [--dir PATH] [--device ID] [--no-interactive] [--configure-ssh-remote]'; exit 0 ;;
     *) printf 'Unknown argument: %s\n' "$1" >&2; exit 1 ;;
   esac
 done
 [ -t 0 ] || interactive=false
 stage='prerequisites'
 fail() { printf '%s\n' "$*" >&2; exit 1; }
-trap 'printf "Bootstrap incomplete at %s. Completed prerequisites and checkout are preserved. Rerun this script; after installation resume with chc dotfiles notion auth, then chc dotfiles init --host <id>; resolve reported files with chc dotfiles config add <paths>.\n" "$stage" >&2' ERR
+trap 'printf "Bootstrap incomplete at %s. Completed prerequisites and checkout are preserved. Rerun this script; after installation resume with chc config set dotfiles.device and chc dotfiles.\n" "$stage" >&2' ERR
 [ "$(id -u)" != 0 ] || fail 'Run bootstrap as your regular user. System prerequisites use sudo individually; do not run the entire script with sudo.'
 case "$(uname -s)" in Darwin) os=darwin ;; Linux) os=linux ;; *) fail 'Supported systems: macOS/Linux; use bootstrap.ps1 on Windows.' ;; esac
 case "$(uname -m)" in x86_64|amd64) arch=x64 ;; arm64|aarch64) arch=arm64 ;; *) fail 'Unsupported architecture: x64 and arm64 only.' ;; esac
 if [ "$os" = linux ]; then
-  if command -v ldd >/dev/null 2>&1 && ldd --version 2>&1 | head -n 1 | grep -qi musl; then fail 'Official Node bootstrap requires glibc; install Node 24/npm for your libc first.'; fi
+  if command -v ldd >/dev/null 2>&1 && ldd --version 2>&1 | head -n 1 | grep -qi musl; then fail 'Official Node bootstrap requires glibc; install Node 26.4+/npm for your libc first.'; fi
 fi
 if ! command -v git >/dev/null 2>&1 || ! command -v ssh >/dev/null 2>&1; then
   if [ "$os" = darwin ]; then
@@ -40,7 +40,8 @@ fi
 command -v git >/dev/null && command -v ssh >/dev/null || fail 'Git/OpenSSH preparation did not complete.'
 download() { if command -v curl >/dev/null 2>&1; then curl --fail --location --silent --show-error --connect-timeout 20 --max-time 300 "$1" -o "$2"; elif command -v wget >/dev/null 2>&1; then wget -q "$1" -O "$2"; else fail 'Install curl or wget, then rerun.'; fi; }
 node_path=''
-if command -v node >/dev/null 2>&1 && command -v npm >/dev/null 2>&1 && node -e 'process.exit(process.versions.node.split(".")[0] === "24" ? 0 : 1)' && npm --version >/dev/null; then
+node_check='const [major, minor] = process.versions.node.split(".").map(Number); process.exit(major === 26 && minor >= 4 ? 0 : 1)'
+if command -v node >/dev/null 2>&1 && command -v npm >/dev/null 2>&1 && node -e "$node_check" && npm --version >/dev/null; then
   node_path="$(node -p 'process.execPath')"
 else
   temporary="$(mktemp -d)"
@@ -51,13 +52,13 @@ else
   row="$(awk -F '\t' -v target="$os-$arch" '$2==target {print; exit}' "$table")"
   [ -n "$row" ] || fail "No pinned Node archive for $os-$arch"
   IFS=$'\t' read -r version target url checksum <<< "$row"
-  case "$version" in 24.*) ;; *) fail 'Invalid Node lock version' ;; esac
-  case "$url" in https://nodejs.org/dist/v24.*) ;; *) fail 'Unexpected Node archive URL' ;; esac
+  case "$version" in 26.*) ;; *) fail 'Invalid Node lock version' ;; esac
+  case "$url" in https://nodejs.org/dist/v26.*) ;; *) fail 'Unexpected Node archive URL' ;; esac
   runtime="$HOME/.cthutool/runtime/node/$version/$target"
   [ ! -L "$HOME/.cthutool" ] && [ ! -L "$runtime" ] || fail 'Refusing linked runtime directory.'
   if [ -e "$runtime" ]; then
     [ -x "$runtime/bin/node" ] && [ -f "$runtime/lib/node_modules/npm/bin/npm-cli.js" ] || fail 'Existing runtime is incomplete; inspect it before retrying.'
-    "$runtime/bin/node" -e 'process.exit(process.versions.node.split(".")[0]==="24"?0:1)' || fail 'Existing runtime directory is incompatible; inspect before retrying.'
+    "$runtime/bin/node" -e "$node_check" || fail 'Existing runtime directory is incompatible; inspect before retrying.'
   else
     archive="$temporary/${url##*/}"
     download "$url" "$archive"
@@ -74,8 +75,9 @@ else
 fi
 node_bin="$(dirname "$node_path")"
 export PATH="$node_bin:$PATH"
-command -v npm >/dev/null && npm --version >/dev/null || fail 'Node 24 is available but npm is missing.'
-[ "$interactive" = true ] || [ -n "$host" ] || fail 'Noninteractive bootstrap requires --host <published-id>.'
+"$node_path" -e "$node_check" || fail 'Node 26.4 or later in the 26.x release line is required (on Linux, ensure libatomic is installed).'
+command -v npm >/dev/null && npm --version >/dev/null || fail 'Node 26 is available but npm is missing.'
+[ "$interactive" = true ] || [ -n "$device" ] || fail 'Noninteractive bootstrap requires --device <page-id>.'
 stage='GitHub SSH'
 ssh_ready() {
   local answer code
@@ -160,11 +162,10 @@ for profile in "$HOME/.profile" "$HOME/.zshrc" "$HOME/.bashrc"; do
   fi
 done
 chc source status --no-interactive
-stage='Notion authentication'
-if [ "$interactive" = true ]; then chc dotfiles notion auth --source "$destination"; else chc dotfiles notion auth --source "$destination" --no-interactive; fi
-stage='host binding and file review'
-init_flags=(--source "$destination")
-[ "$interactive" = true ] || init_flags+=(--no-interactive)
-[ -z "$host" ] || init_flags+=(--host "$host")
-chc dotfiles init "${init_flags[@]}"
-printf '\nBootstrap complete. Open a new terminal. Review explicit next steps:\n  chc dotfiles env setup --dry-run\n  chc dotfiles env setup\n  chc dotfiles config add <pending-paths>  # when init reported pending files\n  chc dotfiles config diff\n  chc dotfiles config apply\n  mise install\n'
+stage='Notion device confirmation'
+if [ -n "$device" ]; then
+  chc config set dotfiles.device "$device" --no-interactive
+else
+  chc config set dotfiles.device
+fi
+printf '\nBootstrap complete. Open a new terminal and run chc dotfiles to review tools and configuration before applying.\n'

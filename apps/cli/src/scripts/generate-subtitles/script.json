@@ -1,0 +1,88 @@
+{
+  "id": "generate-subtitles",
+  "title": "Generate subtitles",
+  "description": "Transcribe media with Anysub, style subtitles or import existing translations offline. CHC does not translate.",
+  "help": {
+    "options": [
+      {
+        "flags": "--input <file>",
+        "description": "Media (first audio track) or a numbered UTF-8 source SRT."
+      },
+      {
+        "flags": "--output <dir>",
+        "description": "Subtitle directory. Defaults to the source directory. Existing files are skipped."
+      },
+      {
+        "flags": "--format <srt|ass|both>",
+        "description": "Default srt. Use ass or both for styled tracks or offline SRT conversion."
+      },
+      {
+        "flags": "--style <json>",
+        "description": "Optional UTF-8 JSON overrides for the single ASS layout. Set fonts, colors, sizes, position, margin and gap."
+      },
+      {
+        "flags": "--resolution <WIDTHxHEIGHT>",
+        "description": "ASS display aspect override, e.g. 640x480. Defaults to video metadata or 16:9."
+      },
+      {
+        "flags": "--source <tag>",
+        "description": "Spoken language, default en."
+      },
+      {
+        "flags": "--translations <json>",
+        "description": "Import a UTF-8 JSON object keyed by cue number. SRT input only, fully offline."
+      },
+      {
+        "flags": "--target <tag>",
+        "description": "Language of imported translations or upper row in bilingual conversion. Default zh-CN."
+      },
+      {
+        "flags": "--bilingual",
+        "description": "Also export target above source. For offline ASS conversion, read two rows per SRT cue, target first."
+      },
+      {
+        "flags": "--start <time>",
+        "description": "Clip start in whole seconds or HH:MM:SS. Preserve the original timeline."
+      },
+      {
+        "flags": "--duration <time>",
+        "description": "Positive clip length in whole seconds or HH:MM:SS."
+      },
+      {
+        "flags": "--recheck",
+        "description": "Retry detected 10–120 second loops once in separate Anysub projects (at most five)."
+      },
+      {
+        "flags": "--nba",
+        "description": "Rebuild English NBA sentences and time shorter phrases."
+      },
+      {
+        "flags": "--context <json>",
+        "description": "Reusable UTF-8 domain, description, style, glossary and corrections. Without translation, write a separate corrected SRT."
+      },
+      {
+        "flags": "--workspace <id>",
+        "description": "Anysub workspace ID, required if multiple workspaces are available."
+      },
+      {
+        "flags": "--model <id>",
+        "description": "Exact Anysub transcription model ID. Default selects NZOTH Whisper / whisper-large-turbo."
+      },
+      {
+        "flags": "--preview",
+        "description": "List destinations, conflicts and service origins without uploads or writes."
+      }
+    ],
+    "notes": [
+      "Media needs FFmpeg and read/write ANYSUB_TOKEN. Anysub retains uploaded audio. Media alone produces a source SRT.",
+      "SRT input preserves timestamps and skips Anysub. Use --format ass for styling alone. Existing outputs are skipped."
+    ],
+    "examples": [
+      "chc scripts run generate-subtitles --input game.en.srt --format ass --resolution 640x480",
+      "chc scripts run generate-subtitles --input lesson.ja.srt --source ja --translations zh.json --bilingual --format both",
+      "chc scripts run generate-subtitles --input game.flv --nba --start 00:35:00 --duration 300 --preview",
+      "chc scripts run generate-subtitles --input lesson.en.srt --context context.json --output ./work --json --no-interactive",
+      "chc scripts run generate-subtitles --input game.en.srt --translations zh.json --bilingual --json --no-interactive"
+    ]
+  }
+}

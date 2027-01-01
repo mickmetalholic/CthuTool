@@ -40,7 +40,7 @@ workflow above directly when working from a standalone checkout.
 
 ## Protected Business Plugin
 
-- `codex/plugins/cthu-codex` is a business plugin outside project-level AI tooling standardization.
+- `cthuagent/` is a business plugin outside project-level AI tooling standardization.
 - Do not modify it as part of project tooling changes.
 
 ## Worktree Policy

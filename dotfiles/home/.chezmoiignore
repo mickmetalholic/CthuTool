@@ -34,9 +34,18 @@
 {{- if or (not $shellKnown) (ne $shell "bash") }}.bashrc{{ "\n" }}{{ end -}}
 {{- if or (not $shellKnown) (and (ne $shell "zsh") (ne $shell "bash")) }}.profile{{ "\n" }}{{ end -}}
 {{- if or (not $shellKnown) (ne $shell "pwsh") }}Documents/PowerShell/Microsoft.PowerShell_profile.ps1{{ "\n" }}{{ end -}}
-{{- if or (not $terminalKnown) (ne $terminal "ghostty") }}.config/ghostty/config{{ "\n" }}{{ end -}}
-{{- if or (not $terminalKnown) (ne $terminal "wezterm") }}.config/wezterm/wezterm.lua{{ "\n" }}{{ end -}}
-{{- if or (not $multiplexerSelected) }}.config/zellij/config.kdl{{ "\n" }}{{ end -}}
+{{- $chc := get $local "chc" -}}
+{{- if and (not $chc) (or (not $terminalKnown) (ne $terminal "ghostty")) }}.config/ghostty/config{{ "\n" }}{{ end -}}
+{{- if or (eq .chezmoi.os "windows") (and (not $chc) (ne $terminal "wezterm")) }}.config/wezterm/wezterm.lua{{ "\n" }}{{ end -}}
+{{- if or (ne .chezmoi.os "windows") (and (not $chc) (ne $terminal "wezterm")) }}.wezterm.lua{{ "\n" }}{{ end -}}
+{{- if and (not $chc) (not $multiplexerSelected) }}.config/zellij/config.kdl{{ "\n" }}{{ end -}}
+# Machine-local settings and runtime selections
+.config/mise/config.toml
+.config/mise/config.local.toml
+Documents/PowerShell/profile.local.ps1
+.zshrc.local
+.bashrc.local
+.profile.local
 .ssh/id_*
 .ssh/*.pem
 .ssh/*.key

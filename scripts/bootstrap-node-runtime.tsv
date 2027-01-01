@@ -1,7 +1,7 @@
 # version	target	url	sha256
-24.14.1	darwin-x64	https://nodejs.org/dist/v24.14.1/node-v24.14.1-darwin-x64.tar.gz	2526230ad7d922be82d4fdb1e7ee1e84303e133e3b4b0ec4c2897ab31de0253d
-24.14.1	darwin-arm64	https://nodejs.org/dist/v24.14.1/node-v24.14.1-darwin-arm64.tar.gz	25495ff85bd89e2d8a24d88566d7e2f827c6b0d3d872b2cebf75371f93fcb1fe
-24.14.1	linux-x64	https://nodejs.org/dist/v24.14.1/node-v24.14.1-linux-x64.tar.xz	84d38715d449447117d05c3e71acd78daa49d5b1bfa8aacf610303920c3322be
-24.14.1	linux-arm64	https://nodejs.org/dist/v24.14.1/node-v24.14.1-linux-arm64.tar.xz	71e427e28b78846f201d4d5ecc30cb13d1508ca099ef3871889a1256c7d6f67e
-24.14.1	win-x64	https://nodejs.org/dist/v24.14.1/node-v24.14.1-win-x64.zip	6e50ce5498c0cebc20fd39ab3ff5df836ed2f8a31aa093cecad8497cff126d70
-24.14.1	win-arm64	https://nodejs.org/dist/v24.14.1/node-v24.14.1-win-arm64.zip	a7b7c68490e4a8cde1921fe5a0cfb3001d53f9c839e416903e4f28e727b62f60
+26.15.1	darwin-x64	https://nodejs.org/dist/v26.15.1/node-v26.15.1-darwin-x64.tar.gz	e03baed9ebdf74d98987bff133984d3546458ace517fe6669c6e995ff0c61a32
+26.15.1	darwin-arm64	https://nodejs.org/dist/v26.15.1/node-v26.15.1-darwin-arm64.tar.gz	61736b6519adcc3142aba5a7cffe0763cd750f96b58a27ea4c95f109d9fe6515
+26.15.1	linux-x64	https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-x64.tar.xz	382e7f8a496c242fcfa2063d23d7904cb5b0629a6cb059e26548f047511e41ae
+26.15.1	linux-arm64	https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-arm64.tar.xz	47740c479c839dec174bfffccda8207540211c4d33031759fa168472f2fa6420
+26.15.1	win-x64	https://nodejs.org/dist/v26.15.1/node-v26.15.1-win-x64.zip	d2547f11d5f9b9d227c73ae32ce7c47ea9acfdf1fe77421268909c5e0c37de1e
+26.15.1	win-arm64	https://nodejs.org/dist/v26.15.1/node-v26.15.1-win-arm64.zip	41319cc1ed09ff2ec785fcc23343867d03e9479c5ebed3546a7fa50fb220729a

@@ -3,7 +3,9 @@ import type { Stats } from 'node:fs';
 import { access, constants, readFile } from 'node:fs/promises';
 import { homedir, release } from 'node:os';
 import { delimiter, join } from 'node:path';
-import type { HostOS } from '../../domain/dotfiles/model';
+
+type HostOS = 'windows' | 'darwin' | 'linux';
+
 import { resolveNodeCommand } from '../node-command';
 export type CommandResult = { code: number; stdout: string; stderr: string };
 export type HttpFetch = (
@@ -24,6 +26,7 @@ export type DotfilesSystem = {
       input?: string;
       live?: boolean;
       terminal?: boolean;
+      timeoutMs?: number;
     },
   ) => Promise<CommandResult>;
   which: (command: string) => Promise<string | undefined>;
@@ -68,7 +71,15 @@ export function createDotfilesSystem(home = homedir()): DotfilesSystem {
         );
         const environment = { ...(options.env ?? process.env) };
         delete environment.NOTION_TOKEN;
-        environment.PATH = `${environment.PATH ?? ''}${delimiter}${join(home, '.local/bin')}`;
+        let executablePath = environment.PATH;
+        if (process.platform === 'win32') {
+          for (const key of Object.keys(environment)) {
+            if (key.toUpperCase() !== 'PATH') continue;
+            executablePath ??= environment[key];
+            delete environment[key];
+          }
+        }
+        environment.PATH = `${executablePath ?? ''}${delimiter}${join(home, '.local/bin')}`;
         const p = spawn(invocation.command, invocation.args, {
           cwd: options.cwd,
           env: environment,
@@ -79,7 +90,7 @@ export function createDotfilesSystem(home = homedir()): DotfilesSystem {
         });
         const timer = options.terminal
           ? undefined
-          : setTimeout(() => p.kill('SIGTERM'), 300000);
+          : setTimeout(() => p.kill('SIGTERM'), options.timeoutMs ?? 300000);
         timer?.unref();
         let stdout = '';
         let stderr = '';

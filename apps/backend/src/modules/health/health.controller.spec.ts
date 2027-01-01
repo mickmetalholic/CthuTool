@@ -10,13 +10,10 @@ describe('HealthController', () => {
       timestamp: '2026-01-01T00:00:00.000Z',
     });
 
-    const getReadiness = vi.fn().mockResolvedValue({
-      status: 'degraded' as const,
+    const getReadiness = vi.fn().mockReturnValue({
+      status: 'ready' as const,
       service: 'backend',
-      checks: {
-        browserAgent: { agentId: 'unknown', status: 'degraded' as const },
-        diagnosticsStore: { enabled: true, status: 'ok' as const },
-      },
+      checks: {},
       timestamp: '2026-01-01T00:00:00.000Z',
     });
     const moduleRef = await Test.createTestingModule({
@@ -34,13 +31,10 @@ describe('HealthController', () => {
       timestamp: '2026-01-01T00:00:00.000Z',
     });
     expect(getStatus).toHaveBeenCalledTimes(1);
-    await expect(controller.getReadiness()).resolves.toEqual({
-      status: 'degraded',
+    expect(controller.getReadiness()).toEqual({
+      status: 'ready',
       service: 'backend',
-      checks: {
-        browserAgent: { agentId: 'unknown', status: 'degraded' },
-        diagnosticsStore: { enabled: true, status: 'ok' },
-      },
+      checks: {},
       timestamp: '2026-01-01T00:00:00.000Z',
     });
     expect(getReadiness).toHaveBeenCalledTimes(1);

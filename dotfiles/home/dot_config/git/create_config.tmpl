@@ -1,0 +1,6 @@
+[fetch]
+    prune = true
+{{ if eq .chezmoi.os "windows" -}}
+[core]
+    longpaths = true
+{{ end -}}

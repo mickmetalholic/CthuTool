@@ -16,10 +16,10 @@ GET /metrics
 ```
 
 - `/health` is process liveness.
-- `/health/ready` is dependency readiness.
+- `/health/ready` reports service readiness.
 - `/metrics` exposes Prometheus-compatible metrics in the text exposition format and is not a Kubernetes probe.
 
-Backend structured logs are written to stdout/stderr as JSON records and remain available to local tooling or whatever external log collector is selected by the deployment platform. Correlation values such as request IDs, trace IDs, and command IDs remain structured log fields rather than storage-platform labels.
+Backend structured logs are written to stdout/stderr as JSON records and remain available to local tooling or whatever external log collector is selected by the deployment platform. Correlation values such as request IDs and trace IDs remain structured log fields rather than storage-platform labels.
 
 ## Metrics
 

@@ -20,11 +20,6 @@ and reference reading paths.
 | [Issue tracker](agents/issue-tracker.md) | GitHub Issues, acceptance criteria and handoffs. |
 | [Domain docs](agents/domain.md) | [Glossary](../GLOSSARY.md) and [architecture decision records](adr/). |
 | [OpenSpec handoff](openspec-handoff.md) | One-time audit of historical requirements, regression checks and remaining manual verification. |
-| `agent-migration.md` | Safe migration from legacy CthuDesktop data into environment-scoped Agent storage. |
-| `agent-deployment-security.md` | Personal-use public-deployment and static Agent-secret boundary. |
-| `agent-release.md` | Signed UI-free Agent bundle, publication, and rollback contract. |
-| `agent-local-network-access.md` | Browser local-network permission and one-time bridge launch troubleshooting. |
-| `browser-auth.md` | Source notes for browser auth profile ownership across backend, Agent, and CLI. |
 | `assets/cthutool-logo.png` | Repository logo used by the root README. |
 
 ## Related Docs
@@ -33,15 +28,17 @@ and reference reading paths.
   reference details.
 - `../apps/backend/README.md` documents backend package startup and simple
   health checks.
-- `../codex/plugins/cthu-codex/README.md` documents the repository-managed
-  CthuCodex plugin.
+- `../cthuagent/README.md` documents CthuAgent distribution.
+
+The [historical handoff](openspec-handoff.md) records the main branch snapshot.
+For the later CthuAgent requirements and in-progress changes on the feature
+branch, use `git ls-tree -r --name-only c9b8b6a -- openspec/` and
+`git show c9b8b6a:openspec/<path>`.
 
 ## Reading Routes
 
 - User or operator: start with `../apps/docs/`.
 - New contributor: start with `../README.md`, then read the package README for
   the area you are changing.
-- Agent or browser implementation work: read `agent-migration.md`,
-  `agent-deployment-security.md`, `browser-auth.md`, and the relevant package tests.
 - CLI implementation work: read [the CLI guide](../apps/cli/README.md) and check
   the [unit](../apps/cli/tests/unit/) and [integration](../apps/cli/tests/integration/) tests.

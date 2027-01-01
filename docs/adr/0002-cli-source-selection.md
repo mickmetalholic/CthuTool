@@ -8,8 +8,8 @@ Separate registration would let the saved preference drift from the installed CL
 
 ## Consequences
 
-`chc source use remote` provisions a missing checkout and reuses a valid one.
-Fetching updates remains an explicit `chc source update` operation. A failed
+`chc config set chc.source remote` provisions a missing checkout and reuses a valid one.
+Fetching updates remains an explicit `chc update` operation. A failed
 validation, relink or target check must leave the previous anchor intact.
 Saving the anchor and relinking through npm cannot form one atomic transaction.
 See the [source tests](../../apps/cli/tests/unit/cli-source-manager.test.ts).

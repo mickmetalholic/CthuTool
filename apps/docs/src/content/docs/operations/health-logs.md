@@ -31,7 +31,7 @@ curl http://<homelab-backend-url>/health
 curl http://<homelab-backend-url>/health/ready
 ```
 
-`/health` checks process liveness. `/health/ready` checks dependency readiness and is the Kubernetes readiness probe path.
+`/health` checks process liveness. `/health/ready` reports service readiness and is the Kubernetes readiness probe path.
 
 ## Backend Logs
 
@@ -47,18 +47,6 @@ When a rollout is unhealthy, inspect events and pod details:
 kubectl -n cthutool describe deployment cthutool-backend
 kubectl -n cthutool describe pods -l app.kubernetes.io/name=cthutool-backend
 ```
-
-## API Checks
-
-Developer troubleshooting can call public backend browser APIs directly once the backend URL is reachable:
-
-```text
-GET /api/browser/sites
-GET /api/browser/profiles
-GET /api/browser/pending-auth-tasks
-```
-
-These endpoints expose public status only.
 
 ## Metrics Check
 

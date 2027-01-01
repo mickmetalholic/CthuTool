@@ -27,18 +27,17 @@ describe('GET /health (e2e)', () => {
     expect(res.headers['x-request-id']).toEqual(expect.any(String));
   });
 
-  it('returns readiness payload with dependency checks', async () => {
+  it('reports readiness with no registered runtime dependencies', async () => {
     const res = await request(app.getHttpServer())
       .get('/health/ready')
       .expect(200);
-    expect(res.body.status).toBe('degraded');
-    expect(res.body.checks.browserAgent).toMatchObject({
-      agentId: 'unknown',
-      status: 'degraded',
-    });
-    expect(res.body.checks.diagnosticsStore).toMatchObject({
-      enabled: true,
-      status: 'ok',
-    });
+    expect(res.body).toMatchObject({ status: 'ready', checks: {} });
+  });
+
+  it('does not register the retired API routes', async () => {
+    const api = request(app.getHttpServer());
+    await api.get('/api/agents').expect(404);
+    await api.post('/api/browser/sessions').expect(404);
+    await api.get('/api/douban/movies/1292052').expect(404);
   });
 });

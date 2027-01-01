@@ -18,7 +18,7 @@ require_command git
 require_command node
 require_command npm
 
-node -e 'const major = Number(process.versions.node.split(".")[0]); if (major !== 24) { console.error(`Node 24 is required; found ${process.version}`); process.exit(1); }'
+node -e 'const [major, minor] = process.versions.node.split(".").map(Number); if (major !== 26 || minor < 4) { console.error(`Node 26.4 or later in the 26.x release line is required; found ${process.version}`); process.exit(1); }'
 
 resolve_local_root() {
   local source_path="${BASH_SOURCE[0]:-}"

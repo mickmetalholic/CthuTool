@@ -1,0 +1,4 @@
+interface:
+  display_name: "Logseq"
+  short_description: "Find pages, organize notes and edit blocks in Reading and Tech Learning"
+  default_prompt: "Use $logseq to choose the Reading or Tech Learning graph for this task, then find and verify the relevant notes."

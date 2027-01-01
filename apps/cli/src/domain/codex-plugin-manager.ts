@@ -1,6 +1,26 @@
+import { randomUUID } from 'node:crypto';
 import type { Dirent } from 'node:fs';
-import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import {
+  cp,
+  lstat,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  rmdir,
+  writeFile,
+} from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve } from 'node:path';
+import {
+  readToolkitRecord,
+  toolkitDirectoryMatches,
+  toolkitFiles,
+  toolkitMissing,
+  updateToolkitFiles,
+} from '../infra/cthuagent-files';
+import { compareToolkitVersions, isToolkitReleaseVersion } from './cthuagent';
 
 export type CodexPlugin = {
   readonly name: string;
@@ -61,6 +81,7 @@ export type SyncCodexPluginCacheResult = {
   readonly name: string;
   readonly version: string;
   readonly action: 'synced';
+  readonly deferredVersions?: string[];
 };
 
 export class CodexPluginCacheBusyError extends Error {
@@ -68,7 +89,7 @@ export class CodexPluginCacheBusyError extends Error {
 
   constructor(cachePath: string, cause: unknown) {
     super(
-      `Codex plugin cache is busy: ${cachePath}. Exit Codex completely, then run 'chc codex install' again to finish syncing.`,
+      `ChatGPT Desktop is using the target cache: ${cachePath}. Retry when the affected session releases it.`,
       { cause },
     );
     this.name = 'CodexPluginCacheBusyError';
@@ -77,7 +98,7 @@ export class CodexPluginCacheBusyError extends Error {
 }
 
 export type SyncCodexPluginCacheDependencies = {
-  readonly removeExistingCache?: (path: string) => Promise<void>;
+  readonly retireVersion?: typeof rename;
 };
 
 export async function discoverCodexPlugins(
@@ -254,43 +275,121 @@ export async function syncCodexPluginCache(
     ? await bumpPluginPatchVersion(options.plugin.root)
     : await readPluginVersion(options.plugin.root);
   const cacheRoot = resolve(options.cacheRoot);
+  if (
+    !isToolkitReleaseVersion(version) ||
+    !/^[a-zA-Z0-9_-][a-zA-Z0-9._-]*$/.test(options.plugin.name)
+  )
+    throw new Error('Invalid plugin cache name or version');
   const pluginCacheRoot = resolve(cacheRoot, options.plugin.name);
   const versionCacheRoot = resolve(pluginCacheRoot, version);
 
   assertPathInside(cacheRoot, pluginCacheRoot);
   assertPathInside(pluginCacheRoot, versionCacheRoot);
 
+  await mkdir(pluginCacheRoot, { recursive: true });
+  if (!(await lstat(pluginCacheRoot)).isDirectory())
+    throw new Error(`Expected a plugin cache directory: ${pluginCacheRoot}`);
+  // Keep incomplete versions outside the host's version discovery directory.
+  const staging = await mkdtemp(resolve(cacheRoot, '.chc-install-'));
   try {
-    await mkdir(cacheRoot, { recursive: true });
-    if (dependencies.removeExistingCache) {
-      await dependencies.removeExistingCache(pluginCacheRoot);
-    } else {
-      await rm(pluginCacheRoot, { recursive: true, force: true });
-    }
-    await mkdir(pluginCacheRoot, { recursive: true });
-    await cp(options.plugin.root, versionCacheRoot, {
-      recursive: true,
-      force: true,
+    await cp(options.plugin.root, staging, { recursive: true });
+    await normalizePluginHookCommands(staging, options.plugin.root);
+    await normalizePluginMcpServers(staging, versionCacheRoot);
+    const manifest = '.codex-plugin/plugin.json';
+    const expected = await toolkitFiles(staging);
+    const metadata = JSON.parse(expected.get(manifest)?.toString() ?? '{}');
+    if (metadata.name !== options.plugin.name || metadata.version !== version)
+      throw new Error(
+        'Staged plugin identity or version changed during installation',
+      );
+    const current = await lstat(versionCacheRoot).catch((error) => {
+      if (!toolkitMissing(error)) throw error;
+      return undefined;
     });
-    await normalizePluginHookCommands(versionCacheRoot, options.plugin.root);
-    await normalizePluginMcpServers(versionCacheRoot);
+    if (!current) {
+      await rename(staging, versionCacheRoot);
+    } else {
+      // A running MCP can hold the directory itself. Update changed files
+      // transactionally, leaving identical files and the directory untouched.
+      await updateToolkitFiles(
+        staging,
+        versionCacheRoot,
+        manifest,
+        options.plugin.name,
+      );
+    }
+    if (!(await toolkitDirectoryMatches(versionCacheRoot, expected)))
+      throw new Error(
+        `ChatGPT Desktop cache verification failed: ${versionCacheRoot}`,
+      );
   } catch (error) {
     if (isBusyFileError(error)) {
       throw new CodexPluginCacheBusyError(
         typeof error.path === 'string' && error.path.length > 0
           ? error.path
-          : pluginCacheRoot,
+          : versionCacheRoot,
         error,
       );
     }
     throw error;
+  } finally {
+    await rm(staging, { recursive: true, force: true });
   }
 
+  const deferredVersions = await retireOlderCaches(
+    pluginCacheRoot,
+    options.plugin.name,
+    version,
+    dependencies.retireVersion ?? rename,
+  );
   return {
     name: options.plugin.name,
     version,
     action: 'synced',
+    ...(deferredVersions.length ? { deferredVersions } : {}),
   };
+}
+
+async function retireOlderCaches(
+  root: string,
+  name: string,
+  version: string,
+  retire: typeof rename,
+) {
+  const deferred: string[] = [];
+  for (const entry of await readdir(root, { withFileTypes: true })) {
+    if (
+      !entry.isDirectory() ||
+      !isToolkitReleaseVersion(entry.name) ||
+      compareToolkitVersions(entry.name, version) >= 0
+    )
+      continue;
+    const old = resolve(root, entry.name);
+    try {
+      const manifest = await readToolkitRecord(
+        resolve(old, '.codex-plugin/plugin.json'),
+      );
+      if (!manifest) {
+        // Older installers could leave a locked, empty directory behind.
+        if (!(await readdir(old)).length) await rmdir(old);
+        continue;
+      }
+      if (manifest.name !== name || manifest.version !== entry.name) continue;
+      // On Windows a running MCP holds its working directory open. Rename
+      // the whole version first so a sharing violation cannot empty it.
+      const retired = resolve(dirname(root), `.chc-retire-${randomUUID()}`);
+      await retire(old, retired);
+      try {
+        await rm(retired, { recursive: true, force: true });
+      } catch (error) {
+        await rename(retired, old);
+        throw error;
+      }
+    } catch (error) {
+      if (!toolkitMissing(error)) deferred.push(entry.name);
+    }
+  }
+  return deferred.sort(compareToolkitVersions);
 }
 
 function isBusyFileError(
@@ -411,8 +510,11 @@ async function enableCodexPlugins(
     lines = upsertEnabledPluginSection(lines, pluginId);
   }
 
+  const newline = raw.includes('\r\n') ? '\r\n' : '\n';
+  const updated = `${lines.join(newline)}${newline}`;
+  if (updated === raw) return;
   await mkdir(dirname(configPath), { recursive: true });
-  await writeFile(configPath, `${lines.join('\n')}\n`, 'utf8');
+  await writeFile(configPath, updated, 'utf8');
 }
 
 function upsertEnabledPluginSection(
@@ -463,26 +565,27 @@ async function normalizePluginHookCommands(
   let raw: string;
   try {
     raw = await readFile(hooksPath, 'utf8');
-  } catch {
+  } catch (error) {
+    if (!toolkitMissing(error)) throw error;
     return;
   }
 
   const normalizedRoot = resolve(sourcePluginRoot).replaceAll('\\', '/');
-  await writeFile(
-    hooksPath,
-    raw.replaceAll('<PLUGIN_ROOT>', normalizedRoot),
-    'utf8',
-  );
+  const normalized = raw.replaceAll('<PLUGIN_ROOT>', normalizedRoot);
+  JSON.parse(normalized);
+  await writeFile(hooksPath, normalized, 'utf8');
 }
 
 async function normalizePluginMcpServers(
+  staging: string,
   runtimePluginRoot: string,
 ): Promise<void> {
-  const mcpPath = resolve(runtimePluginRoot, '.mcp.json');
+  const mcpPath = resolve(staging, '.mcp.json');
   let raw: string;
   try {
     raw = await readFile(mcpPath, 'utf8');
-  } catch {
+  } catch (error) {
+    if (!toolkitMissing(error)) throw error;
     return;
   }
 
@@ -501,6 +604,7 @@ async function normalizePluginMcpServers(
     }
 
     const normalizedServer = server as Record<string, unknown>;
+    if (typeof normalizedServer.url === 'string') continue;
     if (typeof normalizedServer.cwd !== 'string') {
       normalizedServer.cwd = normalizedRoot;
       changed = true;

@@ -1,0 +1,46 @@
+targets:
+  chatgpt-desktop: true
+  chatgpt-web: false
+  antigravity: true
+  hermes: true
+  claude-3p: true
+  deepseek-harness: true
+requiresSkills: [metadata]
+resources:
+  - agents/openai.yaml
+  - references/audiobooks.md
+  - references/basketball.md
+  - references/calibre.md
+  - references/collection-checks.md
+  - references/comics.md
+  - references/emby.md
+  - references/media-validation.md
+  - references/media-health.md
+  - references/media-subtitles.md
+  - references/media-metadata.md
+  - references/jellyfin.md
+  - references/plex.md
+  - references/media-naming.md
+  - references/media-libraries.md
+  - references/games.md
+  - references/import.md
+  - references/library-map.md
+  - references/notion-lookup.md
+  - references/recycle-bin.md
+  - scripts/audiobooks.py
+  - scripts/audit-collection.mjs
+  - scripts/audit-nas.mjs
+  - scripts/compare-libraries.mjs
+  - scripts/nfo-reader.py
+  - scripts/audit-subtitles.mjs
+  - scripts/audit-metadata.mjs
+  - scripts/audit-media-health.mjs
+  - scripts/audit-ignore.mjs
+  - scripts/media-io.mjs
+  - scripts/walk-nas.mjs
+  - scripts/plan-nas.mjs
+  - scripts/nas-import-paths.mjs
+  - scripts/import-nas.mjs
+  - scripts/search-nas.mjs
+  - scripts/unc-client.mjs
+  - scripts/recycle-bin.mjs

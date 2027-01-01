@@ -7,26 +7,6 @@ hosts:
     purpose: desktop
     shell: pwsh
     terminal: windows-terminal
-    toolsets:
-      - core
-      - cli-productivity
-      - documentation
-      - file-management
-      - code-analysis
-      - config-review
-      - download-tools
-      - development
-      - data-tools
-      - operations
-      - ai-development
-      - desktop-terminals
-      - desktop-editors
-      - desktop-api
-      - desktop-data
-      - desktop-platform
-      - desktop-ai
-    tools:
-      - powershell
 
   darwin-macbook-pro:
     aliases:
@@ -36,30 +16,6 @@ hosts:
     purpose: personal-laptop
     shell: zsh
     terminal: ghostty
-    toolsets:
-      - core
-      - cli-productivity
-      - documentation
-      - file-management
-      - code-analysis
-      - shell-testing
-      - config-review
-      - data-exploration
-      - download-tools
-      - remote-operations
-      - development
-      - data-tools
-      - operations
-      - ai-development
-      - shell-zsh
-      - desktop-terminals
-      - desktop-editors
-      - desktop-api
-      - desktop-data
-      - desktop-platform
-      - desktop-ai
-    tools:
-      - socket-vmnet
 
   darwin-mac-mini:
     aliases:
@@ -68,28 +24,6 @@ hosts:
     purpose: personal-desktop
     shell: zsh
     terminal: ghostty
-    toolsets:
-      - core
-      - cli-productivity
-      - documentation
-      - file-management
-      - code-analysis
-      - shell-testing
-      - config-review
-      - data-exploration
-      - download-tools
-      - remote-operations
-      - development
-      - data-tools
-      - operations
-      - ai-development
-      - shell-zsh
-      - desktop-terminals
-      - desktop-editors
-      - desktop-api
-      - desktop-data
-      - desktop-platform
-      - desktop-ai
 
   linux-wsl:
     aliases:
@@ -98,22 +32,6 @@ hosts:
     purpose: development-wsl
     shell: zsh
     terminal: none
-    toolsets:
-      - core
-      - cli-productivity
-      - documentation
-      - file-management
-      - code-analysis
-      - shell-testing
-      - config-review
-      - data-exploration
-      - download-tools
-      - remote-operations
-      - development
-      - data-tools
-      - operations
-      - ai-development
-      - shell-zsh
 
   linux-ubuntu-server:
     aliases:
@@ -122,9 +40,5 @@ hosts:
     purpose: homelab
     shell: bash
     terminal: none
-    toolsets:
-      - core
-      - operations
     tools:
       - k3s
-      - k9s

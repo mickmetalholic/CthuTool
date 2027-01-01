@@ -130,7 +130,7 @@ describe('runBundledScript', () => {
     ]);
     expect(JSON.stringify(events)).not.toContain('secret-value');
     expect(events[1].details.token).toBe('[redacted]');
-    expect(events[1].details.inputPath).toBe('private/input.cbz');
+    expect(events[1].details.inputPath).toBe(join('private', 'input.cbz'));
     expect(events[2].message).toBe('failed token=[redacted]');
   });
 });

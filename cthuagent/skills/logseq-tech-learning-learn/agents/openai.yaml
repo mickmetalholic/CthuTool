@@ -1,0 +1,7 @@
+interface:
+  display_name: "Logseq Tech Learning"
+  short_description: "Choose topics by progress, practice one block at a time and verify mastery"
+  default_prompt: "Use $logseq-tech-learning-learn to recommend a starting point based on progress and prerequisites in the Tech Learning graph."
+
+policy:
+  allow_implicit_invocation: false

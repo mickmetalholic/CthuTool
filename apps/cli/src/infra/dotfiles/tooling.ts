@@ -20,12 +20,13 @@ export type ToolPreparationEvent =
 export async function ensureDotfilesTools(
   system: DotfilesSystem,
   report: (event: ToolPreparationEvent) => void = () => {},
+  required: readonly ToolPreparation['tool'][] = ['chezmoi', 'mise'],
 ): Promise<ToolPreparation[]> {
   const bin = join(system.home, '.local/bin');
   await mkdir(bin, { recursive: true });
   process.env.PATH = `${bin}${delimiter}${process.env.PATH ?? ''}`;
   const tools: ToolPreparation[] = [];
-  for (const tool of ['chezmoi', 'mise'] as const) {
+  for (const tool of required) {
     report({ type: 'tool_check', tool });
     const existing = await system.which(tool);
     let installer: ToolPreparation['installer'];
@@ -88,7 +89,7 @@ export async function ensureDotfilesTools(
     const path = existing ?? (await system.which(tool));
     if (!path)
       throw new Error(
-        `${tool} installation finished but its user launcher is not on PATH. Open a new terminal and rerun chc dotfiles init.`,
+        `${tool} installation finished but its user launcher is not on PATH. Open a new terminal and rerun chc dotfiles.`,
       );
     // Version display is observational; the source's .chezmoiversion owns compatibility checks.
     let version: string | undefined;

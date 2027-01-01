@@ -41,7 +41,7 @@ async function runCli(
   args: string[],
   env: Record<string, string | undefined> = {},
 ) {
-  const proc = Bun.spawn(['bun', 'run', 'src/index.ts', ...args], {
+  const proc = Bun.spawn(['node', 'bin/chc.mjs', ...args], {
     cwd: cliRoot,
     env: { ...process.env, ...env },
     stdout: 'pipe',
@@ -295,6 +295,7 @@ describe('self-update command', () => {
     const fixture = await createFixture();
     try {
       for (const [route, command] of [
+        [['config', 'source', 'update'], 'source update'],
         [['source', 'update'], 'source update'],
         [['update'], 'update'],
       ] as const) {
