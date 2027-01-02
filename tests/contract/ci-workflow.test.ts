@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { parse } from "yaml";
 
 const root = join(__dirname, "..", "..");
 
@@ -141,6 +142,14 @@ describe("CI workflow contract", () => {
     expect(cliYml).toMatch(
       /cli-dist:\n(?:.|\n)*?permissions:\n\s+contents: read/,
     );
+  });
+
+  it("reports the required validate check only after both service images pass", () => {
+    const { jobs } = parse(readWorkflow("services.yml"));
+    expect(jobs.images.strategy.matrix.service).toEqual(["api", "web"]);
+    expect(jobs.validate.needs).toBe("images");
+    expect(jobs.validate.if).toContain("always()");
+    expect(jobs.validate.steps[0].run).toContain('test "${{ needs.images.result }}" = success');
   });
 
   it("validates API and Web images on pull requests and publishes only on main", () => {

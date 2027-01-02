@@ -1,4 +1,5 @@
-@import "tailwindcss";
+/* Keep the SSR pass from scanning the client build it just emitted. */
+@import "tailwindcss" source("./");
 @import "./home.css";
 
 .health {
