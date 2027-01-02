@@ -8,7 +8,8 @@ on:
   workflow_dispatch:
 
 jobs:
-  validate:
+  images:
+    name: validate (${{ matrix.service }})
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     strategy:
@@ -53,6 +54,16 @@ jobs:
       - name: Smoke test service container
         if: steps.affected.outputs.changed == 'true'
         run: bash scripts/ci/smoke-service.sh ${{ matrix.service }}
+
+  # Branch protection requires a single check named "validate".
+  validate:
+    needs: images
+    if: always() && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require successful API and Web image checks
+        run: test "${{ needs.images.result }}" = success
 
   build-and-push:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
